@@ -21,6 +21,7 @@ Nest 必须最先：React / Vue 的 API 直接指向它；保活必须紧随其�
 
 - 除 website 外的五端共用**同一个 Supabase PostgreSQL**：dev 与线上本就是同一个库，任何环境都不存在「独立测试库」，线上冒烟因此只做只读 + 登录验证。
 - `DATABASE_URL` 一律使用 **6543 transaction pooler** 端口（本地 dev 用 5432 session pooler 的差异不要带上线）；**URL 中禁止携带 `sslmode` 参数**——SSL 由代码层配置，URL 带了会因证书链校验连库失败。
+- 数据库 TLS 默认保留兼容模式；生产建议设置 `DATABASE_SSL_REJECT_UNAUTHORIZED=true` 使用系统信任链验证服务端证书。若使用私有 CA，设置 `DATABASE_SSL_CA_CERT` 为 PEM 证书（配置后强制校验，不能与上一项 `false` 同时使用）。Nest 迁移与 Next / Nuxt 日志清理脚本共用同一口径。
 - JWT 密钥：`JWT_SECRET` 必填强随机值（Nest 缺失或纯空白**启动即抛错**，无明文兜底）；`JWT_REFRESH_SECRET` 建议独立设置，留空回退 `JWT_SECRET`。
 - Supabase Storage 密钥使用**新 API key 体系**：`SUPABASE_SECRET_KEY` 取 `sb_secret_` 前缀的 Secret key（走 `apikey` 请求头）；旧 service_role JWT key 2026 年底废弃，不要再用。
 - `SEED_ADMIN_PASSWORD` **仅对全新库首次 seed 生效**：共库已有 admin，重跑 seed 走 `onConflictDoNothing` 不会覆盖现有密码——线上配置可不管此变量。
@@ -79,6 +80,8 @@ Nest 必须最先：React / Vue 的 API 直接指向它；保活必须紧随其�
 | 变量 | 必填 | 取值说明 |
 | --- | --- | --- |
 | `DATABASE_URL` | ✅ | Supabase **6543** transaction pooler 连接串；禁止带 `sslmode` |
+| `DATABASE_SSL_REJECT_UNAUTHORIZED` | 建议 | 生产设 `true`，使用系统信任链验证数据库服务端证书 |
+| `DATABASE_SSL_CA_CERT` | 可选 | PEM 自定义 CA；配置后强制校验，不能与上一项 `false` 同时使用 |
 | `JWT_SECRET` | ✅ | 强随机串；缺失/纯空白启动即抛错 |
 | `JWT_REFRESH_SECRET` | 建议 | 独立强随机串；留空回退 `JWT_SECRET`（空串视为未设置） |
 | `JWT_EXPIRES_IN` | 可省 | 默认 `1h` |
@@ -212,6 +215,8 @@ Vercel Dashboard → Deployments → 上一成功版本 → **Instant Rollback**
 | 变量 | 必填 | 取值说明 |
 | --- | --- | --- |
 | `DATABASE_URL` | ✅ | 6543 transaction pooler；禁带 `sslmode` |
+| `DATABASE_SSL_REJECT_UNAUTHORIZED` | 建议 | 生产设 `true`，验证数据库服务端证书 |
+| `DATABASE_SSL_CA_CERT` | 可选 | PEM 自定义 CA；配置后强制校验 |
 | `JWT_SECRET` | ✅ | 强随机（缺失显式抛错） |
 | `JWT_REFRESH_SECRET` | 建议 | 独立强随机；留空回退 `JWT_SECRET` |
 | `JWT_EXPIRES_IN` / `REFRESH_EXPIRES_IN` / `REFRESH_EXPIRES_IN_SHORT` | 可省 | 默认 `1h` / `30d` / `1d` |
@@ -252,6 +257,8 @@ Vercel Dashboard → Deployments → 上一成功版本 → **Instant Rollback**
 | 变量 | 必填 | 取值说明 |
 | --- | --- | --- |
 | `DATABASE_URL` | ✅ | 6543 transaction pooler；禁带 `sslmode` |
+| `DATABASE_SSL_REJECT_UNAUTHORIZED` | 建议 | 生产设 `true`，验证数据库服务端证书 |
+| `DATABASE_SSL_CA_CERT` | 可选 | PEM 自定义 CA；配置后强制校验 |
 | `JWT_SECRET` | ✅ | 强随机 |
 | `JWT_REFRESH_SECRET` | 建议 | 独立强随机；留空回退 |
 | `JWT_EXPIRES_IN` / `REFRESH_EXPIRES_IN` / `REFRESH_EXPIRES_IN_SHORT` | 可省 | 默认 `1h` / `30d` / `1d` |

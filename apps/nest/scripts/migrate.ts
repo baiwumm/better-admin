@@ -3,6 +3,7 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Pool } from 'pg';
 import { config } from 'dotenv';
+import { resolveDatabaseSslConfig } from '../src/db/ssl';
 
 /**
  * 数据库迁移执行脚本（Phase 2）。
@@ -10,8 +11,7 @@ import { config } from 'dotenv';
  * 用法：pnpm db:migrate
  * 依赖：drizzle/ 目录下的迁移文件（由 `pnpm db:generate` 生成）。
  *
- * SSL：同 src/db/client.ts，云托管 PG（Supabase）要求 TLS，
- * 统一配置 ssl: { rejectUnauthorized: false }。
+ * SSL：与 src/db/client.ts 共用配置解析，生产可显式开启证书校验。
  */
 config();
 
@@ -20,7 +20,7 @@ if (!connectionString) {
   throw new Error('DATABASE_URL 环境变量未设置，无法执行迁移。');
 }
 
-const pool = new Pool({ connectionString, ssl: { rejectUnauthorized: false } });
+const pool = new Pool({ connectionString, ssl: resolveDatabaseSslConfig() });
 const db = drizzle(pool);
 
 async function run() {

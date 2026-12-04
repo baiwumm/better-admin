@@ -12,6 +12,7 @@
  */
 import { config } from "dotenv";
 import postgres from "postgres";
+import { resolveDatabaseSslConfig } from "./database-ssl.mjs";
 
 config({ path: ".env.local" });
 
@@ -31,7 +32,7 @@ if (!connectionString) {
 
 const sql = postgres(connectionString, {
   prepare: false,
-  ssl: { rejectUnauthorized: false },
+  ssl: resolveDatabaseSslConfig(),
   max: 1,
 });
 

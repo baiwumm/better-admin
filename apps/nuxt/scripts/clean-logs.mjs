@@ -12,6 +12,7 @@
  */
 import { readFileSync } from 'node:fs'
 import postgres from 'postgres'
+import { resolveDatabaseSslConfig } from './database-ssl.mjs'
 
 // Nitro dev 不参与纯脚本进程：手动加载 .env（与 next 端 dotenv 等价的最小实现）
 try {
@@ -42,7 +43,7 @@ if (!connectionString) {
 
 const sql = postgres(connectionString, {
   prepare: false,
-  ssl: { rejectUnauthorized: false },
+  ssl: resolveDatabaseSslConfig(),
   max: 1
 })
 
