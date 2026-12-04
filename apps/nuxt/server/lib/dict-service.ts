@@ -333,7 +333,8 @@ export async function updateDictItem(
       .set({
         value: dto.value ?? existing.value,
         label: dto.label ?? existing.label,
-        i18nKey: dto.i18nKey ?? existing.i18nKey,
+        i18nKey:
+          dto.i18nKey !== undefined ? dto.i18nKey : existing.i18nKey,
         sort: dto.sort ?? existing.sort,
         enabled: dto.enabled ?? existing.enabled
       })

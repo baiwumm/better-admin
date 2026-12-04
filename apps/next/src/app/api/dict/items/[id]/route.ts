@@ -67,7 +67,7 @@ export async function PUT(request: NextRequest, context: RouteContext) {
       {
         value,
         label,
-        i18nKey: i18nKey || undefined,
+        i18nKey,
         sort: typeof body.sort === "number" ? body.sort : undefined,
         enabled: body.enabled === undefined ? undefined : Boolean(body.enabled),
       },
