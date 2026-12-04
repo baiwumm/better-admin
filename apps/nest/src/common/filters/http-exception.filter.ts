@@ -18,7 +18,7 @@ import { logs } from '@/db/schema';
  * - 校验异常（class-validator）：400，code = VALIDATION_ERROR。
  * - 其余未捕获异常：500，code = INTERNAL_ERROR。
  *
- * 同时：所有异常（status >= 400）best-effort 写入 logs（type=error），
+ * 同时：除预期拦截外，异常（status >= 400）best-effort 写入 logs（type=error），
  * 用于审计与排查；写入失败不影响响应。
  */
 @Catch()
@@ -104,8 +104,16 @@ export class HttpExceptionFilter implements ExceptionFilter {
     // 演示只读拦截不落 error 日志（契约 v1.10.0）：访客误触写操作属预期交互，
     // 若逐条记录会在演示站持续刷库
     // auth 限流 429 不落 error 日志（契约 v1.14.1）：同理由——被限流拒绝的请求
-    // 属预期拦截，逐条记录等于为刷量流量开放新的刷库通道（防线在 AuthThrottlerGuard）
-    if (code === 'DEMO_READONLY' || code === 'TOO_MANY_REQUESTS') {
+    // 属预期拦截，逐条记录等于为刷量流量开放新的刷库通道（防线在 AuthThrottlerGuard）。
+    // 未携带 Authorization 的 401 同为预期鉴权门槛，不落库；携带无效令牌的 401 仍保留，
+    // 便于排查凭据滥用与令牌异常。
+    const isUnauthenticated401 =
+      status === HttpStatus.UNAUTHORIZED && !request.headers.authorization;
+    if (
+      code === 'DEMO_READONLY' ||
+      code === 'TOO_MANY_REQUESTS' ||
+      isUnauthenticated401
+    ) {
       return;
     }
 
