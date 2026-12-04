@@ -76,11 +76,23 @@ export function createListStore<Filters extends Record<string, unknown>>(
       ),
     setSorting: (sorting) => set({ sorting }),
     setFilters: (patch) =>
-      set((state) => ({
-        filters: { ...state.filters, ...patch },
-        page: 1,
-        epoch: state.epoch + 1,
-      })),
+      set((state) => {
+        // 同值幂等（与 React 基准一致）：URL 同步 effect 与重置先后写回
+        // 同一 deptId 时，不 bump epoch、不重置页码、不触发重复请求。
+        const changed = (Object.keys(patch) as (keyof Filters)[]).some(
+          (key) => !Object.is(state.filters[key], patch[key]),
+        );
+
+        if (!changed) {
+          return state;
+        }
+
+        return {
+          filters: { ...state.filters, ...patch },
+          page: 1,
+          epoch: state.epoch + 1,
+        };
+      }),
     reset: () =>
       set((state) => {
         const nextFilters = { ...defaultFilters };

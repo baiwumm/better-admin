@@ -91,7 +91,7 @@ Next / Nuxt 两端服务端目前没有任何自动化测试（审计 H-7），�
 | M-11 | 概览「组织数 / 岗位数」不排软删记录 | 两处 count 补软删过滤，三端同改 | 是：存在软删数据时数值变小 | ✅ |
 | M-14 | Next / Nuxt 的 Schema 声明与真实库两处漂移 | 对本地冒烟库重跑 `db:pull` 流程并平移 Nuxt | 否：纯声明层 | ✅ |
 | M-15 | Nuxt 端 `fetchMenus` 吞错，守卫误跳 403、重试界面成死分支 | 删除 `try/catch`，恢复与 Vue 同构的抛错语义（渲染层已有兜底） | 是：菜单接口故障时显示错误界面并可重试，不再误跳 403 | ✅ |
-| M-16 | Next 端 `setFilters` 缺同值幂等守卫 | 平移 React 版的幂等分支，并把 React 版 `create-list-store` 测试适配到 Next | 是：同值筛选不再重置页码、不再多发请求 | ⬜ |
+| M-16 | Next 端 `setFilters` 缺同值幂等守卫 | 平移 React 版的幂等分支，并把 React 版 `create-list-store` 测试适配到 Next | 是：同值筛选不再重置页码、不再多发请求 | ✅ |
 | M-17 | React / Next 五个页面无错误态 | 按既有六页的 `ErrorContent` 模式补错误分支 | 是：接口失败时显示错误态与重试，不再伪装成空数据 | ⬜ |
 | M-18 | Next 端通讯录重置不清 URL 的 `deptId` | 两处补 `syncDeptIdToUrl(null)` | 是：重置后刷新不再复活筛选 | ⬜ |
 | M-19 | api-client 信封解析无容错 | `response.text()` + `JSON.parse` 包进 try-catch 并归一为 `ApiClientError` | 否：仅错误路径归一 | ⬜ |
