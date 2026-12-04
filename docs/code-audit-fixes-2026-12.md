@@ -99,7 +99,7 @@ Next / Nuxt 两端服务端目前没有任何自动化测试（审计 H-7），�
 | M-22 | Next 端六处未对齐 React 基准 | a 快捷链接分组、b 登录错误码本地化、c 菜单错误本地化、d 时间列本地化、e 菜单 `i18nKey` 校验放宽、f 路由标题补 3 条 | 是：均为对齐性修复 | ✅ |
 | M-23 | `api-types` 手写类型与契约漂移 | 以最全的一端为准平移缺失字段（纯类型追加） | 否 | ✅ |
 | M-26 | CI 浅克隆致 website `lastModified` 全量失真 | `ci.yml` 的 checkout 加 `fetch-depth: 0` | 否 | ✅ |
-| M-27 | 三个 workflow 无显式 `permissions` | 顶层补 `contents: read`；`check-locales` 与 `clean-logs` 补超时，前者补并发取消 | 否 | ⬜ |
+| M-27 | 三个 workflow 无显式 `permissions` | 顶层补 `contents: read`；`check-locales` 与 `clean-logs` 补超时，前者补并发取消 | 否 | ✅ |
 | M-28 | Nuxt 端 `check-locales` 无 CI 入口 | `ci.yml` 矩阵为 Nuxt 加一行；同步校准 AGENTS §16 表述 | 否 | ⬜ |
 
 ### 3.4 低

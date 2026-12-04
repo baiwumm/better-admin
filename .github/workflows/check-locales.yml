@@ -4,13 +4,21 @@
 
 name: check-locales
 
+permissions:
+  contents: read
+
 on:
   pull_request:
     branches: [main]
 
+concurrency:
+  group: check-locales-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check-locales:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
