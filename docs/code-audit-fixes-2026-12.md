@@ -38,9 +38,9 @@ Next / Nuxt 两端服务端目前没有任何自动化测试（审计 H-7），�
 | 严重 | 2 | 2 | 0 |
 | 高 | 7 | 6 | 1 |
 | 中 | 28 | 24（M-1、M-6 另有部分子项待确认） | 4 |
-| 低 | 50 | 45（L-3、L-6、L-43 另有部分子项待确认） | 5 |
+| 低 | 50 | 46（L-3、L-6、L-43 另有部分子项待确认） | 4 |
 | 建议 | 9 | 4 | 5 |
-| **合计** | **96** | **81** | **15** |
+| **合计** | **96** | **82** | **14** |
 | 补充发现 | 4 | 2 | 2 |
 
 > 数字随修复推进更新；以 §3、§4 各表的状态为准。
@@ -150,6 +150,7 @@ Next / Nuxt 两端服务端目前没有任何自动化测试（审计 H-7），�
 | L-42 | `sync-pulled-schema.mjs` 精确字符串修补无命中断言 | 6 条必需修补加命中断言，未命中 exit 1；补成功 / 失败回归测试 | 否 | ✅ |
 | L-43 | 环境变量与代码双向脱节 | `.env.example` 补 `LOG_RETENTION_DAYS`（Nuxt）与 `NEXT_MEM_CAP_MB`（website）；`SUPABASE_AVATAR_BUCKET` 待确认 | 否 | ✅（部分） |
 | L-44 | React 端 `index.html` 无效 `key` 属性 + viewport 禁用缩放 | 删两个 `key`；viewport 改为允许缩放 | 是：移动端恢复双指缩放 | ✅ |
+| L-45 | React / Next 的 `.npmrc: package-lock=true` 孤立配置 | 确认 CI / Vercel 均使用 pnpm-lock 后删除两端 `.npmrc` | 否：不再生成 npm lockfile | ✅ |
 | L-46 | website 缺 `turbopack.root` 固定 | 补 `turbopack.root`，注释从 Next 平移 | 否 | ✅ |
 | L-47 | `release.yml` 将 `GITHUB_REF_NAME` 插值进 shell 命令 | tag 加 `vX.Y.Z` 白名单；Git 命令改参数数组并加 `--end-of-options` | 否：合法 tag 行为不变 | ✅ |
 | L-48 | 1.7MB 字体在五端各复制一份，无一致性机制 | `build-assets.py` 加五端字体 MD5 一致性断言，缺失或不一致即失败 | 否 | ✅ |
@@ -184,7 +185,6 @@ Next / Nuxt 两端服务端目前没有任何自动化测试（审计 H-7），�
 | L-40 | Vue / Nuxt 端 playground 格式体系分叉 | 是否给 Nuxt 端补 prettier 配置（仓库级决策） |
 | L-41 | React 与 Next 三处依赖版本漂移、锁版方式不一致 | 是否对齐（会改 lockfile，按 §15 约定宜随依赖批次处理） |
 | L-43（部分） | Nuxt 的 `SUPABASE_AVATAR_BUCKET` 无代码读取 | 让代码真读该变量，还是从 example 与 runbook 删行 |
-| L-45 | React / Next 的 `.npmrc: package-lock=true` | 是否有平台依赖该 `package-lock.json`；确认后可删除 |
 | L-49 | `check-locales.yml` 与 `ci.yml` 的 Next 检查重复 | 删除前者是否影响分支保护的必需检查清单 |
 | I-1 | 超长文件与函数拆分 | 是否立项（纯移动的重构，范围大） |
 | I-3 | 概览统计 15 个并行查询可合并 | 是否现在合并（跨日界的等价性需充分验证） |
