@@ -5,7 +5,8 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, asc, count, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNull, ne, sql, type SQL } from 'drizzle-orm';
+import type { PgColumn } from 'drizzle-orm/pg-core';
 import { db } from '@/db/client';
 import {
   users,
@@ -86,18 +87,18 @@ export type UserView = {
   posts: UserPostView[];
 };
 
-const SORTABLE = new Set([
-  'id',
-  'username',
-  'email',
-  'displayName',
-  'employeeNo',
-  'entryDate',
-  'employmentStatus',
-  'status',
-  'createdAt',
-  'updatedAt',
-]);
+const SORTABLE_COLUMNS: Record<string, PgColumn> = {
+  id: users.id,
+  username: users.username,
+  email: users.email,
+  displayName: users.displayName,
+  employeeNo: users.employeeNo,
+  entryDate: users.entryDate,
+  employmentStatus: users.employmentStatus,
+  status: users.status,
+  createdAt: users.createdAt,
+  updatedAt: users.updatedAt,
+};
 
 /** 内置管理员用户名（seed 固定创建，见 src/db/seed.ts） */
 const ADMIN_USERNAME = 'admin';
@@ -258,9 +259,10 @@ export class UsersService {
   }
 
   /** 捕获唯一索引冲突，转换为业务 409 错误 */
-  private handleUniqueError(err: any): never {
+  private handleUniqueError(err: unknown): never {
     // drizzle 0.45 将 pg 错误包装为 DrizzleQueryError，原始错误的 constraint 挂在 cause 上
-    const constraint: string = err?.constraint ?? err?.cause?.constraint ?? '';
+    const dbError = err as { constraint?: string; cause?: { constraint?: string } };
+    const constraint = dbError?.constraint ?? dbError?.cause?.constraint ?? '';
     if (constraint.includes('username')) {
       throw new ConflictException({
         code: 'USERNAME_EXISTS',
@@ -286,7 +288,7 @@ export class UsersService {
         type: 'operation',
         action,
         userId: operatorId,
-        detail: detail === undefined ? null : (detail as any),
+        detail: detail === undefined ? null : detail,
       });
     } catch (err) {
        
@@ -295,7 +297,7 @@ export class UsersService {
   }
 
   /** 仅返回未软删的用户行（共用 WHERE 条件） */
-  private activeWhere(extra?: any) {
+  private activeWhere(extra?: SQL) {
     return extra ? and(isNull(users.deletedAt), extra) : isNull(users.deletedAt);
   }
 
@@ -450,9 +452,10 @@ export class UsersService {
       .where(where);
 
     // 排序白名单，避免注入；次级 createdAt 降序 + id 兜底，主列即 createdAt 时不重复加
-    const sortCol = query.sort && SORTABLE.has(query.sort) ? query.sort : 'createdAt';
+    const sortCol =
+      query.sort && SORTABLE_COLUMNS[query.sort] ? query.sort : 'createdAt';
     const dir = query.order === 'asc' ? asc : desc;
-    const orderBy = dir((users as any)[sortCol]);
+    const orderBy = dir(SORTABLE_COLUMNS[sortCol]);
 
     const rows = await db
       .select()

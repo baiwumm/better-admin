@@ -32,9 +32,10 @@ export type DictItemView = {
 
 @Injectable()
 export class DictService {
-  private handleUniqueError(err: any): never {
+  private handleUniqueError(err: unknown): never {
     // drizzle 0.45 将 pg 错误包装为 DrizzleQueryError，原始错误的 constraint 挂在 cause 上
-    const constraint: string = err?.constraint ?? err?.cause?.constraint ?? '';
+    const dbError = err as { constraint?: string; cause?: { constraint?: string } };
+    const constraint = dbError?.constraint ?? dbError?.cause?.constraint ?? '';
     if (constraint.includes('dict_types_code_unique')) {
       throw new ConflictException({
         code: 'DICT_TYPE_CODE_EXISTS',
@@ -62,7 +63,7 @@ export class DictService {
         type: 'operation',
         action,
         userId: operatorId,
-        detail: detail === undefined ? null : (detail as any),
+        detail: detail === undefined ? null : detail,
       });
     } catch (err) {
        

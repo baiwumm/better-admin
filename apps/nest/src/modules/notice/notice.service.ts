@@ -15,6 +15,7 @@ import {
   lte,
   sql,
 } from 'drizzle-orm';
+import type { PgColumn } from 'drizzle-orm/pg-core';
 import { db } from '@/db/client';
 import {
   notices,
@@ -85,7 +86,13 @@ export type NoticeScopeView = {
   targetName: string | null;
 };
 
-const SORTABLE = new Set(['title', 'status', 'publishTime', 'createdAt', 'updatedAt']);
+const SORTABLE_COLUMNS: Record<string, PgColumn> = {
+  title: notices.title,
+  status: notices.status,
+  publishTime: notices.publishTime,
+  createdAt: notices.createdAt,
+  updatedAt: notices.updatedAt,
+};
 
 /** 全量权限位（对外正数形态，super_admin 判定与守卫一致） */
 const SUPER_ADMIN_POSITIVE = '9223372036854775807';
@@ -123,7 +130,7 @@ export class NoticesService {
         type: 'operation',
         action,
         userId: operatorId,
-        detail: detail === undefined ? null : (detail as any),
+        detail: detail === undefined ? null : detail,
       });
     } catch (err) {
       console.error('[notices] 写入日志失败:', err);
@@ -433,7 +440,7 @@ export class NoticesService {
       .where(where);
 
     const sortCol =
-      query.sort && SORTABLE.has(query.sort) ? query.sort : 'createdAt';
+      query.sort && SORTABLE_COLUMNS[query.sort] ? query.sort : 'createdAt';
     const dir = query.order === 'asc' ? asc : desc;
 
     // 置顶在前、其次按排序列；次级 createdAt 降序 + id 兜底，主列即 createdAt 时不重复加
@@ -456,7 +463,7 @@ export class NoticesService {
       .where(where)
       .orderBy(
         desc(notices.isTop),
-        dir((notices as any)[sortCol]),
+        dir(SORTABLE_COLUMNS[sortCol]),
         ...(sortCol === 'createdAt' ? [] : [desc(notices.createdAt)]),
         desc(notices.id),
       )

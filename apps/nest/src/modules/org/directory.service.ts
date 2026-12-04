@@ -9,6 +9,7 @@ import {
   isNull,
   sql,
 } from 'drizzle-orm';
+import type { PgColumn } from 'drizzle-orm/pg-core';
 import { db } from '@/db/client';
 import { users } from '@/db/schema';
 import {
@@ -20,14 +21,14 @@ import {
 import { DirectoryQueryDto } from './dto/directory-query.dto';
 
 /** 通讯录排序白名单：模块级复用，避免每次请求重建。 */
-const SORTABLE = new Set([
-  'username',
-  'displayName',
-  'employeeNo',
-  'entryDate',
-  'employmentStatus',
-  'createdAt',
-]);
+const SORTABLE_COLUMNS: Record<string, PgColumn> = {
+  username: users.username,
+  displayName: users.displayName,
+  employeeNo: users.employeeNo,
+  entryDate: users.entryDate,
+  employmentStatus: users.employmentStatus,
+  createdAt: users.createdAt,
+};
 
 /**
  * 人员通讯录（契约 v1.6.0）：全员视图实时联查，无缓存延迟。
@@ -76,9 +77,9 @@ export class DirectoryService {
 
     // 排序白名单避免注入；默认创建时间降序
     const sortCol =
-      query.sort && SORTABLE.has(query.sort) ? query.sort : 'createdAt';
+      query.sort && SORTABLE_COLUMNS[query.sort] ? query.sort : 'createdAt';
     const dir = query.order === 'asc' ? asc : desc;
-    const orderBy = dir((users as any)[sortCol]);
+    const orderBy = dir(SORTABLE_COLUMNS[sortCol]);
 
     const rows = await db
       .select({
