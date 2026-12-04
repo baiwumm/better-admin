@@ -1,9 +1,9 @@
-# 机制沉淀：跨端与框架行为的实测结论（§0-§45）
+# 机制沉淀：跨端与框架行为的实测结论（§0-§50）
 
 > 本文沉淀高频疑问的机制结论，供开发与排查快速查阅。
 > 相关设计文档：`apps/nest/docs/database-design.md`（§1.1 超管全量位、§1.5 菜单可见性）、
 > `docs/progress.md`（keepAlive 路由缓存 + 过渡动画重构条目）、`apps/nest/openapi/openapi.yaml`（API Contract）。
-> 持续追加（最新：§45，2026-12-04）；各条按当时代码实现梳理，一律以代码为准。
+> 持续追加（最新：§50，2026-12-04）；各条按当时代码实现梳理，一律以代码为准。
 
 ---
 
@@ -1230,3 +1230,34 @@ beUI（<https://beui.dev>）是 shadcn registry，取用的是**逐字源码**�
 - **做法**：React / Next 的消毒测试文件首行加 `// @vitest-environment jsdom`，该文件独立创建 DOM 环境，其余纯逻辑测试仍保持 Node；Vue / Nuxt 的 Vitest 本就全局使用 jsdom，无需文件头。React / Next 因此新增与 Vue / Nuxt 同版本的 `jsdom` 开发依赖，生产 bundle 不受影响。
 - **验证口径**：断言消毒结果中不存在 `script`、`[onerror]`、`[onclick]`、`[style]`、`form`、`input`、`iframe`，`javascript:` href 被移除，同时常规 `p/strong/em/ul/a` 与安全属性保留。四端各 4 条回归用例，DOMPurify 升级后会在 CI 直接暴露行为漂移。
 - **依据**：四端 `features/notice/sanitize.ts` 与 `features/notice/__tests__/sanitize.test.ts`；审计条目 I-5。
+
+## 46. refresh 轮换必须用条件删除的受影响行数作为并发闸门（Nest / Next / Nuxt，2026-12-04）
+
+- **结论**：「先查旧令牌 → 删旧行 → 插新行」即使包在事务里，也不能阻止两个并发请求都通过前置查询。只有 `DELETE … WHERE token_hash = $1 RETURNING` 的受影响行数才能说明哪个请求真正拿到轮换权；删除 0 行必须抛 401，不能继续插入新会话。
+- **边界**：前置验签、过期与 `tokenVersion` 校验仍保留，用于快速拒绝无效令牌；条件删除是最后一道并发闸门。家族撤销 / 重放检测需要额外状态列，本轮未做。
+- **依据**：三端 `auth.service.ts` / `auth/session.ts`；Nest 10 路并发 e2e 与 Next / Nuxt 探针均验证仅 1 路 200、其余 9 路 `REFRESH_TOKEN_INVALID`。审计条目 L-4。
+
+## 47. 请求超时与调用方取消要用 `AbortSignal.any` 合并，不能互相覆盖（四端 api-client，2026-12-04）
+
+- **结论**：`fetch` 只接受一个 `signal`。若直接传调用方 signal，会丢业务超时；若直接传 `AbortSignal.timeout(30_000)`，会丢组件卸载 / 快速翻页的取消能力。`AbortSignal.any([callerSignal, timeoutSignal])` 才能让任一来源中止同一请求。
+- **查询层配合**：React / Vue 列表 hook 必须把 TanStack Query 提供的 `query.signal` 透传给 `fetchApiList`，否则 queryFn 仍不知道观察者已取消。
+- **测试环境**：Nuxt 全局 jsdom 与 jose 的 `Uint8Array` 跨 realm 会导致验签误报，纯 Node 服务测试可用文件头 `// @vitest-environment node` 单独覆盖。
+- **依据**：四端 `request-signal.ts` / `api-client.ts / use-list-query.ts`。审计条目 L-22。
+
+## 48. 概览统计合并聚合时，昨日计数必须服从 UTC+8 半开日界（Nest / Next / Nuxt，2026-12-04）
+
+- **结论**：一次 30 日 `type + date` 分组可同时派生今日、昨日、7 日 KPI 与 30 日趋势，但昨日必须取日期 Map 的 `yesterday`，不能再用 `>= yesterdayStart AND <= todayStart`——旧实现会把恰在 UTC+8 零点的记录同时计入今天和昨天。
+- **等价性口径**：普通时间戳下 before/after JSON 完全一致；精确午夜边界是旧实现缺陷，单独用 e2e 守卫「零点只计今天」。查询次数从 15 降到 10。
+- **依据**：三端 `stats-service.ts` 与 Nest `stats-overview.e2e-spec.ts`。审计条目 I-3。
+
+## 49. Canvas 静止态降帧应跳过重绘而非停掉状态推进（四端 grid-reveal，2026-12-04）
+
+- **结论**：无图且 `target/eased`、`wanted/split` 均收敛后，Canvas 重绘可降到 12fps；但 `elapsed`、`split` 等轻量状态仍逐帧更新，图片到达时才能立即恢复 60fps，不产生等待图期间的节奏断点。
+- **实现**：`shouldRenderGridFrame` 只在「有图、首帧、未稳态、到达节流间隔」之一返回 true；`scene.split` 仍每帧更新，避免图片加载回调读到旧进度。
+- **依据**：四端 `grid-reveal-frame.ts` 与组件循环。审计条目 M-25。
+
+## 50. 同构漂移检测应比较 AST 打印结果，而不是原始文本（React ↔ Next，2026-12-04）
+
+- **结论**：同构文件常因注释、Prettier 换行和 Next 的 `"use client"` 指令产生原始文本差异，直接 diff 会噪音淹没真实语义漂移。用 TypeScript `createSourceFile + Printer({ removeComments: true })` 归一化后比较，可忽略格式但保留标识符、字面量、调用与控制流差异。
+- **白名单驱动**：只检查明确登记的配对文件（当前 10 组），避免把平台差异误报为缺陷；新增配对须评审。脚本挂在 CI `isomorphic-drift` job 并纳入 `gate`。
+- **依据**：`scripts/check-isomorphic-drift.mjs`、`scripts/isomorphic-drift.json`。审计条目 I-6 第一阶段。

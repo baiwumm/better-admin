@@ -102,6 +102,7 @@ Next / Nuxt 两端服务端目前没有任何自动化测试（审计 H-7），�
 | M-21 | `useOverlayState` 整对象作依赖致 columns 每次渲染重建 | 四处依赖改为稳定的方法引用 | 否 | ✅ |
 | M-22 | Next 端六处未对齐 React 基准 | a 快捷链接分组、b 登录错误码本地化、c 菜单错误本地化、d 时间列本地化、e 菜单 `i18nKey` 校验放宽、f 路由标题补 3 条 | 是：均为对齐性修复 | ✅ |
 | M-23 | `api-types` 手写类型与契约漂移 | 以最全的一端为准平移缺失字段（纯类型追加） | 否 | ✅ |
+| M-25 | grid-reveal 无图状态 rAF 循环不自停 | 四端无图稳态降至 12fps 重绘；有图路径恢复逐帧 | 是：静止态帧率略降 | ✅ |
 | M-26 | CI 浅克隆致 website `lastModified` 全量失真 | `ci.yml` 的 checkout 加 `fetch-depth: 0` | 否 | ✅ |
 | M-27 | 三个 workflow 无显式 `permissions` | 顶层补 `contents: read`；`check-locales` 与 `clean-logs` 补超时，前者补并发取消 | 否 | ✅ |
 | M-28 | Nuxt 端 `check-locales` 无 CI 入口 | `ci.yml` 矩阵为 Nuxt 加一行；同步校准 AGENTS §16 表述 | 否 | ✅ |
@@ -180,7 +181,6 @@ Next / Nuxt 两端服务端目前没有任何自动化测试（审计 H-7），�
 | M-12 | 已读 / 未读名单每次请求全量装载后内存分页 | 是否现在做 SQL 下推改造（审计建议组织规模扩大前改造即可） |
 | M-13 | 发布范围解析逐部门递归 CTE | 是否现在重写（风险较高，需充分的等价性验证） |
 | M-24 | loaders 演示墙主线程逐帧 SVG 插值 | 是否接受偏离 vendor 上游（文件头明示与上游保持一致）；改动后需人工走查动画观感 |
-| M-25 | grid-reveal 无图状态 rAF 循环不自停 | 四端无图稳态降至 12fps 重绘；有图路径恢复逐帧 | 是：静止态帧率略降 | ✅ |
 | L-3（helmet） | Nest 未挂 helmet | 是否引入 `helmet` 依赖（§18 第 10 条评审） |
 | L-6a | 换头像跨扩展名时旧 Storage 对象不清理 | 需连接 Supabase Storage 才能验证，本次全程不碰线上；是否留待线上环境验证后再做 |
 | L-6b | 头像超限的三端状态码与错误码不一致 | 契约是否允许 `AVATAR_FILE_TOO_LARGE` 出现在 413 上 |
@@ -196,4 +196,5 @@ Next / Nuxt 两端服务端目前没有任何自动化测试（审计 H-7），�
 
 ## 5. 文档同步记录
 
-- **2026-12-04**：阶段可处理项收尾，已同步 `docs/progress.md` 置顶条目、`AGENTS.md` §19、`docs/mechanisms.md` §44–§45、`docs/feature-matrix.md`（新增前端纯逻辑回归测试行，分母 29 → 30）与 `docs/code-review-backlog.md`（剩余 21 项统一指向本文件 §4）。未推送、未改根版本、未打 tag。
+- **2026-12-04（首批）**：阶段可处理项收尾，已同步 `docs/progress.md` 置顶条目、`AGENTS.md` §19、`docs/mechanisms.md` §44–§45、`docs/feature-matrix.md`（新增前端纯逻辑回归测试行，分母 29 → 30）与 `docs/code-review-backlog.md`（剩余 21 项统一指向本文件 §4）。未推送、未改根版本、未打 tag。
+- **2026-12-04（剩余项批次）**：修复 L-4、M-5、M-10、L-22、L-12、M-20、L-45、L-49、I-3、M-25，并完成 H-7 / I-6 第一阶段；同步 `progress.md` 新条目、`mechanisms.md` §46–§50、`feature-matrix.md` 测试说明、`code-review-backlog.md` 与 `AGENTS.md` §19。汇总更新为 87 项已修复、9 项整条待确认；部分子项与补充发现仍在 §4。未推送、未改根版本、未打 tag。
