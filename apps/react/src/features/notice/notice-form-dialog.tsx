@@ -43,6 +43,7 @@ import { RichTextEditor } from "./rich-text-editor";
 
 import { fetchApiList } from "@/lib/api-client";
 import { useTranslation } from "@/i18n";
+import { toISOWithOffset } from "@/lib/notice-datetime";
 
 /**
  * 公告发布/编辑弹窗（契约 v1.7.0）。
@@ -85,27 +86,6 @@ function toLocalMinuteInput(iso: string | null | undefined): string {
   const pad = (n: number) => String(n).padStart(2, "0");
 
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-/**
- * DatePicker 本地值 → 带本地时区偏移的 ISO 时间戳。
- * 无时区的 "YYYY-MM-DDTHH:mm" 会被服务端按**服务器时区**解释，
- * 服务器与用户时区不一致时定时发布时间漂移（契约 format: date-time 要求 RFC3339）。
- */
-function toISOWithOffset(localMinute: string): string {
-  if (!localMinute) return "";
-  const d = new Date(localMinute);
-
-  if (Number.isNaN(d.getTime())) return "";
-  const pad = (n: number) => String(Math.abs(n)).padStart(2, "0");
-  const offset = -d.getTimezoneOffset();
-  const sign = offset >= 0 ? "+" : "-";
-
-  return (
-    `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` +
-    `T${pad(d.getHours())}:${pad(d.getMinutes())}:00` +
-    `${sign}${pad(Math.floor(offset / 60))}:${pad(offset % 60)}`
-  );
 }
 
 const noticeFormSchema = z
