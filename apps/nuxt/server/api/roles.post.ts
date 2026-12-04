@@ -3,6 +3,7 @@ import { requireAuthUser } from '../lib/route-auth'
 import { createRole } from '../lib/roles-service'
 import { ServerApiError } from '../lib/http'
 import { jsonOk, handleRouteError } from '../lib/route-helpers'
+import { findInvalidBooleanField } from '../lib/validation'
 
 /**
  * POST /api/roles（ADD 位）：创建（code 唯一，创建后不可改）。
@@ -51,6 +52,10 @@ export default defineEventHandler(async (event) => {
         '角色描述不能超过 200 个字符'
       )
     }
+    const invalidBoolean = findInvalidBooleanField(body, ['enabled'])
+    if (invalidBoolean) {
+      throw new ServerApiError(400, 'VALIDATION_ERROR', `${invalidBoolean} 必须为布尔值`)
+    }
 
     const role = await createRole(
       {
@@ -58,7 +63,7 @@ export default defineEventHandler(async (event) => {
         code: body.code.trim(),
         description:
           typeof body.description === 'string' ? body.description : undefined,
-        enabled: body.enabled === undefined ? undefined : Boolean(body.enabled),
+        enabled: body.enabled as boolean | undefined,
         sort: typeof body.sort === 'number' ? body.sort : undefined
       },
       operator.id

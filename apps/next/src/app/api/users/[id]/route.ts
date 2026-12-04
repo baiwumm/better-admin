@@ -6,6 +6,7 @@ import { findUser, removeUser, updateUser } from "@/lib/server/users-service";
 import { ServerApiError } from "@/lib/server/http";
 import { jsonOk, handleRouteError } from "@/lib/server/route-helpers";
 import { EMAIL_PATTERN } from "@/lib/constants";
+import { isEntryDate, isStringArray } from "@/lib/server/validation";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -52,6 +53,30 @@ export async function PUT(request: NextRequest, context: RouteContext) {
     }
     if (typeof body.email === "string" && body.email.length > 100) {
       throw new ServerApiError(400, "VALIDATION_ERROR", "邮箱最长 100 字符");
+    }
+    if (body.roleIds != null && !isStringArray(body.roleIds)) {
+      throw new ServerApiError(
+        400,
+        "VALIDATION_ERROR",
+        "roleIds 必须为字符串数组",
+      );
+    }
+    if (body.postIds != null && !isStringArray(body.postIds)) {
+      throw new ServerApiError(
+        400,
+        "VALIDATION_ERROR",
+        "postIds 必须为字符串数组",
+      );
+    }
+    if (body.entryDate != null && !isEntryDate(body.entryDate)) {
+      throw new ServerApiError(
+        400,
+        "VALIDATION_ERROR",
+        "entryDate 必须为 YYYY-MM-DD 格式",
+      );
+    }
+    if (body.avatar != null && typeof body.avatar !== "string") {
+      throw new ServerApiError(400, "VALIDATION_ERROR", "avatar 必须为字符串");
     }
 
     const user = await updateUser(

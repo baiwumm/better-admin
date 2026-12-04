@@ -5,6 +5,7 @@ import { requireAuthUser } from "@/lib/server/route-auth";
 import { findRole, removeRole, updateRole } from "@/lib/server/roles-service";
 import { ServerApiError } from "@/lib/server/http";
 import { jsonOk, handleRouteError } from "@/lib/server/route-helpers";
+import { findInvalidBooleanField } from "@/lib/server/validation";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -52,6 +53,16 @@ export async function PUT(request: NextRequest, context: RouteContext) {
       );
     }
 
+    const invalidBoolean = findInvalidBooleanField(body, ["enabled"]);
+
+    if (invalidBoolean) {
+      throw new ServerApiError(
+        400,
+        "VALIDATION_ERROR",
+        `${invalidBoolean} 必须为布尔值`,
+      );
+    }
+
     const role = await updateRole(
       id,
       {
@@ -62,7 +73,7 @@ export async function PUT(request: NextRequest, context: RouteContext) {
             : typeof body.description === "string" || body.description === null
               ? (body.description as string | null)
               : undefined,
-        enabled: body.enabled === undefined ? undefined : Boolean(body.enabled),
+        enabled: body.enabled as boolean | undefined,
         sort: typeof body.sort === "number" ? body.sort : undefined,
       },
       operator.id,

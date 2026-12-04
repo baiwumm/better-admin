@@ -10,6 +10,7 @@ import {
   jsonError,
   handleRouteError,
 } from "@/lib/server/route-helpers";
+import { findInvalidBooleanField } from "@/lib/server/validation";
 
 /**
  * GET /api/menus（契约 v1.6.0 /menus，200）。
@@ -53,6 +54,21 @@ export async function POST(request: NextRequest) {
       throw new ServerApiError(400, "VALIDATION_ERROR", "label 与 icon 为必填");
     }
 
+    const invalidBoolean = findInvalidBooleanField(body, [
+      "keepAlive",
+      "hideInMenu",
+      "enabled",
+      "defaultOpen",
+    ]);
+
+    if (invalidBoolean) {
+      throw new ServerApiError(
+        400,
+        "VALIDATION_ERROR",
+        `${invalidBoolean} 必须为布尔值`,
+      );
+    }
+
     const node = await createMenu(
       {
         label: body.label.trim(),
@@ -69,15 +85,10 @@ export async function POST(request: NextRequest) {
             ? body.parentId
             : null,
         sort: typeof body.sort === "number" ? body.sort : undefined,
-        keepAlive:
-          body.keepAlive === undefined ? undefined : Boolean(body.keepAlive),
-        hideInMenu:
-          body.hideInMenu === undefined ? undefined : Boolean(body.hideInMenu),
-        enabled: body.enabled === undefined ? undefined : Boolean(body.enabled),
-        defaultOpen:
-          body.defaultOpen === undefined
-            ? undefined
-            : Boolean(body.defaultOpen),
+        keepAlive: body.keepAlive as boolean | undefined,
+        hideInMenu: body.hideInMenu as boolean | undefined,
+        enabled: body.enabled as boolean | undefined,
+        defaultOpen: body.defaultOpen as boolean | undefined,
         permissions:
           typeof body.permissions === "string" ? body.permissions : "0",
       },

@@ -4,6 +4,7 @@ import { updateUser } from '../../lib/users-service'
 import { ServerApiError } from '../../lib/http'
 import { jsonOk, handleRouteError } from '../../lib/route-helpers'
 import { EMAIL_PATTERN } from '../../../app/lib/constants'
+import { isEntryDate, isStringArray } from '../../lib/validation'
 
 /** PUT /api/users/:id（EDIT 位）— 更新（停用走目标保护校验）。 */
 export default defineEventHandler(async (event) => {
@@ -35,6 +36,22 @@ export default defineEventHandler(async (event) => {
     }
     if (typeof body.email === 'string' && body.email.length > 100) {
       throw new ServerApiError(400, 'VALIDATION_ERROR', '邮箱最长 100 字符')
+    }
+    if (body.roleIds != null && !isStringArray(body.roleIds)) {
+      throw new ServerApiError(400, 'VALIDATION_ERROR', 'roleIds 必须为字符串数组')
+    }
+    if (body.postIds != null && !isStringArray(body.postIds)) {
+      throw new ServerApiError(400, 'VALIDATION_ERROR', 'postIds 必须为字符串数组')
+    }
+    if (body.entryDate != null && !isEntryDate(body.entryDate)) {
+      throw new ServerApiError(
+        400,
+        'VALIDATION_ERROR',
+        'entryDate 必须为 YYYY-MM-DD 格式'
+      )
+    }
+    if (body.avatar != null && typeof body.avatar !== 'string') {
+      throw new ServerApiError(400, 'VALIDATION_ERROR', 'avatar 必须为字符串')
     }
 
     const user = await updateUser(

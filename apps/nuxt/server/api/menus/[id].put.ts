@@ -3,6 +3,7 @@ import { requireAuthUser } from '../../lib/route-auth'
 import { updateMenu } from '../../lib/menus-service'
 import { ServerApiError } from '../../lib/http'
 import { jsonOk, handleRouteError } from '../../lib/route-helpers'
+import { findInvalidBooleanField } from '../../lib/validation'
 
 /** PUT /api/menus/:id（EDIT 位）— 更新（to 传 null 转为目录节点）。 */
 export default defineEventHandler(async (event) => {
@@ -17,6 +18,16 @@ export default defineEventHandler(async (event) => {
       body = await readBody(event)
     } catch {
       throw new ServerApiError(400, 'VALIDATION_ERROR', '请求体不是合法 JSON')
+    }
+
+    const invalidBoolean = findInvalidBooleanField(body, [
+      'keepAlive',
+      'hideInMenu',
+      'enabled',
+      'defaultOpen'
+    ])
+    if (invalidBoolean) {
+      throw new ServerApiError(400, 'VALIDATION_ERROR', `${invalidBoolean} 必须为布尔值`)
     }
 
     const node = await updateMenu(
@@ -43,15 +54,10 @@ export default defineEventHandler(async (event) => {
               ? body.parentId
               : null,
         sort: typeof body.sort === 'number' ? body.sort : undefined,
-        keepAlive:
-          body.keepAlive === undefined ? undefined : Boolean(body.keepAlive),
-        hideInMenu:
-          body.hideInMenu === undefined ? undefined : Boolean(body.hideInMenu),
-        enabled: body.enabled === undefined ? undefined : Boolean(body.enabled),
-        defaultOpen:
-          body.defaultOpen === undefined
-            ? undefined
-            : Boolean(body.defaultOpen),
+        keepAlive: body.keepAlive as boolean | undefined,
+        hideInMenu: body.hideInMenu as boolean | undefined,
+        enabled: body.enabled as boolean | undefined,
+        defaultOpen: body.defaultOpen as boolean | undefined,
         permissions:
           typeof body.permissions === 'string' ? body.permissions : undefined
       },
