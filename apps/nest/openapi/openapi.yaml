@@ -213,7 +213,10 @@ info:
     其他状态返回 409 NOTICE_NOT_PUBLISHED；POST /notices/{id}/withdraw 在同一
     事务内清理指向该公告的 notice_publish / notice_remind 站内信，避免死链接。
     无 Schema 变化；Nest / Next / Nuxt 三端同批对齐，React / Vue 消费既有错误码。
-  version: 1.14.2
+    v1.14.3 DELETE /logs?ids= 单次最多 200 个日志 ID，超限返回
+    400 VALIDATION_ERROR；空列表与无效 ID 仍返回 400 INVALID_OPERATION。
+    无 Schema 变化，Nest / Next / Nuxt 三端同批对齐。
+  version: 1.14.3
 
 servers:
   - url: https://nest.baiwumm.com/api
@@ -3834,6 +3837,7 @@ paths:
       summary: 批量删除日志（逗号分隔 ID 列表，v1.4.8）
       description: >
         通过 Query 参数 ids 传递逗号分隔的日志 ID 列表（如 ?ids=id1,id2,id3）进行批量删除。
+        单次最多 200 个 ID，超限返回 400 VALIDATION_ERROR。
         语义与 DELETE /users?ids= 对齐：任一 ID 无效即整体拒绝（400 INVALID_OPERATION），全有全无。
       x-permission: BATCH_DELETE
       parameters:
@@ -3842,7 +3846,7 @@ paths:
           required: true
           schema:
             type: string
-          description: 逗号分隔的日志 ID 列表
+          description: 逗号分隔的日志 ID 列表，单次最多 200 个
       responses:
         '200':
           description: 成功
@@ -3856,14 +3860,20 @@ paths:
                     type: object
                     nullable: true
         '400':
-          description: 部分 ID 无效（INVALID_OPERATION）
+          description: ID 超限（VALIDATION_ERROR）或部分 ID 无效（INVALID_OPERATION）
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-              example:
-                code: INVALID_OPERATION
-                message: 部分日志 ID 无效
+              examples:
+                tooMany:
+                  value:
+                    code: VALIDATION_ERROR
+                    message: 日志 ID 单次最多 200 个
+                invalid:
+                  value:
+                    code: INVALID_OPERATION
+                    message: 部分日志 ID 无效
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
