@@ -134,7 +134,7 @@ Next / Nuxt 两端服务端目前没有任何自动化测试（审计 H-7），�
 | L-29 | Next 端「查看我的公告」无 pending 态；密码校验测试两端不同步 | Next 补 pending 态；测试以 React 版为准同步 | 是：按钮导航期间禁用 | ✅ |
 | L-30 | 死代码（4 处） | 删除 | 否 | ✅ |
 | L-31 | `use-grant-tree` 的 `selectedItems` 用深层 `ref` 持有循环引用树 | 改 `shallowRef` | 否 | ✅ |
-| L-32 | `KeepAliveOutlet` 两个路径级映射无上限增长 | `pruneTabs` 时清理无对应标签的映射；sessionStorage 表加条目上限 | 否 | ⬜ |
+| L-32 | `KeepAliveOutlet` 两个路径级映射无上限增长 | 标签路径变化时清理无对应标签的映射；Nuxt sessionStorage 表加 200 条上限 | 否 | ✅ |
 | L-33 | Next 端 code-block 页安装命令写成 `better-admin-react` | 改为 `better-admin-next` | 是：展示文案 | ⬜ |
 | L-34 | Vue / Nuxt 端 theme-switch 页缺卸载兜底摘除属性 | 补 `onBeforeUnmount` | 是：对齐 React | ⬜ |
 | L-35 | Vue / Nuxt 端 okr-tree 页 fit 双 rAF 无失活取消 | fit 内层回调首行加失活守卫 | 否：消除边缘观感缺陷 | ⬜ |

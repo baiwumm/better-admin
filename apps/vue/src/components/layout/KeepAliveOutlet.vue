@@ -13,6 +13,7 @@ import {
 import { type RouteLocationNormalized, useRoute, useRouter } from "vue-router";
 
 import { useMenus } from "@/composables/use-menus";
+import { prunePathCache } from "@/lib/keepalive-cache";
 import { collectKeepAlivePaths, findActivePath } from "@/lib/menu-utils";
 import { isAdminLayoutRoute } from "@/lib/route-access";
 import { canRouteVt, startRouteVt } from "@/lib/route-vt";
@@ -229,6 +230,15 @@ function pageHostFor(path: string): Component {
 
   return host;
 }
+
+// 标签关闭 / 权限治理 / 重置后同步裁剪宿主映射；当前路由保留到导航完成。
+watch(
+  [() => tabsStore.paths, () => route.path],
+  ([paths, currentPath]) => {
+    prunePathCache(hostCache, [...paths, currentPath]);
+  },
+  { immediate: true, flush: "post" },
+);
 
 // ── 滚动回顶：本组件根为 fragment，$el 为首个锚点节点，其父级即面板 body 滚动容器 ──
 const instance = getCurrentInstance();
