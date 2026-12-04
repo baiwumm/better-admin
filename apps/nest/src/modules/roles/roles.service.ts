@@ -355,7 +355,9 @@ export class RolesService {
         .update(roles)
         .set({
           name: dto.name ?? existing.name,
-          description: dto.description ?? existing.description,
+          // undefined 保留旧值，显式 null 清空（对齐 RoleUpdateRequest nullable）
+          description:
+            dto.description === undefined ? existing.description : dto.description,
           enabled: dto.enabled ?? existing.enabled,
           sort: dto.sort ?? existing.sort,
         })
