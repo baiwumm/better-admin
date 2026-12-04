@@ -178,7 +178,7 @@ export function UsersPage() {
       setFormContext({ mode, user });
       userDialog.open();
     },
-    [userDialog],
+    [userDialog.open],
   );
 
   // ---------------- 变更操作 ----------------
@@ -495,9 +495,9 @@ export function UsersPage() {
       canResetPassword,
       isProtectedUser,
       openForm,
-      resetPwdDialog,
-      deleteDialog,
-      statusDialog,
+      resetPwdDialog.open,
+      deleteDialog.open,
+      statusDialog.open,
     ],
   );
 

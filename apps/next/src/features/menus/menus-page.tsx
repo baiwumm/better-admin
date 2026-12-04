@@ -127,7 +127,7 @@ export function MenusPage() {
       setFormContext({ mode, node });
       formDialog.open();
     },
-    [formDialog],
+    [formDialog.open],
   );
 
   const onEdit = useCallback(
@@ -143,7 +143,7 @@ export function MenusPage() {
       setDeleteTarget(node);
       deleteDialog.open();
     },
-    [deleteDialog],
+    [deleteDialog.open],
   );
 
   const columns = useMenusTableColumns({
