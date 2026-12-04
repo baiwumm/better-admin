@@ -203,7 +203,10 @@ export async function proxy(request: NextRequest) {
 export const config = {
   // Next 16 的 proxy 恒定运行于 Node.js runtime（官方约定，无需也不允许声明）
   matcher: [
-    // 排除 API（Route Handler 自行鉴权）与静态资源
-    "/((?!api|_next|favicon|logo|apple-touch|web-app-manifest|site\.webmanifest|fonts/).*)",
+    // 排除 API（Route Handler 自行鉴权）与静态资源。
+    // 目录排除必须带 / 边界，文件排除使用精确文件名，避免 /faviconbar、
+    // /logo-demo、/apiary 等未来页面路径因前缀相同而静默绕过守卫。
+    // 新增受保护页面时不得命中以下静态排除项。
+    "/((?!api(?:/|$)|_next(?:/|$)|favicon\\.ico$|favicon\\.png$|favicon\\.svg$|favicon_light\\.(?:png|svg)$|favicon-96x96\\.png$|logo\\.(?:png|svg)$|logo-dark\\.(?:png|svg)$|apple-touch-icon\\.png$|apple-icon\\.png$|web-app-manifest-(?:192x192|512x512)\\.png$|site\\.webmanifest$|manifest\\.json$|icon0\\.svg$|icon1\\.png$|fonts/|playground/).*)",
   ],
 };
