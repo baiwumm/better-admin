@@ -77,6 +77,58 @@ describe("createListStore", () => {
     expect(after.filters).toBe(before.filters);
   });
 
+  it("同值 setSearch / reset 幂等：不重置页码、不 bump epoch", () => {
+    const useStore = createListStore({ status: null });
+
+    useStore.getState().setSearch("admin");
+    useStore.getState().setPage(4);
+    const before = useStore.getState();
+
+    useStore.getState().setSearch("admin");
+    expect(useStore.getState().page).toBe(4);
+    expect(useStore.getState().epoch).toBe(before.epoch);
+
+    useStore.getState().reset();
+    const afterReset = useStore.getState();
+
+    useStore.getState().reset();
+    expect(useStore.getState().epoch).toBe(afterReset.epoch);
+  });
+
+  it("setSearch / setFilters 均重置回第 1 页", () => {
+    const useStore = createListStore<{ status: string | null }>({
+      status: null,
+    });
+
+    useStore.getState().setPage(4);
+    useStore.getState().setSearch("admin");
+    expect(useStore.getState().page).toBe(1);
+
+    useStore.getState().setPage(4);
+    useStore.getState().setFilters({ status: "active" });
+    expect(useStore.getState().page).toBe(1);
+  });
+
+  it("setSorting 写入排序状态", () => {
+    const useStore = createListStore({});
+
+    useStore.getState().setSorting([{ desc: true, id: "createdAt" }]);
+
+    expect(useStore.getState().sorting).toEqual([
+      { desc: true, id: "createdAt" },
+    ]);
+  });
+
+  it("不同 store 实例状态互相隔离", () => {
+    const useA = createListStore<{ status: string | null }>({ status: null });
+    const useB = createListStore({ type: "all" });
+
+    useA.getState().setPage(2);
+
+    expect(useA.getState().page).toBe(2);
+    expect(useB.getState().page).toBe(1);
+  });
+
   it("setFilters 局部合并且不覆盖其它筛选字段", () => {
     const useStore = createListStore<{
       status: string | null;

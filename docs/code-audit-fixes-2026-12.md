@@ -155,7 +155,7 @@ Next / Nuxt 两端服务端目前没有任何自动化测试（审计 H-7），�
 | --- | --- | --- | --- | --- |
 | I-2 | 位掩码合法性校验同端内手写多份 | Nest 下沉到 `permissions.enum.ts`，Next / Nuxt 上移到 `permissions.ts`；补 1023 / -1 / 1024 回归 | 否 | ✅ |
 | I-4 | Next / Nuxt 用户列表三次回填串行；Nest 多查一列 | 三组回填改 `Promise.all` 并按原序合并；删未消费 `createdAt` 投影 | 否 | ✅ |
-| I-5 | 前端纯逻辑测试缺口 | 补 `sanitizeNoticeHtml` 测试（四端）；React 端 hook 测试适配到 Next | 否 | ⬜ |
+| I-5 | 前端纯逻辑测试缺口 | 四端补 `sanitizeNoticeHtml` 行为回归；Next 补 `use-list-query` 并增强 `create-list-store`；Vue / Nuxt 整理 `computed` 导入 | 否 | ✅ |
 | I-8 | Vue 端 `build` 先构建后类型检查 | 对调为 `type-check && vite build` | 否 | ⬜ |
 
 ## 4. 待确认清单（不在本分支动手）

@@ -2,6 +2,7 @@ import type { ListQueryParams } from "@/lib/api-types";
 import type { ListStore } from "@/lib/list-store";
 
 import { keepPreviousData, useQuery } from "@tanstack/vue-query";
+import { computed } from "vue";
 
 import { fetchApiList } from "@/lib/api-client";
 
@@ -168,6 +169,3 @@ export function useListQuery<
     submitSearch,
   };
 }
-
-// computed 自动导入依赖（unplugin-auto-import 未覆盖纯 ts 文件），显式引入
-import { computed } from "vue";
