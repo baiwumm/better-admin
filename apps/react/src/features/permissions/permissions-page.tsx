@@ -61,7 +61,14 @@ export function PermissionsPage() {
     () =>
       (data ?? [])
         .map((item, index) => ({ ...item, order: index }))
-        .sort((a, b) => a.bits - b.bits || a.order - b.order),
+        .sort((a, b) => {
+          const aBits = BigInt(a.bits);
+          const bBits = BigInt(b.bits);
+
+          if (aBits !== bBits) return aBits < bBits ? -1 : 1;
+
+          return a.order - b.order;
+        }),
     [data],
   );
 

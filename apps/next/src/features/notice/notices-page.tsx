@@ -103,17 +103,16 @@ function formatScopeSummary(
 export function NoticesPage() {
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
-  const userId = useAuthStore((state) => state.user?.id);
   const currentUser = useAuthStore((state) => state.user);
-  const currentUserId = currentUser?.id;
+  const userId = currentUser?.id;
   const currentUserIsSuperAdmin = isSuperAdminOperator(currentUser);
   const { canAdd, canEdit, canDelete } = useMenuPermissions();
 
   // 发布人本人或 super_admin 才显示编辑/撤回/删除入口（与后端保护一致）
   const isOperator = useCallback(
     (notice: Notice) =>
-      notice.publisherId === currentUserId || currentUserIsSuperAdmin,
-    [currentUserId, currentUserIsSuperAdmin],
+      notice.publisherId === userId || currentUserIsSuperAdmin,
+    [userId, currentUserIsSuperAdmin],
   );
 
   // ---------------- 列表（服务端分页 + 筛选 + 排序） ----------------

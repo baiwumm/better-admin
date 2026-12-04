@@ -130,7 +130,7 @@ Next / Nuxt 两端服务端目前没有任何自动化测试（审计 H-7），�
 | L-25 | 头像 objectURL 缺卸载兜底释放 | 补 `useEffect` 清理 | 否 | ✅ |
 | L-26 | 公告表单提交失败弹两个相同错误 toast | 删除 mutation 的 `onError`，保留 `toast.promise` | 是：失败提示由两个变一个 | ✅ |
 | L-27 | `super_admin` / 内置 admin 写保护规则多处手写 | 抽 `lib/user-protection.ts`，统一用常量 | 否 | ✅ |
-| L-28 | 位掩码列排序依赖字符串隐式转数字；重复订阅同一 store 切片 | 排序改 `BigInt`；合并订阅 | 否 | ⬜ |
+| L-28 | 位掩码列排序依赖字符串隐式转数字；重复订阅同一 store 切片 | 排序改 `BigInt`；合并订阅 | 否 | ✅ |
 | L-29 | Next 端「查看我的公告」无 pending 态；密码校验测试两端不同步 | Next 补 pending 态；测试以 React 版为准同步 | 是：按钮导航期间禁用 | ⬜ |
 | L-30 | 死代码（4 处） | 删除 | 否 | ⬜ |
 | L-31 | `use-grant-tree` 的 `selectedItems` 用深层 `ref` 持有循环引用树 | 改 `shallowRef` | 否 | ⬜ |
