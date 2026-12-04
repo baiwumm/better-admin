@@ -1,9 +1,9 @@
-# 机制沉淀：跨端与框架行为的实测结论（§0-§43）
+# 机制沉淀：跨端与框架行为的实测结论（§0-§45）
 
 > 本文沉淀高频疑问的机制结论，供开发与排查快速查阅。
 > 相关设计文档：`apps/nest/docs/database-design.md`（§1.1 超管全量位、§1.5 菜单可见性）、
 > `docs/progress.md`（keepAlive 路由缓存 + 过渡动画重构条目）、`apps/nest/openapi/openapi.yaml`（API Contract）。
-> 持续追加（最新：§43，2026-10-14）；各条按当时代码实现梳理，一律以代码为准。
+> 持续追加（最新：§45，2026-12-04）；各条按当时代码实现梳理，一律以代码为准。
 
 ---
 
@@ -1216,3 +1216,17 @@ beUI（<https://beui.dev>）是 shadcn registry，取用的是**逐字源码**�
 - **XFF[0] 是伪造可控位，禁止当限流 / 封禁 key**：实测带 `X-Forwarded-For: 203.0.113.99` 的请求，上游把伪造值**保留在最左**、真实 client 被 append 在其后（xff 原串 `203.0.113.99,113.80.30.201,…`）。若按 XFF[0] 计数，攻击者每请求换一个伪造值即可完全绕过按 IP 限流。正确做法只有 Express `trust proxy` 跳数语义（`req.ip` / `req.ips`），配置依据是实测 XFF 段数而非文档或猜测——**本次 1 → 2 → 3 三次部署才定准，教训：换部署平台 / 代理架构变化时，先用一条 401 日志的 `detail.xff` 核实链路再定值**。
 - **取证位（保留在代码里，勿删）**：error 日志 `detail.clientIp`（trust 解析后的 `req.ip` 本体）、`detail.xff`（原串）、`detail.reqIps`（trust 中间值）——行级 `ip` 字段取 `XFF[0]`（auth 日志既有行为，仅供展示参考），排查限流分桶必须看 `detail.clientIp`。验证限流是否真生效的口径：同 IP 25 连发应出现 429；全 401 且 `detail.clientIp` 逐请求变化 ⇒ trust 跳数配错。
 - **对照面**：Next / Nuxt 在 Vercel，平台层 WAF 限流按 Vercel 自己识别的 client IP 计数，不经过应用层 trust proxy——同类坑只存在于 Render 侧自建限流（本条）与任何自反代场景（如将来前置 Nginx / CF 橙云，跳数需同步 +1）。依据：`apps/nest/src/main.ts`（trust proxy 3 注释含取证样本）、`apps/nest/src/common/guards/auth-throttler.guard.ts`、`apps/nest/src/common/filters/http-exception.filter.ts`（取证字段）；过程记录 `docs/progress.md` 2026-10-14 条目、`docs/launch-runbook.md` §1.3。
+
+## 44. 独立回填查询用 `Promise.all` 并发后，必须按输入索引合并才能保持行序与 JSON 字段序（Next / Nuxt 用户列表，2026-12-04）
+
+- **结论**：`attachDeptNames` / `attachPosts` / `attachRoles` 互不依赖，可并发发起；但 `Promise.all` 只保证结果数组与输入 promises **同序**，不保证查询完成顺序。合并时仍应以原始 `base` 行索引为准，不能按某个回填结果的遍历顺序重排。
+- **字段序也是响应契约的一部分**：原串行实现依次得到 `base + deptName → posts → roles`，对象字段插入顺序固定。并行实现先展开 `withDept` 行，再显式补 `posts`、`roles`，保持 JSON 序列化顺序不变；回归测试用延迟查询验证三组查询全部启动后才允许任一完成，并断言最终字段顺序与回填值。
+- **类型边界**：并行阶段的 `base` 尚无 `posts`，`attachRoles` 若继续要求 `Omit<User, "roles">` 会错误地要求 `posts` 已存在。将输入泛型收窄为 `T extends Omit<User, "roles" | "posts">`，返回 `T & { roles }`，既保留已有字段，也避免不安全 cast。
+- **依据**：`apps/next/src/lib/server/users-service.ts`、`apps/nuxt/server/lib/users-service.ts` 及两端 `users-service-projection.test.ts`；审计条目 I-4。
+
+## 45. DOMPurify 的真实行为测试需要 DOM 环境；Vitest 可按文件声明 `jsdom`，无需切换全仓测试环境（四端公告消毒，2026-12-04）
+
+- **结论**：在 Node 环境直接 `import DOMPurify from "dompurify"` 得到的是未绑定 window 的工厂函数，`DOMPurify.sanitize` 为 `undefined`；只 mock 配置只能验证参数，无法证明 script / 事件属性 / 禁用标签确实被剥离。
+- **做法**：React / Next 的消毒测试文件首行加 `// @vitest-environment jsdom`，该文件独立创建 DOM 环境，其余纯逻辑测试仍保持 Node；Vue / Nuxt 的 Vitest 本就全局使用 jsdom，无需文件头。React / Next 因此新增与 Vue / Nuxt 同版本的 `jsdom` 开发依赖，生产 bundle 不受影响。
+- **验证口径**：断言消毒结果中不存在 `script`、`[onerror]`、`[onclick]`、`[style]`、`form`、`input`、`iframe`，`javascript:` href 被移除，同时常规 `p/strong/em/ul/a` 与安全属性保留。四端各 4 条回归用例，DOMPurify 升级后会在 CI 直接暴露行为漂移。
+- **依据**：四端 `features/notice/sanitize.ts` 与 `features/notice/__tests__/sanitize.test.ts`；审计条目 I-5。

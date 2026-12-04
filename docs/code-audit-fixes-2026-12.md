@@ -196,4 +196,4 @@ Next / Nuxt 两端服务端目前没有任何自动化测试（审计 H-7），�
 
 ## 5. 文档同步记录
 
-阶段完成时追加：`docs/progress.md`、`AGENTS.md` §19、`docs/mechanisms.md`、`docs/feature-matrix.md`、`docs/code-review-backlog.md`。
+- **2026-12-04**：阶段可处理项收尾，已同步 `docs/progress.md` 置顶条目、`AGENTS.md` §19、`docs/mechanisms.md` §44–§45、`docs/feature-matrix.md`（新增前端纯逻辑回归测试行，分母 29 → 30）与 `docs/code-review-backlog.md`（剩余 21 项统一指向本文件 §4）。未推送、未改根版本、未打 tag。

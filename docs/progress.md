@@ -2,6 +2,15 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### 全库代码审计修复批次收尾（2026-12-04）
+
+- **范围与结果**：分支 `fix/code-audit-2026-12` 自 `e9a1e90` 切出，代码修复阶段共 79 个提交（不含本文档收尾提交）；审计 96 项中修复 75 项，另处理补充发现 4 项中的 2 项，剩余 21 项因方向不唯一或需产品 / 运维决策，统一登记在 [`docs/code-audit-fixes-2026-12.md`](code-audit-fixes-2026-12.md) §4，不在本分支静默选方案。
+- **主要修复**：严重项 2/2（公告查询键冲突、Next 定时发布时区）；高危项 6/7（refresh jti、公告统计批量查询、标签治理、候选人分页、字典清空、定时发布原子化）；中低项覆盖并发写保护、显式列投影、原子 token 撤销、错误码与 i18n 对齐、资源释放、构建与 CI 加固等。建议项完成位掩码校验单源、用户列表并行回填、前端纯逻辑回归与 Vue 类型检查先行。
+- **前端测试补齐**：四端新增 `sanitizeNoticeHtml` 真实 DOM 回归，覆盖脚本、事件属性、内联样式、禁用标签与 `javascript:` 协议；Next 补 `use-list-query` 测试并增强 `create-list-store`，Vue / Nuxt 整理 `computed` 导入。React / Next 增加 `jsdom` 开发依赖，仅测试环境使用。
+- **验证**：Nest 52、React 121、Next 145、Vue 127、Nuxt 145 个测试通过；五端类型检查、改动文件 ESLint 与生产构建通过。Nest e2e 曾因本机动态端口命中 Fetch 禁止端口出现 `bad port`，单独重跑 52/52 通过，属已登记环境噪声 E-2。
+- **已知限制**：L-43 仍为部分完成（`SUPABASE_AVATAR_BUCKET` 是否接入代码待确认）；L-48 字体一致性函数已用 PIL stub 验证，但本机缺 Pillow，未执行完整资产生成；L-8 的 `playground/` proxy 排除范围与 L-11 重复 ID 排序语义保留为复审风险，未在无产品结论时扩大行为变更。
+- **收尾**：同步 `feature-matrix.md`、`code-review-backlog.md`、`mechanisms.md` §44–§45 与 `AGENTS.md` §19；未推送、未改根版本、未打 tag。
+
 ### Vercel 构建按目录过滤（2026-11-19）
 
 - **问题**：四端 Vercel 项目此前「任何提交都全量构建」——纯文档提交（如 PR #7、`31ced24`）也会触发四个项目的 preview + production，免费额度（约 100 次构建/天）被快速耗尽，当天出现 `Deployment rate limited — retry in 24 hours`。
