@@ -1163,17 +1163,23 @@ export class NoticesService {
       });
     }
 
-    await db.insert(notifications).values(
-      unreadUserIds.map((recipientId) => ({
-        recipientId,
-        type: 'notice_remind',
-        title: `您有一条未读公告：【${notice.title}】，请尽快查阅`,
-        link: `/org/notices/${id}`,
-      })),
-    );
-    await db
-      .insert(noticeRemindLogs)
-      .values({ noticeId: id, remindedBy: user.id });
+    await db.transaction(async (tx) => {
+      const BATCH = 1000;
+      for (let i = 0; i < unreadUserIds.length; i += BATCH) {
+        const batch = unreadUserIds.slice(i, i + BATCH);
+        await tx.insert(notifications).values(
+          batch.map((recipientId) => ({
+            recipientId,
+            type: 'notice_remind',
+            title: `您有一条未读公告：【${notice.title}】，请尽快查阅`,
+            link: `/org/notices/${id}`,
+          })),
+        );
+      }
+      await tx
+        .insert(noticeRemindLogs)
+        .values({ noticeId: id, remindedBy: user.id });
+    });
     await this.writeLog('notice.remind', user.id, {
       id,
       remindedCount: unreadUserIds.length,

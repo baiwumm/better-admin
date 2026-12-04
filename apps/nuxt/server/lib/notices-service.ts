@@ -29,7 +29,6 @@ import {
 import { generateRecordId } from './ids'
 import { normalizePaging } from './pagination'
 import { ServerApiError } from './http'
-import { insertNotification } from './notifications-service'
 
 /**
  * 公告管理服务（与 nest/src/modules/notice/notice.service.ts 对齐）。
@@ -1532,19 +1531,26 @@ export async function remindNotice(
     throw new ServerApiError(409, 'NOTICE_NO_UNREAD', '没有需要催办的未读人员')
   }
 
-  for (const recipientId of unreadUserIds) {
-    await insertNotification({
-      recipientId,
-      type: 'notice_remind',
-      title: `您有一条未读公告：【${notice.title}】，请尽快查阅`,
-      link: `/org/notices/${id}`
-    })
-  }
+  await db.transaction(async (tx) => {
+    const BATCH = 1000
+    for (let i = 0; i < unreadUserIds.length; i += BATCH) {
+      const batch = unreadUserIds.slice(i, i + BATCH)
+      await tx.insert(notifications).values(
+        batch.map(recipientId => ({
+          id: generateRecordId(),
+          recipientId,
+          type: 'notice_remind',
+          title: `您有一条未读公告：【${notice.title}】，请尽快查阅`,
+          link: `/org/notices/${id}`
+        }))
+      )
+    }
 
-  await db.insert(noticeRemindLogs).values({
-    id: generateRecordId(),
-    noticeId: id,
-    remindedBy: user.id
+    await tx.insert(noticeRemindLogs).values({
+      id: generateRecordId(),
+      noticeId: id,
+      remindedBy: user.id
+    })
   })
 
   await writeLog('notice.remind', user.id, {
