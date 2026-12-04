@@ -1,6 +1,6 @@
 import type { MenuNode, PermissionItem, RoleMenuGrant } from '@/lib/api-types'
 
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
 
 import {
@@ -192,8 +192,8 @@ export function useGrantTree(roleId: () => string, roleCode: () => string) {
   // 选中集合（UTree v-model）：唯一显示源；不变式「在集合 ⇔ 全选态」
   // ------------------------------------------------------------------
 
-  const selectedItems = ref<GrantTreeItem[]>([])
-  const expandedKeys = ref<string[]>([])
+  const selectedItems = shallowRef<GrantTreeItem[]>([])
+  const expandedKeys = shallowRef<string[]>([])
 
   const selectedKeys = computed(
     () => new Set(selectedItems.value.map(item => item.key))
