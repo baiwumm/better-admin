@@ -7,7 +7,7 @@ import { verifyToken } from "@/lib/server/auth/tokens";
 import { loadUserWithPermissions, refresh } from "@/lib/server/auth/session";
 import { setAuthCookies } from "@/lib/server/auth/cookies";
 import { collectMenuPaths } from "@/lib/menu-utils";
-import { findMenuTree, getAllMenuPaths } from "@/lib/server/menus-service";
+import { findMenuTreeWithPaths } from "@/lib/server/menus-service";
 import { isLoginRequiredPath } from "@/lib/route-access";
 
 /**
@@ -118,10 +118,7 @@ async function resolvePathGate(
   // 登录可达路由（精确白名单 + 动态前缀，语义见 route-access.ts）
   if (isLoginRequiredPath(pathname)) return "allowed";
 
-  const [tree, allPaths] = await Promise.all([
-    findMenuTree(user),
-    getAllMenuPaths(),
-  ]);
+  const { tree, allPaths } = await findMenuTreeWithPaths(user);
 
   // 精确匹配：findMenuTree 已按 role_menus 完成权限过滤与祖先链补全，
   // 无需 filterAccessibleMenus 二次过滤（分组节点 userPermissions="0" 会被误杀）

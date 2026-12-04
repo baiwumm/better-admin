@@ -2,8 +2,7 @@ import "server-only";
 
 import type { AuthUser, MenuNode } from "@/lib/api-types";
 
-import { and, asc, desc, eq, ilike, or } from "drizzle-orm";
-import { count } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, or } from "drizzle-orm";
 
 import { db } from "@/db/client";
 import { logs, menus, roleMenus, userRoles, roles } from "@/db/schema";
@@ -57,6 +56,7 @@ async function buildPermissionMap(
  */
 async function buildAllowedMenuIds(
   user: AuthUser,
+  allRows?: (typeof menus.$inferSelect)[],
 ): Promise<Set<string> | null> {
   // super_admin 免过滤：聚合权限位为全量掩码（对外正数表示）
   if (BigInt(user.permissions) === SUPER_ADMIN_BITS_POSITIVE) {
@@ -81,9 +81,9 @@ async function buildAllowedMenuIds(
     return directIds;
   }
 
-  // 一次性取全量菜单用于追溯祖先链（常数次查询，无 N+1）
-  const allRows = await db.select().from(menus);
-  const byId = new Map(allRows.map((m) => [m.id, m]));
+  // 调用方可传入同一次请求已装载的全量菜单，避免重复读取。
+  const rows = allRows ?? (await db.select().from(menus));
+  const byId = new Map(rows.map((m) => [m.id, m]));
 
   const allowed = new Set(directIds);
 
@@ -165,25 +165,48 @@ function buildTree(
  * - super_admin：返回完整菜单树；
  * - 普通用户：仅返回其角色关联菜单（含祖先链）组成的树。
  */
-export async function findMenuTree(user: AuthUser | null): Promise<MenuNode[]> {
+export async function findMenuTree(
+  user: AuthUser | null,
+  allRows?: (typeof menus.$inferSelect)[],
+): Promise<MenuNode[]> {
   if (!user) {
     return [];
   }
 
-  const allowedIds = await buildAllowedMenuIds(user);
   // sort 为导航序号语义（小在前，seed 与既有数据均按此口径，见契约 v1.7.2）；
   // createdAt 降序 + id 兜底保证同 sort 值时新菜单在前
-  const rows = await db
-    .select()
-    .from(menus)
-    .orderBy(asc(menus.sort), desc(menus.createdAt), desc(menus.id));
-
+  const rows =
+    allRows ??
+    (await db
+      .select()
+      .from(menus)
+      .orderBy(asc(menus.sort), desc(menus.createdAt), desc(menus.id)));
+  const allowedIds = await buildAllowedMenuIds(user, rows);
   const filteredRows =
     allowedIds === null ? rows : rows.filter((r) => allowedIds.has(r.id));
 
   const permMap = await buildPermissionMap(user.id);
 
   return buildTree(filteredRows, permMap);
+}
+
+/** 同一次请求同时需要可见树与全量路径时复用一次 menus 全表读取（proxy 门卫）。 */
+export async function findMenuTreeWithPaths(user: AuthUser): Promise<{
+  tree: MenuNode[];
+  allPaths: Set<string>;
+}> {
+  const rows = await db
+    .select()
+    .from(menus)
+    .orderBy(asc(menus.sort), desc(menus.createdAt), desc(menus.id));
+  const tree = await findMenuTree(user, rows);
+  const allPaths = new Set<string>();
+
+  for (const row of rows) {
+    if (row.to) allPaths.add(row.to);
+  }
+
+  return { tree, allPaths };
 }
 
 /**
