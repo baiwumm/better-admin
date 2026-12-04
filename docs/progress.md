@@ -2,6 +2,13 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### Dependabot 安全依赖聚合修复（2026-12-04）
+
+- **范围**：在聚合分支 `fix/ci-dependabot-2026-12` 修复 8 条 Dependabot 告警：Nuxt 的 `tar@7.5.21 → 8.0.2`，Nest / Vue 的 `glob@13.0.6 → 14.0.6`。
+- **原因**：Dependabot 在 `main` 上因父依赖版本约束无法跨 major，反复报 `security_update_not_possible`；沿用项目既有 `overrides` 机制抬升传递依赖，不改业务源码。
+- **兼容性**：CI 与部署均为 Node 22，满足 `tar@8` 的 `node >=22`；`glob@14` 保持 Node 18/20/22+ 兼容。三端锁文件仍为 v9，冻结安装与供应链策略校验通过。
+- **验证**：Nest 71、Vue 135、Nuxt 174 个测试通过；Nest / Vue / Nuxt 类型检查与生产构建通过。Dependabot 告警需待聚合分支合并到 `main` 后由 GitHub 自动关闭。
+
 ### 审计优先项收尾：数据库 TLS 校验与三端入参对齐（2026-12-04）
 
 - **范围与结果**：完成 I-9 与 M-1 剩余 11 处校验对齐；审计汇总为 **88 项已修复、8 项整条待确认**，其余条件触发 / 暂缓项仍登记在 [`docs/code-audit-fixes-2026-12.md`](code-audit-fixes-2026-12.md) §4。
