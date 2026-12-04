@@ -14,6 +14,8 @@ overrides:
   'brace-expansion@<1.1.21': 1.1.21
   'brace-expansion@>=4.0.0 <5.0.12': 5.0.12
   'glob@>=13.0.5 <=14.0.5': 14.0.6
+  'cross-spawn@<7.1.0': 7.1.2
+  'minimatch@>=10.0.0 <11.0.8': 11.0.10
 
 # @vercel/analytics 2.0.1 的 peer 仍声明 vue-router ^4，而本项目实装 ^5.3.1
 # （apps/vue/src/__tests__/analytics-pageview.test.ts 已在 v5 下守卫挂载与
