@@ -4,6 +4,7 @@ import {
   API_BASE,
   ApiClientError,
   parseEnvelope,
+  readJsonResponse,
   type ApiErrorBody,
 } from "@/lib/api-shared";
 import { getErrorMessage } from "@/i18n/config";
@@ -153,8 +154,7 @@ export async function fetchApiRaw(
       return { data: null };
     }
 
-    const text = await response.text();
-    const json = text ? (JSON.parse(text) as unknown) : null;
+    const json = await readJsonResponse(response);
 
     if (!response.ok) {
       const err = (json ?? {}) as ApiErrorBody;

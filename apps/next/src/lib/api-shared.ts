@@ -30,6 +30,33 @@ export class ApiClientError extends Error {
   }
 }
 
+/** 读取并解析响应体；非 JSON 响应统一归一为 ApiClientError。 */
+export async function readJsonResponse(response: Response): Promise<unknown> {
+  try {
+    const text = await response.text();
+
+    return text ? (JSON.parse(text) as unknown) : null;
+  } catch {
+    if (!response.ok) {
+      throw new ApiClientError(
+        response.status,
+        undefined,
+        getErrorMessage(
+          "errors.api.requestFailed",
+          `请求失败（${response.status}）`,
+          { status: response.status },
+        ),
+      );
+    }
+
+    throw new ApiClientError(
+      502,
+      "BAD_ENVELOPE",
+      getErrorMessage("errors.api.badEnvelope", "服务响应格式异常，请稍后重试"),
+    );
+  }
+}
+
 /** 解析后端统一信封：`{ data }` / `{ data, pagination }`，非信封结构兜底为 `{ data: json }`。 */
 export function parseEnvelope(json: unknown): {
   data: unknown;

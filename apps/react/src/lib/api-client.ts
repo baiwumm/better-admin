@@ -57,6 +57,33 @@ export class ApiClientError extends Error {
   }
 }
 
+/** 读取并解析响应体；非 JSON 响应统一归一为 ApiClientError。 */
+async function readJsonResponse(response: Response): Promise<unknown> {
+  try {
+    const text = await response.text();
+
+    return text ? (JSON.parse(text) as unknown) : null;
+  } catch {
+    if (!response.ok) {
+      throw new ApiClientError(
+        response.status,
+        undefined,
+        getErrorMessage(
+          "errors.api.requestFailed",
+          `请求失败（${response.status}）`,
+          { status: response.status },
+        ),
+      );
+    }
+
+    throw new ApiClientError(
+      502,
+      "BAD_ENVELOPE",
+      getErrorMessage("errors.api.badEnvelope", "服务响应格式异常，请稍后重试"),
+    );
+  }
+}
+
 /** 当前是否处于「未登录/会话失效」状态（用于避免重复跳转）。 */
 let redirectingToSignIn = false;
 
@@ -222,8 +249,7 @@ export async function fetchApiRaw(
       return { data: null };
     }
 
-    const text = await response.text();
-    const json = text ? (JSON.parse(text) as unknown) : null;
+    const json = await readJsonResponse(response);
 
     if (!response.ok) {
       const err = (json ?? {}) as ApiErrorBody;
