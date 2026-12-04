@@ -1,8 +1,14 @@
 import { IsBoolean, IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import { type TransformFnParams, Transform } from 'class-transformer';
+
+/** trim 后再参与登录比较，与 Next / Nuxt 登录入口口径一致。 */
+const trimTransform = ({ value }: TransformFnParams): unknown =>
+  typeof value === 'string' ? value.trim() : value;
 
 export class LoginDto {
   @IsNotEmpty()
   @IsString()
+  @Transform(trimTransform)
   username!: string;
 
   @IsNotEmpty()

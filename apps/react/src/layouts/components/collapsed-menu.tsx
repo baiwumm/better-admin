@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef } from "react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import {
   Accordion,
@@ -7,6 +7,7 @@ import {
   Popover,
   Tooltip,
   cn,
+  useOverlayState,
   type Selection,
 } from "@heroui/react";
 import { ChevronDown, ArrowUpRight } from "lucide-react";
@@ -63,7 +64,7 @@ function CollapsedMenuItem({
   closeTimer: React.MutableRefObject<number | undefined>;
   onNavigate: (to?: string | null) => void;
 }) {
-  const [isOpen, setIsOpen] = useState(false);
+  const menuState = useOverlayState();
   const hasChildren = Boolean(item.children?.length);
   const isActive = findActivePath([item], pathname).length > 0;
   const { t } = useTranslation();
@@ -71,13 +72,13 @@ function CollapsedMenuItem({
 
   const open = useCallback(() => {
     window.clearTimeout(closeTimer.current);
-    setIsOpen(true);
-  }, [closeTimer]);
+    menuState.open();
+  }, [closeTimer, menuState.open]);
 
   const scheduleClose = useCallback(() => {
     window.clearTimeout(closeTimer.current);
-    closeTimer.current = window.setTimeout(() => setIsOpen(false), 120);
-  }, [closeTimer]);
+    closeTimer.current = window.setTimeout(() => menuState.close(), 120);
+  }, [closeTimer, menuState.close]);
 
   // 叶子一级菜单：Tooltip 显示名称，点击直接跳转
   if (!hasChildren) {
@@ -102,7 +103,7 @@ function CollapsedMenuItem({
 
   // 多级（分组）菜单：保留 Popover 浮出子菜单
   return (
-    <Popover isOpen={isOpen} onOpenChange={setIsOpen}>
+    <Popover isOpen={menuState.isOpen} onOpenChange={menuState.setOpen}>
       <Button isIconOnly variant="ghost">
         <DynamicIcon name={item.icon as IconName} />
       </Button>

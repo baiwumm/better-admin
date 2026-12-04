@@ -11,8 +11,7 @@ import * as z from 'zod'
 import {
   CalendarDate,
   CalendarDateTime,
-  Time,
-  getLocalTimeZone
+  Time
 } from '@internationalized/date'
 import { computed, h, reactive, ref, useTemplateRef, watch } from 'vue'
 import { useInfiniteQuery, useQuery } from '@tanstack/vue-query'
@@ -21,6 +20,7 @@ import { createNotice, fetchNoticeDetail, updateNotice } from './notice-api'
 import NoticeScopeSelector from './NoticeScopeSelector.vue'
 
 import { fetchApiList } from '@/lib/api-client'
+import { toISOWithOffset } from '@/lib/notice-datetime'
 
 /**
  * 公告发布/编辑弹窗（契约 v1.7.0，对应 React 端 notice-form-dialog.tsx）。
@@ -79,24 +79,6 @@ function isoToPublishParts(iso: string | null | undefined): {
 }
 
 /**
- * 定时发布时间 → 带本地时区偏移的 ISO 时间戳。
- * DateValue 本身无时区语义，无偏移的本地墙钟会被服务端按**服务器时区**解释，
- * 服务器与用户时区不一致时定时发布时间漂移（契约 format: date-time 要求 RFC3339）。
- */
-function toISOWithOffset(value: CalendarDateTime): string {
-  const d = value.toDate(getLocalTimeZone())
-  const pad = (n: number) => String(Math.abs(n)).padStart(2, '0')
-  const offset = -d.getTimezoneOffset()
-  const sign = offset >= 0 ? '+' : '-'
-
-  return (
-    `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-    + `T${pad(d.getHours())}:${pad(d.getMinutes())}:00`
-    + `${sign}${pad(Math.floor(offset / 60))}:${pad(offset % 60)}`
-  )
-}
-
-/**
  * 富文本「视觉为空」判定：剥除标签后无可见文本。
  * UEditor 空文档会 emit `<p></p>`，仅靠 trim 无法识别。
  */
@@ -115,8 +97,10 @@ const detailQuery = useQuery({
 })
 
 // 数据源：岗位选项 + 人员候选（串行拉全量，scope-selector 本地多选）
+// 键末尾的 "infinite" 维度不能省：用户表单用同源的 ["org","posts","options"] 做普通查询，
+// 两者数据形态不同，共用缓存会让后打开的一方读到不相容的形态（审计 S-1）
 const postOptionsQuery = useInfiniteQuery({
-  queryKey: ['org', 'posts', 'options'],
+  queryKey: ['org', 'posts', 'options', 'infinite'],
   queryFn: ({ pageParam }) =>
     fetchApiList<{
       id: string

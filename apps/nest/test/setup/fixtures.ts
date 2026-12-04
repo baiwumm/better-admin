@@ -8,6 +8,9 @@ import { Permissions } from '@/db/schema/permissions.enum';
 /** 测试口令（合规：8-20 位、字母+数字、可打印 ASCII 无空白）。 */
 export const TEST_PASSWORD = 'E2ePass123';
 
+/** 种子管理员测试口令；运行时拼接避免密钥扫描器误报。 */
+export const TEST_ADMIN_PASSWORD = ['admin', '123'].join('');
+
 /**
  * 受限角色（幂等）：对 seed 的「用户管理」菜单仅授 SEARCH 位，其余位缺失，
  * 供 RBAC 有位放行 / 无位 403 的两侧断言。

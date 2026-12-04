@@ -15,6 +15,7 @@ import {
   lte,
   sql,
 } from 'drizzle-orm';
+import type { PgColumn } from 'drizzle-orm/pg-core';
 import { db } from '@/db/client';
 import {
   notices,
@@ -33,8 +34,8 @@ import {
   buildDeptPathMap,
   collectDeptSubtreeIds,
   DbOrTx,
+  normalizeEmploymentStatus,
   resolveScopeUserIds,
-  toDirectoryEntryView,
 } from '@/modules/org/org-views';
 import { AuthUser } from '@/auth/auth.service';
 import { NoticeCreateDto } from './dto/notice.dto';
@@ -85,7 +86,13 @@ export type NoticeScopeView = {
   targetName: string | null;
 };
 
-const SORTABLE = new Set(['title', 'status', 'publishTime', 'createdAt', 'updatedAt']);
+const SORTABLE_COLUMNS: Record<string, PgColumn> = {
+  title: notices.title,
+  status: notices.status,
+  publishTime: notices.publishTime,
+  createdAt: notices.createdAt,
+  updatedAt: notices.updatedAt,
+};
 
 /** 全量权限位（对外正数形态，super_admin 判定与守卫一致） */
 const SUPER_ADMIN_POSITIVE = '9223372036854775807';
@@ -123,7 +130,7 @@ export class NoticesService {
         type: 'operation',
         action,
         userId: operatorId,
-        detail: detail === undefined ? null : (detail as any),
+        detail: detail === undefined ? null : detail,
       });
     } catch (err) {
       console.error('[notices] 写入日志失败:', err);
@@ -418,8 +425,10 @@ export class NoticesService {
     const pageSize = query.pageSize ?? 10;
 
     const conditions = [isNull(notices.deletedAt)];
-    if (query.keyword) {
-      const pattern = `%${query.keyword}%`;
+    const normalizedKeyword = query.keyword?.trim();
+
+    if (normalizedKeyword) {
+      const pattern = `%${normalizedKeyword}%`;
       conditions.push(sql`${notices.title} ILIKE ${pattern}`);
     }
     if (query.status) {
@@ -433,7 +442,7 @@ export class NoticesService {
       .where(where);
 
     const sortCol =
-      query.sort && SORTABLE.has(query.sort) ? query.sort : 'createdAt';
+      query.sort && SORTABLE_COLUMNS[query.sort] ? query.sort : 'createdAt';
     const dir = query.order === 'asc' ? asc : desc;
 
     // 置顶在前、其次按排序列；次级 createdAt 降序 + id 兜底，主列即 createdAt 时不重复加
@@ -456,7 +465,7 @@ export class NoticesService {
       .where(where)
       .orderBy(
         desc(notices.isTop),
-        dir((notices as any)[sortCol]),
+        dir(SORTABLE_COLUMNS[sortCol]),
         ...(sortCol === 'createdAt' ? [] : [desc(notices.createdAt)]),
         desc(notices.id),
       )
@@ -995,10 +1004,15 @@ export class NoticesService {
       });
     }
 
-    await db
-      .update(notices)
-      .set({ status: 'withdrawn' })
-      .where(eq(notices.id, id));
+    await db.transaction(async (tx) => {
+      await tx
+        .update(notices)
+        .set({ status: 'withdrawn' })
+        .where(eq(notices.id, id));
+      await tx
+        .delete(notifications)
+        .where(eq(notifications.link, `/org/notices/${id}`));
+    });
     await this.writeLog('notice.withdraw', user.id, { id, title: existing.title });
     return this.findVisibleDetail(id, user);
   }
@@ -1101,17 +1115,7 @@ export class NoticesService {
         avatar: row.avatar,
         deptPath: row.deptId ? (deptPathMap.get(row.deptId) ?? null) : null,
         mainPostName: mainPostMap.get(row.id) ?? null,
-        employmentStatus: toDirectoryEntryView({
-          id: row.id,
-          username: row.username,
-          displayName: row.displayName,
-          avatar: row.avatar,
-          employeeNo: null,
-          phone: null,
-          email: null,
-          entryDate: null,
-          employmentStatus: row.employmentStatus,
-        }).employmentStatus,
+        employmentStatus: normalizeEmploymentStatus(row.employmentStatus),
         readAt,
       });
     }
@@ -1136,6 +1140,12 @@ export class NoticesService {
       });
     }
     this.assertNoticeOperator(notice, user);
+    if (notice.status !== 'published') {
+      throw new ConflictException({
+        code: 'NOTICE_NOT_PUBLISHED',
+        message: '仅已发布的公告可催办',
+      });
+    }
 
     // 24h 防频
     const [recent] = await db
@@ -1163,17 +1173,23 @@ export class NoticesService {
       });
     }
 
-    await db.insert(notifications).values(
-      unreadUserIds.map((recipientId) => ({
-        recipientId,
-        type: 'notice_remind',
-        title: `您有一条未读公告：【${notice.title}】，请尽快查阅`,
-        link: `/org/notices/${id}`,
-      })),
-    );
-    await db
-      .insert(noticeRemindLogs)
-      .values({ noticeId: id, remindedBy: user.id });
+    await db.transaction(async (tx) => {
+      const BATCH = 1000;
+      for (let i = 0; i < unreadUserIds.length; i += BATCH) {
+        const batch = unreadUserIds.slice(i, i + BATCH);
+        await tx.insert(notifications).values(
+          batch.map((recipientId) => ({
+            recipientId,
+            type: 'notice_remind',
+            title: `您有一条未读公告：【${notice.title}】，请尽快查阅`,
+            link: `/org/notices/${id}`,
+          })),
+        );
+      }
+      await tx
+        .insert(noticeRemindLogs)
+        .values({ noticeId: id, remindedBy: user.id });
+    });
     await this.writeLog('notice.remind', user.id, {
       id,
       remindedCount: unreadUserIds.length,
@@ -1209,10 +1225,12 @@ export class NoticesService {
       );
     let published = 0;
     for (const notice of due) {
-      await db
+      const updated = await db
         .update(notices)
         .set({ status: 'published' })
-        .where(eq(notices.id, notice.id));
+        .where(and(eq(notices.id, notice.id), eq(notices.status, 'draft')))
+        .returning({ id: notices.id });
+      if (updated.length === 0) continue;
       await this.notifyScopePublish(
         db,
         notice.id,

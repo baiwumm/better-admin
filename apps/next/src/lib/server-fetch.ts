@@ -8,6 +8,7 @@ import {
   ApiClientError,
   getErrorMessageShared,
   parseEnvelope,
+  readJsonResponse,
 } from "@/lib/api-shared";
 
 /**
@@ -87,8 +88,7 @@ export async function serverFetchRaw(
     return { data: null };
   }
 
-  const text = await response.text();
-  const json = text ? (JSON.parse(text) as unknown) : null;
+  const json = await readJsonResponse(response);
 
   if (!response.ok) {
     const err = (json ?? {}) as { code?: string; message?: string };

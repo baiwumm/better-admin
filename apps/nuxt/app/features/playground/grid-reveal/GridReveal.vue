@@ -16,6 +16,7 @@ import {
   WAIT_CAP,
   type Scene
 } from './grid-reveal-engine'
+import { shouldRenderGridFrame } from './grid-reveal-frame'
 
 import { cn } from '@/lib/cn'
 
@@ -181,6 +182,7 @@ watch(
 
     let frameId = 0
     let last = 0
+    let lastRender = 0
     let elapsed = 0
     let eased = 0
     let split = 0
@@ -214,7 +216,21 @@ watch(
       const wanted = Math.min(eased, ready ? 1 : WAIT_CAP)
 
       split += (wanted - split) * (1 - Math.exp(-dt * 4))
-      render(split, now)
+      scene.split = split
+      if (
+        shouldRenderGridFrame({
+          now,
+          lastRender,
+          ready,
+          target,
+          eased,
+          wanted,
+          split
+        })
+      ) {
+        render(split, now)
+        lastRender = now
+      }
 
       if (!fired && ready && eased > 0.995 && now - loadedAt > COLOR_MS) {
         fired = true
@@ -233,6 +249,7 @@ watch(
     const start = () => {
       if (stopped) return
       last = 0
+      lastRender = 0
       cancelAnimationFrame(frameId)
       frameId = requestAnimationFrame(tick)
     }

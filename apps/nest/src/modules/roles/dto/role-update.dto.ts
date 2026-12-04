@@ -14,7 +14,7 @@ export class UpdateRoleDto {
   @IsOptional()
   @IsString()
   @MaxLength(200)
-  description?: string;
+  description?: string | null;
 
   @IsOptional()
   @IsBoolean()

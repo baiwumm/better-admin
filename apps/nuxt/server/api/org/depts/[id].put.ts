@@ -3,6 +3,10 @@ import { requireAuthUser } from '../../../lib/route-auth'
 import { updateDept } from '../../../lib/depts-service'
 import { ServerApiError } from '../../../lib/http'
 import { jsonOk, handleRouteError } from '../../../lib/route-helpers'
+import {
+  isNonEmptyString,
+  isStringInRange
+} from '../../../lib/validation'
 
 /** PUT /api/org/depts/:id（EDIT 位）— 更新（移动防环 + 父级/负责人校验）。 */
 export default defineEventHandler(async (event) => {
@@ -26,11 +30,26 @@ export default defineEventHandler(async (event) => {
         'name 不能超过 100 个字符'
       )
     }
-    if (typeof body.code === 'string' && body.code.length > 50) {
+    if (
+      body.code !== undefined
+      && body.code !== null
+      && !isStringInRange(body.code, 1, 50)
+    ) {
       throw new ServerApiError(
         400,
         'VALIDATION_ERROR',
-        'code 不能超过 50 个字符'
+        'code 长度须为 1-50 个字符'
+      )
+    }
+    if (
+      body.parentId !== undefined
+      && body.parentId !== null
+      && !isNonEmptyString(body.parentId)
+    ) {
+      throw new ServerApiError(
+        400,
+        'VALIDATION_ERROR',
+        'parentId 必须为非空字符串或 null'
       )
     }
 

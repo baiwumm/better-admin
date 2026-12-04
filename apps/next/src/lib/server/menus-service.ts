@@ -2,16 +2,14 @@ import "server-only";
 
 import type { AuthUser, MenuNode } from "@/lib/api-types";
 
-import { and, asc, desc, eq, ilike, or } from "drizzle-orm";
-import { count } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, or } from "drizzle-orm";
 
 import { db } from "@/db/client";
 import { logs, menus, roleMenus, userRoles, roles } from "@/db/schema";
 import { I18N_KEY_PATTERN } from "@/lib/constants";
 import {
-  ALL_PERMISSION_BITS,
+  assertValidBits,
   normalizePermissionBits,
-  SUPER_ADMIN_BITS,
   SUPER_ADMIN_BITS_POSITIVE,
 } from "@/lib/server/permissions";
 
@@ -57,6 +55,7 @@ async function buildPermissionMap(
  */
 async function buildAllowedMenuIds(
   user: AuthUser,
+  allRows?: (typeof menus.$inferSelect)[],
 ): Promise<Set<string> | null> {
   // super_admin 免过滤：聚合权限位为全量掩码（对外正数表示）
   if (BigInt(user.permissions) === SUPER_ADMIN_BITS_POSITIVE) {
@@ -81,9 +80,9 @@ async function buildAllowedMenuIds(
     return directIds;
   }
 
-  // 一次性取全量菜单用于追溯祖先链（常数次查询，无 N+1）
-  const allRows = await db.select().from(menus);
-  const byId = new Map(allRows.map((m) => [m.id, m]));
+  // 调用方可传入同一次请求已装载的全量菜单，避免重复读取。
+  const rows = allRows ?? (await db.select().from(menus));
+  const byId = new Map(rows.map((m) => [m.id, m]));
 
   const allowed = new Set(directIds);
 
@@ -165,25 +164,48 @@ function buildTree(
  * - super_admin：返回完整菜单树；
  * - 普通用户：仅返回其角色关联菜单（含祖先链）组成的树。
  */
-export async function findMenuTree(user: AuthUser | null): Promise<MenuNode[]> {
+export async function findMenuTree(
+  user: AuthUser | null,
+  allRows?: (typeof menus.$inferSelect)[],
+): Promise<MenuNode[]> {
   if (!user) {
     return [];
   }
 
-  const allowedIds = await buildAllowedMenuIds(user);
   // sort 为导航序号语义（小在前，seed 与既有数据均按此口径，见契约 v1.7.2）；
   // createdAt 降序 + id 兜底保证同 sort 值时新菜单在前
-  const rows = await db
-    .select()
-    .from(menus)
-    .orderBy(asc(menus.sort), desc(menus.createdAt), desc(menus.id));
-
+  const rows =
+    allRows ??
+    (await db
+      .select()
+      .from(menus)
+      .orderBy(asc(menus.sort), desc(menus.createdAt), desc(menus.id)));
+  const allowedIds = await buildAllowedMenuIds(user, rows);
   const filteredRows =
     allowedIds === null ? rows : rows.filter((r) => allowedIds.has(r.id));
 
   const permMap = await buildPermissionMap(user.id);
 
   return buildTree(filteredRows, permMap);
+}
+
+/** 同一次请求同时需要可见树与全量路径时复用一次 menus 全表读取（proxy 门卫）。 */
+export async function findMenuTreeWithPaths(user: AuthUser): Promise<{
+  tree: MenuNode[];
+  allPaths: Set<string>;
+}> {
+  const rows = await db
+    .select()
+    .from(menus)
+    .orderBy(asc(menus.sort), desc(menus.createdAt), desc(menus.id));
+  const tree = await findMenuTree(user, rows);
+  const allPaths = new Set<string>();
+
+  for (const row of rows) {
+    if (row.to) allPaths.add(row.to);
+  }
+
+  return { tree, allPaths };
 }
 
 /**
@@ -326,6 +348,36 @@ function assertValidTo(to: string | null | undefined): void {
   }
 }
 
+/** 映射菜单写入期间由唯一索引或父级外键产生的并发冲突。 */
+function handleMenuWriteError(
+  error: unknown,
+  parentMissing: "not-found" | "invalid",
+): never {
+  const err = error as {
+    constraint?: string;
+    constraint_name?: string;
+    cause?: { constraint?: string; constraint_name?: string };
+  };
+  const constraint =
+    err?.constraint ??
+    err?.constraint_name ??
+    err?.cause?.constraint ??
+    err?.cause?.constraint_name ??
+    "";
+
+  if (constraint.includes("menus_to_unique")) {
+    throw new ServerApiError(409, "MENU_TO_EXISTS", "路由路径已存在");
+  }
+  if (constraint.includes("menus_parent_id_menus_id_fk")) {
+    if (parentMissing === "not-found") {
+      throw new ServerApiError(404, "MENU_NOT_FOUND", "父菜单不存在");
+    }
+    throw new ServerApiError(400, "MENU_PARENT_INVALID", "父菜单不存在");
+  }
+
+  throw error;
+}
+
 /** to 非空时全局唯一（update 场景排除自身），部分唯一索引兜底（契约 v1.3） */
 async function assertToUnique(
   to: string | null | undefined,
@@ -361,31 +413,10 @@ async function writeMenuLog(
   }
 }
 
-/** 校验菜单权限位：必须是合法权限位的组合（或全量位 -1n / 正数 2^63-1），与 roles.service 同口径 */
+/** 菜单 permissions 可省略；出现时复用权限模块的统一校验。 */
 function assertValidPermissions(raw: string | undefined | null): void {
   if (raw === undefined || raw === null) return;
-
-  let bits: bigint;
-
-  try {
-    bits = BigInt(raw);
-  } catch {
-    throw new ServerApiError(
-      400,
-      "INVALID_OPERATION",
-      "permissions 不是合法的位掩码",
-    );
-  }
-
-  if (bits === SUPER_ADMIN_BITS || bits === SUPER_ADMIN_BITS_POSITIVE) return;
-
-  if (bits < 0n || (bits & ~ALL_PERMISSION_BITS) !== 0n) {
-    throw new ServerApiError(
-      400,
-      "INVALID_OPERATION",
-      "permissions 包含非法权限位",
-    );
-  }
+  assertValidBits(raw);
 }
 
 /** 校验父菜单存在性（create / update 移动场景） */
@@ -445,6 +476,7 @@ async function createMenuRow(
   dto: MenuSaveInput,
   operatorId: string | null,
   parentId?: string,
+  parentMissing: "not-found" | "invalid" = "invalid",
 ): Promise<MenuNode> {
   assertFieldLengths(dto);
   assertValidPermissions(dto.permissions);
@@ -452,31 +484,35 @@ async function createMenuRow(
   await assertToUnique(dto.to ?? null);
   await assertParentExists(parentId ?? dto.parentId ?? null);
 
-  const [row] = await db
-    .insert(menus)
-    .values({
-      id: generateRecordId(),
-      // label/icon 创建场景由路由层校验必填（类型上兼容部分更新语义）
-      label: dto.label ?? "",
-      // 空串归一为 null：i18nKey 空 = 未设置，to 空 = 目录分组
-      i18nKey: dto.i18nKey || null,
-      icon: dto.icon ?? "circle",
-      to: dto.to || null,
-      parentId: parentId ?? dto.parentId ?? null,
-      sort: dto.sort ?? 0,
-      keepAlive: dto.keepAlive ?? false,
-      hideInMenu: dto.hideInMenu ?? false,
-      enabled: dto.enabled ?? true,
-      defaultOpen: dto.defaultOpen ?? false,
-      permissions: BigInt(dto.permissions ?? "0"),
-    })
-    .returning();
+  try {
+    const [row] = await db
+      .insert(menus)
+      .values({
+        id: generateRecordId(),
+        // label/icon 创建场景由路由层校验必填（类型上兼容部分更新语义）
+        label: dto.label ?? "",
+        // 空串归一为 null：i18nKey 空 = 未设置，to 空 = 目录分组
+        i18nKey: dto.i18nKey || null,
+        icon: dto.icon ?? "circle",
+        to: dto.to || null,
+        parentId: parentId ?? dto.parentId ?? null,
+        sort: dto.sort ?? 0,
+        keepAlive: dto.keepAlive ?? false,
+        hideInMenu: dto.hideInMenu ?? false,
+        enabled: dto.enabled ?? true,
+        defaultOpen: dto.defaultOpen ?? false,
+        permissions: BigInt(dto.permissions ?? "0"),
+      })
+      .returning();
 
-  await writeMenuLog("menu.create", operatorId, { id: row.id });
+    await writeMenuLog("menu.create", operatorId, { id: row.id });
 
-  const tree = buildTree([row], new Map());
+    const tree = buildTree([row], new Map());
 
-  return tree[0]!;
+    return tree[0]!;
+  } catch (error) {
+    handleMenuWriteError(error, parentMissing);
+  }
 }
 
 /** POST /api/menus — 创建顶级/指定父级菜单。 */
@@ -501,7 +537,7 @@ export async function addChildMenu(
     throw new ServerApiError(404, "MENU_NOT_FOUND", "父菜单不存在");
   }
 
-  return createMenuRow(dto, operatorId, parentId);
+  return createMenuRow(dto, operatorId, parentId, "not-found");
 }
 
 /** GET /api/menus/:id — 单菜单详情（含子树与 userPermissions）。 */
@@ -553,34 +589,38 @@ export async function updateMenu(
     await assertParentExists(effectiveParentId);
   }
 
-  const [row] = await db
-    .update(menus)
-    .set({
-      label: dto.label ?? existing.label,
-      i18nKey:
-        dto.i18nKey === undefined ? existing.i18nKey : dto.i18nKey || null,
-      icon: dto.icon ?? existing.icon,
-      to: effectiveTo,
-      parentId: effectiveParentId,
-      sort: dto.sort ?? existing.sort,
-      keepAlive: dto.keepAlive ?? existing.keepAlive,
-      hideInMenu: dto.hideInMenu ?? existing.hideInMenu,
-      enabled: dto.enabled ?? existing.enabled,
-      defaultOpen: dto.defaultOpen ?? existing.defaultOpen,
-      permissions:
-        dto.permissions === undefined
-          ? existing.permissions
-          : BigInt(dto.permissions),
-      updatedAt: new Date().toISOString(),
-    })
-    .where(eq(menus.id, id))
-    .returning();
+  try {
+    const [row] = await db
+      .update(menus)
+      .set({
+        label: dto.label ?? existing.label,
+        i18nKey:
+          dto.i18nKey === undefined ? existing.i18nKey : dto.i18nKey || null,
+        icon: dto.icon ?? existing.icon,
+        to: effectiveTo,
+        parentId: effectiveParentId,
+        sort: dto.sort ?? existing.sort,
+        keepAlive: dto.keepAlive ?? existing.keepAlive,
+        hideInMenu: dto.hideInMenu ?? existing.hideInMenu,
+        enabled: dto.enabled ?? existing.enabled,
+        defaultOpen: dto.defaultOpen ?? existing.defaultOpen,
+        permissions:
+          dto.permissions === undefined
+            ? existing.permissions
+            : BigInt(dto.permissions),
+        updatedAt: new Date().toISOString(),
+      })
+      .where(eq(menus.id, id))
+      .returning();
 
-  await writeMenuLog("menu.update", operatorId, { id });
+    await writeMenuLog("menu.update", operatorId, { id });
 
-  const tree = buildTree([row], new Map());
+    const tree = buildTree([row], new Map());
 
-  return tree[0]!;
+    return tree[0]!;
+  } catch (error) {
+    handleMenuWriteError(error, "invalid");
+  }
 }
 
 /** DELETE /api/menus/:id — 有子菜单则禁止删除（409 MENU_HAS_CHILDREN）。 */
@@ -588,26 +628,32 @@ export async function removeMenu(
   id: string,
   operatorId: string | null,
 ): Promise<null> {
-  const existing = await db.query.menus.findFirst({ where: eq(menus.id, id) });
+  await db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select({ id: menus.id })
+      .from(menus)
+      .where(eq(menus.id, id))
+      .for("update");
 
-  if (!existing) {
-    throw new ServerApiError(404, "MENU_NOT_FOUND", "菜单不存在");
-  }
+    if (!existing) {
+      throw new ServerApiError(404, "MENU_NOT_FOUND", "菜单不存在");
+    }
 
-  const [{ count: childCount }] = await db
-    .select({ count: count() })
-    .from(menus)
-    .where(eq(menus.parentId, id));
+    const [{ count: childCount }] = await tx
+      .select({ count: count() })
+      .from(menus)
+      .where(eq(menus.parentId, id));
 
-  if (childCount > 0) {
-    throw new ServerApiError(
-      409,
-      "MENU_HAS_CHILDREN",
-      "该菜单存在子菜单，无法删除",
-    );
-  }
+    if (childCount > 0) {
+      throw new ServerApiError(
+        409,
+        "MENU_HAS_CHILDREN",
+        "该菜单存在子菜单，无法删除",
+      );
+    }
 
-  await db.delete(menus).where(eq(menus.id, id));
+    await tx.delete(menus).where(eq(menus.id, id));
+  });
 
   await writeMenuLog("menu.delete", operatorId, { id });
 

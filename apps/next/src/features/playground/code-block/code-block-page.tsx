@@ -27,7 +27,7 @@ const THEME_MODES: ThemeMode[] = ["auto", "light", "dark"];
 const ACCENT_SAMPLE = CODE_SAMPLES.css;
 
 /** 无边框嵌入区的行内示例。 */
-const INLINE_SAMPLE = `pnpm --filter better-admin-react add -E motion prism-react-renderer`;
+const INLINE_SAMPLE = `pnpm --filter better-admin-next add -E motion prism-react-renderer`;
 
 /**
  * 演示场 › 代码块：rare-ui `code-block`（prism-react-renderer 高亮 + motion 复制反馈）。

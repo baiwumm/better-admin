@@ -12,6 +12,7 @@ import {
 } from 'vue3-okr-tree'
 import 'vue3-okr-tree/style.css'
 
+import { useDemoActive } from '../use-demo-active'
 import DemoControl from '../DemoControl.vue'
 import DemoSection from '../DemoSection.vue'
 import DemoSegmented from '../DemoSegmented.vue'
@@ -22,6 +23,7 @@ import OkrNodeCard from './OkrNodeCard.vue'
 import OrgNodeCard from './OrgNodeCard.vue'
 import ViewportToolbar from './ViewportToolbar.vue'
 import { okrTreeMeta } from './meta'
+import { scheduleActiveDoubleRaf } from './okr-tree-fit'
 import {
   createOkrInitiativeData,
   createOkrObjectiveData,
@@ -50,6 +52,7 @@ const MIN_ZOOM = 0.55
  * 全在 onMounted / 事件回调内，fit 内有服务端守卫。
  */
 const { t } = useI18n()
+const active = useDemoActive()
 
 const orgTreeRef = ref<VueOkrTreeInstance>()
 const canvasRef = ref<HTMLDivElement | null>(null)
@@ -63,8 +66,7 @@ const zoom = ref(1)
 const offset = ref<ViewportOffset>({ x: 0, y: 0 })
 
 let fitObserver: ResizeObserver | undefined
-let outerRaf = 0
-let innerRaf = 0
+let cancelFit: (() => void) | undefined
 
 /**
  * 画布自动适配：双 rAF 等 DOM 提交 + 布局稳定后重算。与包 fitToScreen 的
@@ -75,32 +77,29 @@ let innerRaf = 0
  */
 function fit() {
   if (import.meta.server) return
-  cancelAnimationFrame(outerRaf)
-  cancelAnimationFrame(innerRaf)
-  outerRaf = requestAnimationFrame(() => {
-    innerRaf = requestAnimationFrame(() => {
-      const viewport = canvasRef.value?.querySelector<HTMLElement>('.okr-viewport')
-      const content = canvasRef.value?.querySelector<HTMLElement>(
-        '.okr-viewport-content'
-      )
+  cancelFit?.()
+  cancelFit = scheduleActiveDoubleRaf(() => active.value, () => {
+    const viewport = canvasRef.value?.querySelector<HTMLElement>('.okr-viewport')
+    const content = canvasRef.value?.querySelector<HTMLElement>(
+      '.okr-viewport-content'
+    )
 
-      if (!viewport || !content) return
-      const width = Math.max(1, content.offsetWidth)
-      const height = Math.max(1, content.offsetHeight)
-      const availWidth = Math.max(1, viewport.clientWidth - FIT_PADDING * 2)
-      const availHeight = Math.max(1, viewport.clientHeight - FIT_PADDING * 2)
-      const nextZoom = clampZoom(
-        Math.min(availWidth / width, availHeight / height),
-        MIN_ZOOM,
-        1
-      )
+    if (!viewport || !content) return
+    const width = Math.max(1, content.offsetWidth)
+    const height = Math.max(1, content.offsetHeight)
+    const availWidth = Math.max(1, viewport.clientWidth - FIT_PADDING * 2)
+    const availHeight = Math.max(1, viewport.clientHeight - FIT_PADDING * 2)
+    const nextZoom = clampZoom(
+      Math.min(availWidth / width, availHeight / height),
+      MIN_ZOOM,
+      1
+    )
 
-      zoom.value = nextZoom
-      offset.value = {
-        x: Math.round((viewport.clientWidth - width * nextZoom) / 2),
-        y: Math.round((viewport.clientHeight - height * nextZoom) / 2)
-      }
-    })
+    zoom.value = nextZoom
+    offset.value = {
+      x: Math.round((viewport.clientWidth - width * nextZoom) / 2),
+      y: Math.round((viewport.clientHeight - height * nextZoom) / 2)
+    }
   })
 }
 
@@ -117,8 +116,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   fitObserver?.disconnect()
-  cancelAnimationFrame(outerRaf)
-  cancelAnimationFrame(innerRaf)
+  cancelFit?.()
 })
 
 function onCanvasDblclick(event: MouseEvent) {

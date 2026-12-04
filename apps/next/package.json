@@ -103,6 +103,7 @@
     "eslint-plugin-react-hooks": "5.2.0",
     "eslint-plugin-unused-imports": "4.1.4",
     "globals": "16.0.0",
+    "jsdom": "30.0.1",
     "pg": "^8.23.1",
     "postcss": "8.5.33",
     "prettier": "3.10.1",

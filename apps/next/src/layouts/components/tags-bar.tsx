@@ -54,8 +54,7 @@ import { DynamicIcon, type IconName } from "lucide-react/dynamic";
 import { useTranslation } from "@/i18n";
 import { getMenuLabel } from "@/lib/menu-i18n";
 import { type MenuNode } from "@/lib/api-types";
-import { collectMenuPaths, flattenLeafMenus } from "@/lib/menu-utils";
-import { LOGIN_REQUIRED_PATHS } from "@/lib/route-access";
+import { flattenLeafMenus } from "@/lib/menu-utils";
 import { markRouteDirection } from "@/lib/route-direction";
 import { findRouteStaticMeta } from "@/lib/route-title";
 import { isPinnedTab } from "@/lib/tabs-model";
@@ -198,21 +197,11 @@ export function TagsBar({ menuTree }: TagsBarProps) {
   const closeRight = useTabsStore((s) => s.closeRight);
   const closeAll = useTabsStore((s) => s.closeAll);
   const syncMeta = useTabsStore((s) => s.syncMeta);
-  const pruneTabs = useTabsStore((s) => s.pruneTabs);
 
   // 路由变化 → 登记打开标签（去重追加；控制台恒在首位由 store 保证）。
   useEffect(() => {
     openPath(pathname, pathname);
   }, [pathname, openPath]);
-
-  // 菜单就绪 → 权限治理：清理恢复 / 权限变更后不可达的残留标签。
-  // 登录白名单路径（/ 与 /account）不属于菜单权限体系，登录即可达，
-  // 用户显式打开的标签不应被菜单加载后的治理误删。
-  useEffect(() => {
-    pruneTabs(
-      new Set([...collectMenuPaths(menuTree), ...LOGIN_REQUIRED_PATHS]),
-    );
-  }, [menuTree, pruneTabs]);
 
   // 路径 → 标题 / 图标实时映射（菜单数据源；标题经 i18nKey 取词，语言切换即更新）。
   const liveMetaByPath = useMemo(() => {

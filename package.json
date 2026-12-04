@@ -31,6 +31,7 @@
     "url": "https://github.com/baiwumm/better-admin/issues"
   },
   "scripts": {
-    "sync-versions": "node scripts/sync-versions.mjs"
+    "sync-versions": "node scripts/sync-versions.mjs",
+    "check:isomorphic": "node scripts/check-isomorphic-drift.mjs"
   }
 }

@@ -22,7 +22,7 @@ name: Release
 on:
   push:
     tags:
-      - 'v*'
+      - "v*"
 
 permissions:
   contents: write # 创建 / 更新 GitHub Release
@@ -48,7 +48,19 @@ jobs:
 
       - name: Verify tag matches version and sits on main
         run: |
-          node -e "const p=require('./package.json');const t=process.env.GITHUB_REF_NAME.slice(1);if(p.version!==t){console.error('根 package.json version '+p.version+' != tag '+t+'（AGENTS §15：版本真源在根 package.json，记得先跑 pnpm sync-versions）');process.exit(1)}"
+          node <<'NODE'
+          const p = require("./package.json");
+          const tag = process.env.GITHUB_REF_NAME;
+          if (!/^v\d+\.\d+\.\d+$/.test(tag)) {
+            console.error(`非法 tag：${tag}（必须为 vX.Y.Z）`);
+            process.exit(1);
+          }
+          const version = tag.slice(1);
+          if (p.version !== version) {
+            console.error(`根 package.json version ${p.version} != tag ${version}（AGENTS §15：版本真源在根 package.json，记得先跑 pnpm sync-versions）`);
+            process.exit(1);
+          }
+          NODE
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main \
             || { echo "tag 不在 origin/main 上，拒绝发布（避免把没进主干的代码发布出去）"; exit 1; }
 
@@ -57,21 +69,21 @@ jobs:
       - name: Build release notes from git log
         run: |
           node <<'NODE'
-          const { execSync } = require("node:child_process");
+          const { execFileSync } = require("node:child_process");
           const fs = require("node:fs");
           const repo = "baiwumm/better-admin";
           const tag = process.env.GITHUB_REF_NAME;
-          const sh = (cmd) => execSync(cmd, { encoding: "utf8" }).trim();
+          const sh = (args) => execFileSync("git", args, { encoding: "utf8" }).trim();
 
           let prev = "";
           try {
-            prev = sh(`git describe --tags --abbrev=0 "${tag}^"`);
+            prev = sh(["describe", "--tags", "--abbrev=0", `${tag}^`]);
           } catch {
             prev = ""; // 首个 v* tag：无上一版本可比
           }
           const range = prev ? `${prev}..${tag}` : tag;
-          const total = parseInt(sh(`git rev-list --count ${range}`), 10);
-          const subjects = sh(`git log --format=%s ${range}`).split(/\r?\n/).filter(Boolean);
+          const total = parseInt(sh(["rev-list", "--count", "--end-of-options", range]), 10);
+          const subjects = sh(["log", "--format=%s", "--end-of-options", range]).split(/\r?\n/).filter(Boolean);
 
           const GROUPS = [
             ["feat", "✨ 新增功能"],

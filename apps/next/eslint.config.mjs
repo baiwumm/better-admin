@@ -25,9 +25,7 @@ const compat = new FlatCompat({
 export default defineConfig([globalIgnores([
     ".now/*",
     "**/*.css",
-    "**/.changeset",
     "**/dist",
-    "esm/*",
     "public/*",
     "tests/*",
     "scripts/*",
@@ -39,10 +37,7 @@ export default defineConfig([globalIgnores([
     "**/build",
     "!**/.commitlintrc.cjs",
     "!**/.lintstagedrc.cjs",
-    "!**/jest.config.js",
-    "!**/plopfile.js",
     "!**/react-shim.js",
-    "!**/tsup.config.ts",
 ]), {
     extends: [
         ...fixupConfigRules(compat.extends(
@@ -95,6 +90,8 @@ export default defineConfig([globalIgnores([
         "react/prop-types": "off",
         "react/jsx-uses-react": "off",
         "react/react-in-jsx-scope": "off",
+        // 存量 effect 依赖数组尚未完成治理，直接开启会产生大量历史告警；
+        // 新增 / 重构组件仍按 React 官方依赖规则人工审查，后续分批整改后再改为 warn。
         "react-hooks/exhaustive-deps": "off",
         "jsx-a11y/click-events-have-key-events": "warn",
         "jsx-a11y/interactive-supports-focus": "warn",

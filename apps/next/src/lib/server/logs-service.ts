@@ -29,6 +29,8 @@ const logUserColumns = {
   createdAt: logs.createdAt,
 } as const;
 
+export const LOG_BATCH_DELETE_MAX_IDS = 200;
+
 export interface LogView {
   id: string;
   type: string;
@@ -141,6 +143,13 @@ export async function batchRemoveLogs(
 ): Promise<null> {
   if (ids.length === 0) {
     throw new ServerApiError(400, "INVALID_OPERATION", "未提供有效的日志 ID");
+  }
+  if (ids.length > LOG_BATCH_DELETE_MAX_IDS) {
+    throw new ServerApiError(
+      400,
+      "VALIDATION_ERROR",
+      `日志 ID 单次最多 ${LOG_BATCH_DELETE_MAX_IDS} 个`,
+    );
   }
 
   const existing = await db

@@ -7,9 +7,47 @@ import {
 } from './setup/fixtures';
 import { api, closeTestApp, createTestApp, login, type TestApp } from './setup/test-app';
 import { db } from '@/db/client';
-import { roles } from '@/db/schema';
+import { roles, userRoles, users } from '@/db/schema';
 import { nanoid } from 'nanoid';
-import { eq } from 'drizzle-orm';
+import { and, eq, inArray, isNull, notInArray } from 'drizzle-orm';
+
+/**
+ * 按契约独立计算 random 池的用户名集合（不借用产品的排除清单常量，与实现互为印证）：
+ * 启用角色（排除 super_admin / sys_admin）下的 active 未删除用户，再去掉绑定 super_admin 者。
+ *
+ * 不能硬编码用户名：e2e schema 在各文件间共享，其它用例留下的同角色用户
+ * （如 password.e2e-spec 的 e2e_pwuser）同样在池内，而文件执行顺序随 vitest 耗时缓存漂移。
+ */
+async function listRandomPoolUsernames(): Promise<Set<string>> {
+  const superAdminRoleIds = (
+    await db.select({ id: roles.id }).from(roles).where(eq(roles.code, 'super_admin'))
+  ).map((row) => row.id);
+  const rows = await db
+    .select({ userId: users.id, username: users.username })
+    .from(users)
+    .innerJoin(userRoles, eq(userRoles.userId, users.id))
+    .innerJoin(roles, eq(roles.id, userRoles.roleId))
+    .where(
+      and(
+        eq(roles.enabled, true),
+        notInArray(roles.code, ['super_admin', 'sys_admin']),
+        eq(users.status, 'active'),
+        isNull(users.deletedAt),
+      ),
+    );
+  const superAdminUserIds =
+    superAdminRoleIds.length === 0
+      ? []
+      : (
+          await db
+            .select({ userId: userRoles.userId })
+            .from(userRoles)
+            .where(inArray(userRoles.roleId, superAdminRoleIds))
+        ).map((row) => row.userId);
+  const excluded = new Set(superAdminUserIds);
+
+  return new Set(rows.filter((row) => !excluded.has(row.userId)).map((row) => row.username));
+}
 
 /**
  * 演示模式（契约 v1.10.0）：只读守卫 / demo-login 两级随机 / 白名单。
@@ -79,7 +117,12 @@ describe('demo mode e2e', () => {
   });
 
   it('kind=random 两级随机命中池内用户，且永不命中超管 admin', async () => {
-    const pool = new Set(['e2e_viewer', 'e2e_pool_admin']);
+    const pool = await listRandomPoolUsernames();
+    // 布景用户在池内；超管与演示管理员（admin 池角色 sys_admin）不在 random 池
+    expect(pool.has('e2e_viewer')).toBe(true);
+    expect(pool.has('e2e_pool_admin')).toBe(true);
+    expect(pool.has('admin')).toBe(false);
+    expect(pool.has('e2e_demo_admin')).toBe(false);
     for (let i = 0; i < 5; i++) {
       // 无轮间间隔的连续快速登录：refresh token 已带 jti，同秒重复签发不再撞
       // refresh_tokens.token_hash 唯一索引（2026-09-25 缺陷根治的回归哨兵）

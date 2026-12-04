@@ -10,7 +10,8 @@
 2. 打包 favicon.ico（16/32/48，BMP/DIB 条目，最大兼容）；
 3. 生成派生位图（沿用仓库既有文件名与像素尺寸）；
 4. 生成 preview.png（亮色场景 / 暗色场景 / ogimg 极限检查 / 像素放大自检）；
-5. 执行验收自检：16px、20px 字符栅格、亮暗两版像素级一致性、SVG 色值扫描。
+5. 执行验收自检：16px、20px 字符栅格、亮暗两版像素级一致性、SVG 色值扫描；
+6. 校验五端字体文件 MD5 一致，避免字体升级时单端遗漏。
 
 设计过程稿（三方案对照、精修前后）见 `.workbuddy/design/logo-drafts/compare.html`，
 其所需位图由同目录的 `build-compare.py` 生成（复用本文件的 render()）。
@@ -23,6 +24,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import struct
@@ -36,6 +38,8 @@ from PIL import Image, ImageChops
 REPO = Path(__file__).resolve().parents[2]
 UNIFIED = REPO / "assets" / "logo"
 APPS = REPO / "apps"
+FONT_APPS = ("react", "vue", "next", "nuxt", "website")
+FONT_RELATIVE_PATH = Path("public") / "fonts" / "maple-mono-cn-regular.woff2"
 WORK = Path(r"C:\Users\Administrator\.workbuddy\tmp\logo-build")
 
 CHROME_CANDIDATES = [
@@ -60,6 +64,33 @@ def chrome_bin() -> Path:
         if candidate.exists():
             return candidate
     raise RuntimeError("未找到可用的 Chrome / Edge 可执行文件")
+
+
+def verify_font_consistency() -> dict[str, object]:
+    """校验五端字体逐字节一致；MD5 仅用于资产一致性，不用于安全校验。"""
+    paths = {app: APPS / app / FONT_RELATIVE_PATH for app in FONT_APPS}
+    missing = [str(path.relative_to(REPO)) for path in paths.values() if not path.is_file()]
+    if missing:
+        raise RuntimeError(f"缺少字体文件：{', '.join(missing)}")
+
+    hashes = {
+        app: hashlib.md5(path.read_bytes(), usedforsecurity=False).hexdigest()
+        for app, path in paths.items()
+    }
+    if len(set(hashes.values())) != 1:
+        details = "\n".join(
+            f"  {app}: {hashes[app]} ({paths[app].stat().st_size} bytes)"
+            for app in FONT_APPS
+        )
+        raise RuntimeError(f"五端字体 MD5 不一致，请统一后再构建：\n{details}")
+
+    return {
+        "md5": next(iter(hashes.values())),
+        "bytes": paths[FONT_APPS[0]].stat().st_size,
+        "files": {
+            app: str(paths[app].relative_to(REPO)) for app in FONT_APPS
+        },
+    }
 
 
 def render(svg: Path, size: int, tag: str) -> Image.Image:
@@ -201,7 +232,7 @@ def svg_color_scan(path: Path) -> dict[str, object]:
 
 
 def main() -> int:
-    report: dict[str, object] = {}
+    report: dict[str, object] = {"字体一致性": verify_font_consistency()}
     WORK.mkdir(parents=True, exist_ok=True)
     for stale in WORK.glob("shot-*"):
         stale.unlink()

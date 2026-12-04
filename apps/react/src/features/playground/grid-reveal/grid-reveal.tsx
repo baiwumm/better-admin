@@ -10,6 +10,8 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { cn } from "@heroui/react";
 
+import { shouldRenderGridFrame } from "./grid-reveal-frame";
+
 export type GridRevealProps = Omit<ComponentProps<"div">, "children"> & {
   src?: string | null;
   alt?: string;
@@ -568,6 +570,7 @@ export function GridReveal({
 
     let frameId = 0;
     let last = 0;
+    let lastRender = 0;
     let elapsed = 0;
     let eased = 0;
     let split = 0;
@@ -601,7 +604,21 @@ export function GridReveal({
       const wanted = Math.min(eased, ready ? 1 : WAIT_CAP);
 
       split += (wanted - split) * (1 - Math.exp(-dt * 4));
-      render(split, now);
+      scene.split = split;
+      if (
+        shouldRenderGridFrame({
+          now,
+          lastRender,
+          ready,
+          target,
+          eased,
+          wanted,
+          split,
+        })
+      ) {
+        render(split, now);
+        lastRender = now;
+      }
 
       if (!fired && ready && eased > 0.995 && now - loadedAt > COLOR_MS) {
         fired = true;
@@ -620,6 +637,7 @@ export function GridReveal({
     const start = () => {
       if (stopped) return;
       last = 0;
+      lastRender = 0;
       cancelAnimationFrame(frameId);
       frameId = requestAnimationFrame(tick);
     };

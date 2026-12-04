@@ -13,7 +13,7 @@ import {
   Surface,
 } from "@heroui/react";
 import { ShieldCheck, User } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import {
   ACCOUNT_PROFILE_QUERY_KEY,
@@ -50,6 +50,13 @@ export function AccountPage() {
 
   const cropDialog = useOverlayState();
   const [imageSrc, setImageSrc] = useState<string | null>(null);
+
+  // 关闭标签页 / 路由卸载时兜底释放裁剪预览 blob，避免 objectURL 常驻。
+  useEffect(() => {
+    return () => {
+      if (imageSrc) URL.revokeObjectURL(imageSrc);
+    };
+  }, [imageSrc]);
 
   const {
     data: profile,

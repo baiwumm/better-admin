@@ -6,6 +6,12 @@ import { findUser, removeUser, updateUser } from "@/lib/server/users-service";
 import { ServerApiError } from "@/lib/server/http";
 import { jsonOk, handleRouteError } from "@/lib/server/route-helpers";
 import { EMAIL_PATTERN } from "@/lib/constants";
+import {
+  isEntryDate,
+  isEnumValue,
+  isStringArray,
+  isStringInRange,
+} from "@/lib/server/validation";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -53,6 +59,58 @@ export async function PUT(request: NextRequest, context: RouteContext) {
     if (typeof body.email === "string" && body.email.length > 100) {
       throw new ServerApiError(400, "VALIDATION_ERROR", "邮箱最长 100 字符");
     }
+    if (body.roleIds != null && !isStringArray(body.roleIds)) {
+      throw new ServerApiError(
+        400,
+        "VALIDATION_ERROR",
+        "roleIds 必须为字符串数组",
+      );
+    }
+    if (body.postIds != null && !isStringArray(body.postIds)) {
+      throw new ServerApiError(
+        400,
+        "VALIDATION_ERROR",
+        "postIds 必须为字符串数组",
+      );
+    }
+    if (body.entryDate != null && !isEntryDate(body.entryDate)) {
+      throw new ServerApiError(
+        400,
+        "VALIDATION_ERROR",
+        "entryDate 必须为 YYYY-MM-DD 格式",
+      );
+    }
+    if (body.avatar != null && typeof body.avatar !== "string") {
+      throw new ServerApiError(400, "VALIDATION_ERROR", "avatar 必须为字符串");
+    }
+    if (
+      body.status !== undefined &&
+      !isEnumValue(body.status, ["active", "disabled"])
+    ) {
+      throw new ServerApiError(
+        400,
+        "VALIDATION_ERROR",
+        "status 必须为 active 或 disabled",
+      );
+    }
+    if (body.employeeNo != null && !isStringInRange(body.employeeNo, 0, 50)) {
+      throw new ServerApiError(
+        400,
+        "VALIDATION_ERROR",
+        "employeeNo 不能超过 50 个字符",
+      );
+    }
+    if (
+      body.gender !== undefined &&
+      body.gender !== null &&
+      !isEnumValue(body.gender, ["male", "female"])
+    ) {
+      throw new ServerApiError(
+        400,
+        "VALIDATION_ERROR",
+        "gender 必须为 male、female 或 null",
+      );
+    }
 
     const user = await updateUser(
       id,
@@ -68,10 +126,7 @@ export async function PUT(request: NextRequest, context: RouteContext) {
             : typeof body.avatar === "string" || body.avatar === null
               ? (body.avatar as string | null)
               : undefined,
-        status:
-          body.status === "active" || body.status === "disabled"
-            ? body.status
-            : undefined,
+        status: body.status as "active" | "disabled" | undefined,
         roleIds: Array.isArray(body.roleIds)
           ? (body.roleIds as string[])
           : undefined,
@@ -82,12 +137,7 @@ export async function PUT(request: NextRequest, context: RouteContext) {
             : typeof body.deptId === "string" && body.deptId.length > 0
               ? body.deptId
               : null,
-        employeeNo:
-          body.employeeNo === undefined
-            ? undefined
-            : typeof body.employeeNo === "string" && body.employeeNo.length > 0
-              ? body.employeeNo
-              : null,
+        employeeNo: body.employeeNo === undefined ? undefined : body.employeeNo,
         entryDate:
           body.entryDate === undefined
             ? undefined
@@ -99,12 +149,7 @@ export async function PUT(request: NextRequest, context: RouteContext) {
           body.employmentStatus === "resigned"
             ? body.employmentStatus
             : undefined,
-        gender:
-          body.gender === "male" || body.gender === "female"
-            ? body.gender
-            : body.gender === null || body.gender === ""
-              ? null
-              : undefined,
+        gender: body.gender as "male" | "female" | null | undefined,
         postIds: Array.isArray(body.postIds)
           ? (body.postIds as string[])
           : undefined,

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, count, desc, eq, gte, isNull, lte, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gte, inArray, isNull, lte, sql } from 'drizzle-orm';
 
 import { db } from '@/db/client';
 import { depts, logs, notices, posts, roles, userRoles, users } from '@/db/schema';
@@ -49,18 +49,29 @@ function seriesSince(dates: string[]): Date {
   return new Date(Date.parse(`${dates[0]}T00:00:00Z`) - UTC8_OFFSET_MS);
 }
 
-/** 序列表按日计数（type 聚合共用） */
-async function countDailyByType(
-  type: string,
-  since: Date,
-): Promise<Map<string, number>> {
+/** 30 日内登录 / 操作日志按 type + 日期一次聚合，供 KPI 与趋势共用。 */
+async function countDailyByTypes(since: Date): Promise<{
+  login: Map<string, number>;
+  operation: Map<string, number>;
+}> {
   const dateExpr = sql<string>`to_char((${logs.createdAt} at time zone ${sql.raw(`'${STATS_TIMEZONE}'`)})::date, 'YYYY-MM-DD')`;
   const rows = await db
-    .select({ date: dateExpr, n: count() })
+    .select({ type: logs.type, date: dateExpr, n: count() })
     .from(logs)
-    .where(and(eq(logs.type, type), gte(logs.createdAt, since)))
-    .groupBy(dateExpr);
-  return new Map(rows.map((r) => [r.date, Number(r.n)]));
+    .where(
+      and(
+        inArray(logs.type, ['login', 'operation']),
+        gte(logs.createdAt, since),
+      ),
+    )
+    .groupBy(logs.type, dateExpr);
+  const login = new Map<string, number>();
+  const operation = new Map<string, number>();
+  for (const row of rows) {
+    const target = row.type === 'login' ? login : operation;
+    target.set(row.date, Number(row.n));
+  }
+  return { login, operation };
 }
 
 /** 按 UTC+8 日界把某日的计数从 Map 取出（无数据补 0） */
@@ -78,25 +89,18 @@ export class StatsService {
     const nowMs = Date.now();
     const kpiDates = lastNDates(KPI_SERIES_DAYS, nowMs);
     const trendDates = lastNDates(TREND_SERIES_DAYS, nowMs);
-    const kpiSince = seriesSince(kpiDates);
     const trendSince = seriesSince(trendDates);
     const todayStart = new Date(
       Date.parse(`${toShanghaiDate(nowMs)}T00:00:00Z`) - UTC8_OFFSET_MS,
     );
-    const yesterdayStart = new Date(todayStart.getTime() - 24 * 60 * 60 * 1000);
 
     const [
       usersTotalRows,
       usersTodayRows,
-      loginsTodayRows,
-      loginsYesterdayRows,
-      loginsDaily,
       logsTotalRows,
-      logsTodayRows,
-      logsDaily,
       deptsRows,
       postsRows,
-      loginTrend,
+      logDailyCounts,
       roleDistribution,
       latestNotices,
       recentLogs,
@@ -109,30 +113,10 @@ export class StatsService {
         .select({ n: count() })
         .from(users)
         .where(and(isNull(users.deletedAt), gte(users.createdAt, todayStart))),
-      db
-        .select({ n: count() })
-        .from(logs)
-        .where(and(eq(logs.type, 'login'), gte(logs.createdAt, todayStart))),
-      db
-        .select({ n: count() })
-        .from(logs)
-        .where(
-          and(
-            eq(logs.type, 'login'),
-            gte(logs.createdAt, yesterdayStart),
-            lte(logs.createdAt, todayStart),
-          ),
-        ),
-      countDailyByType('login', kpiSince),
       db.select({ n: count() }).from(logs).where(eq(logs.type, 'operation')),
-      db
-        .select({ n: count() })
-        .from(logs)
-        .where(and(eq(logs.type, 'operation'), gte(logs.createdAt, todayStart))),
-      countDailyByType('operation', kpiSince),
-      db.select({ n: count() }).from(depts),
-      db.select({ n: count() }).from(posts),
-      countDailyByType('login', trendSince),
+      db.select({ n: count() }).from(depts).where(isNull(depts.deletedAt)),
+      db.select({ n: count() }).from(posts).where(isNull(posts.deletedAt)),
+      countDailyByTypes(trendSince),
       db
         .select({
           roleCode: roles.code,
@@ -178,6 +162,10 @@ export class StatsService {
         .limit(10),
     ]);
 
+    const today = toShanghaiDate(nowMs);
+    const yesterday = toShanghaiDate(nowMs - 24 * 60 * 60 * 1000);
+    const { login: loginDaily, operation: operationDaily } = logDailyCounts;
+
     // usersDailyNew 按 users.created_at 聚合（与日志不同源，单独查询）
     const usersDateExpr = sql<string>`to_char((${users.createdAt} at time zone ${sql.raw(`'${STATS_TIMEZONE}'`)})::date, 'YYYY-MM-DD')`;
     const usersDailyRows = await db
@@ -196,16 +184,16 @@ export class StatsService {
         usersTotal: Number(usersTotalRows[0]?.n ?? 0),
         usersTodayNew: Number(usersTodayRows[0]?.n ?? 0),
         usersDailyNew: fillSeries(kpiDates, usersDailyMap),
-        loginsToday: Number(loginsTodayRows[0]?.n ?? 0),
-        loginsYesterday: Number(loginsYesterdayRows[0]?.n ?? 0),
-        loginsDailyNew: fillSeries(kpiDates, loginsDaily),
+        loginsToday: loginDaily.get(today) ?? 0,
+        loginsYesterday: loginDaily.get(yesterday) ?? 0,
+        loginsDailyNew: fillSeries(kpiDates, loginDaily),
         logsTotal: Number(logsTotalRows[0]?.n ?? 0),
-        logsToday: Number(logsTodayRows[0]?.n ?? 0),
-        logsDailyNew: fillSeries(kpiDates, logsDaily),
+        logsToday: operationDaily.get(today) ?? 0,
+        logsDailyNew: fillSeries(kpiDates, operationDaily),
         deptsCount: Number(deptsRows[0]?.n ?? 0),
         postsCount: Number(postsRows[0]?.n ?? 0),
       },
-      loginTrend: fillSeries(trendDates, loginTrend),
+      loginTrend: fillSeries(trendDates, loginDaily),
       roleDistribution: roleDistribution.map((r) => ({
         roleCode: r.roleCode,
         roleName: r.roleName,

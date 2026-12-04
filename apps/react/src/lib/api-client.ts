@@ -3,6 +3,7 @@ import type { ApiListEnvelope, ListQueryParams } from "@/lib/api-types";
 import { ENV } from "@/lib/env";
 import { getErrorMessage } from "@/i18n";
 import { progressStart, progressStop } from "@/lib/progress";
+import { createRequestSignal } from "@/lib/request-signal";
 
 /**
  * 统一 API 客户端（fetch 封装）。
@@ -54,6 +55,33 @@ export class ApiClientError extends Error {
     this.name = "ApiClientError";
     this.status = status;
     this.code = code;
+  }
+}
+
+/** 读取并解析响应体；非 JSON 响应统一归一为 ApiClientError。 */
+async function readJsonResponse(response: Response): Promise<unknown> {
+  try {
+    const text = await response.text();
+
+    return text ? (JSON.parse(text) as unknown) : null;
+  } catch {
+    if (!response.ok) {
+      throw new ApiClientError(
+        response.status,
+        undefined,
+        getErrorMessage(
+          "errors.api.requestFailed",
+          `请求失败（${response.status}）`,
+          { status: response.status },
+        ),
+      );
+    }
+
+    throw new ApiClientError(
+      502,
+      "BAD_ENVELOPE",
+      getErrorMessage("errors.api.badEnvelope", "服务响应格式异常，请稍后重试"),
+    );
   }
 }
 
@@ -166,7 +194,14 @@ export async function fetchApiRaw(
   path: string,
   options: RequestOptions = {},
 ): Promise<{ data: unknown; pagination?: unknown }> {
-  const { body, auth = true, allowRetry = true, headers, ...rest } = options;
+  const {
+    body,
+    auth = true,
+    allowRetry = true,
+    headers,
+    signal,
+    ...rest
+  } = options;
 
   // 进度条：仅业务请求触发（auth: false 为登录/刷新等内部请求，跳过）。
   // try/finally 保证所有退出路径（含网络异常、解析异常）都配对释放计数；
@@ -195,6 +230,7 @@ export async function fetchApiRaw(
 
     const response = await fetch(`${ENV.apiBaseUrl}${path}`, {
       ...rest,
+      signal: createRequestSignal(signal),
       headers: requestHeaders,
       body: finalBody as BodyInit | undefined,
     });
@@ -222,8 +258,7 @@ export async function fetchApiRaw(
       return { data: null };
     }
 
-    const text = await response.text();
-    const json = text ? (JSON.parse(text) as unknown) : null;
+    const json = await readJsonResponse(response);
 
     if (!response.ok) {
       const err = (json ?? {}) as ApiErrorBody;

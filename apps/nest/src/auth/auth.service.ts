@@ -87,8 +87,9 @@ export class AuthService {
   /**
    * 按 id 加载用户视图（含角色 code 与聚合权限位）。
    * 传入 expectedVer 时同时校验 JWT 的 ver claim 与用户当前 token_version
-   * 一致（旧 token 无 ver 视为 0），不一致返回 null → 守卫层表现为 401，
-   * 实现「改密码/封禁后全端强制下线」，且不增加额外查询。
+   * 一致；expectedVer 为 undefined 时跳过该校验（现行签发端恒带 ver）。
+   * 不一致返回 null → 守卫层表现为 401，实现「改密码/封禁后全端强制下线」，
+   * 且不增加额外查询。
    */
   async loadUserWithPermissions(userId: string, expectedVer?: number): Promise<AuthUser | null> {
     // 软删除用户不可再通过任何鉴权链路（登录/每请求/refresh 均走本方法）
@@ -341,6 +342,13 @@ export class AuthService {
     return items[Math.floor(Math.random() * items.length)];
   }
 
+  private invalidRefreshToken(): UnauthorizedException {
+    return new UnauthorizedException({
+      code: 'REFRESH_TOKEN_INVALID',
+      message: 'refreshToken 无效或已过期',
+    });
+  }
+
   /**
    * 刷新访问令牌（refreshToken 服务端托管 + 轮换）：
    * 1. 验签确认是合法 refresh token；
@@ -350,65 +358,73 @@ export class AuthService {
    * 5. 返回新的 access + refresh 双令牌。
    */
   async refresh(dto: RefreshDto) {
+    // 密钥配置错误属于服务端故障，不能伪装成令牌无效。
+    const refreshSecret = getRefreshSecret();
+    let payload: AuthJwtPayload;
+
     try {
-      const payload = this.jwtService.verify<AuthJwtPayload>(dto.refreshToken, {
-        secret: getRefreshSecret(),
+      payload = this.jwtService.verify<AuthJwtPayload>(dto.refreshToken, {
+        secret: refreshSecret,
       });
-      if (payload.type !== 'refresh') {
-        throw new Error('invalid token type');
-      }
-
-      const tokenHash = this.hashToken(dto.refreshToken);
-      const rows = await db
-        .select()
-        .from(refreshTokens)
-        .where(eq(refreshTokens.tokenHash, tokenHash))
-        .limit(1);
-      const record = rows[0];
-      if (!record || record.expiresAt.getTime() <= Date.now()) {
-        throw new Error('refresh token not found or expired');
-      }
-
-      // 用户不存在 / payload.ver 与当前 tokenVersion 不一致 → 拒绝刷新
-      const currentUser = await this.loadUserWithPermissions(payload.sub, payload.ver);
-      if (!currentUser) {
-        throw new Error('token version mismatch or user missing');
-      }
-
-      // 新 refreshToken 过期时间继承原行剩余窗口；不足 60s 时按 60s 兜底
-      const remainingSeconds = Math.max(
-        60,
-        Math.floor((record.expiresAt.getTime() - Date.now()) / 1000),
-      );
-      const baseClaims = { sub: payload.sub, username: payload.username, ver: payload.ver ?? 0 };
-      const accessToken = this.jwtService.sign(
-        { ...baseClaims, type: 'access' as const },
-        { expiresIn: getJwtExpiresIn() as never },
-      );
-      const newRefreshToken = this.jwtService.sign(
-        { ...baseClaims, type: 'refresh' as const, jti: nanoid() },
-        {
-          secret: getRefreshSecret(),
-          expiresIn: remainingSeconds,
-        },
-      );
-
-      await db.transaction(async (tx) => {
-        await tx.delete(refreshTokens).where(eq(refreshTokens.tokenHash, tokenHash));
-        await tx.insert(refreshTokens).values({
-          userId: payload.sub,
-          tokenHash: this.hashToken(newRefreshToken),
-          expiresAt: record.expiresAt,
-        });
-      });
-
-      return { accessToken, refreshToken: newRefreshToken };
     } catch {
-      throw new UnauthorizedException({
-        code: 'REFRESH_TOKEN_INVALID',
-        message: 'refreshToken 无效或已过期',
-      });
+      throw this.invalidRefreshToken();
     }
+
+    if (payload.type !== 'refresh') {
+      throw this.invalidRefreshToken();
+    }
+
+    const tokenHash = this.hashToken(dto.refreshToken);
+    const rows = await db
+      .select()
+      .from(refreshTokens)
+      .where(eq(refreshTokens.tokenHash, tokenHash))
+      .limit(1);
+    const record = rows[0];
+    if (!record || record.expiresAt.getTime() <= Date.now()) {
+      throw this.invalidRefreshToken();
+    }
+
+    // 用户不存在 / payload.ver 与当前 tokenVersion 不一致 → 拒绝刷新
+    const currentUser = await this.loadUserWithPermissions(payload.sub, payload.ver);
+    if (!currentUser) {
+      throw this.invalidRefreshToken();
+    }
+
+    // 新 refreshToken 过期时间继承原行剩余窗口；不足 60s 时按 60s 兜底
+    const remainingSeconds = Math.max(
+      60,
+      Math.floor((record.expiresAt.getTime() - Date.now()) / 1000),
+    );
+    const baseClaims = { sub: payload.sub, username: payload.username, ver: payload.ver ?? 0 };
+    const accessToken = this.jwtService.sign(
+      { ...baseClaims, type: 'access' as const },
+      { expiresIn: getJwtExpiresIn() as never },
+    );
+    const newRefreshToken = this.jwtService.sign(
+      { ...baseClaims, type: 'refresh' as const, jti: nanoid() },
+      {
+        secret: refreshSecret,
+        expiresIn: remainingSeconds,
+      },
+    );
+
+    await db.transaction(async (tx) => {
+      const deleted = await tx
+        .delete(refreshTokens)
+        .where(eq(refreshTokens.tokenHash, tokenHash))
+        .returning({ id: refreshTokens.id });
+      if (deleted.length === 0) {
+        throw this.invalidRefreshToken();
+      }
+      await tx.insert(refreshTokens).values({
+        userId: payload.sub,
+        tokenHash: this.hashToken(newRefreshToken),
+        expiresAt: record.expiresAt,
+      });
+    });
+
+    return { accessToken, refreshToken: newRefreshToken };
   }
 
   async logout(

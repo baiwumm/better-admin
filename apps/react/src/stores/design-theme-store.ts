@@ -42,6 +42,28 @@ function isColorVisionMode(value: unknown): value is ColorVisionMode {
   );
 }
 
+/** 存储不可用（隐私模式 / 权限禁用）时读取退化为 null，避免初始化前白屏。 */
+function readStorage(key: string): string | null {
+  if (typeof window === "undefined") return null;
+
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+/** 存储不可用时写入静默降级为会话内生效，不阻断主题操作。 */
+function writeStorage(key: string, value: string): void {
+  if (typeof window === "undefined") return;
+
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // 忽略存储异常，主题仍在当前页面会话内生效。
+  }
+}
+
 // ── DOM 操作（纯函数，不依赖 React） ──
 
 function applyThemeToDOM(themeId: string): void {
@@ -57,7 +79,7 @@ function applyThemeToDOM(themeId: string): void {
 function readThemeFromStorage(): string {
   if (typeof window === "undefined") return "default";
 
-  const stored = localStorage.getItem(STORAGE_KEY);
+  const stored = readStorage(STORAGE_KEY);
 
   if (stored && THEME_PALETTES.some((p) => p.id === stored)) {
     return stored;
@@ -67,13 +89,13 @@ function readThemeFromStorage(): string {
 }
 
 function writeThemeToStorage(themeId: string): void {
-  localStorage.setItem(STORAGE_KEY, themeId);
+  writeStorage(STORAGE_KEY, themeId);
 }
 
 function readDirectionFromStorage(): TransitionDirection {
   if (typeof window === "undefined") return "ltr";
 
-  const stored = localStorage.getItem(DIRECTION_KEY);
+  const stored = readStorage(DIRECTION_KEY);
 
   if (
     stored === "ltr" ||
@@ -88,13 +110,13 @@ function readDirectionFromStorage(): TransitionDirection {
 }
 
 function writeDirectionToStorage(direction: TransitionDirection): void {
-  localStorage.setItem(DIRECTION_KEY, direction);
+  writeStorage(DIRECTION_KEY, direction);
 }
 
 function readRouteTransitionFromStorage(): RouteTransitionId {
   if (typeof window === "undefined") return DEFAULT_PREFERENCES.routeTransition;
 
-  const stored = localStorage.getItem(ROUTE_TRANSITION_KEY);
+  const stored = readStorage(ROUTE_TRANSITION_KEY);
 
   if (stored && isRouteTransition(stored)) return stored;
 
@@ -102,13 +124,13 @@ function readRouteTransitionFromStorage(): RouteTransitionId {
 }
 
 function writeRouteTransitionToStorage(id: RouteTransitionId): void {
-  localStorage.setItem(ROUTE_TRANSITION_KEY, id);
+  writeStorage(ROUTE_TRANSITION_KEY, id);
 }
 
 function readSpeedFromStorage(): RouteTransitionSpeedId {
   if (typeof window === "undefined") return "normal";
 
-  const stored = localStorage.getItem(ROUTE_TRANSITION_SPEED_KEY);
+  const stored = readStorage(ROUTE_TRANSITION_SPEED_KEY);
 
   if (stored && isRouteTransitionSpeed(stored)) return stored;
 
@@ -116,13 +138,13 @@ function readSpeedFromStorage(): RouteTransitionSpeedId {
 }
 
 function writeSpeedToStorage(speed: RouteTransitionSpeedId): void {
-  localStorage.setItem(ROUTE_TRANSITION_SPEED_KEY, speed);
+  writeStorage(ROUTE_TRANSITION_SPEED_KEY, speed);
 }
 
 function readRadiusFromStorage(): RadiusId {
   if (typeof window === "undefined") return DEFAULT_RADIUS_ID;
 
-  const stored = localStorage.getItem(RADIUS_KEY);
+  const stored = readStorage(RADIUS_KEY);
 
   if (stored && isRadiusId(stored)) return stored;
 
@@ -130,23 +152,23 @@ function readRadiusFromStorage(): RadiusId {
 }
 
 function writeRadiusToStorage(radius: RadiusId): void {
-  localStorage.setItem(RADIUS_KEY, radius);
+  writeStorage(RADIUS_KEY, radius);
 }
 
 function readShowTabsFromStorage(): boolean {
   if (typeof window === "undefined") return true;
 
-  return localStorage.getItem(SHOW_TABS_KEY) !== "0";
+  return readStorage(SHOW_TABS_KEY) !== "0";
 }
 
 function writeShowTabsToStorage(show: boolean): void {
-  localStorage.setItem(SHOW_TABS_KEY, show ? "1" : "0");
+  writeStorage(SHOW_TABS_KEY, show ? "1" : "0");
 }
 
 function readThemeModeFromStorage(): ThemeMode {
   if (typeof window === "undefined") return "system";
 
-  const stored = localStorage.getItem(THEME_MODE_KEY);
+  const stored = readStorage(THEME_MODE_KEY);
 
   if (stored === "light" || stored === "dark" || stored === "system") {
     return stored;
@@ -156,13 +178,13 @@ function readThemeModeFromStorage(): ThemeMode {
 }
 
 function writeThemeModeToStorage(mode: ThemeMode): void {
-  localStorage.setItem(THEME_MODE_KEY, mode);
+  writeStorage(THEME_MODE_KEY, mode);
 }
 
 function readColorVisionFromStorage(): ColorVisionMode {
   if (typeof window === "undefined") return "normal";
 
-  const stored = localStorage.getItem(COLOR_VISION_KEY);
+  const stored = readStorage(COLOR_VISION_KEY);
 
   if (isColorVisionMode(stored)) return stored;
 
@@ -170,7 +192,7 @@ function readColorVisionFromStorage(): ColorVisionMode {
 }
 
 function writeColorVisionToStorage(mode: ColorVisionMode): void {
-  localStorage.setItem(COLOR_VISION_KEY, mode);
+  writeStorage(COLOR_VISION_KEY, mode);
 }
 
 /** 读取系统明暗偏好（无 matchMedia 环境回退 light）。 */
@@ -473,7 +495,8 @@ export function initDesignTheme(): void {
     systemPreference,
   });
 
-  // 系统明暗偏好变化：意图为 system 时跟随切换（与 HeroUI 原行为一致：直切无动画）
+  // 系统明暗偏好变化：意图为 system 时跟随切换（与 HeroUI 原行为一致：直切无动画）。
+  // initDesignTheme 仅在 main.tsx 入口调用一次，监听随页面生命周期存在，不做组件级注册/注销。
   if (typeof window !== "undefined" && window.matchMedia) {
     window
       .matchMedia("(prefers-color-scheme: dark)")

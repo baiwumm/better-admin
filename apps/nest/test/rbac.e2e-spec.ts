@@ -41,6 +41,12 @@ describe('rbac e2e', () => {
     expect((res.body as { data: unknown[] }).data).toBeInstanceOf(Array);
   });
 
+  it('框架级 400 返回 VALIDATION_ERROR，不携带 500 错误码', async () => {
+    const res = await api(app, 'DELETE', '/users', { token: adminToken });
+    expect(res.status).toBe(400);
+    expect((res.body as { code: string }).code).toBe('VALIDATION_ERROR');
+  });
+
   it('无位端点 403：viewer 无 ADD 位，新建用户被拒', async () => {
     const res = await api(app, 'POST', '/users', {
       token: viewerToken,

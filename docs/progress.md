@@ -2,6 +2,38 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### Dependabot 安全依赖聚合修复（2026-12-04）
+
+- **范围**：在聚合分支 `fix/ci-dependabot-2026-12` 修复 8 条 Dependabot 告警：Nuxt 的 `tar@7.5.21 → 8.0.2`，Nest / Vue 的 `glob@13.0.6 → 14.0.6`。
+- **原因**：Dependabot 在 `main` 上因父依赖版本约束无法跨 major，反复报 `security_update_not_possible`；沿用项目既有 `overrides` 机制抬升传递依赖，不改业务源码。
+- **兼容性**：CI 与部署均为 Node 22，满足 `tar@8` 的 `node >=22`；`glob@14` 保持 Node 18/20/22+ 兼容。三端锁文件仍为 v9，冻结安装与供应链策略校验通过。
+- **验证**：Nest 71、Vue 135、Nuxt 174 个测试通过；Nest / Vue / Nuxt 类型检查与生产构建通过。Dependabot 告警需待聚合分支合并到 `main` 后由 GitHub 自动关闭。
+
+### 审计优先项收尾：数据库 TLS 校验与三端入参对齐（2026-12-04）
+
+- **范围与结果**：完成 I-9 与 M-1 剩余 11 处校验对齐；审计汇总为 **88 项已修复、8 项整条待确认**，其余条件触发 / 暂缓项仍登记在 [`docs/code-audit-fixes-2026-12.md`](code-audit-fixes-2026-12.md) §4。
+- **数据库 TLS**：Nest / Next / Nuxt 运行时与 Nest 迁移、Next / Nuxt 日志清理脚本共用 SSL 配置解析；默认保持本地兼容，生产可设 `DATABASE_SSL_REJECT_UNAUTHORIZED=true` 或用 `DATABASE_SSL_CA_CERT` 指定 PEM CA，配置 CA 后强制校验且非法配置启动即失败。
+- **入参校验**：M-1 17 处全部对齐，覆盖用户状态 / 工号 / 性别、角色与菜单排序、菜单与字典非空、组织 code / parentId、公告 / 日志 / 我的公告 / 通讯录 / 站内信查询枚举；组织空串由 FK 500 收敛为 400，`keyword/search` 三端统一 trim。OpenAPI 升至 v1.14.4，无 Schema 变化。
+- **验证**：Nest 71、Next 178、React 133、Vue 135、Nuxt 174 个测试通过；Next / Nuxt 路由探针各 19 个非法用例返回 400，合法 `null` 进入原有 404、搜索 trim 返回 200；三端类型检查、改动文件 ESLint 0 error、五端生产构建通过。提交 `052c934`、`7d89f13`，未推送、未改根版本、未打 tag。
+
+### 审计剩余项批次：安全收敛、状态机与测试基建（2026-12-04）
+
+- **范围与结果**：承接首批 75 项修复，本轮完成 L-4、M-5、M-10、L-22、L-12、M-20、L-45、L-49、I-3、M-25，并落地 H-7 / I-6 第一阶段；审计汇总更新为 **87 项已修复、9 项整条待确认**，另有部分子项与补充发现留在 [`docs/code-audit-fixes-2026-12.md`](code-audit-fixes-2026-12.md) §4。
+- **安全与状态机**：三端 refresh 轮换改为事务内 `DELETE … RETURNING`，并发同令牌仅一路成功；Nest 无 Authorization 的 401 不再写 error 日志；公告 `remind` 仅允许 `published`，`withdraw` 同事务清理对应站内信，契约升至 v1.14.2 / v1.14.3。
+- **前端与工程**：四端业务请求合并 30 秒超时与调用方 signal；日志批量删除限制 200 个 ID；React / Next 公告名单真正累加；删除孤立 npm lockfile 配置与重复语言包 workflow；Vue build 类型检查先行。
+- **性能**：三端概览日志聚合 15→10 次，普通数据 JSON 等价并修正 UTC+8 午夜双计；四端 grid-reveal 无图稳态降至 12fps，有图恢复逐帧。
+- **测试基建**：Next / Nuxt 新增 auth token、密码策略、分页、公告状态守卫共 26 个 service 测试；新增 TypeScript AST 同构漂移脚本，白名单覆盖 10 组 React ↔ Next 文件并接入 CI gate。H-7 后续按模块扩展，I-6 后续扩大配对。
+- **验证**：Next 170、Nuxt 166 个测试通过；三端统计探针 JSON 等价且查询次数下降；Nest 边界 e2e 通过；改动文件 ESLint 0 error；CI / 漂移脚本 Prettier 检查通过。未推送、未改根版本、未打 tag。
+
+### 全库代码审计修复批次收尾（2026-12-04）
+
+- **范围与结果**：分支 `fix/code-audit-2026-12` 自 `e9a1e90` 切出，代码修复阶段共 79 个提交（不含本文档收尾提交）；审计 96 项中修复 75 项，另处理补充发现 4 项中的 2 项，剩余 21 项因方向不唯一或需产品 / 运维决策，统一登记在 [`docs/code-audit-fixes-2026-12.md`](code-audit-fixes-2026-12.md) §4，不在本分支静默选方案。
+- **主要修复**：严重项 2/2（公告查询键冲突、Next 定时发布时区）；高危项 6/7（refresh jti、公告统计批量查询、标签治理、候选人分页、字典清空、定时发布原子化）；中低项覆盖并发写保护、显式列投影、原子 token 撤销、错误码与 i18n 对齐、资源释放、构建与 CI 加固等。建议项完成位掩码校验单源、用户列表并行回填、前端纯逻辑回归与 Vue 类型检查先行。
+- **前端测试补齐**：四端新增 `sanitizeNoticeHtml` 真实 DOM 回归，覆盖脚本、事件属性、内联样式、禁用标签与 `javascript:` 协议；Next 补 `use-list-query` 测试并增强 `create-list-store`，Vue / Nuxt 整理 `computed` 导入。React / Next 增加 `jsdom` 开发依赖，仅测试环境使用。
+- **验证**：Nest 52、React 121、Next 145、Vue 127、Nuxt 145 个测试通过；五端类型检查、改动文件 ESLint 与生产构建通过。Nest e2e 曾因本机动态端口命中 Fetch 禁止端口出现 `bad port`，单独重跑 52/52 通过，属已登记环境噪声 E-2。
+- **已知限制**：L-43 仍为部分完成（`SUPABASE_AVATAR_BUCKET` 是否接入代码待确认）；L-48 字体一致性函数已用 PIL stub 验证，但本机缺 Pillow，未执行完整资产生成；L-8 的 `playground/` proxy 排除范围与 L-11 重复 ID 排序语义保留为复审风险，未在无产品结论时扩大行为变更。
+- **收尾**：同步 `feature-matrix.md`、`code-review-backlog.md`、`mechanisms.md` §44–§45 与 `AGENTS.md` §19；未推送、未改根版本、未打 tag。
+
 ### Vercel 构建按目录过滤（2026-11-19）
 
 - **问题**：四端 Vercel 项目此前「任何提交都全量构建」——纯文档提交（如 PR #7、`31ced24`）也会触发四个项目的 preview + production，免费额度（约 100 次构建/天）被快速耗尽，当天出现 `Deployment rate limited — retry in 24 hours`。

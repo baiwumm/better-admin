@@ -30,15 +30,11 @@ export const CONSOLE_MENU_NODE: MenuNode = {
  * 的 userPermissions 为 "0"（自身不声明权限位），二次过滤会将其误杀，
  * 导致整个菜单分支消失。前端仅做 hideInMenu 过滤（侧边栏渲染时）。
  *
- * 接口加载失败时回退为仅「控制台」节点（M1 起真实 /menus 端点已就绪，
- * 本函数为 Vue 端 menu-fetch.ts 的同构平移；M0 的静态种子菜单已移除）。
+ * 接口加载失败时抛错，由 vue-query 的 error 态驱动错误覆盖层与重试；
+ * 侧边栏的「控制台」兜底由渲染层处理，不在数据层伪装成功。
  */
 export async function fetchMenus(): Promise<MenuNode[]> {
-  try {
-    const backendMenus = await fetchApi<MenuNode[]>('/menus')
+  const backendMenus = await fetchApi<MenuNode[]>('/menus')
 
-    return [CONSOLE_MENU_NODE, ...backendMenus]
-  } catch {
-    return [CONSOLE_MENU_NODE]
-  }
+  return [CONSOLE_MENU_NODE, ...backendMenus]
 }

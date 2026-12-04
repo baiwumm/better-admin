@@ -66,7 +66,7 @@ function handleUniqueError(error: unknown): never {
     );
   }
 
-  throw new ServerApiError(500, "INTERNAL_ERROR", "服务器内部错误");
+  throw error;
 }
 
 async function writeLog(
@@ -214,22 +214,34 @@ export async function removeDictType(
   code: string,
   operatorId: string | null,
 ): Promise<null> {
-  const existing = await requireType(code);
+  await db.transaction(async (tx) => {
+    // 先锁父行：新增字典项的 FK 校验会与删除串行化，避免计数后、删除前
+    // 插入的项被 CASCADE 静默清除。
+    const [existing] = await tx
+      .select({ id: dictTypes.id })
+      .from(dictTypes)
+      .where(eq(dictTypes.code, code))
+      .for("update");
 
-  const [{ count: itemCount }] = await db
-    .select({ count: count() })
-    .from(dictItems)
-    .where(eq(dictItems.typeCode, code));
+    if (!existing) {
+      throw new ServerApiError(404, "DICT_TYPE_NOT_FOUND", "字典类型不存在");
+    }
 
-  if (itemCount > 0) {
-    throw new ServerApiError(
-      409,
-      "DICT_TYPE_IN_USE",
-      "该字典类型下仍有字典项，无法删除",
-    );
-  }
+    const [{ count: itemCount }] = await tx
+      .select({ count: count() })
+      .from(dictItems)
+      .where(eq(dictItems.typeCode, code));
 
-  await db.delete(dictTypes).where(eq(dictTypes.code, code));
+    if (itemCount > 0) {
+      throw new ServerApiError(
+        409,
+        "DICT_TYPE_IN_USE",
+        "该字典类型下仍有字典项，无法删除",
+      );
+    }
+
+    await tx.delete(dictTypes).where(eq(dictTypes.code, code));
+  });
 
   await writeLog("dict_type.delete", operatorId, { code });
 
@@ -332,7 +344,7 @@ export async function updateDictItem(
       .set({
         value: dto.value ?? existing.value,
         label: dto.label ?? existing.label,
-        i18nKey: dto.i18nKey ?? existing.i18nKey,
+        i18nKey: dto.i18nKey !== undefined ? dto.i18nKey : existing.i18nKey,
         sort: dto.sort ?? existing.sort,
         enabled: dto.enabled ?? existing.enabled,
       })

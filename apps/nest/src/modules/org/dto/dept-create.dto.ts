@@ -4,6 +4,7 @@ import {
   IsOptional,
   IsString,
   Length,
+  MinLength,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 
@@ -21,6 +22,7 @@ export class DeptCreateDto {
   /** 父级组织 ID；null 表示创建顶级组织 */
   @IsOptional()
   @IsString()
+  @MinLength(1)
   parentId?: string | null;
 
   @IsOptional()

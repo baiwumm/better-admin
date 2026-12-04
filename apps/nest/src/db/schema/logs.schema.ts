@@ -4,9 +4,9 @@ import { users } from './users.schema';
 
 /**
  * 日志表（只增不删，无软删除）
- * 清理策略：原计划按 settings 表 system.logRetentionDays 定时清理，
- * settings 模块已随契约 v1.3 移除；日志清理如需启用，另行以配置文件或
- * 新配置表实现。
+ * 清理策略：由 LogCleanupService 每日执行，LOG_RETENTION_DAYS 控制保留天数
+ * （默认 30 天），LOG_CLEANUP_ENABLED=false 可关闭；detail.seed=true 的演示
+ * 布景日志永久保留。
  */
 export const logs = pgTable(
   'logs',

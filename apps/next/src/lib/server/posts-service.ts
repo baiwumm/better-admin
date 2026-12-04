@@ -139,7 +139,7 @@ function handleUniqueError(error: unknown): never {
     throw new ServerApiError(409, "POST_NAME_EXISTS", "该组织下岗位名称已存在");
   }
 
-  throw new ServerApiError(500, "INTERNAL_ERROR", "服务器内部错误");
+  throw error;
 }
 
 async function writeLog(

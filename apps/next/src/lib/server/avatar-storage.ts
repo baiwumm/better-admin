@@ -14,6 +14,37 @@ const AVATAR_MIME_EXT: Record<string, string> = {
 /** 头像大小上限（2MB，与契约一致） */
 const AVATAR_MAX_SIZE = 2 * 1024 * 1024;
 
+/** 按存储扩展名校验文件魔数，避免公开 bucket 被当作任意文件托管。 */
+function hasValidMagic(buffer: Buffer, ext: string): boolean {
+  if (ext === "png") {
+    const signature = Buffer.from([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+    ]);
+
+    return (
+      buffer.length >= signature.length &&
+      buffer.subarray(0, signature.length).equals(signature)
+    );
+  }
+  if (ext === "jpg") {
+    return (
+      buffer.length >= 3 &&
+      buffer[0] === 0xff &&
+      buffer[1] === 0xd8 &&
+      buffer[2] === 0xff
+    );
+  }
+  if (ext === "webp") {
+    return (
+      buffer.length >= 12 &&
+      buffer.toString("ascii", 0, 4) === "RIFF" &&
+      buffer.toString("ascii", 8, 12) === "WEBP"
+    );
+  }
+
+  return false;
+}
+
 /** 公开 bucket 名（由 nest 端 pnpm storage:init 幂等创建） */
 const AVATAR_BUCKET = "avatars";
 
@@ -48,6 +79,7 @@ function getClient(): SupabaseClient {
 export function assertValidAvatarFile(file: {
   mimetype?: string;
   size?: number;
+  buffer?: Buffer;
 }): { ext: string } {
   const ext = file.mimetype ? AVATAR_MIME_EXT[file.mimetype] : undefined;
 
@@ -66,6 +98,13 @@ export function assertValidAvatarFile(file: {
       400,
       "AVATAR_FILE_TOO_LARGE",
       "头像文件不能超过 2MB",
+    );
+  }
+  if (file.buffer && !hasValidMagic(file.buffer, ext)) {
+    throw new ServerApiError(
+      400,
+      "AVATAR_FILE_INVALID",
+      "头像文件内容与类型不匹配",
     );
   }
 

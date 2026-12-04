@@ -139,7 +139,7 @@ export function useListQuery<
       filters,
       extraParams: extraParams ?? null,
     }),
-    queryFn: () => fetchApiList<TData>(path, params),
+    queryFn: ({ signal }) => fetchApiList<TData>(path, params, { signal }),
     placeholderData: keepPreviousData,
   });
 

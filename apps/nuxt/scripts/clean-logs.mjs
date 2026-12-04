@@ -12,6 +12,7 @@
  */
 import { readFileSync } from 'node:fs'
 import postgres from 'postgres'
+import { resolveDatabaseSslConfig } from './database-ssl.mjs'
 
 // Nitro dev 不参与纯脚本进程：手动加载 .env（与 next 端 dotenv 等价的最小实现）
 try {
@@ -42,21 +43,38 @@ if (!connectionString) {
 
 const sql = postgres(connectionString, {
   prepare: false,
-  ssl: { rejectUnauthorized: false },
+  ssl: resolveDatabaseSslConfig(),
   max: 1
 })
 
+const DELETE_CHUNK_SIZE = 1000
+
 try {
-  // 跳过 faker 布景日志（detail.seed=true，契约 v1.10.0，与 Nest 端
-  // log-cleanup 一致）：演示数据集的永久布景不随保留窗口滚动清除
-  const result = await sql`
-    DELETE FROM logs
-    WHERE created_at < now() - (${RETENTION_DAYS} || ' days')::interval
-      AND coalesce(detail->>'seed', '') <> 'true'
-  `
+  let deleted = 0
+
+  // 每批只锁定 1000 条待删日志，清空后继续；跳过 faker 布景日志
+  // （detail.seed=true，契约 v1.10.0，与 Nest 端 log-cleanup 一致）。
+  for (;;) {
+    const result = await sql`
+      WITH batch AS (
+        SELECT id
+        FROM logs
+        WHERE created_at < now() - (${RETENTION_DAYS} || ' days')::interval
+          AND coalesce(detail->>'seed', '') <> 'true'
+        LIMIT ${DELETE_CHUNK_SIZE}
+      )
+      DELETE FROM logs
+      USING batch
+      WHERE logs.id = batch.id
+      RETURNING logs.id
+    `
+
+    deleted += result.count
+    if (result.count < DELETE_CHUNK_SIZE) break
+  }
 
   console.log(
-    `[clean-logs] 已清理 ${result.count} 条 ${RETENTION_DAYS} 天前的日志（seed 布景除外）`
+    `[clean-logs] 已清理 ${deleted} 条 ${RETENTION_DAYS} 天前的日志（seed 布景除外）`
   )
 } finally {
   await sql.end()

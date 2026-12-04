@@ -21,9 +21,9 @@ export function isThrottleEnabled(): boolean {
  * 进程内计数即全局计数，无需 Redis；将来横向扩多实例时再换 ThrottlerModule 的
  * storage 实现（@nestjs/throttler 预留接口）。
  *
- * 计数 key 用 req.ip——⚠️ main.ts 必须先 app.set('trust proxy', 1)：
- * Render 反代后面若不配置，所有请求的 req.ip 都是代理 IP，全体用户会共享
- * 同一个计数桶、被一并限流。
+ * 计数 key 用 req.ip——⚠️ main.ts 必须保持 app.set('trust proxy', 3)：
+ * 真实链路为 Cloudflare → Render 内部代理 → 本进程，共三跳；取证依据见
+ * mechanisms §43。回改为 1 会让 req.ip 落在边缘 IP 池，限流桶被抖散。
  *
  * 超限统一抛 429 { code: 'TOO_MANY_REQUESTS' }（对齐全局错误信封）；
  * 429 不落 logs（http-exception.filter / logging.interceptor 均已排除）——

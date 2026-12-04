@@ -60,6 +60,15 @@ const ROUTE_STATIC_META_BY_PATH: Record<string, RouteStaticMeta> = {
   "/playground/github-activity": {
     titleKey: "menu.playground.githubActivity",
   },
+  "/playground/loaders": {
+    titleKey: "menu.playground.loaders",
+  },
+  "/playground/okr-tree": {
+    titleKey: "menu.playground.okrTree",
+  },
+  "/playground/theme-switch-animation": {
+    titleKey: "menu.playground.themeSwitchAnimation",
+  },
   // 动态路由：键为 App Router 模板路径，查询经 findRouteStaticMeta 做动态段
   // 模板匹配（对齐 React 端 TanStack 路由 staticData 的匹配语义）。/org/notices
   // 是登录可达的消费路由（不走菜单权限），详情页与列表页同 titleKey

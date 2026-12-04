@@ -1,0 +1,44 @@
+{
+  "pairs": [
+    {
+      "react": "apps/react/src/hooks/create-list-store.ts",
+      "next": "apps/next/src/hooks/create-list-store.ts"
+    },
+    {
+      "react": "apps/react/src/hooks/use-list-query.ts",
+      "next": "apps/next/src/hooks/use-list-query.ts"
+    },
+    {
+      "react": "apps/react/src/lib/tabs-model.ts",
+      "next": "apps/next/src/lib/tabs-model.ts"
+    },
+    {
+      "react": "apps/react/src/lib/format-date.ts",
+      "next": "apps/next/src/lib/format-date.ts"
+    },
+    {
+      "react": "apps/react/src/lib/overlay-escape.ts",
+      "next": "apps/next/src/lib/overlay-escape.ts"
+    },
+    {
+      "react": "apps/react/src/lib/password-validation.ts",
+      "next": "apps/next/src/lib/password-validation.ts"
+    },
+    {
+      "react": "apps/react/src/lib/route-access.ts",
+      "next": "apps/next/src/lib/route-access.ts"
+    },
+    {
+      "react": "apps/react/src/features/notice/sanitize.ts",
+      "next": "apps/next/src/features/notice/sanitize.ts"
+    },
+    {
+      "react": "apps/react/src/features/notice/read-stats-paging.ts",
+      "next": "apps/next/src/features/notice/read-stats-paging.ts"
+    },
+    {
+      "react": "apps/react/src/features/playground/mulberry32.ts",
+      "next": "apps/next/src/features/playground/mulberry32.ts"
+    }
+  ]
+}

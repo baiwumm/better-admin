@@ -13,6 +13,7 @@ import {
   isNull,
   sql,
 } from 'drizzle-orm';
+import type { PgColumn } from 'drizzle-orm/pg-core';
 import { db } from '@/db/client';
 import { posts, users, userPosts, logs } from '@/db/schema';
 import {
@@ -42,14 +43,14 @@ export type PostView = {
   updatedAt: Date;
 };
 
-const SORTABLE = new Set([
-  'name',
-  'category',
-  'rank',
-  'status',
-  'createdAt',
-  'updatedAt',
-]);
+const SORTABLE_COLUMNS: Record<string, PgColumn> = {
+  name: posts.name,
+  category: posts.category,
+  rank: posts.rank,
+  status: posts.status,
+  createdAt: posts.createdAt,
+  updatedAt: posts.updatedAt,
+};
 
 function toView(
   row: typeof posts.$inferSelect,
@@ -73,8 +74,9 @@ function toView(
 @Injectable()
 export class PostsService {
   /** 捕获唯一索引冲突：同一组织下岗位名称（未删除间） */
-  private handleUniqueError(err: any): never {
-    const constraint: string = err?.constraint ?? err?.cause?.constraint ?? '';
+  private handleUniqueError(err: unknown): never {
+    const dbError = err as { constraint?: string; cause?: { constraint?: string } };
+    const constraint = dbError?.constraint ?? dbError?.cause?.constraint ?? '';
     if (constraint.includes('posts_dept_name_unique')) {
       throw new ConflictException({
         code: 'POST_NAME_EXISTS',
@@ -94,7 +96,7 @@ export class PostsService {
         type: 'operation',
         action,
         userId: operatorId,
-        detail: detail === undefined ? null : (detail as any),
+        detail: detail === undefined ? null : detail,
       });
     } catch (err) {
       console.error('[posts] 写入日志失败:', err);
@@ -135,8 +137,10 @@ export class PostsService {
       const subtreeIds = await collectDeptSubtreeIds(query.deptId);
       conditions.push(inArray(posts.deptId, subtreeIds));
     }
-    if (query.keyword) {
-      const pattern = `%${query.keyword}%`;
+    const normalizedKeyword = query.keyword?.trim();
+
+    if (normalizedKeyword) {
+      const pattern = `%${normalizedKeyword}%`;
       conditions.push(sql`${posts.name} ILIKE ${pattern}`);
     }
     if (query.category) {
@@ -155,9 +159,9 @@ export class PostsService {
     // 排序白名单避免注入；默认创建时间降序；
     // 次级 createdAt 降序 + id 兜底，主列即 createdAt 时不重复加
     const sortCol =
-      query.sort && SORTABLE.has(query.sort) ? query.sort : 'createdAt';
+      query.sort && SORTABLE_COLUMNS[query.sort] ? query.sort : 'createdAt';
     const dir = query.order === 'asc' ? asc : desc;
-    const orderBy = dir((posts as any)[sortCol]);
+    const orderBy = dir(SORTABLE_COLUMNS[sortCol]);
 
     const rows = await db
       .select()

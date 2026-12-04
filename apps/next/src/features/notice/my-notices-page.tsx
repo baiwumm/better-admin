@@ -126,6 +126,8 @@ export function MyNoticesPage() {
     pagination,
     isLoading,
     isFetching,
+    isError,
+    refetch,
   } = useListQuery<Notice, { readStatus: MyNoticeReadStatus }>({
     store: useMyNoticesListStore,
     queryKeyPrefix: ["my-notices"],
@@ -343,6 +345,17 @@ export function MyNoticesPage() {
         <ScrollShadow className="min-h-0 flex-1">
           {isLoading ? (
             <NoticeListSkeleton />
+          ) : isError ? (
+            <div className="flex h-full items-center justify-center px-6 py-10">
+              <ErrorContent
+                action={
+                  <Button size="sm" onPress={() => void refetch()}>
+                    {t("common.retry")}
+                  </Button>
+                }
+                title={t("common.loadError")}
+              />
+            </div>
           ) : notices.length === 0 ? (
             <div className="flex h-full items-center justify-center px-6 py-10">
               <EmptyContent
