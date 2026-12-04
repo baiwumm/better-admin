@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 
 import bcrypt from 'bcryptjs'
 import { and, eq, inArray, isNull, notInArray } from 'drizzle-orm'
+import { nanoid } from 'nanoid'
 
 import { db } from '../../db/client'
 import {
@@ -156,7 +157,7 @@ async function signTokens(
     process.env.JWT_EXPIRES_IN ?? '1h'
   )
   const refreshToken = await signToken(
-    { ...commonClaims, type: 'refresh' },
+    { ...commonClaims, type: 'refresh', jti: nanoid() },
     rememberMe
       ? (process.env.REFRESH_EXPIRES_IN ?? '30d')
       : (process.env.REFRESH_EXPIRES_IN_SHORT ?? '1d')
@@ -416,7 +417,7 @@ export async function refresh(
       process.env.JWT_EXPIRES_IN ?? '1h'
     )
     const newRefreshToken = await signToken(
-      { ...baseClaims, type: 'refresh' },
+      { ...baseClaims, type: 'refresh', jti: nanoid() },
       remainingSeconds
     )
 

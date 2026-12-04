@@ -6,8 +6,9 @@ import { SignJWT, jwtVerify, decodeJwt } from 'jose'
  *
  * 与 Nest 端的差异仅在实现库：
  * - Nest 用 passport-jwt + @nestjs/jwt；Next / Nuxt 用 jose（同为 HS256）；
- * - payload 结构与 claim 语义完全一致：sub / username / type / ver
- *   （ver = 签发时的 users.token_version，改密码/封禁后旧链路全端失效）；
+ * - payload 结构与 claim 语义完全一致：sub / username / type / ver；
+ *   refresh 额外带 jti，保证同秒签发与并发轮换的令牌串唯一；
+ *   ver = 签发时的 users.token_version，改密码/封禁后旧链路全端失效；
  * - refresh 使用独立 JWT_REFRESH_SECRET，access 使用 JWT_SECRET。
  */
 
@@ -17,6 +18,8 @@ export interface AuthJwtPayload {
   type?: 'access' | 'refresh'
   /** 签发时的用户 tokenVersion，与 users.token_version 比对实现全端撤销 */
   ver?: number
+  /** 仅 refresh 使用：保证同秒签发与并发轮换的令牌串唯一 */
+  jti?: string
 }
 
 const TOKEN_ENCODER = new TextEncoder()
@@ -55,7 +58,8 @@ export async function signToken(
   const builder = new SignJWT({
     username: payload.username,
     type: payload.type,
-    ver: payload.ver
+    ver: payload.ver,
+    ...(payload.jti !== undefined ? { jti: payload.jti } : {})
   })
     .setProtectedHeader({ alg: 'HS256' })
     .setSubject(payload.sub)

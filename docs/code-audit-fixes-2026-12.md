@@ -69,7 +69,7 @@ Next / Nuxt 两端服务端目前没有任何自动化测试（审计 H-7），�
 
 | 编号 | 问题 | 处理方式 | 行为变化 | 状态 |
 | --- | --- | --- | --- | --- |
-| H-1 | Next / Nuxt 的 refresh token 无 `jti`，同秒重复登录 500 | 对齐 Nest：refresh 载荷加 `jti: nanoid()`（登录、演示登录、刷新三处） | 是：新签发的 refresh token 多一个 `jti` claim；同秒重复登录由 500 变 200 | ⬜ |
+| H-1 | Next / Nuxt 的 refresh token 无 `jti`，同秒重复登录 500 | 对齐 Nest：refresh 载荷加 `jti: nanoid()`（登录、演示登录、刷新三处） | 是：新签发的 refresh token 多一个 `jti` claim；同秒重复登录由 500 变 200 | ✅ |
 | H-2 | Next / Nuxt 公告列表逐行统计已读率（N+1） | 平移 Nest 的 `computeStatsBatch` | 否：响应逐字段相等 | ⬜ |
 | H-3 | Next 端标签治理缺前缀豁免，公告详情标签被误关 | `pruneTabs` 补第二参数 `LOGIN_REQUIRED_PREFIXES` | 是：公告详情标签不再被治理误关 | ⬜ |
 | H-4 | Next 端公告接收人候选截断在首页 50 条 | 平移 React 端的无限查询 + 滚动加载（查询键带 `infinite` 维度） | 是：补齐滚动加载，候选不再截断 | ⬜ |
