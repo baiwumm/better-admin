@@ -275,11 +275,17 @@ export class UsersService {
     }
   }
 
-  /** 捕获唯一索引冲突，转换为业务 409 错误 */
-  private handleUniqueError(err: unknown): never {
+  /** 捕获用户写入的唯一索引或角色外键冲突，转换为业务错误。 */
+  private handleWriteError(err: unknown): never {
     // drizzle 0.45 将 pg 错误包装为 DrizzleQueryError，原始错误的 constraint 挂在 cause 上
     const dbError = err as { constraint?: string; cause?: { constraint?: string } };
     const constraint = dbError?.constraint ?? dbError?.cause?.constraint ?? '';
+    if (constraint.includes('user_roles_role_id_roles_id_fk')) {
+      throw new BadRequestException({
+        code: 'VALIDATION_ERROR',
+        message: '角色不存在或已停用',
+      });
+    }
     if (constraint.includes('username')) {
       throw new ConflictException({
         code: 'USERNAME_EXISTS',
@@ -592,7 +598,7 @@ export class UsersService {
         roles: rolesMap.get(created.id) ?? [],
       };
     } catch (err) {
-      this.handleUniqueError(err);
+      this.handleWriteError(err);
     }
   }
 
@@ -745,7 +751,7 @@ export class UsersService {
         roles: rolesMap.get(id) ?? [],
       };
     } catch (err) {
-      this.handleUniqueError(err);
+      this.handleWriteError(err);
     }
   }
 

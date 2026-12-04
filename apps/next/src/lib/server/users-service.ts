@@ -534,10 +534,10 @@ async function assertValidRoleBindingChange(
   }
 }
 
-/** 用户名/邮箱唯一冲突 → 409（部分唯一索引 deleted_at IS NULL 兜底）。
+/** 用户写入冲突 → 业务错误：用户名/邮箱唯一冲突 409，角色删除竞态 400。
  * drizzle 会把 pg 错误包装为 DrizzleQueryError，原始错误的 constraint
  * 挂在对象（或其 cause）上，message 未必包含索引名——与 Nest 端同款判别。 */
-function mapUniqueViolation(error: unknown): never {
+function mapUserWriteError(error: unknown): never {
   const err = error as {
     constraint_name?: string;
     constraint?: string;
@@ -549,6 +549,9 @@ function mapUniqueViolation(error: unknown): never {
     err?.cause?.constraint_name ??
     "";
 
+  if (constraint.includes("user_roles_role_id_roles_id_fk")) {
+    throw new ServerApiError(400, "VALIDATION_ERROR", "角色不存在或已停用");
+  }
   if (constraint.includes("users_username_unique_active")) {
     throw new ServerApiError(409, "USERNAME_EXISTS", "用户名已存在");
   }
@@ -651,7 +654,7 @@ export async function createUser(
       }
     });
   } catch (error) {
-    mapUniqueViolation(error);
+    mapUserWriteError(error);
   }
 
   await writeLog("user.create", operatorId, {
@@ -833,7 +836,7 @@ export async function updateUser(
       }
     });
   } catch (error) {
-    mapUniqueViolation(error);
+    mapUserWriteError(error);
   }
 
   await writeLog("user.update", operator.id, {

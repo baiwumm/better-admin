@@ -475,25 +475,31 @@ export async function removeRole(
   id: string,
   operatorId: string | null
 ): Promise<null> {
-  const existing = await db.query.roles.findFirst({ where: eq(roles.id, id) })
+  await db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select()
+      .from(roles)
+      .where(eq(roles.id, id))
+      .for('update')
 
-  if (!existing) {
-    throw new ServerApiError(404, 'ROLE_NOT_FOUND', '角色不存在')
-  }
+    if (!existing) {
+      throw new ServerApiError(404, 'ROLE_NOT_FOUND', '角色不存在')
+    }
 
-  assertNotSuperAdmin(existing)
+    assertNotSuperAdmin(existing)
 
-  // 检查是否有关联用户，存在则禁止删除
-  const [{ count: linked }] = await db
-    .select({ count: count() })
-    .from(userRoles)
-    .where(eq(userRoles.roleId, id))
+    // 锁内检查关联用户，避免与并发绑定之间出现 count/delete 竞态。
+    const [{ count: linked }] = await tx
+      .select({ count: count() })
+      .from(userRoles)
+      .where(eq(userRoles.roleId, id))
 
-  if (linked > 0) {
-    throw new ServerApiError(409, 'ROLE_IN_USE', '该角色已关联用户，无法删除')
-  }
+    if (linked > 0) {
+      throw new ServerApiError(409, 'ROLE_IN_USE', '该角色已关联用户，无法删除')
+    }
 
-  await db.delete(roles).where(eq(roles.id, id))
+    await tx.delete(roles).where(eq(roles.id, id))
+  })
 
   await writeLog('role.delete', operatorId, { id })
 

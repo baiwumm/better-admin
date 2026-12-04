@@ -288,6 +288,43 @@ export class MenusService {
     }
   }
 
+  /** 映射菜单写入期间由唯一索引或父级外键产生的并发冲突。 */
+  private handleWriteError(
+    err: unknown,
+    parentMissing: 'not-found' | 'invalid',
+  ): never {
+    const dbError = err as {
+      constraint?: string;
+      constraint_name?: string;
+      cause?: { constraint?: string; constraint_name?: string };
+    };
+    const constraint =
+      dbError?.constraint ??
+      dbError?.constraint_name ??
+      dbError?.cause?.constraint ??
+      dbError?.cause?.constraint_name ??
+      '';
+    if (constraint.includes('menus_to_unique')) {
+      throw new ConflictException({
+        code: 'MENU_TO_EXISTS',
+        message: '路由路径已存在',
+      });
+    }
+    if (constraint.includes('menus_parent_id_menus_id_fk')) {
+      if (parentMissing === 'not-found') {
+        throw new NotFoundException({
+          code: 'MENU_NOT_FOUND',
+          message: '父菜单不存在',
+        });
+      }
+      throw new BadRequestException({
+        code: 'MENU_PARENT_INVALID',
+        message: '父菜单不存在',
+      });
+    }
+    throw err;
+  }
+
   /** to 非空时全局唯一（update 场景排除自身），部分唯一索引兜底（契约 v1.3） */
   private async assertToUnique(to: string | null | undefined, excludeId?: string) {
     if (!to) return;
@@ -367,30 +404,38 @@ export class MenusService {
     }
   }
 
-  private async createMenu(dto: CreateMenuDto, operatorId: string | null) {
+  private async createMenu(
+    dto: CreateMenuDto,
+    operatorId: string | null,
+    parentMissing: 'not-found' | 'invalid' = 'invalid',
+  ) {
     this.assertValidPermissions(dto.permissions);
     this.assertValidTo(dto.to);
     await this.assertParentExists(dto.parentId ?? null);
     await this.assertToUnique(dto.to ?? null);
-    const [row] = await db
-      .insert(menus)
-      .values({
-        label: dto.label,
-        // 空串归一为 null（与 update 路径 || null 口径一致）：i18nKey 空 = 未设置，to 空 = 目录分组
-        i18nKey: dto.i18nKey || null,
-        icon: dto.icon,
-        to: dto.to || null,
-        parentId: dto.parentId ?? null,
-        sort: dto.sort ?? 0,
-        keepAlive: dto.keepAlive ?? false,
-        hideInMenu: dto.hideInMenu ?? false,
-        enabled: dto.enabled ?? true,
-        defaultOpen: dto.defaultOpen ?? false,
-        permissions: BigInt(dto.permissions ?? '0'),
-      })
-      .returning();
-    await this.writeLog('menu.create', operatorId, { id: row.id });
-    return rowToBase(row);
+    try {
+      const [row] = await db
+        .insert(menus)
+        .values({
+          label: dto.label,
+          // 空串归一为 null（与 update 路径 || null 口径一致）：i18nKey 空 = 未设置，to 空 = 目录分组
+          i18nKey: dto.i18nKey || null,
+          icon: dto.icon,
+          to: dto.to || null,
+          parentId: dto.parentId ?? null,
+          sort: dto.sort ?? 0,
+          keepAlive: dto.keepAlive ?? false,
+          hideInMenu: dto.hideInMenu ?? false,
+          enabled: dto.enabled ?? true,
+          defaultOpen: dto.defaultOpen ?? false,
+          permissions: BigInt(dto.permissions ?? '0'),
+        })
+        .returning();
+      await this.writeLog('menu.create', operatorId, { id: row.id });
+      return rowToBase(row);
+    } catch (err) {
+      this.handleWriteError(err, parentMissing);
+    }
   }
 
   /** POST /api/menus */
@@ -407,7 +452,7 @@ export class MenusService {
         message: '父菜单不存在',
       });
     }
-    return this.createMenu({ ...dto, parentId }, operatorId);
+    return this.createMenu({ ...dto, parentId }, operatorId, 'not-found');
   }
 
   /** PUT /api/menus/:id */
@@ -433,48 +478,58 @@ export class MenusService {
       await this.assertParentExists(effectiveParentId);
     }
     await this.assertToUnique(effectiveTo ?? null, id);
-    const [row] = await db
-      .update(menus)
-      .set({
-        label: dto.label ?? existing.label,
-        i18nKey: effectiveI18nKey,
-        icon: dto.icon ?? existing.icon,
-        to: effectiveTo,
-        parentId: effectiveParentId,
-        sort: dto.sort ?? existing.sort,
-        keepAlive: dto.keepAlive ?? existing.keepAlive,
-        hideInMenu: dto.hideInMenu ?? existing.hideInMenu,
-        enabled: dto.enabled ?? existing.enabled,
-        defaultOpen: dto.defaultOpen ?? existing.defaultOpen,
-        permissions:
-          dto.permissions === undefined ? existing.permissions : BigInt(dto.permissions),
-      })
-      .where(eq(menus.id, id))
-      .returning();
-    await this.writeLog('menu.update', operatorId, { id });
-    return rowToBase(row);
+    try {
+      const [row] = await db
+        .update(menus)
+        .set({
+          label: dto.label ?? existing.label,
+          i18nKey: effectiveI18nKey,
+          icon: dto.icon ?? existing.icon,
+          to: effectiveTo,
+          parentId: effectiveParentId,
+          sort: dto.sort ?? existing.sort,
+          keepAlive: dto.keepAlive ?? existing.keepAlive,
+          hideInMenu: dto.hideInMenu ?? existing.hideInMenu,
+          enabled: dto.enabled ?? existing.enabled,
+          defaultOpen: dto.defaultOpen ?? existing.defaultOpen,
+          permissions:
+            dto.permissions === undefined ? existing.permissions : BigInt(dto.permissions),
+        })
+        .where(eq(menus.id, id))
+        .returning();
+      await this.writeLog('menu.update', operatorId, { id });
+      return rowToBase(row);
+    } catch (err) {
+      this.handleWriteError(err, 'invalid');
+    }
   }
 
   /** DELETE /api/menus/:id — 有子菜单则禁止删除 */
   async remove(id: string, operatorId: string | null) {
-    const existing = await db.query.menus.findFirst({ where: eq(menus.id, id) });
-    if (!existing) {
-      throw new NotFoundException({
-        code: 'MENU_NOT_FOUND',
-        message: '菜单不存在',
-      });
-    }
-    const [{ cnt }] = await db
-      .select({ cnt: count() })
-      .from(menus)
-      .where(eq(menus.parentId, id));
-    if (cnt > 0) {
-      throw new ConflictException({
-        code: 'MENU_HAS_CHILDREN',
-        message: '该菜单存在子菜单，无法删除',
-      });
-    }
-    await db.delete(menus).where(eq(menus.id, id));
+    await db.transaction(async (tx) => {
+      const [existing] = await tx
+        .select({ id: menus.id })
+        .from(menus)
+        .where(eq(menus.id, id))
+        .for('update');
+      if (!existing) {
+        throw new NotFoundException({
+          code: 'MENU_NOT_FOUND',
+          message: '菜单不存在',
+        });
+      }
+      const [{ cnt }] = await tx
+        .select({ cnt: count() })
+        .from(menus)
+        .where(eq(menus.parentId, id));
+      if (cnt > 0) {
+        throw new ConflictException({
+          code: 'MENU_HAS_CHILDREN',
+          message: '该菜单存在子菜单，无法删除',
+        });
+      }
+      await tx.delete(menus).where(eq(menus.id, id));
+    });
     await this.writeLog('menu.delete', operatorId, { id });
     return null;
   }

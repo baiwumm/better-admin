@@ -369,26 +369,32 @@ export class RolesService {
   }
 
   async remove(id: string, operatorId: string | null) {
-    const existing = await db.query.roles.findFirst({ where: eq(roles.id, id) });
-    if (!existing) {
-      throw new NotFoundException({
-        code: 'ROLE_NOT_FOUND',
-        message: '角色不存在',
-      });
-    }
-    this.assertNotSuperAdmin(existing);
-    // 检查是否有关联用户，存在则禁止删除
-    const [{ cnt }] = await db
-      .select({ cnt: count() })
-      .from(userRoles)
-      .where(eq(userRoles.roleId, id));
-    if (cnt > 0) {
-      throw new ConflictException({
-        code: 'ROLE_IN_USE',
-        message: '该角色已关联用户，无法删除',
-      });
-    }
-    await db.delete(roles).where(eq(roles.id, id));
+    await db.transaction(async (tx) => {
+      const [existing] = await tx
+        .select()
+        .from(roles)
+        .where(eq(roles.id, id))
+        .for('update');
+      if (!existing) {
+        throw new NotFoundException({
+          code: 'ROLE_NOT_FOUND',
+          message: '角色不存在',
+        });
+      }
+      this.assertNotSuperAdmin(existing);
+      // 锁内检查关联用户，避免与并发绑定之间出现 count/delete 竞态。
+      const [{ cnt }] = await tx
+        .select({ cnt: count() })
+        .from(userRoles)
+        .where(eq(userRoles.roleId, id));
+      if (cnt > 0) {
+        throw new ConflictException({
+          code: 'ROLE_IN_USE',
+          message: '该角色已关联用户，无法删除',
+        });
+      }
+      await tx.delete(roles).where(eq(roles.id, id));
+    });
     await this.writeLog('role.delete', operatorId, { id });
     return null;
   }
