@@ -118,7 +118,7 @@ Next / Nuxt 两端服务端目前没有任何自动化测试（审计 H-7），�
 | L-11 | 组织拖拽排序在事务内逐条 `UPDATE` | 改为单条批量语句，三端同改 | 否 | ✅ |
 | L-13 | `read-stats` 绕路归一单字段；`SORTABLE` 每次重建 | 改用 `normalizeEmploymentStatus`；`SORTABLE` 提为模块级常量 | 否 | ✅ |
 | L-14 | Nest 服务端 18 处显式 `any` | `detail` 直传；`handleUniqueError(err: unknown)` 收窄；排序列用列映射 | 否 | ✅ |
-| L-15 | 列表 `count` 与数据页非同一事务 | 补注释说明取舍 | 否 | ⬜ |
+| L-15 | 列表 `count` 与数据页非同一事务 | 补注释说明取舍 | 否 | ✅ |
 | L-16 | 用户列表 / 详情 `SELECT *` 取出 `password_hash` | 改显式列清单，三端同改 | 否：响应字节级不变 | ⬜ |
 | L-17 | Nest 的 `tokenVersion` 递增为读旧值回写 | 改为 SQL 原子自增 | 否 | ⬜ |
 | L-18 | 删除角色 / 菜单与 `to` 唯一校验为先查后做 | 事务内对目标行 `FOR UPDATE`；冲突映射业务码 | 是：并发路径由 500 变为业务错误码 | ⬜ |

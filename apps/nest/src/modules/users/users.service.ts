@@ -446,6 +446,8 @@ export class UsersService {
     }
     const where = and(...conditions);
 
+    // 总数与数据页刻意分成两条自动提交查询：避免为一次列表读取长期持有事务快照。
+    // 并发写入时 total 可能与当前页相差一行，属于可接受取舍。
     const [{ total }] = await db
       .select({ total: count() })
       .from(users)
