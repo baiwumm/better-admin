@@ -3,8 +3,10 @@ import type { LineToken } from "./prism";
 
 import { usePreferredReducedMotion } from "@vueuse/core";
 import { computed, onBeforeUnmount, ref } from "vue";
+import { useI18n } from "vue-i18n";
 
 import { buildTheme, styleForTypes, type ThemeMode } from "./code-theme";
+import { copyTextToClipboard } from "./copy-to-clipboard";
 import { tokenizeLines } from "./prism";
 
 import { cn } from "@/lib/cn";
@@ -58,6 +60,7 @@ const COPY_RESET_MS = 1800;
 /** 头部 macOS 窗口风格三色圆点（关闭 / 最小化 / 缩放的标准色）。 */
 const TRAFFIC_LIGHTS = ["#FF5F57", "#FEBC2E", "#28C840"] as const;
 
+const { t } = useI18n();
 const themeStore = useDesignThemeStore();
 const reducedMotion = usePreferredReducedMotion();
 const reduce = computed(() => reducedMotion.value === "reduce");
@@ -100,7 +103,16 @@ function tokenStyle(types: string[]) {
 }
 
 // ---------------- 复制按钮 ----------------
-const copied = ref(false);
+const copyStatus = ref<"idle" | "copied" | "failed">("idle");
+const copied = computed(() => copyStatus.value === "copied");
+const copyFailed = computed(() => copyStatus.value === "failed");
+const copyLabel = computed(() =>
+  copied.value
+    ? t("features.playground.codeBlock.copied")
+    : copyFailed.value
+      ? t("features.playground.codeBlock.copyFailed")
+      : t("features.playground.codeBlock.copy"),
+);
 let timer: ReturnType<typeof setTimeout> | null = null;
 
 onBeforeUnmount(() => {
@@ -108,28 +120,12 @@ onBeforeUnmount(() => {
 });
 
 async function copy() {
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(trimmed.value);
-    } else {
-      // 非安全上下文（无 Clipboard API）的回退
-      const area = document.createElement("textarea");
+  const success = await copyTextToClipboard(trimmed.value);
 
-      area.value = trimmed.value;
-      area.style.position = "fixed";
-      area.style.opacity = "0";
-      document.body.appendChild(area);
-      area.select();
-      document.execCommand("copy");
-      area.remove();
-    }
-  } catch {
-    return;
-  }
-  copied.value = true;
+  copyStatus.value = success ? "copied" : "failed";
   if (timer) clearTimeout(timer);
   timer = setTimeout(() => {
-    copied.value = false;
+    copyStatus.value = "idle";
   }, COPY_RESET_MS);
 }
 
@@ -166,13 +162,14 @@ const showHeaderBar = computed(() => props.showFrame && props.showHeader);
       </span>
       <button
         v-if="showCopyButton"
-        :aria-label="copied ? 'Copied' : 'Copy code'"
+        :aria-label="copyLabel"
         :class="
           cn(
             'cb-copy relative grid size-7 place-items-center rounded-lg text-(--cb-gutter) outline-none transition-[background-color,color,transform] duration-150 ease-out hover:bg-(--cb-hover-wash) hover:text-(--cb-plain) focus-visible:ring-2 focus-visible:ring-(--cb-accent)/60',
             !reduce && 'active:scale-90',
             copied &&
               'bg-(--cb-accent)/12 text-(--cb-accent) hover:bg-(--cb-accent)/12 hover:text-(--cb-accent)',
+            copyFailed && 'text-danger',
           )
         "
         data-slot="code-block-copy"
@@ -194,6 +191,13 @@ const showHeaderBar = computed(() => props.showFrame && props.showHeader);
               <path d="M4 12.5l5 5L20 6.5" />
             </svg>
           </span>
+          <span
+            v-else-if="copyFailed"
+            key="failed"
+            class="col-start-1 row-start-1"
+          >
+            <UIcon class="size-3.5" name="i-lucide-x" />
+          </span>
           <span v-else key="copy" class="col-start-1 row-start-1">
             <UIcon class="size-3.5" name="i-lucide-copy" />
           </span>
@@ -203,13 +207,14 @@ const showHeaderBar = computed(() => props.showFrame && props.showHeader);
 
     <button
       v-if="!showHeaderBar && showCopyButton"
-      :aria-label="copied ? 'Copied' : 'Copy code'"
+      :aria-label="copyLabel"
       :class="
         cn(
           'cb-copy absolute top-2.5 right-2.5 z-10 grid size-7 place-items-center rounded-lg border border-(--cb-border) bg-(--cb-float-bg) text-(--cb-gutter) outline-none backdrop-blur-md transition-[background-color,color,transform] duration-150 ease-out hover:bg-(--cb-hover-wash) hover:text-(--cb-plain) focus-visible:ring-2 focus-visible:ring-(--cb-accent)/60',
           !reduce && 'active:scale-90',
           copied &&
             'bg-(--cb-accent)/12 text-(--cb-accent) hover:bg-(--cb-accent)/12 hover:text-(--cb-accent)',
+          copyFailed && 'text-danger',
         )
       "
       data-slot="code-block-copy"

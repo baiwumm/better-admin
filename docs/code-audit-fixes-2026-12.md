@@ -139,7 +139,7 @@ Next / Nuxt 两端服务端目前没有任何自动化测试（审计 H-7），�
 | L-34 | Vue / Nuxt 端 theme-switch 页缺卸载兜底摘除属性 | 补 `onBeforeUnmount` 摘除 `data-theme-demo-vt` | 是：对齐 React | ✅ |
 | L-35 | Vue / Nuxt 端 okr-tree 页 fit 双 rAF 无失活取消 | 抽双 rAF 调度 helper，第二帧前失活则跳过 | 否：消除边缘观感缺陷 | ✅ |
 | L-36 | github-activity 保留不可达的外部拉取代码 | 维持 vendor 同步，在端点 / hook / 调用链补不可达说明 | 否 | ✅ |
-| L-37 | 复制按钮失败静默吞错 | catch 分支置失败状态并走既有 i18n 提示 | 是：失败可感知 | ⬜ |
+| L-37 | 复制按钮失败静默吞错 | 复制结果三态化，失败显示叉号 / 危险色 / i18n 提示 | 是：失败可感知 | ✅ |
 | L-39 | `mulberry32` 每端两份；Vue / Nuxt 端 github-activity 工具函数重复 | `mulberry32` 提升为各端 playground 共享 utils；工具函数收进 utils 文件 | 否 | ⬜ |
 | L-42 | `sync-pulled-schema.mjs` 精确字符串修补无命中断言 | 每组替换后加命中断言 | 否 | ⬜ |
 | L-43 | 环境变量与代码双向脱节 | `.env.example` 补 `LOG_RETENTION_DAYS`（Nuxt）与 `NEXT_MEM_CAP_MB`（website）（`SUPABASE_AVATAR_BUCKET` 待确认） | 否 | ⬜ |

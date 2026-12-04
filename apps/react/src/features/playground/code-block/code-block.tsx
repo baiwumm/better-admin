@@ -6,7 +6,7 @@
  * 头部增补 macOS 风格三色圆点（`TRAFFIC_LIGHTS`，纯装饰）。
  * 其余逻辑与上游保持一致，便于后续同步。
  */
-import { Copy } from "lucide-react";
+import { Copy, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Highlight, type PrismTheme } from "prism-react-renderer";
 import React, {
@@ -18,6 +18,10 @@ import React, {
   useSyncExternalStore,
 } from "react";
 import { cn } from "@heroui/react";
+
+import { copyTextToClipboard } from "./copy-to-clipboard";
+
+import { useTranslation } from "@/i18n";
 
 const TAP_SPRING = { type: "spring", stiffness: 500, damping: 30 } as const;
 const SWAP_SPRING = { type: "spring", duration: 0.3, bounce: 0 } as const;
@@ -228,8 +232,11 @@ function buildTheme(accent: string, mode: "dark" | "light" = "dark") {
 /* ------------------------------- copy button ------------------------------- */
 
 function CopyButton({ code, floating }: { code: string; floating?: boolean }) {
-  const [copied, setCopied] = useState(false);
+  const { t } = useTranslation();
+  const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const copied = status === "copied";
+  const failed = status === "failed";
 
   useEffect(
     () => () => {
@@ -239,27 +246,11 @@ function CopyButton({ code, floating }: { code: string; floating?: boolean }) {
   );
 
   const copy = useCallback(async () => {
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(code);
-      } else {
-        // Fallback for non-secure contexts where the Clipboard API is unavailable.
-        const area = document.createElement("textarea");
+    const success = await copyTextToClipboard(code);
 
-        area.value = code;
-        area.style.position = "fixed";
-        area.style.opacity = "0";
-        document.body.appendChild(area);
-        area.select();
-        document.execCommand("copy");
-        area.remove();
-      }
-    } catch {
-      return;
-    }
-    setCopied(true);
+    setStatus(success ? "copied" : "failed");
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setCopied(false), COPY_RESET_MS);
+    timer.current = setTimeout(() => setStatus("idle"), COPY_RESET_MS);
   }, [code]);
 
   const reduceMotion = useReducedMotion();
@@ -277,11 +268,18 @@ function CopyButton({ code, floating }: { code: string; floating?: boolean }) {
 
   return (
     <motion.button
-      aria-label={copied ? "Copied" : "Copy code"}
+      aria-label={
+        copied
+          ? t("features.playground.codeBlock.copied")
+          : failed
+            ? t("features.playground.codeBlock.copyFailed")
+            : t("features.playground.codeBlock.copy")
+      }
       className={cn(
         "relative grid size-7 place-items-center rounded-lg text-(--cb-gutter) outline-none transition-[background-color,color] duration-150 ease-out hover:bg-(--cb-hover-wash) hover:text-(--cb-plain) focus-visible:ring-2 focus-visible:ring-(--cb-accent)/60",
         copied &&
           "bg-(--cb-accent)/12 text-(--cb-accent) hover:bg-(--cb-accent)/12 hover:text-(--cb-accent)",
+        failed && "text-danger",
         floating &&
           "absolute top-2.5 right-2.5 z-10 border border-(--cb-border) bg-(--cb-float-bg) backdrop-blur-md",
       )}
@@ -316,6 +314,15 @@ function CopyButton({ code, floating }: { code: string; floating?: boolean }) {
                 transition={{ duration: 0.2, ease: "easeOut", delay: 0.05 }}
               />
             </svg>
+          </motion.span>
+        ) : failed ? (
+          <motion.span
+            key="failed"
+            className="col-start-1 row-start-1"
+            {...swap}
+            transition={reduceMotion ? { duration: 0.15 } : SWAP_SPRING}
+          >
+            <X className="size-3.5" />
           </motion.span>
         ) : (
           <motion.span
