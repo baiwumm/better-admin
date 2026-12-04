@@ -11,6 +11,7 @@ import {
   isNull,
   ne,
   or,
+  sql,
 } from "drizzle-orm";
 
 import { db } from "@/db/client";
@@ -128,7 +129,7 @@ function handleUniqueError(error: unknown): never {
     throw new ServerApiError(409, "DEPT_CODE_EXISTS", "组织编码已存在");
   }
 
-  throw new ServerApiError(500, "INTERNAL_ERROR", "服务器内部错误");
+  throw error;
 }
 
 async function writeLog(
@@ -692,15 +693,20 @@ export async function sortDepts(
   }
 
   await db.transaction(async (tx) => {
-    for (const item of items) {
-      await tx
-        .update(depts)
-        .set({
-          parentId: item.parentId ?? null,
-          sort: item.sort ?? 0,
-        })
-        .where(eq(depts.id, item.id));
-    }
+    const parentIdCases = items.map(
+      (item) => sql`when ${item.id} then ${item.parentId ?? null}`,
+    );
+    const sortCases = items.map(
+      (item) => sql`when ${item.id} then ${item.sort ?? 0}`,
+    );
+
+    await tx
+      .update(depts)
+      .set({
+        parentId: sql`case ${depts.id} ${sql.join(parentIdCases, sql.raw(" "))} else ${depts.parentId} end`,
+        sort: sql`case ${depts.id} ${sql.join(sortCases, sql.raw(" "))} else ${depts.sort} end`,
+      })
+      .where(inArray(depts.id, ids));
   });
 
   await writeLog("dept.sort", operatorId, { items });

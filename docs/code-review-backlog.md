@@ -57,6 +57,8 @@
    已在 v5 下守卫上报语义；升级到 pre-release 的风险与收益不成比例。
 
 ## 【暂缓 / 备案】
+- **2026-12 全库审计剩余 8 项整条待确认**：统一登记在 [`docs/code-audit-fixes-2026-12.md`](code-audit-fixes-2026-12.md) §4（M-6 / L-3 / L-6 / L-43 另有部分子项，E-2 / E-3 为补充发现）。这些条目需要产品 / 运维 / 架构决策，或按条件触发 / 暂缓处理；确认后按审计台账逐项销项。
+
 - ✅ **website 四条既有 lint 告警（2026-11-04 已修复，见上方「【已修复】2026-11-04」）**（2026-11-03 website 首次接入 lint 时暴露，
   详见 progress.md 当日「Next / Website 接入 Vitest 与 lint」条目）：
   `components/background/light-ray.tsx:356/:386` 两处 `no-console`（调试输出）、

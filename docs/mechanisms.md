@@ -1,9 +1,9 @@
-# 机制沉淀：跨端与框架行为的实测结论（§0-§43）
+# 机制沉淀：跨端与框架行为的实测结论（§0-§52）
 
 > 本文沉淀高频疑问的机制结论，供开发与排查快速查阅。
 > 相关设计文档：`apps/nest/docs/database-design.md`（§1.1 超管全量位、§1.5 菜单可见性）、
 > `docs/progress.md`（keepAlive 路由缓存 + 过渡动画重构条目）、`apps/nest/openapi/openapi.yaml`（API Contract）。
-> 持续追加（最新：§43，2026-10-14）；各条按当时代码实现梳理，一律以代码为准。
+> 持续追加（最新：§52，2026-12-04）；各条按当时代码实现梳理，一律以代码为准。
 
 ---
 
@@ -1216,3 +1216,60 @@ beUI（<https://beui.dev>）是 shadcn registry，取用的是**逐字源码**�
 - **XFF[0] 是伪造可控位，禁止当限流 / 封禁 key**：实测带 `X-Forwarded-For: 203.0.113.99` 的请求，上游把伪造值**保留在最左**、真实 client 被 append 在其后（xff 原串 `203.0.113.99,113.80.30.201,…`）。若按 XFF[0] 计数，攻击者每请求换一个伪造值即可完全绕过按 IP 限流。正确做法只有 Express `trust proxy` 跳数语义（`req.ip` / `req.ips`），配置依据是实测 XFF 段数而非文档或猜测——**本次 1 → 2 → 3 三次部署才定准，教训：换部署平台 / 代理架构变化时，先用一条 401 日志的 `detail.xff` 核实链路再定值**。
 - **取证位（保留在代码里，勿删）**：error 日志 `detail.clientIp`（trust 解析后的 `req.ip` 本体）、`detail.xff`（原串）、`detail.reqIps`（trust 中间值）——行级 `ip` 字段取 `XFF[0]`（auth 日志既有行为，仅供展示参考），排查限流分桶必须看 `detail.clientIp`。验证限流是否真生效的口径：同 IP 25 连发应出现 429；全 401 且 `detail.clientIp` 逐请求变化 ⇒ trust 跳数配错。
 - **对照面**：Next / Nuxt 在 Vercel，平台层 WAF 限流按 Vercel 自己识别的 client IP 计数，不经过应用层 trust proxy——同类坑只存在于 Render 侧自建限流（本条）与任何自反代场景（如将来前置 Nginx / CF 橙云，跳数需同步 +1）。依据：`apps/nest/src/main.ts`（trust proxy 3 注释含取证样本）、`apps/nest/src/common/guards/auth-throttler.guard.ts`、`apps/nest/src/common/filters/http-exception.filter.ts`（取证字段）；过程记录 `docs/progress.md` 2026-10-14 条目、`docs/launch-runbook.md` §1.3。
+
+## 44. 独立回填查询用 `Promise.all` 并发后，必须按输入索引合并才能保持行序与 JSON 字段序（Next / Nuxt 用户列表，2026-12-04）
+
+- **结论**：`attachDeptNames` / `attachPosts` / `attachRoles` 互不依赖，可并发发起；但 `Promise.all` 只保证结果数组与输入 promises **同序**，不保证查询完成顺序。合并时仍应以原始 `base` 行索引为准，不能按某个回填结果的遍历顺序重排。
+- **字段序也是响应契约的一部分**：原串行实现依次得到 `base + deptName → posts → roles`，对象字段插入顺序固定。并行实现先展开 `withDept` 行，再显式补 `posts`、`roles`，保持 JSON 序列化顺序不变；回归测试用延迟查询验证三组查询全部启动后才允许任一完成，并断言最终字段顺序与回填值。
+- **类型边界**：并行阶段的 `base` 尚无 `posts`，`attachRoles` 若继续要求 `Omit<User, "roles">` 会错误地要求 `posts` 已存在。将输入泛型收窄为 `T extends Omit<User, "roles" | "posts">`，返回 `T & { roles }`，既保留已有字段，也避免不安全 cast。
+- **依据**：`apps/next/src/lib/server/users-service.ts`、`apps/nuxt/server/lib/users-service.ts` 及两端 `users-service-projection.test.ts`；审计条目 I-4。
+
+## 45. DOMPurify 的真实行为测试需要 DOM 环境；Vitest 可按文件声明 `jsdom`，无需切换全仓测试环境（四端公告消毒，2026-12-04）
+
+- **结论**：在 Node 环境直接 `import DOMPurify from "dompurify"` 得到的是未绑定 window 的工厂函数，`DOMPurify.sanitize` 为 `undefined`；只 mock 配置只能验证参数，无法证明 script / 事件属性 / 禁用标签确实被剥离。
+- **做法**：React / Next 的消毒测试文件首行加 `// @vitest-environment jsdom`，该文件独立创建 DOM 环境，其余纯逻辑测试仍保持 Node；Vue / Nuxt 的 Vitest 本就全局使用 jsdom，无需文件头。React / Next 因此新增与 Vue / Nuxt 同版本的 `jsdom` 开发依赖，生产 bundle 不受影响。
+- **验证口径**：断言消毒结果中不存在 `script`、`[onerror]`、`[onclick]`、`[style]`、`form`、`input`、`iframe`，`javascript:` href 被移除，同时常规 `p/strong/em/ul/a` 与安全属性保留。四端各 4 条回归用例，DOMPurify 升级后会在 CI 直接暴露行为漂移。
+- **依据**：四端 `features/notice/sanitize.ts` 与 `features/notice/__tests__/sanitize.test.ts`；审计条目 I-5。
+
+## 46. refresh 轮换必须用条件删除的受影响行数作为并发闸门（Nest / Next / Nuxt，2026-12-04）
+
+- **结论**：「先查旧令牌 → 删旧行 → 插新行」即使包在事务里，也不能阻止两个并发请求都通过前置查询。只有 `DELETE … WHERE token_hash = $1 RETURNING` 的受影响行数才能说明哪个请求真正拿到轮换权；删除 0 行必须抛 401，不能继续插入新会话。
+- **边界**：前置验签、过期与 `tokenVersion` 校验仍保留，用于快速拒绝无效令牌；条件删除是最后一道并发闸门。家族撤销 / 重放检测需要额外状态列，本轮未做。
+- **依据**：三端 `auth.service.ts` / `auth/session.ts`；Nest 10 路并发 e2e 与 Next / Nuxt 探针均验证仅 1 路 200、其余 9 路 `REFRESH_TOKEN_INVALID`。审计条目 L-4。
+
+## 47. 请求超时与调用方取消要用 `AbortSignal.any` 合并，不能互相覆盖（四端 api-client，2026-12-04）
+
+- **结论**：`fetch` 只接受一个 `signal`。若直接传调用方 signal，会丢业务超时；若直接传 `AbortSignal.timeout(30_000)`，会丢组件卸载 / 快速翻页的取消能力。`AbortSignal.any([callerSignal, timeoutSignal])` 才能让任一来源中止同一请求。
+- **查询层配合**：React / Vue 列表 hook 必须把 TanStack Query 提供的 `query.signal` 透传给 `fetchApiList`，否则 queryFn 仍不知道观察者已取消。
+- **测试环境**：Nuxt 全局 jsdom 与 jose 的 `Uint8Array` 跨 realm 会导致验签误报，纯 Node 服务测试可用文件头 `// @vitest-environment node` 单独覆盖。
+- **依据**：四端 `request-signal.ts` / `api-client.ts / use-list-query.ts`。审计条目 L-22。
+
+## 48. 概览统计合并聚合时，昨日计数必须服从 UTC+8 半开日界（Nest / Next / Nuxt，2026-12-04）
+
+- **结论**：一次 30 日 `type + date` 分组可同时派生今日、昨日、7 日 KPI 与 30 日趋势，但昨日必须取日期 Map 的 `yesterday`，不能再用 `>= yesterdayStart AND <= todayStart`——旧实现会把恰在 UTC+8 零点的记录同时计入今天和昨天。
+- **等价性口径**：普通时间戳下 before/after JSON 完全一致；精确午夜边界是旧实现缺陷，单独用 e2e 守卫「零点只计今天」。查询次数从 15 降到 10。
+- **依据**：三端 `stats-service.ts` 与 Nest `stats-overview.e2e-spec.ts`。审计条目 I-3。
+
+## 49. Canvas 静止态降帧应跳过重绘而非停掉状态推进（四端 grid-reveal，2026-12-04）
+
+- **结论**：无图且 `target/eased`、`wanted/split` 均收敛后，Canvas 重绘可降到 12fps；但 `elapsed`、`split` 等轻量状态仍逐帧更新，图片到达时才能立即恢复 60fps，不产生等待图期间的节奏断点。
+- **实现**：`shouldRenderGridFrame` 只在「有图、首帧、未稳态、到达节流间隔」之一返回 true；`scene.split` 仍每帧更新，避免图片加载回调读到旧进度。
+- **依据**：四端 `grid-reveal-frame.ts` 与组件循环。审计条目 M-25。
+
+## 50. 同构漂移检测应比较 AST 打印结果，而不是原始文本（React ↔ Next，2026-12-04）
+
+- **结论**：同构文件常因注释、Prettier 换行和 Next 的 `"use client"` 指令产生原始文本差异，直接 diff 会噪音淹没真实语义漂移。用 TypeScript `createSourceFile + Printer({ removeComments: true })` 归一化后比较，可忽略格式但保留标识符、字面量、调用与控制流差异。
+- **白名单驱动**：只检查明确登记的配对文件（当前 10 组），避免把平台差异误报为缺陷；新增配对须评审。脚本挂在 CI `isomorphic-drift` job 并纳入 `gate`。
+- **依据**：`scripts/check-isomorphic-drift.mjs`、`scripts/isomorphic-drift.json`。审计条目 I-6 第一阶段。
+
+## 51. 数据库 TLS 加固必须“默认兼容、显式校验、CA 强制校验”（Nest / Next / Nuxt，2026-12-04）
+
+- **结论**：直接把 `rejectUnauthorized` 改为 `true` 会打断本地无 TLS / 自签证书环境；保留固定 `false` 又无法获得服务端身份认证。可采取三态配置：未配置时维持兼容，`DATABASE_SSL_REJECT_UNAUTHORIZED=true` 使用系统信任链，`DATABASE_SSL_CA_CERT` 指定 PEM CA 后强制开启校验。
+- **fail-fast**：布尔值只接受 `true/false`；CA 必须是 PEM；CA 与显式 `false` 同时出现直接抛错，避免“传了 CA 却仍未验证”的假加固。运行时、迁移和日志清理脚本必须共用同一解析口径。
+- **依据**：三端 `db/ssl.ts`、Nest `scripts/migrate.ts`、Next / Nuxt `scripts/database-ssl.mjs` 与 `clean-logs.mjs`。审计条目 I-9。
+
+## 52. 跨端入参校验应以契约为准，不能把某一端的 500 当基准（Nest / Next / Nuxt，2026-12-04）
+
+- **结论**：M-1 中组织 `parentId: ""` 的 Nest 旧实现会绕过 DTO 后触发 FK 500，而 Next / Nuxt 归一为 null。对齐目标应是契约的非法输入 400，而不是复制某一端的错误状态码。
+- **实现**：路由层复用枚举、非负整数、字符串长度、非空字符串 helper；`null` 保留合法清空语义，显式空串拒绝；列表 `keyword/search` 三端统一 trim 后再匹配。Nest DTO 同步补 `MinLength(1)`，OpenAPI 补 `minLength` 与版本注记。
+- **依据**：三端用户 / 角色 / 菜单 / 组织 / 字典 / 查询路由，Nest `m1-validation.e2e-spec.ts`，Next / Nuxt M-1 路由探针。审计条目 M-1。

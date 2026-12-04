@@ -27,7 +27,12 @@ import { useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 
-import { addChildMenu, createMenu, updateMenu } from "./menu-api";
+import {
+  addChildMenu,
+  createMenu,
+  getMenuErrorMessage,
+  updateMenu,
+} from "./menu-api";
 import {
   collectSelfAndDescendantIds,
   flattenParentOptions,
@@ -78,12 +83,14 @@ const TO_MAX_LENGTH = 200;
 const menuFormSchema = z.object({
   parentId: z.string(),
   label: z.string().trim().min(1).max(LABEL_MAX_LENGTH),
+  // 可选：与契约对齐（MenuSaveInput.i18nKey 可空）；非空时必须为合法点分格式
   i18nKey: z
     .string()
     .trim()
-    .min(1)
     .max(I18N_KEY_MAX_LENGTH)
-    .regex(I18N_KEY_PATTERN),
+    .refine((value) => value === "" || I18N_KEY_PATTERN.test(value), {
+      message: "i18nKey 格式不合法",
+    }),
   icon: z.string().trim().min(1).max(ICON_MAX_LENGTH),
   to: z
     .string()
@@ -277,9 +284,8 @@ function MenuFormModal({
             ? "features.menus.message.updateSuccess"
             : "features.menus.message.createSuccess",
         ),
-        // 后端错误 message 已本地化（MENU_HAS_CHILDREN / MENU_TO_EXISTS 等）
-        error: (error) =>
-          error instanceof Error ? error.message : String(error),
+        // 错误码 → 本地化文案（MENU_HAS_CHILDREN / MENU_TO_EXISTS 等，未命中回退后端 message）
+        error: (error) => getMenuErrorMessage(error),
       },
     );
   });

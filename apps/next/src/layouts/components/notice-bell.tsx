@@ -23,7 +23,7 @@ import {
 } from "@heroui/react";
 import { AlarmClock, Bell, BellRing, Settings } from "lucide-react";
 import { useRouter } from "@bprogress/next/app";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useTransition, useState } from "react";
 
 import { EmptyContent } from "@/components/common/empty-content/empty-content";
 import {
@@ -58,6 +58,7 @@ export function NoticeBell() {
   const queryClient = useQueryClient();
   const bellState = useOverlayState();
   const [activeTab, setActiveTab] = useState<NoticeBellTab>("unread");
+  const [isOpeningMyNotices, startMyNoticesTransition] = useTransition();
 
   const unreadQuery = useQuery({
     queryKey: ["notifications", "unread-count"],
@@ -126,8 +127,10 @@ export function NoticeBell() {
   const openMyNotices = useCallback(() => {
     bellState.close();
     markRouteDirection("/my-notices");
-    router.push("/my-notices");
-  }, [bellState, router]);
+    startMyNoticesTransition(() => {
+      router.push("/my-notices");
+    });
+  }, [bellState, router, startMyNoticesTransition]);
 
   return (
     <>
@@ -323,7 +326,7 @@ export function NoticeBell() {
               <Drawer.Footer className="grid w-full grid-cols-2 gap-2">
                 <Button
                   fullWidth
-                  isDisabled={unreadCount === 0}
+                  isDisabled={unreadCount === 0 || isOpeningMyNotices}
                   isPending={readAllMutation.isPending}
                   variant="outline"
                   onPress={() => readAllMutation.mutate()}
@@ -335,7 +338,12 @@ export function NoticeBell() {
                     </>
                   )}
                 </Button>
-                <Button fullWidth onPress={openMyNotices}>
+                <Button
+                  fullWidth
+                  isDisabled={readAllMutation.isPending}
+                  isPending={isOpeningMyNotices}
+                  onPress={openMyNotices}
+                >
                   {t("layout.header.viewMyNotices")}
                 </Button>
               </Drawer.Footer>

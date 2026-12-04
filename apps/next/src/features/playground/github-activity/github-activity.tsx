@@ -123,6 +123,9 @@ function describeDay({ count, date }: Contribution) {
   return `${count} ${noun} on ${DATE_FORMAT.format(new Date(`${date}T00:00:00`))}`;
 }
 
+// Vendor 兼容路径：仅当外部调用方显式传入 username 时才会请求以下第三方端点。
+// 本项目演示页只注入本地 contributions / repos，不传 username，因此这两个端点不可达；
+// 保留实现仅为与 rare-ui 上游同步，CSP / 隐私审计可按「演示不请求第三方」处理。
 const CALENDAR_API = "https://github-contributions-api.jogruber.de/v4";
 const EVENTS_API = "https://api.github.com/users";
 
@@ -188,6 +191,8 @@ async function fetchRepos(login: string): Promise<RepoContribution[]> {
     });
 }
 
+// 演示调用链不会传入 login：GitHubActivity 未收到 username，或已注入完整静态数据。
+// 保留此 hook 是为不破坏 vendor diff 基线；空 catch 仅影响该不可达的真实数据路径。
 function useGitHubUser(login?: string) {
   const [data, setData] = React.useState<{
     contributions: Contribution[];
@@ -586,6 +591,7 @@ const GitHubActivity = ({
     onOpenChange?.(!open);
   };
 
+  // 演示页同时注入非空 contributions / repos 且不传 username，needsFetch 恒为 false。
   const needsFetch = !contributionsProp.length || !reposProp.length;
   const fetched = useGitHubUser(needsFetch ? username : undefined);
   const placeholder = React.useMemo(

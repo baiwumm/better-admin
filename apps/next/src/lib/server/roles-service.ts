@@ -8,9 +8,7 @@ import { and, count, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import { logs, menus, roleMenus, roles, userRoles, users } from "@/db/schema";
 import {
-  ALL_PERMISSION_BITS,
-  SUPER_ADMIN_BITS,
-  SUPER_ADMIN_BITS_POSITIVE,
+  assertValidBits,
   SUPER_ADMIN_ROLE_CODE,
   normalizePermissionBits,
 } from "@/lib/server/permissions";
@@ -64,31 +62,6 @@ function toView(row: typeof roles.$inferSelect): RoleView {
   };
 }
 
-/** 校验位掩码：必须是合法权限位的组合（或全量位 -1n / 正数 2^63-1） */
-function assertValidBits(raw: string): void {
-  let bits: bigint;
-
-  try {
-    bits = BigInt(raw);
-  } catch {
-    throw new ServerApiError(
-      400,
-      "INVALID_OPERATION",
-      "permissions 不是合法的位掩码",
-    );
-  }
-
-  if (bits === SUPER_ADMIN_BITS || bits === SUPER_ADMIN_BITS_POSITIVE) return;
-
-  if (bits < 0n || (bits & ~ALL_PERMISSION_BITS) !== 0n) {
-    throw new ServerApiError(
-      400,
-      "INVALID_OPERATION",
-      "permissions 包含非法权限位",
-    );
-  }
-}
-
 /**
  * 系统内置角色保护：super_admin 的 role_menus 授权是全量权限的载体
  * （登录/每请求实时 OR 聚合，seed 写入 -1n 全量位），修改其授权或删除
@@ -126,7 +99,7 @@ function handleUniqueError(error: unknown): never {
     throw new ServerApiError(409, "ROLE_NAME_EXISTS", "角色名称已存在");
   }
 
-  throw new ServerApiError(500, "INTERNAL_ERROR", "服务器内部错误");
+  throw error;
 }
 
 async function writeLog(
@@ -176,6 +149,8 @@ export async function listRoles(params: {
 
   const where = conditions.length > 0 ? and(...conditions) : undefined;
 
+  // 总数与数据页刻意分成两条自动提交查询：避免为一次列表读取长期持有事务快照。
+  // 并发写入时 total 可能与当前页相差一行，属于可接受取舍。
   const [{ count: total }] = await db
     .select({ count: count() })
     .from(roles)
@@ -478,25 +453,35 @@ export async function removeRole(
   id: string,
   operatorId: string | null,
 ): Promise<null> {
-  const existing = await db.query.roles.findFirst({ where: eq(roles.id, id) });
+  await db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select()
+      .from(roles)
+      .where(eq(roles.id, id))
+      .for("update");
 
-  if (!existing) {
-    throw new ServerApiError(404, "ROLE_NOT_FOUND", "角色不存在");
-  }
+    if (!existing) {
+      throw new ServerApiError(404, "ROLE_NOT_FOUND", "角色不存在");
+    }
 
-  assertNotSuperAdmin(existing);
+    assertNotSuperAdmin(existing);
 
-  // 检查是否有关联用户，存在则禁止删除
-  const [{ count: linked }] = await db
-    .select({ count: count() })
-    .from(userRoles)
-    .where(eq(userRoles.roleId, id));
+    // 锁内检查关联用户，避免与并发绑定之间出现 count/delete 竞态。
+    const [{ count: linked }] = await tx
+      .select({ count: count() })
+      .from(userRoles)
+      .where(eq(userRoles.roleId, id));
 
-  if (linked > 0) {
-    throw new ServerApiError(409, "ROLE_IN_USE", "该角色已关联用户，无法删除");
-  }
+    if (linked > 0) {
+      throw new ServerApiError(
+        409,
+        "ROLE_IN_USE",
+        "该角色已关联用户，无法删除",
+      );
+    }
 
-  await db.delete(roles).where(eq(roles.id, id));
+    await tx.delete(roles).where(eq(roles.id, id));
+  });
 
   await writeLog("role.delete", operatorId, { id });
 
@@ -562,8 +547,18 @@ export async function updateRoleMenus(
     assertValidBits(m.permissions);
   }
 
-  // 全量替换：先删后插（事务）
+  // 全量替换：先锁角色行再删后插（事务），串行化同一角色的并发授权保存。
   await db.transaction(async (tx) => {
+    const locked = await tx
+      .select({ id: roles.id })
+      .from(roles)
+      .where(eq(roles.id, id))
+      .for("update");
+
+    if (locked.length === 0) {
+      throw new ServerApiError(404, "ROLE_NOT_FOUND", "角色不存在");
+    }
+
     await tx.delete(roleMenus).where(eq(roleMenus.roleId, id));
 
     if (menusPayload.length > 0) {

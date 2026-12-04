@@ -4,6 +4,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 
 import * as schema from "./schema";
+import { resolveDatabaseSslConfig } from "./ssl";
 
 /**
  * Drizzle 数据库客户端（Next 端）。
@@ -12,9 +13,9 @@ import * as schema from "./schema";
  * 连接串由环境提供（Supabase：6543 = transaction pooler，生产 serverless 用；
  * 5432 = session pooler，本地 dev 更稳），URL 中禁止携带 sslmode 参数。
  *
- * SSL：Supabase（及多数云托管 PG）要求 TLS。postgres.js 对 URL 中的
- * sslmode=require 会走证书链校验（自签/私有 CA 会失败），因此统一在代码层
- * 配置 ssl: { rejectUnauthorized: false }，与 Nest 端（pg 驱动）行为一致。
+ * SSL：Supabase（及多数云托管 PG）要求 TLS。默认兼容本地 / 自签证书环境；
+ * 生产可通过 DATABASE_SSL_REJECT_UNAUTHORIZED=true 开启服务端证书校验，
+ * 或用 DATABASE_SSL_CA_CERT 指定 PEM CA（配置后强制校验），与 Nest 端一致。
  *
  * prepare: false：transaction pooler 不支持预编译语句复用，必须禁用。
  *
@@ -33,7 +34,7 @@ if (!connectionString) {
 
 export const sql = postgres(connectionString, {
   prepare: false,
-  ssl: { rejectUnauthorized: false },
+  ssl: resolveDatabaseSslConfig(),
   max: 10,
   idle_timeout: 30,
   keep_alive: 30,

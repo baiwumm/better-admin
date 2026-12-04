@@ -43,6 +43,7 @@ import { RichTextEditor } from "./rich-text-editor";
 
 import { fetchApiList } from "@/lib/api-client";
 import { useTranslation } from "@/i18n";
+import { toISOWithOffset } from "@/lib/notice-datetime";
 
 /**
  * 公告发布/编辑弹窗（契约 v1.7.0）。
@@ -85,27 +86,6 @@ function toLocalMinuteInput(iso: string | null | undefined): string {
   const pad = (n: number) => String(n).padStart(2, "0");
 
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-/**
- * DatePicker 本地值 → 带本地时区偏移的 ISO 时间戳。
- * 无时区的 "YYYY-MM-DDTHH:mm" 会被服务端按**服务器时区**解释，
- * 服务器与用户时区不一致时定时发布时间漂移（契约 format: date-time 要求 RFC3339）。
- */
-function toISOWithOffset(localMinute: string): string {
-  if (!localMinute) return "";
-  const d = new Date(localMinute);
-
-  if (Number.isNaN(d.getTime())) return "";
-  const pad = (n: number) => String(Math.abs(n)).padStart(2, "0");
-  const offset = -d.getTimezoneOffset();
-  const sign = offset >= 0 ? "+" : "-";
-
-  return (
-    `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` +
-    `T${pad(d.getHours())}:${pad(d.getMinutes())}:00` +
-    `${sign}${pad(Math.floor(offset / 60))}:${pad(offset % 60)}`
-  );
 }
 
 const noticeFormSchema = z
@@ -220,8 +200,11 @@ function NoticeFormModal({
   // 数据源：岗位选项 + 人员候选（无限分页加载，第 51+ 条滚动加载，
   // 不再截断在首页 50 条——长列表组织的岗位/人员全量可选）
   const SCOPE_PAGE_SIZE = 50;
+  // 键末尾的 "infinite" 维度不能省：用户表单用同源的 ["org","posts","options"] 做普通查询，
+  // 两者数据形态不同（{ data, pagination } vs { pages, pageParams }），共用缓存会让后打开的
+  // 一方读到不相容的形态——先开用户表单再开公告表单时，公告表单在构造观察者阶段即抛错
   const postOptionsQuery = useInfiniteQuery({
-    queryKey: ["org", "posts", "options"],
+    queryKey: ["org", "posts", "options", "infinite"],
     queryFn: ({ pageParam }) =>
       fetchApiList<{
         id: string;
@@ -314,9 +297,6 @@ function NoticeFormModal({
     onSuccess: (saved) => {
       onSaved(saved, mode);
       onOpenChange(false);
-    },
-    onError: (error) => {
-      toast.danger(error instanceof Error ? error.message : String(error));
     },
   });
 

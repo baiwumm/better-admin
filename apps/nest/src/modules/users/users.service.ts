@@ -5,7 +5,8 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, asc, count, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNull, ne, sql, type SQL } from 'drizzle-orm';
+import type { PgColumn } from 'drizzle-orm/pg-core';
 import { db } from '@/db/client';
 import {
   users,
@@ -86,38 +87,55 @@ export type UserView = {
   posts: UserPostView[];
 };
 
-const SORTABLE = new Set([
-  'id',
-  'username',
-  'email',
-  'displayName',
-  'employeeNo',
-  'entryDate',
-  'employmentStatus',
-  'status',
-  'createdAt',
-  'updatedAt',
-]);
+const SORTABLE_COLUMNS: Record<string, PgColumn> = {
+  id: users.id,
+  username: users.username,
+  email: users.email,
+  displayName: users.displayName,
+  employeeNo: users.employeeNo,
+  entryDate: users.entryDate,
+  employmentStatus: users.employmentStatus,
+  status: users.status,
+  createdAt: users.createdAt,
+  updatedAt: users.updatedAt,
+};
+
+/** 用户对外查询投影：显式排除密码、令牌版本与软删标记，避免内部列进入缓冲区。 */
+const USER_COLUMNS = {
+  id: users.id,
+  username: users.username,
+  email: users.email,
+  displayName: users.displayName,
+  avatar: users.avatar,
+  phone: users.phone,
+  tags: users.tags,
+  lastLoginAt: users.lastLoginAt,
+  website: users.website,
+  githubUsername: users.githubUsername,
+  xUsername: users.xUsername,
+  deptId: users.deptId,
+  employeeNo: users.employeeNo,
+  employmentStatus: users.employmentStatus,
+  entryDate: users.entryDate,
+  gender: users.gender,
+  status: users.status,
+  createdAt: users.createdAt,
+  updatedAt: users.updatedAt,
+};
+
+type UserRow = Pick<typeof users.$inferSelect, keyof typeof USER_COLUMNS>;
 
 /** 内置管理员用户名（seed 固定创建，见 src/db/seed.ts） */
 const ADMIN_USERNAME = 'admin';
 
 function toView(
-  row: typeof users.$inferSelect,
+  row: UserRow,
   extras?: { deptName: string | null; posts: UserPostView[] },
 ): Omit<UserView, 'roles'> {
-  // tokenVersion 为内部会话撤销用的版本号，不对外暴露；
-  // 组织/岗位摘要由 extras 注入（deptName 联查、posts 列表）
-  const {
-    passwordHash: _omit,
-    deletedAt: _d,
-    tokenVersion: _tv,
-    ...rest
-  } = row;
   return {
-    ...rest,
+    ...row,
     // 存量 employment_status 为 NULL 的按在职输出
-    employmentStatus: rest.employmentStatus === 'resigned' ? 'resigned' : 'employed',
+    employmentStatus: row.employmentStatus === 'resigned' ? 'resigned' : 'employed',
     deptName: extras?.deptName ?? null,
     posts: extras?.posts ?? [],
   } as Omit<UserView, 'roles'>;
@@ -257,10 +275,17 @@ export class UsersService {
     }
   }
 
-  /** 捕获唯一索引冲突，转换为业务 409 错误 */
-  private handleUniqueError(err: any): never {
+  /** 捕获用户写入的唯一索引或角色外键冲突，转换为业务错误。 */
+  private handleWriteError(err: unknown): never {
     // drizzle 0.45 将 pg 错误包装为 DrizzleQueryError，原始错误的 constraint 挂在 cause 上
-    const constraint: string = err?.constraint ?? err?.cause?.constraint ?? '';
+    const dbError = err as { constraint?: string; cause?: { constraint?: string } };
+    const constraint = dbError?.constraint ?? dbError?.cause?.constraint ?? '';
+    if (constraint.includes('user_roles_role_id_roles_id_fk')) {
+      throw new BadRequestException({
+        code: 'VALIDATION_ERROR',
+        message: '角色不存在或已停用',
+      });
+    }
     if (constraint.includes('username')) {
       throw new ConflictException({
         code: 'USERNAME_EXISTS',
@@ -286,7 +311,7 @@ export class UsersService {
         type: 'operation',
         action,
         userId: operatorId,
-        detail: detail === undefined ? null : (detail as any),
+        detail: detail === undefined ? null : detail,
       });
     } catch (err) {
        
@@ -295,7 +320,7 @@ export class UsersService {
   }
 
   /** 仅返回未软删的用户行（共用 WHERE 条件） */
-  private activeWhere(extra?: any) {
+  private activeWhere(extra?: SQL) {
     return extra ? and(isNull(users.deletedAt), extra) : isNull(users.deletedAt);
   }
 
@@ -436,26 +461,31 @@ export class UsersService {
     if (query.status) {
       conditions.push(eq(users.status, query.status));
     }
-    if (query.search) {
-      const pattern = `%${query.search}%`;
+    const normalizedSearch = query.search?.trim();
+
+    if (normalizedSearch) {
+      const pattern = `%${normalizedSearch}%`;
       conditions.push(
         sql`(${users.username} ILIKE ${pattern} OR ${users.email} ILIKE ${pattern} OR ${users.displayName} ILIKE ${pattern})`,
       );
     }
     const where = and(...conditions);
 
+    // 总数与数据页刻意分成两条自动提交查询：避免为一次列表读取长期持有事务快照。
+    // 并发写入时 total 可能与当前页相差一行，属于可接受取舍。
     const [{ total }] = await db
       .select({ total: count() })
       .from(users)
       .where(where);
 
     // 排序白名单，避免注入；次级 createdAt 降序 + id 兜底，主列即 createdAt 时不重复加
-    const sortCol = query.sort && SORTABLE.has(query.sort) ? query.sort : 'createdAt';
+    const sortCol =
+      query.sort && SORTABLE_COLUMNS[query.sort] ? query.sort : 'createdAt';
     const dir = query.order === 'asc' ? asc : desc;
-    const orderBy = dir((users as any)[sortCol]);
+    const orderBy = dir(SORTABLE_COLUMNS[sortCol]);
 
     const rows = await db
-      .select()
+      .select(USER_COLUMNS)
       .from(users)
       .where(where)
       .orderBy(
@@ -480,9 +510,11 @@ export class UsersService {
   }
 
   async findOne(id: string) {
-    const row = await db.query.users.findFirst({
-      where: and(eq(users.id, id), isNull(users.deletedAt)),
-    });
+    const [row] = await db
+      .select(USER_COLUMNS)
+      .from(users)
+      .where(and(eq(users.id, id), isNull(users.deletedAt)))
+      .limit(1);
     if (!row) {
       throw new NotFoundException({
         code: 'USER_NOT_FOUND',
@@ -568,7 +600,7 @@ export class UsersService {
         roles: rolesMap.get(created.id) ?? [],
       };
     } catch (err) {
-      this.handleUniqueError(err);
+      this.handleWriteError(err);
     }
   }
 
@@ -721,7 +753,7 @@ export class UsersService {
         roles: rolesMap.get(id) ?? [],
       };
     } catch (err) {
-      this.handleUniqueError(err);
+      this.handleWriteError(err);
     }
   }
 
@@ -809,7 +841,7 @@ export class UsersService {
     await db.transaction(async (tx) => {
       await tx
         .update(users)
-        .set({ passwordHash, tokenVersion: existing.tokenVersion + 1 })
+        .set({ passwordHash, tokenVersion: sql`${users.tokenVersion} + 1` })
         .where(eq(users.id, id));
       await tx.delete(refreshTokens).where(eq(refreshTokens.userId, id));
     });
@@ -837,12 +869,15 @@ export class UsersService {
     }
     // 封禁时 bump tokenVersion 并清空托管会话：已登录设备即刻全端下线；
     // 解封不 bump（恢复账号无需追加撤销）。
-    const bumpVersion =
-      status === 'disabled' ? existing.tokenVersion + 1 : existing.tokenVersion;
     const [row] = await db.transaction(async (tx) => {
       const [updated] = await tx
         .update(users)
-        .set({ status, tokenVersion: bumpVersion })
+        .set({
+          status,
+          ...(status === 'disabled'
+            ? { tokenVersion: sql`${users.tokenVersion} + 1` }
+            : {}),
+        })
         .where(eq(users.id, id))
         .returning();
       // 停用与清空托管会话同一事务（中途失败不留「已停用但会话存活」中间态）

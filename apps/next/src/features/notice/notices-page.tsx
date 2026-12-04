@@ -53,6 +53,8 @@ import { useMenuPermissions } from "@/hooks/use-permissions";
 import { useListQuery } from "@/hooks/use-list-query";
 import { useDict } from "@/stores/dict-store";
 import { useTranslation } from "@/i18n";
+import { formatDateTime } from "@/lib/format-date";
+import { isSuperAdminOperator } from "@/lib/user-protection";
 import { useAuthStore } from "@/stores/auth-store";
 
 /**
@@ -99,20 +101,18 @@ function formatScopeSummary(
 }
 
 export function NoticesPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
-  const userId = useAuthStore((state) => state.user?.id);
-  const currentUserId = useAuthStore((state) => state.user?.id);
-  const currentUserIsSuperAdmin = useAuthStore(
-    (state) => state.user?.roles.includes("super_admin") ?? false,
-  );
+  const currentUser = useAuthStore((state) => state.user);
+  const userId = currentUser?.id;
+  const currentUserIsSuperAdmin = isSuperAdminOperator(currentUser);
   const { canAdd, canEdit, canDelete } = useMenuPermissions();
 
   // 发布人本人或 super_admin 才显示编辑/撤回/删除入口（与后端保护一致）
   const isOperator = useCallback(
     (notice: Notice) =>
-      notice.publisherId === currentUserId || currentUserIsSuperAdmin,
-    [currentUserId, currentUserIsSuperAdmin],
+      notice.publisherId === userId || currentUserIsSuperAdmin,
+    [userId, currentUserIsSuperAdmin],
   );
 
   // ---------------- 列表（服务端分页 + 筛选 + 排序） ----------------
@@ -439,7 +439,7 @@ export function NoticesPage() {
         header: t("features.notices.column.publishTime"),
         cell: ({ row }) => (
           <Typography type="body-sm">
-            {new Date(row.original.publishTime).toLocaleString()}
+            {formatDateTime(row.original.publishTime, i18n.language)}
           </Typography>
         ),
       },

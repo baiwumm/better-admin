@@ -3,7 +3,7 @@
 import type { NoticeDetail, NoticeReadStatEntry } from "@/lib/api-types";
 
 import {
-  keepPreviousData,
+  useInfiniteQuery,
   useMutation,
   useQuery,
   useQueryClient,
@@ -24,7 +24,7 @@ import {
   type UseOverlayStateReturn,
 } from "@heroui/react";
 import { BellRing } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import {
   fetchNoticeDetail,
@@ -33,11 +33,17 @@ import {
   remindNotice,
 } from "./notice-api";
 import { sanitizeNoticeHtml } from "./sanitize";
+import {
+  NOTICE_READ_STATS_PAGE_SIZE,
+  flattenNoticeReadStatsPages,
+  getNextNoticeReadStatsPage,
+} from "./read-stats-paging";
 
 import { useDict } from "@/stores/dict-store";
 import { EmptyContent } from "@/components/common/empty-content/empty-content";
 import { useMenuPermissions } from "@/hooks/use-permissions";
 import { useTranslation } from "@/i18n";
+import { formatDateTime } from "@/lib/format-date";
 
 /**
  * 公告详情抽屉（管理侧，契约 v1.7.0）：
@@ -55,7 +61,7 @@ export function NoticeDetailDrawer({
   state: UseOverlayStateReturn;
   notice: NoticeDetail | null;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const { canEdit } = useMenuPermissions();
 
@@ -77,57 +83,55 @@ export function NoticeDetailDrawer({
   );
 
   const [readTab, setReadTab] = useState<"read" | "unread">("unread");
-  const [readPage, setReadPage] = useState(1);
-  const [unreadPage, setUnreadPage] = useState(1);
 
-  // 切换公告时重置名单页码：页码在 queryKey 中，沿用上一公告翻到的
-  // 第 N 页会使新公告从中间页查询（名单误显为空）
-  useEffect(() => {
-    setReadPage(1);
-    setUnreadPage(1);
-  }, [notice?.id]);
-
-  // 已读 / 未读名单分别独立查询：queryKey 各自固定（只含自身页码），
-  // 切换 Tab 仅切换取哪个查询的数据，不触发另一 Tab 重新请求；
-  // staleTime 内抽屉开合 / Tab 来回切换复用缓存（催办后经 invalidate 强制刷新）
+  // 已读 / 未读名单分别独立无限查询：切换 Tab 只切换数据源，不重新请求；
+  // staleTime 内抽屉开合 / Tab 来回切换复用缓存（催办后经 invalidate 强制刷新）。
   const READ_STATS_STALE_MS = 60_000;
 
-  const readStatsQuery = useQuery({
-    queryKey: ["notices", "read-stats", notice?.id ?? "", "read", readPage],
-    queryFn: () => fetchNoticeReadStats(notice!.id, "read", readPage, 10),
+  const readStatsQuery = useInfiniteQuery({
+    queryKey: ["notices", "read-stats", notice?.id ?? "", "read"],
+    queryFn: ({ pageParam }) =>
+      fetchNoticeReadStats(
+        notice!.id,
+        "read",
+        pageParam,
+        NOTICE_READ_STATS_PAGE_SIZE,
+      ),
+    initialPageParam: 1,
+    getNextPageParam: getNextNoticeReadStatsPage,
     enabled: Boolean(notice) && state.isOpen,
-    placeholderData: keepPreviousData,
     staleTime: READ_STATS_STALE_MS,
   });
-  const unreadStatsQuery = useQuery({
-    queryKey: ["notices", "read-stats", notice?.id ?? "", "unread", unreadPage],
-    queryFn: () => fetchNoticeReadStats(notice!.id, "unread", unreadPage, 10),
+  const unreadStatsQuery = useInfiniteQuery({
+    queryKey: ["notices", "read-stats", notice?.id ?? "", "unread"],
+    queryFn: ({ pageParam }) =>
+      fetchNoticeReadStats(
+        notice!.id,
+        "unread",
+        pageParam,
+        NOTICE_READ_STATS_PAGE_SIZE,
+      ),
+    initialPageParam: 1,
+    getNextPageParam: getNextNoticeReadStatsPage,
     enabled: Boolean(notice) && state.isOpen,
-    placeholderData: keepPreviousData,
     staleTime: READ_STATS_STALE_MS,
   });
   const activeStatsQuery =
     readTab === "read" ? readStatsQuery : unreadStatsQuery;
-  const entries = activeStatsQuery.data?.data ?? [];
-  const pagination = activeStatsQuery.data?.pagination;
-  // isFetching 而非 isLoading：加载更多触发翻页请求时，名单区回到骨架屏
-  // 给出页面内反馈（keepPreviousData 只保数据，不提供加载态）
-  const statsFetching = activeStatsQuery.isFetching;
-  const hasMoreStats = pagination
-    ? pagination.page * pagination.pageSize < pagination.total
-    : false;
+  const entries = flattenNoticeReadStatsPages(activeStatsQuery.data?.pages);
+  // 仅首次加载显示骨架；加载更多只更新按钮 pending，保留已加载名单。
+  const statsLoading = activeStatsQuery.isLoading;
+  const statsFetching = activeStatsQuery.isFetchingNextPage;
+  const hasMoreStats = activeStatsQuery.hasNextPage;
+  const fetchNextStatsPage = activeStatsQuery.fetchNextPage;
 
   const loadMore = useCallback(() => {
     if (statsFetching || !hasMoreStats) {
       return;
     }
 
-    if (readTab === "unread") {
-      setUnreadPage((p) => p + 1);
-    } else {
-      setReadPage((p) => p + 1);
-    }
-  }, [statsFetching, hasMoreStats, readTab]);
+    void fetchNextStatsPage();
+  }, [statsFetching, hasMoreStats, fetchNextStatsPage]);
 
   const remindMutation = useMutation({
     mutationFn: () => remindNotice(notice!.id),
@@ -214,7 +218,7 @@ export function NoticeDetailDrawer({
                     <Typography color="muted" type="body-xs">
                       {t("features.notices.detail.publisher", {
                         name: detail.publisherName ?? "—",
-                        time: new Date(detail.publishTime).toLocaleString(),
+                        time: formatDateTime(detail.publishTime, i18n.language),
                       })}
                     </Typography>
                   </div>
@@ -287,7 +291,7 @@ export function NoticeDetailDrawer({
                   </Tabs>
 
                   <div className="flex min-h-40 flex-col gap-1">
-                    {statsFetching ? (
+                    {statsLoading ? (
                       /* 骨架屏：与名单行同形（头像圆 + 双行文本） */
                       <div aria-hidden className="flex flex-col gap-2">
                         {Array.from({ length: 4 }, (_, index) => (
@@ -353,7 +357,7 @@ export function NoticeDetailDrawer({
                             type="body-xs"
                           >
                             {entry.readAt
-                              ? new Date(entry.readAt).toLocaleString()
+                              ? formatDateTime(entry.readAt, i18n.language)
                               : "—"}
                           </Typography>
                         </div>

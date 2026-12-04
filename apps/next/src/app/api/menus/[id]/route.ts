@@ -5,6 +5,11 @@ import { requireAuthUser } from "@/lib/server/route-auth";
 import { findMenu, removeMenu, updateMenu } from "@/lib/server/menus-service";
 import { ServerApiError } from "@/lib/server/http";
 import { jsonOk, handleRouteError } from "@/lib/server/route-helpers";
+import {
+  findInvalidBooleanField,
+  isNonNegativeInteger,
+  isStringInRange,
+} from "@/lib/server/validation";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -36,6 +41,39 @@ export async function PUT(request: NextRequest, context: RouteContext) {
       throw new ServerApiError(400, "VALIDATION_ERROR", "请求体不是合法 JSON");
     }
 
+    const invalidBoolean = findInvalidBooleanField(body, [
+      "keepAlive",
+      "hideInMenu",
+      "enabled",
+      "defaultOpen",
+    ]);
+
+    if (invalidBoolean) {
+      throw new ServerApiError(
+        400,
+        "VALIDATION_ERROR",
+        `${invalidBoolean} 必须为布尔值`,
+      );
+    }
+
+    if (body.label !== undefined && !isStringInRange(body.label, 1, 20)) {
+      throw new ServerApiError(
+        400,
+        "VALIDATION_ERROR",
+        "label 长度须为 1-20 个字符",
+      );
+    }
+    if (body.icon !== undefined && !isStringInRange(body.icon, 1, 30)) {
+      throw new ServerApiError(
+        400,
+        "VALIDATION_ERROR",
+        "icon 长度须为 1-30 个字符",
+      );
+    }
+    if (body.sort !== undefined && !isNonNegativeInteger(body.sort)) {
+      throw new ServerApiError(400, "VALIDATION_ERROR", "sort 必须为非负整数");
+    }
+
     const node = await updateMenu(
       id,
       {
@@ -60,15 +98,10 @@ export async function PUT(request: NextRequest, context: RouteContext) {
               ? body.parentId
               : null,
         sort: typeof body.sort === "number" ? body.sort : undefined,
-        keepAlive:
-          body.keepAlive === undefined ? undefined : Boolean(body.keepAlive),
-        hideInMenu:
-          body.hideInMenu === undefined ? undefined : Boolean(body.hideInMenu),
-        enabled: body.enabled === undefined ? undefined : Boolean(body.enabled),
-        defaultOpen:
-          body.defaultOpen === undefined
-            ? undefined
-            : Boolean(body.defaultOpen),
+        keepAlive: body.keepAlive as boolean | undefined,
+        hideInMenu: body.hideInMenu as boolean | undefined,
+        enabled: body.enabled as boolean | undefined,
+        defaultOpen: body.defaultOpen as boolean | undefined,
         permissions:
           typeof body.permissions === "string" ? body.permissions : undefined,
       },

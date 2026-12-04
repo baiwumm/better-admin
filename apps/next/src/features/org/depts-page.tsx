@@ -33,6 +33,7 @@ import {
 } from "@/components/common/data-table";
 import { appTableFeatures } from "@/components/common/data-table/table-types";
 import { EmptyContent } from "@/components/common/empty-content/empty-content";
+import { ErrorContent } from "@/components/common/error-content/error-content";
 import { UserInfo } from "@/components/common/user-info/user-info";
 import { useMenuPermissions } from "@/hooks/use-permissions";
 import { useTranslation } from "@/i18n";
@@ -317,148 +318,161 @@ export function DeptsPage() {
 
   return (
     <div className="flex w-full flex-col pb-8">
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
-        {/* 左栏：组织树面板（与人员通讯录共用 DeptTreePanel）。
+      {treeQuery.isError ? (
+        <ErrorContent
+          action={
+            <Button size="sm" onPress={() => void treeQuery.refetch()}>
+              {t("common.retry")}
+            </Button>
+          }
+          title={t("common.loadError")}
+        />
+      ) : (
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
+          {/* 左栏：组织树面板（与人员通讯录共用 DeptTreePanel）。
             排序请求进行中也走刷新遮罩：Spinner 提示 + 遮罩拦截树操作，
             防止保存期间继续拖拽/点选 */}
-        <DeptTreePanel
-          canReorder={canEdit && !reorderMutation.isPending}
-          emptyAction={
-            canAdd ? (
-              <Button size="sm" variant="outline" onPress={openCreateRoot}>
-                <Plus className="size-4" />
-                {t("features.depts.action.addRoot")}
-              </Button>
-            ) : undefined
-          }
-          emptyTitle={t("features.depts.tree.empty")}
-          headerAction={
-            canAdd ? (
-              <Button
-                isIconOnly
-                aria-label={t("features.depts.action.addRoot")}
-                size="sm"
-                variant="outline"
-                onPress={openCreateRoot}
-              >
-                <Plus className="size-4" />
-              </Button>
-            ) : undefined
-          }
-          isFetching={treeQuery.isFetching || reorderMutation.isPending}
-          isLoading={treeQuery.isLoading}
-          nodes={tree}
-          selectedId={selectedNode?.id ?? null}
-          onReorder={handleReorder}
-          onSelect={(node) => setSelectedId(node.id)}
-        />
+          <DeptTreePanel
+            canReorder={canEdit && !reorderMutation.isPending}
+            emptyAction={
+              canAdd ? (
+                <Button size="sm" variant="outline" onPress={openCreateRoot}>
+                  <Plus className="size-4" />
+                  {t("features.depts.action.addRoot")}
+                </Button>
+              ) : undefined
+            }
+            emptyTitle={t("features.depts.tree.empty")}
+            headerAction={
+              canAdd ? (
+                <Button
+                  isIconOnly
+                  aria-label={t("features.depts.action.addRoot")}
+                  size="sm"
+                  variant="outline"
+                  onPress={openCreateRoot}
+                >
+                  <Plus className="size-4" />
+                </Button>
+              ) : undefined
+            }
+            isFetching={treeQuery.isFetching || reorderMutation.isPending}
+            isLoading={treeQuery.isLoading}
+            nodes={tree}
+            selectedId={selectedNode?.id ?? null}
+            onReorder={handleReorder}
+            onSelect={(node) => setSelectedId(node.id)}
+          />
 
-        {/* 右栏：选中组织详情 + 子组织列表 */}
-        <div className="flex min-w-0 flex-col gap-4">
-          <Surface className="flex flex-col gap-3 rounded-3xl p-4">
-            {selectedNode ? (
-              <>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <Typography
-                      className="truncate font-semibold"
-                      type="body-sm"
-                    >
-                      {selectedNode.name}
-                    </Typography>
-                    <Chip
-                      color={
-                        selectedNode.status === "enabled" ? "success" : "danger"
-                      }
-                      size="sm"
-                      variant="soft"
-                    >
-                      {t(
-                        selectedNode.status === "enabled"
-                          ? "features.depts.status.enabled"
-                          : "features.depts.status.disabled",
+          {/* 右栏：选中组织详情 + 子组织列表 */}
+          <div className="flex min-w-0 flex-col gap-4">
+            <Surface className="flex flex-col gap-3 rounded-3xl p-4">
+              {selectedNode ? (
+                <>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <Typography
+                        className="truncate font-semibold"
+                        type="body-sm"
+                      >
+                        {selectedNode.name}
+                      </Typography>
+                      <Chip
+                        color={
+                          selectedNode.status === "enabled"
+                            ? "success"
+                            : "danger"
+                        }
+                        size="sm"
+                        variant="soft"
+                      >
+                        {t(
+                          selectedNode.status === "enabled"
+                            ? "features.depts.status.enabled"
+                            : "features.depts.status.disabled",
+                        )}
+                      </Chip>
+                    </div>
+                    {/* 允许换行：窄屏/长名称时按钮折行右对齐，不挤压左侧标题区 */}
+                    <div className="flex flex-wrap items-center justify-end gap-2">
+                      {canAdd && (
+                        <Button
+                          size="sm"
+                          onPress={() => openCreateChild(selectedNode)}
+                        >
+                          <Plus className="size-4" />
+                          {t("features.depts.action.add")}
+                        </Button>
                       )}
-                    </Chip>
+                      {canEdit && (
+                        <Button
+                          size="sm"
+                          variant="tertiary"
+                          onPress={() => openEdit(selectedNode)}
+                        >
+                          <Pencil className="size-4" />
+                          {t("common.edit")}
+                        </Button>
+                      )}
+                      {canDelete && (
+                        <Button
+                          size="sm"
+                          variant="danger"
+                          onPress={() => openDelete(selectedNode)}
+                        >
+                          <Trash2 className="size-4" />
+                          {t("common.delete")}
+                        </Button>
+                      )}
+                      <DataTableViewOptions
+                        storageKey={
+                          userId
+                            ? buildColumnSettingKey(userId, "/org/depts")
+                            : undefined
+                        }
+                        table={table}
+                      />
+                    </div>
                   </div>
-                  {/* 允许换行：窄屏/长名称时按钮折行右对齐，不挤压左侧标题区 */}
-                  <div className="flex flex-wrap items-center justify-end gap-2">
-                    {canAdd && (
-                      <Button
-                        size="sm"
-                        onPress={() => openCreateChild(selectedNode)}
-                      >
-                        <Plus className="size-4" />
-                        {t("features.depts.action.add")}
-                      </Button>
-                    )}
-                    {canEdit && (
-                      <Button
-                        size="sm"
-                        variant="tertiary"
-                        onPress={() => openEdit(selectedNode)}
-                      >
-                        <Pencil className="size-4" />
-                        {t("common.edit")}
-                      </Button>
-                    )}
-                    {canDelete && (
-                      <Button
-                        size="sm"
-                        variant="danger"
-                        onPress={() => openDelete(selectedNode)}
-                      >
-                        <Trash2 className="size-4" />
-                        {t("common.delete")}
-                      </Button>
-                    )}
-                    <DataTableViewOptions
-                      storageKey={
-                        userId
-                          ? buildColumnSettingKey(userId, "/org/depts")
-                          : undefined
-                      }
-                      table={table}
-                    />
+                  <div className="flex flex-wrap gap-x-6 gap-y-1">
+                    <Typography color="muted" type="body-sm">
+                      {t("features.depts.column.code")}：
+                      <span className="font-mono">
+                        {selectedNode.code ?? "—"}
+                      </span>
+                    </Typography>
+                    <Typography color="muted" type="body-sm">
+                      {t("features.depts.column.leader")}：
+                      {selectedNode.leaderName ?? "—"}
+                    </Typography>
+                    <Typography color="muted" type="body-sm">
+                      {t("features.depts.detail.childCount", {
+                        count: selectedNode.children.length,
+                      })}
+                    </Typography>
                   </div>
-                </div>
-                <div className="flex flex-wrap gap-x-6 gap-y-1">
-                  <Typography color="muted" type="body-sm">
-                    {t("features.depts.column.code")}：
-                    <span className="font-mono">
-                      {selectedNode.code ?? "—"}
-                    </span>
-                  </Typography>
-                  <Typography color="muted" type="body-sm">
-                    {t("features.depts.column.leader")}：
-                    {selectedNode.leaderName ?? "—"}
-                  </Typography>
-                  <Typography color="muted" type="body-sm">
-                    {t("features.depts.detail.childCount", {
-                      count: selectedNode.children.length,
-                    })}
-                  </Typography>
-                </div>
-              </>
-            ) : (
-              <EmptyContent
-                className="flex flex-col items-center justify-center gap-2 py-10 text-muted"
-                title={t("features.depts.detail.unselected")}
-              />
-            )}
-          </Surface>
+                </>
+              ) : (
+                <EmptyContent
+                  className="flex flex-col items-center justify-center gap-2 py-10 text-muted"
+                  title={t("features.depts.detail.unselected")}
+                />
+              )}
+            </Surface>
 
-          {/* 子组织列表（与详情卡留出呼吸间距，页面底部有 pb-8） */}
-          <div className="flex min-w-0 flex-col">
-            <DataTable
-              aria-label={t("menu.pageTitle.depts")}
-              className="w-full"
-              contentClassName="min-w-160"
-              isLoading={treeQuery.isLoading}
-              table={table}
-            />
+            {/* 子组织列表（与详情卡留出呼吸间距，页面底部有 pb-8） */}
+            <div className="flex min-w-0 flex-col">
+              <DataTable
+                aria-label={t("menu.pageTitle.depts")}
+                className="w-full"
+                contentClassName="min-w-160"
+                isLoading={treeQuery.isLoading}
+                table={table}
+              />
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* 弹窗集合 */}
       <DeptFormDialog

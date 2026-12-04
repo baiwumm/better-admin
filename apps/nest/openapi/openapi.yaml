@@ -209,7 +209,18 @@ info:
     20 次/60s、refresh 60 次/60s），进程内存计数（Render 单实例常驻即全局计数），
     429 不落 api / error 日志（与 DEMO_READONLY 同口径，避免为刷量流量开放刷库通道）。
     请求 / 响应结构无变化，纯新增错误码文档。
-  version: 1.14.1
+    v1.14.2 公告状态机补齐：POST /notices/{id}/remind 仅允许 published，
+    其他状态返回 409 NOTICE_NOT_PUBLISHED；POST /notices/{id}/withdraw 在同一
+    事务内清理指向该公告的 notice_publish / notice_remind 站内信，避免死链接。
+    无 Schema 变化；Nest / Next / Nuxt 三端同批对齐，React / Vue 消费既有错误码。
+    v1.14.3 DELETE /logs?ids= 单次最多 200 个日志 ID，超限返回
+    400 VALIDATION_ERROR；空列表与无效 ID 仍返回 400 INVALID_OPERATION。
+    无 Schema 变化，Nest / Next / Nuxt 三端同批对齐。
+     v1.14.4 入参校验口径对齐：组织 code / parentId 显式空串返回 400；
+     用户 status / employeeNo / gender、角色与菜单 sort、菜单 label / icon、
+     字典项 value、公告 / 日志 / 我的公告 / 通讯录 / 站内信查询枚举均按契约校验；
+     keyword / search 三端统一 trim 后匹配。无 Schema 变化，Nest / Next / Nuxt 同批对齐。
+  version: 1.14.4
 
 servers:
   - url: https://nest.baiwumm.com/api
@@ -1365,12 +1376,14 @@ components:
           description: 组织名称（未删除记录间唯一）
         code:
           type: string
+          minLength: 1
           maxLength: 50
-          description: 组织编码（未删除记录间唯一）
+          description: 组织编码（未删除记录间唯一）；显式空串返回 400
         parentId:
           type: string
+          minLength: 1
           nullable: true
-          description: 父级组织 ID；null 表示创建顶级组织
+          description: 父级组织 ID；null 表示创建顶级组织，显式空串返回 400
         leaderId:
           type: string
           nullable: true
@@ -1392,11 +1405,14 @@ components:
           maxLength: 100
         code:
           type: string
+          minLength: 1
           maxLength: 50
+          description: 组织编码；null 清空，显式空串返回 400
         parentId:
           type: string
+          minLength: 1
           nullable: true
-          description: 变更父级（支持拖拽跨级移动）；不允许移动到自身或自身后代组织下（400 DEPT_PARENT_INVALID）
+          description: 变更父级（支持拖拽跨级移动）；null 移动为顶级，显式空串返回 400；不允许移动到自身或自身后代组织下（400 DEPT_PARENT_INVALID）
         leaderId:
           type: string
           nullable: true
@@ -3830,6 +3846,7 @@ paths:
       summary: 批量删除日志（逗号分隔 ID 列表，v1.4.8）
       description: >
         通过 Query 参数 ids 传递逗号分隔的日志 ID 列表（如 ?ids=id1,id2,id3）进行批量删除。
+        单次最多 200 个 ID，超限返回 400 VALIDATION_ERROR。
         语义与 DELETE /users?ids= 对齐：任一 ID 无效即整体拒绝（400 INVALID_OPERATION），全有全无。
       x-permission: BATCH_DELETE
       parameters:
@@ -3838,7 +3855,7 @@ paths:
           required: true
           schema:
             type: string
-          description: 逗号分隔的日志 ID 列表
+          description: 逗号分隔的日志 ID 列表，单次最多 200 个
       responses:
         '200':
           description: 成功
@@ -3852,14 +3869,20 @@ paths:
                     type: object
                     nullable: true
         '400':
-          description: 部分 ID 无效（INVALID_OPERATION）
+          description: ID 超限（VALIDATION_ERROR）或部分 ID 无效（INVALID_OPERATION）
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-              example:
-                code: INVALID_OPERATION
-                message: 部分日志 ID 无效
+              examples:
+                tooMany:
+                  value:
+                    code: VALIDATION_ERROR
+                    message: 日志 ID 单次最多 200 个
+                invalid:
+                  value:
+                    code: INVALID_OPERATION
+                    message: 部分日志 ID 无效
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -4840,7 +4863,10 @@ paths:
     post:
       tags: [Notices]
       summary: 撤回公告（仅限已发布）
-      description: published → withdrawn。要求 EDIT 位 + 发布人本人或 super_admin。
+      description: >
+         published → withdrawn，并在同一事务内删除指向该公告的 notice_publish /
+         notice_remind 站内信，避免撤回后出现死链接。要求 EDIT 位 + 发布人本人或
+         super_admin。
       x-permission: EDIT
       responses:
         '200':
@@ -4944,7 +4970,8 @@ paths:
       tags: [Notices]
       summary: 一键催办（站内信提醒未读人员）
       description: >
-        向全部未读（在职）人员写 notice_remind 站内信并记录催办日志；
+        仅 published 公告可向全部未读（在职）人员写 notice_remind 站内信并记录催办日志；
+        非 published → 409 NOTICE_NOT_PUBLISHED；
         24 小时内已催办过 → 409 NOTICE_REMIND_TOO_FREQUENT；
         无未读人员 → 409 NOTICE_NO_UNREAD。
         要求 EDIT 位 + 发布人本人或 super_admin。
@@ -4986,12 +5013,16 @@ paths:
                 code: NOTICE_NOT_FOUND
                 message: 公告不存在
         '409':
-          description: 24 小时内已催办（NOTICE_REMIND_TOO_FREQUENT）或无未读人员（NOTICE_NO_UNREAD）
+          description: 非已发布（NOTICE_NOT_PUBLISHED）、24 小时内已催办（NOTICE_REMIND_TOO_FREQUENT）或无未读人员（NOTICE_NO_UNREAD）
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
               examples:
+                notPublished:
+                  value:
+                    code: NOTICE_NOT_PUBLISHED
+                    message: 仅已发布的公告可催办
                 tooFrequent:
                   value:
                     code: NOTICE_REMIND_TOO_FREQUENT

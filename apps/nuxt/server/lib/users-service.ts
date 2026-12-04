@@ -58,8 +58,35 @@ const SORTABLE = [
 
 type SortableColumn = (typeof SORTABLE)[number] | 'createdAt'
 
+/** 用户对外查询投影：显式排除密码、令牌版本与软删标记，避免内部列进入缓冲区。 */
+const USER_COLUMNS = {
+  id: users.id,
+  username: users.username,
+  email: users.email,
+  displayName: users.displayName,
+  avatar: users.avatar,
+  phone: users.phone,
+  tags: users.tags,
+  lastLoginAt: users.lastLoginAt,
+  website: users.website,
+  githubUsername: users.githubUsername,
+  xUsername: users.xUsername,
+  deptId: users.deptId,
+  employeeNo: users.employeeNo,
+  employmentStatus: users.employmentStatus,
+  entryDate: users.entryDate,
+  gender: users.gender,
+  status: users.status,
+  createdAt: users.createdAt,
+  updatedAt: users.updatedAt
+}
+
+type UserRow = Pick<typeof users.$inferSelect, keyof typeof USER_COLUMNS>
+
 /** 角色 → 用户的批量联查（一次查询，避免 N+1），按 roles.sort/name 排序。 */
-async function attachRoles(rows: Omit<User, 'roles'>[]): Promise<User[]> {
+async function attachRoles<T extends Omit<User, 'roles' | 'posts'>>(
+  rows: T[]
+): Promise<(T & { roles: User['roles'] })[]> {
   if (rows.length === 0) return []
 
   const ids = rows.map(r => r.id)
@@ -164,7 +191,7 @@ async function attachDeptNames(
 }
 
 /** 契约 User 基础视图（不含 roles/posts，两关联由 attach* 补齐）。 */
-function toView(row: typeof users.$inferSelect): Omit<User, 'roles' | 'posts'> {
+function toView(row: UserRow): Omit<User, 'roles' | 'posts'> {
   return {
     id: row.id,
     username: row.username,
@@ -258,13 +285,15 @@ export async function listUsers(params: UserListParams): Promise<{
 
   const where = and(...conditions)
 
+  // 总数与数据页刻意分成两条自动提交查询：避免为一次列表读取长期持有事务快照。
+  // 并发写入时 total 可能与当前页相差一行，属于可接受取舍。
   const [{ count: total }] = await db
     .select({ count: sql<number>`cast(count(*) as int)` })
     .from(users)
     .where(where)
 
   const rows = await db
-    .select()
+    .select(USER_COLUMNS)
     .from(users)
     .where(where)
     // 次级 createdAt 降序 + id 兜底，主列即 createdAt 时不重复加（契约 v1.7.2）
@@ -277,18 +306,27 @@ export async function listUsers(params: UserListParams): Promise<{
     .offset((page - 1) * pageSize)
 
   const base = rows.map(toView)
-  const withDept = await attachDeptNames(base)
-  const withPosts = await attachPosts(withDept)
-  const data = await attachRoles(withPosts)
+  const [withDept, withPosts, withRoles] = await Promise.all([
+    attachDeptNames(base),
+    attachPosts(base),
+    attachRoles(base)
+  ])
+  const data = withDept.map((row, index) => ({
+    ...row,
+    posts: withPosts[index]?.posts ?? [],
+    roles: withRoles[index]?.roles ?? []
+  }))
 
   return { data, pagination: { page, pageSize, total } }
 }
 
 /** GET /users/:id — 详情（软删行视为不存在）。 */
 export async function findUser(id: string): Promise<User> {
-  const row = await db.query.users.findFirst({
-    where: and(eq(users.id, id), isNull(users.deletedAt))
-  })
+  const [row] = await db
+    .select(USER_COLUMNS)
+    .from(users)
+    .where(and(eq(users.id, id), isNull(users.deletedAt)))
+    .limit(1)
 
   if (!row) {
     throw new ServerApiError(404, 'USER_NOT_FOUND', '用户不存在')
@@ -424,6 +462,38 @@ async function assertTargetOperable(
   return
 }
 
+/** 批量保护校验：任一目标命中即整体拒绝，错误码按本人 → admin → super_admin 优先级判定。 */
+async function assertBatchOperable(
+  operator: AuthUser,
+  targets: { id: string, username: string }[]
+): Promise<void> {
+  if (targets.some(target => target.id === operator.id)) {
+    throw new ServerApiError(
+      400,
+      'SELF_OPERATION_FORBIDDEN',
+      '不能对当前登录用户执行该操作'
+    )
+  }
+  if (targets.some(target => target.username === 'admin')) {
+    throw new ServerApiError(403, 'ADMIN_USER_PROTECTED', '内置管理员受保护')
+  }
+
+  const superAdminUserIds = await filterSuperAdminIds([
+    ...targets.map(target => target.id),
+    operator.id
+  ])
+  const hasProtectedTarget = targets.some(target =>
+    superAdminUserIds.has(target.id)
+  )
+  if (hasProtectedTarget && !superAdminUserIds.has(operator.id)) {
+    throw new ServerApiError(
+      403,
+      'SUPER_ADMIN_USER_PROTECTED',
+      '超级管理员绑定的用户受保护'
+    )
+  }
+}
+
 /** 校验 roleIds 中是否包含 super_admin 角色 */
 async function roleContainsSuperAdmin(roleIds: string[]): Promise<boolean> {
   if (roleIds.length === 0) return false
@@ -474,10 +544,10 @@ async function assertValidRoleBindingChange(
   }
 }
 
-/** 用户名/邮箱唯一冲突 → 409（部分唯一索引 deleted_at IS NULL 兜底）。
+/** 用户写入冲突 → 业务错误：用户名/邮箱唯一冲突 409，角色删除竞态 400。
  * drizzle 会把 pg 错误包装为 DrizzleQueryError，原始错误的 constraint
  * 挂在对象（或其 cause）上，message 未必包含索引名——与 Nest 端同款判别。 */
-function mapUniqueViolation(error: unknown): never {
+function mapUserWriteError(error: unknown): never {
   const err = error as {
     constraint_name?: string
     constraint?: string
@@ -489,6 +559,9 @@ function mapUniqueViolation(error: unknown): never {
       ?? err?.cause?.constraint_name
       ?? ''
 
+  if (constraint.includes('user_roles_role_id_roles_id_fk')) {
+    throw new ServerApiError(400, 'VALIDATION_ERROR', '角色不存在或已停用')
+  }
   if (constraint.includes('users_username_unique_active')) {
     throw new ServerApiError(409, 'USERNAME_EXISTS', '用户名已存在')
   }
@@ -496,7 +569,7 @@ function mapUniqueViolation(error: unknown): never {
     throw new ServerApiError(409, 'EMAIL_EXISTS', '邮箱已存在')
   }
 
-  throw new ServerApiError(500, 'INTERNAL_ERROR', '服务器内部错误')
+  throw error
 }
 
 export interface CreateUserInput {
@@ -591,7 +664,7 @@ export async function createUser(
       }
     })
   } catch (error) {
-    mapUniqueViolation(error)
+    mapUserWriteError(error)
   }
 
   await writeLog('user.create', operatorId, {
@@ -773,7 +846,7 @@ export async function updateUser(
       }
     })
   } catch (error) {
-    mapUniqueViolation(error)
+    mapUserWriteError(error)
   }
 
   await writeLog('user.update', operator.id, {
@@ -873,11 +946,13 @@ export async function batchRemoveUsers(
   }
 
   const rows = await db
-    .select()
+    .select({ id: users.id, username: users.username })
     .from(users)
     .where(and(inArray(users.id, ids), isNull(users.deletedAt)))
+  const validIds = new Set(rows.map(row => row.id))
+  const invalid = ids.filter(id => !validIds.has(id))
 
-  if (rows.length !== ids.length) {
+  if (invalid.length > 0) {
     throw new ServerApiError(
       400,
       'INVALID_OPERATION',
@@ -885,10 +960,7 @@ export async function batchRemoveUsers(
     )
   }
 
-  for (const id of ids) {
-    // 保护校验逐个执行（任一命中整体拒绝），但不重复返回 404（上面已校验）
-    await assertTargetOperable(operator, id)
-  }
+  await assertBatchOperable(operator, rows)
 
   await db.transaction(async (tx) => {
     await tx

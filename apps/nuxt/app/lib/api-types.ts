@@ -283,6 +283,9 @@ export interface Dept {
   leaderName: string | null
   sort: number
   status: DeptStatus
+  childCount: number
+  postCount: number
+  userCount: number
   createdAt: string
   updatedAt: string
 }

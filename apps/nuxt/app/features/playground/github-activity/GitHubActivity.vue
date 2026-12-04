@@ -12,6 +12,7 @@ import { usePreferredReducedMotion } from '@vueuse/core'
 import { computed, ref, useId } from 'vue'
 
 import ContributionGrid from './ContributionGrid.vue'
+import { defaultFormatDay, gapFor, weeksFor } from './github-activity-utils'
 
 import { cn } from '@/lib/cn'
 
@@ -48,16 +49,7 @@ const props = withDefaults(
     defaultOpen: false,
     formatHeading: (total: number, year: number | null) =>
       `${total} contributions${year ? ` in ${year}` : ''}`,
-    formatDay: (day: Contribution) => {
-      const noun = day.count === 1 ? 'contribution' : 'contributions'
-      const date = new Intl.DateTimeFormat('en-US', {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric'
-      }).format(new Date(`${day.date}T00:00:00`))
-
-      return `${day.count} ${noun} on ${date}`
-    },
+    formatDay: defaultFormatDay,
     toggleLabels: () => ({
       show: 'Show top repositories',
       hide: 'Hide top repositories'
@@ -68,7 +60,6 @@ const props = withDefaults(
 
 const open = defineModel<boolean>('open')
 
-const WEEKS_PER_MONTH = 365.25 / 12 / 7
 const STACK_LIMIT = 3
 const MIN_CARD_WIDTH = 320
 // 卡片两侧 p-4；宽度计算要加回来
@@ -81,10 +72,6 @@ const LEVEL_OPACITY: Record<ContributionLevel, number> = {
   3: 0.76,
   4: 1
 }
-
-const gapFor = (cellSize: number) => Math.max(2, Math.round(cellSize / 4))
-const weeksFor = (months: number) =>
-  Math.max(1, Math.ceil(months * WEEKS_PER_MONTH))
 
 function toScale(accent: string | string[]) {
   if (typeof accent === 'string') {

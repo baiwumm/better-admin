@@ -19,6 +19,7 @@ import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
 import { DemoReadonlyGuard } from './auth/guards/demo-readonly.guard';
+import { DatabaseShutdownService } from './db/database-shutdown.service';
 
 /**
  * 根模块（Phase 2 基础设施阶段）。
@@ -47,6 +48,8 @@ import { DemoReadonlyGuard } from './auth/guards/demo-readonly.guard';
   ],
   controllers: [HealthController],
   providers: [
+    // 应用关闭时释放共享 PostgreSQL 连接池（SIGTERM / app.close 均经 Nest 生命周期）
+    DatabaseShutdownService,
     // 演示只读守卫（契约 v1.10.0）：全局注册，DEMO_MODE=true 时拦所有非白名单非 GET
     { provide: APP_GUARD, useClass: DemoReadonlyGuard },
     { provide: APP_FILTER, useClass: HttpExceptionFilter },

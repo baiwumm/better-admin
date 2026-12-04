@@ -1,8 +1,14 @@
 <script setup lang="ts">
 import { useQuery } from '@tanstack/vue-query'
-import { computed, ref, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 
 import { menusQueryOptions } from '@/composables/use-menus'
+import {
+  limitComponentNames,
+  normalizeComponentNames,
+  pruneComponentNames,
+  rememberComponentName
+} from '@/lib/keepalive-cache'
 import { collectKeepAlivePaths, findActivePath } from '@/lib/menu-utils'
 import { isAdminLayoutRoute } from '@/lib/route-access'
 import { canRouteVt, startRouteVt } from '@/lib/route-vt'
@@ -64,44 +70,74 @@ const COMPONENT_NAME_STORAGE_KEY = 'better-admin-tab-components'
  * 刷新恢复后无需等页面再次访问即可重建 include）。 */
 function readComponentNames(): Record<string, string> {
   try {
-    return JSON.parse(
-      sessionStorage.getItem(COMPONENT_NAME_STORAGE_KEY) ?? '{}'
-    ) as Record<string, string>
+    return limitComponentNames(
+      normalizeComponentNames(
+        JSON.parse(sessionStorage.getItem(COMPONENT_NAME_STORAGE_KEY) ?? '{}')
+      )
+    )
   } catch {
     return {}
   }
 }
 
-const componentNameByPath = ref<Record<string, string>>(
+function writeComponentNames(names: Record<string, string>): void {
+  try {
+    sessionStorage.setItem(COMPONENT_NAME_STORAGE_KEY, JSON.stringify(names))
+  } catch {
+    // 存储不可用时映射仅会话内存生效
+  }
+}
+
+const componentNameByPath = shallowRef<Record<string, string>>(
   readComponentNames()
 )
 
-// 路由变化：记录当前页面组件名（保活 include 的派生源）
+// 路由变化：记录当前 Admin 页面组件名，并移到最近访问末尾。
 watch(
   () => route.matched,
   (matched) => {
+    if (!isAdminLayoutRoute(route)) return
+
     const component = matched[0]?.components?.default as
       | { __name?: string, name?: string }
       | undefined
     const name = component?.__name ?? component?.name
 
-    if (name && componentNameByPath.value[route.path] !== name) {
-      componentNameByPath.value = {
-        ...componentNameByPath.value,
-        [route.path]: name
-      }
+    if (!name) return
 
-      try {
-        sessionStorage.setItem(
-          COMPONENT_NAME_STORAGE_KEY,
-          JSON.stringify(componentNameByPath.value)
-        )
-      } catch {
-        // 存储不可用时映射仅会话内存生效
-      }
-    }
+    const next = rememberComponentName(componentNameByPath.value, route.path, name)
+    componentNameByPath.value = next
+    writeComponentNames(next)
   },
   { immediate: true }
+)
+
+// 标签关闭 / 权限治理 / 重置后裁剪无对应标签的映射；当前 Admin 路由保留到导航完成。
+watch(
+  [() => tabsStore.paths, () => route.path],
+  ([paths, currentPath]) => {
+    const current = componentNameByPath.value
+    const next = pruneComponentNames(current, [
+      ...paths,
+      ...(isAdminLayoutRoute(route) ? [currentPath] : [])
+    ])
+    const currentEntries = Object.entries(current)
+    const nextEntries = Object.entries(next)
+
+    if (
+      currentEntries.length === nextEntries.length
+      && currentEntries.every(
+        ([path, name], index) =>
+          path === nextEntries[index]?.[0] && name === nextEntries[index]?.[1]
+      )
+    ) {
+      return
+    }
+
+    componentNameByPath.value = next
+    writeComponentNames(next)
+  },
+  { immediate: true, flush: 'post' }
 )
 
 // keepAlive 路径集合：由菜单数据派生

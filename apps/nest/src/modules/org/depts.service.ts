@@ -16,6 +16,7 @@ import {
   or,
   sql,
 } from 'drizzle-orm';
+import type { PgColumn } from 'drizzle-orm/pg-core';
 import { db } from '@/db/client';
 import { depts, users, posts, logs } from '@/db/schema';
 import { DeptCreateDto } from './dto/dept-create.dto';
@@ -73,14 +74,14 @@ type DeptRow = {
   updatedAt: Date;
 };
 
-const SORTABLE = new Set([
-  'name',
-  'code',
-  'sort',
-  'status',
-  'createdAt',
-  'updatedAt',
-]);
+const SORTABLE_COLUMNS: Record<string, PgColumn> = {
+  name: depts.name,
+  code: depts.code,
+  sort: depts.sort,
+  status: depts.status,
+  createdAt: depts.createdAt,
+  updatedAt: depts.updatedAt,
+};
 
 /** 在职条件：未删除且未离职（employment_status 为 null 的存量数据视为在职） */
 const employedUserCondition = and(
@@ -110,8 +111,9 @@ function toView(row: DeptRow, counts?: Partial<DeptView>): DeptView {
 @Injectable()
 export class DeptsService {
   /** 捕获唯一索引冲突，转换为业务 409 错误（对齐 users.service.handleUniqueError） */
-  private handleUniqueError(err: any): never {
-    const constraint: string = err?.constraint ?? err?.cause?.constraint ?? '';
+  private handleUniqueError(err: unknown): never {
+    const dbError = err as { constraint?: string; cause?: { constraint?: string } };
+    const constraint = dbError?.constraint ?? dbError?.cause?.constraint ?? '';
     if (constraint.includes('depts_name_unique')) {
       throw new ConflictException({
         code: 'DEPT_NAME_EXISTS',
@@ -137,7 +139,7 @@ export class DeptsService {
         type: 'operation',
         action,
         userId: operatorId,
-        detail: detail === undefined ? null : (detail as any),
+        detail: detail === undefined ? null : detail,
       });
     } catch (err) {
       console.error('[depts] 写入日志失败:', err);
@@ -320,8 +322,10 @@ export class DeptsService {
     if (query.status) {
       conditions.push(eq(depts.status, query.status));
     }
-    if (query.keyword) {
-      const pattern = `%${query.keyword}%`;
+    const normalizedKeyword = query.keyword?.trim();
+
+    if (normalizedKeyword) {
+      const pattern = `%${normalizedKeyword}%`;
       conditions.push(
         sql`(${depts.name} ILIKE ${pattern} OR ${depts.code} ILIKE ${pattern})`,
       );
@@ -336,9 +340,9 @@ export class DeptsService {
     // 排序白名单避免注入；默认同级排序号降序（数字越大越靠前）；
     // 次级 createdAt 降序 + id 兜底，主列即 createdAt 时不重复加
     const sortCol =
-      query.sort && SORTABLE.has(query.sort) ? query.sort : 'sort';
+      query.sort && SORTABLE_COLUMNS[query.sort] ? query.sort : 'sort';
     const dir = query.order === 'asc' ? asc : desc;
-    const orderBy = dir((depts as any)[sortCol]);
+    const orderBy = dir(SORTABLE_COLUMNS[sortCol]);
 
     const rows = await this.baseSelect()
       .where(where)
@@ -579,15 +583,20 @@ export class DeptsService {
     }
 
     await db.transaction(async (tx) => {
-      for (const item of dto.items) {
-        await tx
-          .update(depts)
-          .set({
-            parentId: item.parentId ?? null,
-            sort: item.sort ?? 0,
-          })
-          .where(eq(depts.id, item.id));
-      }
+      const parentIdCases = dto.items.map(
+        (item) => sql`when ${item.id} then ${item.parentId ?? null}`,
+      );
+      const sortCases = dto.items.map(
+        (item) => sql`when ${item.id} then ${item.sort ?? 0}`,
+      );
+
+      await tx
+        .update(depts)
+        .set({
+          parentId: sql`case ${depts.id} ${sql.join(parentIdCases, sql.raw(' '))} else ${depts.parentId} end`,
+          sort: sql`case ${depts.id} ${sql.join(sortCases, sql.raw(' '))} else ${depts.sort} end`,
+        })
+        .where(inArray(depts.id, ids));
     });
     await this.writeLog('dept.sort', operatorId, { items: dto.items });
     return null;

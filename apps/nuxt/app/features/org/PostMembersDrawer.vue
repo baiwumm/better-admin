@@ -25,12 +25,12 @@ const emit = defineEmits<{ 'update:open': [value: boolean] }>()
 
 const { t } = useI18n()
 
-/** 名单分页大小（pageSize 全站枚举 10/20/30/40/50），与岗位在职人员抽屉一致 */
+/** 名单分页大小（pageSize 全站枚举 10/20/30/40/50），与角色关联用户抽屉一致 */
 const MEMBERS_PAGE_SIZE = 20
 
 const page = ref(1)
 
-// 关闭即回到第一页：下次打开（含同一角色）都从头看名单
+// 关闭即回到第一页：下次打开（含同一岗位）都从头看名单
 watch(
   () => props.open,
   (open) => {

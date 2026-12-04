@@ -4,6 +4,8 @@ import { createHash } from 'node:crypto'
 
 import bcrypt from 'bcryptjs'
 import { and, eq, inArray, isNull, notInArray } from 'drizzle-orm'
+import { errors as joseErrors } from 'jose'
+import { nanoid } from 'nanoid'
 
 import { db } from '../../db/client'
 import {
@@ -18,6 +20,7 @@ import { normalizePermissionBits } from '../permissions'
 import { DEMO_ADMIN_ROLE_CODE, DEMO_RANDOM_EXCLUDED_ROLE_CODES, isDemoMode } from '../demo'
 import { ServerApiError } from '../http'
 import {
+  type AuthJwtPayload,
   decodeTokenExp,
   signToken,
   verifyToken
@@ -156,7 +159,7 @@ async function signTokens(
     process.env.JWT_EXPIRES_IN ?? '1h'
   )
   const refreshToken = await signToken(
-    { ...commonClaims, type: 'refresh' },
+    { ...commonClaims, type: 'refresh', jti: nanoid() },
     rememberMe
       ? (process.env.REFRESH_EXPIRES_IN ?? '30d')
       : (process.env.REFRESH_EXPIRES_IN_SHORT ?? '1d')
@@ -362,6 +365,14 @@ export interface RefreshResult {
   refreshToken: string
 }
 
+function invalidRefreshToken(): ServerApiError {
+  return new ServerApiError(
+    401,
+    'REFRESH_TOKEN_INVALID',
+    'refreshToken 无效或已过期'
+  )
+}
+
 /**
  * 刷新访问令牌（refreshToken 服务端托管 + 轮换）：
  * 1. 验签确认是合法 refresh token；
@@ -373,73 +384,77 @@ export interface RefreshResult {
 export async function refresh(
   refreshToken: string | null
 ): Promise<RefreshResult> {
+  if (!refreshToken) throw invalidRefreshToken()
+
+  let payload: AuthJwtPayload
+
   try {
-    if (!refreshToken) throw new Error('refreshToken is required')
-
-    const payload = await verifyToken(refreshToken, 'refresh')
-
-    if (payload.type !== 'refresh') {
-      throw new Error('invalid token type')
-    }
-
-    const tokenHash = hashToken(refreshToken)
-    const rows = await db
-      .select()
-      .from(refreshTokens)
-      .where(eq(refreshTokens.tokenHash, tokenHash))
-      .limit(1)
-    const record = rows[0]
-
-    if (!record || new Date(record.expiresAt).getTime() <= Date.now()) {
-      throw new Error('refresh token not found or expired')
-    }
-
-    // 用户不存在 / payload.ver 与当前 tokenVersion 不一致 → 拒绝刷新
-    const currentUser = await loadUserWithPermissions(payload.sub, payload.ver)
-
-    if (!currentUser) {
-      throw new Error('token version mismatch or user missing')
-    }
-
-    // 新 refreshToken 过期时间继承原行剩余窗口；不足 60s 时按 60s 兜底
-    const remainingSeconds = Math.max(
-      60,
-      Math.floor((new Date(record.expiresAt).getTime() - Date.now()) / 1000)
-    )
-    const baseClaims = {
-      sub: payload.sub,
-      username: payload.username,
-      ver: payload.ver ?? 0
-    }
-    const accessToken = await signToken(
-      { ...baseClaims, type: 'access' },
-      process.env.JWT_EXPIRES_IN ?? '1h'
-    )
-    const newRefreshToken = await signToken(
-      { ...baseClaims, type: 'refresh' },
-      remainingSeconds
-    )
-
-    await db.transaction(async (tx) => {
-      await tx
-        .delete(refreshTokens)
-        .where(eq(refreshTokens.tokenHash, tokenHash))
-      await tx.insert(refreshTokens).values({
-        id: generateRecordId(),
-        userId: payload.sub,
-        tokenHash: hashToken(newRefreshToken),
-        expiresAt: record.expiresAt
-      })
-    })
-
-    return { accessToken, refreshToken: newRefreshToken }
-  } catch {
-    throw new ServerApiError(
-      401,
-      'REFRESH_TOKEN_INVALID',
-      'refreshToken 无效或已过期'
-    )
+    payload = await verifyToken(refreshToken, 'refresh')
+  } catch (error) {
+    // 只有令牌本身的 JOSE 验签/过期错误归为 401；密钥配置等故障原样抛出。
+    if (error instanceof joseErrors.JOSEError) throw invalidRefreshToken()
+    throw error
   }
+
+  if (payload.type !== 'refresh') {
+    throw invalidRefreshToken()
+  }
+
+  const tokenHash = hashToken(refreshToken)
+  const rows = await db
+    .select()
+    .from(refreshTokens)
+    .where(eq(refreshTokens.tokenHash, tokenHash))
+    .limit(1)
+  const record = rows[0]
+
+  if (!record || new Date(record.expiresAt).getTime() <= Date.now()) {
+    throw invalidRefreshToken()
+  }
+
+  // 用户不存在 / payload.ver 与当前 tokenVersion 不一致 → 拒绝刷新
+  const currentUser = await loadUserWithPermissions(payload.sub, payload.ver)
+
+  if (!currentUser) {
+    throw invalidRefreshToken()
+  }
+
+  // 新 refreshToken 过期时间继承原行剩余窗口；不足 60s 时按 60s 兜底
+  const remainingSeconds = Math.max(
+    60,
+    Math.floor((new Date(record.expiresAt).getTime() - Date.now()) / 1000)
+  )
+  const baseClaims = {
+    sub: payload.sub,
+    username: payload.username,
+    ver: payload.ver ?? 0
+  }
+  const accessToken = await signToken(
+    { ...baseClaims, type: 'access' },
+    process.env.JWT_EXPIRES_IN ?? '1h'
+  )
+  const newRefreshToken = await signToken(
+    { ...baseClaims, type: 'refresh', jti: nanoid() },
+    remainingSeconds
+  )
+
+  await db.transaction(async (tx) => {
+    const deleted = await tx
+      .delete(refreshTokens)
+      .where(eq(refreshTokens.tokenHash, tokenHash))
+      .returning({ id: refreshTokens.id })
+    if (deleted.length === 0) {
+      throw invalidRefreshToken()
+    }
+    await tx.insert(refreshTokens).values({
+      id: generateRecordId(),
+      userId: payload.sub,
+      tokenHash: hashToken(newRefreshToken),
+      expiresAt: record.expiresAt
+    })
+  })
+
+  return { accessToken, refreshToken: newRefreshToken }
 }
 
 /**

@@ -114,11 +114,6 @@ export function DirectoryPage() {
   );
   const searchDirty = searchInput.trim() !== search;
 
-  const resetFilters = useCallback(() => {
-    setSearchInput("");
-    resetStore();
-  }, [resetStore]);
-
   // ---------------- 组织筛选与 URL Query 双向同步 ----------------
   // 架构图谱节点点击跳转 /org/directory?deptId=xxx 的落点（阶段 4 交互规范）：
   // 刷新 / 分享 / 前进后退均恢复筛选。
@@ -145,6 +140,12 @@ export function DirectoryPage() {
     },
     [nativeRouter, pathname],
   );
+
+  const resetFilters = useCallback(() => {
+    setSearchInput("");
+    resetStore();
+    syncDeptIdToUrl(null);
+  }, [resetStore, syncDeptIdToUrl]);
 
   // ---------------- 导出 Excel（write-excel-file 触发时动态加载） ----------------
   const [isExporting, setIsExporting] = useState(false);
@@ -329,7 +330,10 @@ export function DirectoryPage() {
                 aria-label={t("features.directory.filter.showAll")}
                 size="sm"
                 variant="ghost"
-                onPress={() => setFilters({ deptId: null })}
+                onPress={() => {
+                  setFilters({ deptId: null });
+                  syncDeptIdToUrl(null);
+                }}
               >
                 <FilterX className="size-4" />
               </Button>

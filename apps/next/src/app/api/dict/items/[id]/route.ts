@@ -31,11 +31,11 @@ export async function PUT(request: NextRequest, context: RouteContext) {
     const i18nKey =
       typeof body.i18nKey === "string" ? body.i18nKey.trim() : undefined;
 
-    if (value !== undefined && value.length > 50) {
+    if (value !== undefined && (value.length < 1 || value.length > 50)) {
       throw new ServerApiError(
         400,
         "VALIDATION_ERROR",
-        "value 不能超过 50 个字符",
+        "value 长度须为 1-50 个字符",
       );
     }
     if (label !== undefined && (label.length < 1 || label.length > 20)) {
@@ -67,7 +67,7 @@ export async function PUT(request: NextRequest, context: RouteContext) {
       {
         value,
         label,
-        i18nKey: i18nKey || undefined,
+        i18nKey,
         sort: typeof body.sort === "number" ? body.sort : undefined,
         enabled: body.enabled === undefined ? undefined : Boolean(body.enabled),
       },

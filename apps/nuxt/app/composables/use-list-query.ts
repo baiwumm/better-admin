@@ -2,11 +2,10 @@ import type { ListQueryParams } from '@/lib/api-types'
 import type { ListStore } from '@/lib/list-store'
 
 import { keepPreviousData, useQuery } from '@tanstack/vue-query'
-
-import { fetchApiList } from '@/lib/api-client'
-
 // computed 自动导入依赖（unplugin-auto-import 未覆盖纯 ts 文件），显式引入
 import { computed } from 'vue'
+
+import { fetchApiList } from '@/lib/api-client'
 
 /**
  * 列表页通用装配（与 React 端 use-list-query.ts 同构平移）：
@@ -136,7 +135,7 @@ export function useListQuery<
         extraParams: extraParams ?? null
       })
     ),
-    queryFn: () => fetchApiList<TData>(path, buildParams()),
+    queryFn: ({ signal }) => fetchApiList<TData>(path, buildParams(), { signal }),
     placeholderData: keepPreviousData
   })
 

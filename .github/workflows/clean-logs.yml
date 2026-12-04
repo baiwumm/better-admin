@@ -15,6 +15,9 @@
 
 name: clean-logs
 
+permissions:
+  contents: read
+
 on:
   # 定时触发已移除（决定 A）：自动清理由 Nest 进程内 @Cron 承担，此处仅留人工补跑。
   workflow_dispatch: {}
@@ -26,6 +29,7 @@ concurrency:
 jobs:
   clean-logs:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 

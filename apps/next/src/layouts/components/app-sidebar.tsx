@@ -60,8 +60,9 @@ const TECH_STACKS: {
   { name: "Tailwind CSS", url: "https://tailwindcss.com", Icon: TailwindIcon },
 ];
 
-/** 底部快捷链接（菜单区与用户区之间）：新窗口跳转。 */
-const SIDEBAR_LINKS = [
+/** 底部快捷链接（菜单区与用户区之间）：新窗口跳转。
+ * 导出供命令面板「快捷链接组」复用同一数据源（对齐 React 端）。 */
+export const SIDEBAR_LINKS = [
   {
     labelKey: "layout.sidebar.docs",
     href: ENV.docsUrl,
@@ -93,8 +94,13 @@ function GithubIcon({ className }: { className?: string }) {
   );
 }
 
-/** 链接图标映射（Github 用内联 SVG，其余走 lucide）。 */
-function SidebarLinkIcon({ kind }: { kind: "docs" | "github" | "blog" }) {
+/** 链接图标映射（Github 用内联 SVG，其余走 lucide）。
+ * 导出供命令面板「快捷链接组」复用（对齐 React 端）。 */
+export function SidebarLinkIcon({
+  kind,
+}: {
+  kind: "docs" | "github" | "blog";
+}) {
   if (kind === "github") {
     return <GithubIcon className="size-4 shrink-0" />;
   }

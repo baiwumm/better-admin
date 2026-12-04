@@ -3,6 +3,10 @@ import { requireAuthUser } from '../lib/route-auth'
 import { createMenu } from '../lib/menus-service'
 import { ServerApiError } from '../lib/http'
 import { jsonOk, handleRouteError } from '../lib/route-helpers'
+import {
+  findInvalidBooleanField,
+  isNonNegativeInteger
+} from '../lib/validation'
 
 /** POST /api/menus（契约，ADD 位）— 创建顶级/指定父级菜单。 */
 export default defineEventHandler(async (event) => {
@@ -25,6 +29,19 @@ export default defineEventHandler(async (event) => {
     ) {
       throw new ServerApiError(400, 'VALIDATION_ERROR', 'label 与 icon 为必填')
     }
+    const invalidBoolean = findInvalidBooleanField(body, [
+      'keepAlive',
+      'hideInMenu',
+      'enabled',
+      'defaultOpen'
+    ])
+    if (invalidBoolean) {
+      throw new ServerApiError(400, 'VALIDATION_ERROR', `${invalidBoolean} 必须为布尔值`)
+    }
+
+    if (body.sort !== undefined && !isNonNegativeInteger(body.sort)) {
+      throw new ServerApiError(400, 'VALIDATION_ERROR', 'sort 必须为非负整数')
+    }
 
     const node = await createMenu(
       {
@@ -42,15 +59,10 @@ export default defineEventHandler(async (event) => {
             ? body.parentId
             : null,
         sort: typeof body.sort === 'number' ? body.sort : undefined,
-        keepAlive:
-          body.keepAlive === undefined ? undefined : Boolean(body.keepAlive),
-        hideInMenu:
-          body.hideInMenu === undefined ? undefined : Boolean(body.hideInMenu),
-        enabled: body.enabled === undefined ? undefined : Boolean(body.enabled),
-        defaultOpen:
-          body.defaultOpen === undefined
-            ? undefined
-            : Boolean(body.defaultOpen),
+        keepAlive: body.keepAlive as boolean | undefined,
+        hideInMenu: body.hideInMenu as boolean | undefined,
+        enabled: body.enabled as boolean | undefined,
+        defaultOpen: body.defaultOpen as boolean | undefined,
         permissions:
           typeof body.permissions === 'string' ? body.permissions : '0'
       },

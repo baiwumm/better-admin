@@ -29,7 +29,7 @@
   "scripts": {
     "dev": "vite",
     "predev": "node scripts/sync-locales.mjs",
-    "build": "vite build && pnpm type-check",
+    "build": "pnpm type-check && vite build",
     "prebuild": "node scripts/sync-locales.mjs",
     "preview": "vite preview",
     "type-check": "vue-tsc --noEmit -p tsconfig.json",

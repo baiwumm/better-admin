@@ -24,6 +24,8 @@ const logUserColumns = {
   createdAt: logs.createdAt,
 } as const;
 
+export const LOG_BATCH_DELETE_MAX_IDS = 200;
+
 export type LogView = {
   id: string;
   type: string;
@@ -50,9 +52,11 @@ export class LogsService {
     if (query.type) {
       conditions.push(eq(logs.type, query.type));
     }
-    if (query.search) {
+    const normalizedSearch = query.search?.trim();
+
+    if (normalizedSearch) {
       // 有意只搜 action 列（契约 GET /logs search 参数已注明不匹配 message / detail）
-      const pattern = `%${query.search}%`;
+      const pattern = `%${normalizedSearch}%`;
       conditions.push(sql`${logs.action} ILIKE ${pattern}`);
     }
     const where = conditions.length ? and(...conditions) : undefined;
@@ -119,6 +123,12 @@ export class LogsService {
       throw new BadRequestException({
         code: 'INVALID_OPERATION',
         message: '未提供有效的日志 ID',
+      });
+    }
+    if (ids.length > LOG_BATCH_DELETE_MAX_IDS) {
+      throw new BadRequestException({
+        code: 'VALIDATION_ERROR',
+        message: `日志 ID 单次最多 ${LOG_BATCH_DELETE_MAX_IDS} 个`,
       });
     }
 

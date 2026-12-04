@@ -128,6 +128,10 @@ export interface User {
   email: string;
   displayName: string;
   avatar: string | null;
+  /** 电话（契约 v1.5.0） */
+  phone: string | null;
+  /** 个人标签（契约 v1.5.0） */
+  tags: string[];
   status: UserStatus;
   tokenVersion: number;
   roles: UserRoleSummary[];

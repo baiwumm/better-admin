@@ -1,3 +1,5 @@
+import { BadRequestException } from '@nestjs/common';
+
 /**
  * 权限点枚举（位掩码方案，详见 database-design.md §1）
  *
@@ -50,6 +52,11 @@ export const Permissions = {
   EXPORT: { value: 'EXPORT', label: '导出', bits: 512n, icon: 'download' },
 } as const satisfies Record<string, PermissionMeta>;
 
+/** 所有合法权限位的 OR 聚合（roles / menus 共用的位掩码校验真源）。 */
+export const ALL_PERMISSION_BITS = (
+  Object.values(Permissions) as { bits: bigint }[]
+).reduce((acc, permission) => acc | permission.bits, 0n);
+
 /** 超级管理员全量位（bigint 全 1 掩码，内部表示采用 -1n，见 database-design §1.1）。 */
 export const SUPER_ADMIN_BITS = -1n;
 
@@ -62,6 +69,31 @@ export const SUPER_ADMIN_ROLE_CODE = 'super_admin';
  * 避免有符号 -1 造成前端 BigInt/位运算歧义（database-design v0.3 §1.1）。
  */
 export const SUPER_ADMIN_BITS_POSITIVE = 9223372036854775807n;
+
+/** 校验权限位掩码并返回 bigint；仅接受合法权限位组合或两种全量位表示。 */
+export function assertValidBits(raw: string): bigint {
+  let bits: bigint;
+
+  try {
+    bits = BigInt(raw);
+  } catch {
+    throw new BadRequestException({
+      code: 'INVALID_OPERATION',
+      message: 'permissions 不是合法的位掩码',
+    });
+  }
+
+  if (bits === SUPER_ADMIN_BITS || bits === SUPER_ADMIN_BITS_POSITIVE) return bits;
+
+  if (bits < 0n || (bits & ~ALL_PERMISSION_BITS) !== 0n) {
+    throw new BadRequestException({
+      code: 'INVALID_OPERATION',
+      message: 'permissions 包含非法权限位',
+    });
+  }
+
+  return bits;
+}
 
 /**
  * 将有符号 bigint 权限位归一化为正数无符号表示：

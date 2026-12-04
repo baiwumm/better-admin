@@ -23,6 +23,18 @@ describe("route-title", () => {
     it("布局内异常页命中", () => {
       expect(getRouteTitleKey("/exception/403")).toBe("menu.exception.403");
     });
+
+    it("演示场加载动画、组织架构树与主题切换动画命中", () => {
+      expect(getRouteTitleKey("/playground/loaders")).toBe(
+        "menu.playground.loaders",
+      );
+      expect(getRouteTitleKey("/playground/okr-tree")).toBe(
+        "menu.playground.okrTree",
+      );
+      expect(getRouteTitleKey("/playground/theme-switch-animation")).toBe(
+        "menu.playground.themeSwitchAnimation",
+      );
+    });
   });
 
   describe("动态段模板匹配", () => {

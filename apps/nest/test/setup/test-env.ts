@@ -1,4 +1,5 @@
 import { Pool } from 'pg';
+import { resolveDatabaseSslConfig } from '../../src/db/ssl';
 
 /** e2e 隔离 schema 名：测试期间在目标库内独占，跑完删除（见 global-setup.ts）。 */
 export const E2E_SCHEMA = 'e2e';
@@ -40,6 +41,6 @@ export function createAdminPool(raw: string): Pool {
   const disableSsl = new URL(raw).searchParams.get('sslmode') === 'disable';
   return new Pool({
     connectionString: raw,
-    ...(disableSsl ? {} : { ssl: { rejectUnauthorized: false } }),
+    ...(disableSsl ? {} : { ssl: resolveDatabaseSslConfig() }),
   });
 }

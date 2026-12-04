@@ -115,6 +115,7 @@ export function AdminShell({ menuTree, user, children }: AdminShellProps) {
   }, [pathname]);
 
   useEffect(() => {
+    // 标签权限治理统一由布局壳执行，TagsBar 不再重复维护一份 effect。
     // 登录可达路径（精确白名单 + 通知消费前缀，见 route-access.ts）不参与
     // 菜单权限体系，用户显式打开的标签不应被菜单加载后的治理误删。
     pruneTabs(

@@ -14,7 +14,7 @@ overrides:
   '@internationalized/date': 3.12.4
   # 2026-11-19 Dependabot 告警收敛：只把受影响区间内的传递依赖抬到已修复版本
   'shell-quote@>=1.8.4 <1.11.0': 1.11.0
-  'tar@<=7.5.20': 7.5.21
+  'tar@<8.0.0': 8.0.2
   'source-map-js@<1.2.2': 1.2.2
   'js-yaml@>=4.0.0 <4.3.2': 4.3.2
   'devalue@>=5.0.0 <5.9.3': 5.9.3

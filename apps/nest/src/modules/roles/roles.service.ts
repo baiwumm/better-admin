@@ -9,9 +9,7 @@ import { and, count, desc, eq, inArray, sql } from 'drizzle-orm';
 import { db } from '@/db/client';
 import { roles, roleMenus, userRoles, menus, logs, users } from '@/db/schema';
 import {
-  Permissions,
-  SUPER_ADMIN_BITS,
-  SUPER_ADMIN_BITS_POSITIVE,
+  assertValidBits,
   SUPER_ADMIN_ROLE_CODE,
   normalizePermissionBits,
 } from '@/db/schema/permissions.enum';
@@ -48,12 +46,6 @@ export type RoleReaderView = {
   avatar: string | null;
 };
 
-/** 所有合法权限位的 OR 聚合（用于校验传入的位掩码是否越界） */
-const ALL_PERMISSION_BITS = (Object.values(Permissions) as { bits: bigint }[]).reduce(
-  (acc, p) => acc | p.bits,
-  0n,
-);
-
 function toView(row: typeof roles.$inferSelect): RoleView {
   return {
     id: row.id,
@@ -65,26 +57,6 @@ function toView(row: typeof roles.$inferSelect): RoleView {
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
-}
-
-/** 校验位掩码：必须是合法权限位的组合（或全量位 -1n / 正数 9223372036854775807） */
-function assertValidBits(raw: string) {
-  let bits: bigint;
-  try {
-    bits = BigInt(raw);
-  } catch {
-    throw new BadRequestException({
-      code: 'INVALID_OPERATION',
-      message: 'permissions 不是合法的位掩码',
-    });
-  }
-  if (bits === SUPER_ADMIN_BITS || bits === SUPER_ADMIN_BITS_POSITIVE) return;
-  if (bits < 0n || (bits & ~ALL_PERMISSION_BITS) !== 0n) {
-    throw new BadRequestException({
-      code: 'INVALID_OPERATION',
-      message: 'permissions 包含非法权限位',
-    });
-  }
 }
 
 @Injectable()
@@ -103,9 +75,10 @@ export class RolesService {
     }
   }
 
-  private handleUniqueError(err: any): never {
+  private handleUniqueError(err: unknown): never {
     // drizzle 0.45 将 pg 错误包装为 DrizzleQueryError，原始错误的 constraint 挂在 cause 上
-    const constraint: string = err?.constraint ?? err?.cause?.constraint ?? '';
+    const dbError = err as { constraint?: string; cause?: { constraint?: string } };
+    const constraint = dbError?.constraint ?? dbError?.cause?.constraint ?? '';
     if (constraint.includes('code')) {
       throw new ConflictException({
         code: 'ROLE_CODE_EXISTS',
@@ -127,7 +100,7 @@ export class RolesService {
         type: 'operation',
         action,
         userId: operatorId,
-        detail: detail === undefined ? null : (detail as any),
+        detail: detail === undefined ? null : detail,
       });
     } catch (err) {
        
@@ -139,8 +112,10 @@ export class RolesService {
     const page = query.page ?? 1;
     const pageSize = query.pageSize ?? 10;
     const conditions = [];
-    if (query.search) {
-      const pattern = `%${query.search}%`;
+    const normalizedSearch = query.search?.trim();
+
+    if (normalizedSearch) {
+      const pattern = `%${normalizedSearch}%`;
       conditions.push(
         sql`(${roles.name} ILIKE ${pattern} OR ${roles.code} ILIKE ${pattern})`,
       );
@@ -150,6 +125,8 @@ export class RolesService {
     }
     const where = conditions.length ? and(...conditions) : undefined;
 
+    // 总数与数据页刻意分成两条自动提交查询：避免为一次列表读取长期持有事务快照。
+    // 并发写入时 total 可能与当前页相差一行，属于可接受取舍。
     const [{ total }] = await db
       .select({ total: count() })
       .from(roles)
@@ -278,7 +255,6 @@ export class RolesService {
         email: users.email,
         entryDate: users.entryDate,
         employmentStatus: users.employmentStatus,
-        createdAt: users.createdAt,
       })
       .from(userRoles)
       .innerJoin(users, and(eq(userRoles.userId, users.id), employedUserFilter))
@@ -352,7 +328,9 @@ export class RolesService {
         .update(roles)
         .set({
           name: dto.name ?? existing.name,
-          description: dto.description ?? existing.description,
+          // undefined 保留旧值，显式 null 清空（对齐 RoleUpdateRequest nullable）
+          description:
+            dto.description === undefined ? existing.description : dto.description,
           enabled: dto.enabled ?? existing.enabled,
           sort: dto.sort ?? existing.sort,
         })
@@ -366,26 +344,32 @@ export class RolesService {
   }
 
   async remove(id: string, operatorId: string | null) {
-    const existing = await db.query.roles.findFirst({ where: eq(roles.id, id) });
-    if (!existing) {
-      throw new NotFoundException({
-        code: 'ROLE_NOT_FOUND',
-        message: '角色不存在',
-      });
-    }
-    this.assertNotSuperAdmin(existing);
-    // 检查是否有关联用户，存在则禁止删除
-    const [{ cnt }] = await db
-      .select({ cnt: count() })
-      .from(userRoles)
-      .where(eq(userRoles.roleId, id));
-    if (cnt > 0) {
-      throw new ConflictException({
-        code: 'ROLE_IN_USE',
-        message: '该角色已关联用户，无法删除',
-      });
-    }
-    await db.delete(roles).where(eq(roles.id, id));
+    await db.transaction(async (tx) => {
+      const [existing] = await tx
+        .select()
+        .from(roles)
+        .where(eq(roles.id, id))
+        .for('update');
+      if (!existing) {
+        throw new NotFoundException({
+          code: 'ROLE_NOT_FOUND',
+          message: '角色不存在',
+        });
+      }
+      this.assertNotSuperAdmin(existing);
+      // 锁内检查关联用户，避免与并发绑定之间出现 count/delete 竞态。
+      const [{ cnt }] = await tx
+        .select({ cnt: count() })
+        .from(userRoles)
+        .where(eq(userRoles.roleId, id));
+      if (cnt > 0) {
+        throw new ConflictException({
+          code: 'ROLE_IN_USE',
+          message: '该角色已关联用户，无法删除',
+        });
+      }
+      await tx.delete(roles).where(eq(roles.id, id));
+    });
     await this.writeLog('role.delete', operatorId, { id });
     return null;
   }
@@ -442,8 +426,16 @@ export class RolesService {
       assertValidBits(m.permissions);
     }
 
-    // 全量替换：先删后插（事务）
+    // 全量替换：先锁角色行再删后插（事务），串行化同一角色的并发授权保存。
     await db.transaction(async (tx) => {
+      const locked = await tx
+        .select({ id: roles.id })
+        .from(roles)
+        .where(eq(roles.id, id))
+        .for('update');
+      if (locked.length === 0) {
+        throw new NotFoundException({ code: 'ROLE_NOT_FOUND', message: '角色不存在' });
+      }
       await tx.delete(roleMenus).where(eq(roleMenus.roleId, id));
       if (dto.menus.length > 0) {
         await tx.insert(roleMenus).values(
