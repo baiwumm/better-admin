@@ -253,7 +253,6 @@ export class RolesService {
         email: users.email,
         entryDate: users.entryDate,
         employmentStatus: users.employmentStatus,
-        createdAt: users.createdAt,
       })
       .from(userRoles)
       .innerJoin(users, and(eq(userRoles.userId, users.id), employedUserFilter))

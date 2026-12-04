@@ -86,7 +86,9 @@ const USER_COLUMNS = {
 type UserRow = Pick<typeof users.$inferSelect, keyof typeof USER_COLUMNS>;
 
 /** 角色 → 用户的批量联查（一次查询，避免 N+1），按 roles.sort/name 排序。 */
-async function attachRoles(rows: Omit<User, "roles">[]): Promise<User[]> {
+async function attachRoles<T extends Omit<User, "roles" | "posts">>(
+  rows: T[],
+): Promise<(T & { roles: User["roles"] })[]> {
   if (rows.length === 0) return [];
 
   const ids = rows.map((r) => r.id);
@@ -302,9 +304,16 @@ export async function listUsers(params: UserListParams): Promise<{
     .offset((page - 1) * pageSize);
 
   const base = rows.map(toView);
-  const withDept = await attachDeptNames(base);
-  const withPosts = await attachPosts(withDept);
-  const data = await attachRoles(withPosts);
+  const [withDept, withPosts, withRoles] = await Promise.all([
+    attachDeptNames(base),
+    attachPosts(base),
+    attachRoles(base),
+  ]);
+  const data = withDept.map((row, index) => ({
+    ...row,
+    posts: withPosts[index]?.posts ?? [],
+    roles: withRoles[index]?.roles ?? [],
+  }));
 
   return { data, pagination: { page, pageSize, total } };
 }
