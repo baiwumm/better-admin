@@ -22,6 +22,22 @@ describe('auth e2e', () => {
     expect(session.user.permissions).toBe(SUPER_ADMIN_BITS_POSITIVE.toString());
   });
 
+  it('用户名前后空格在 trim 后可正常登录', async () => {
+    const res = await api(app, 'POST', '/auth/login', {
+      body: { username: '  admin  ', password: 'admin123' },
+    });
+    expect(res.status).toBe(200);
+    expect((res.body as { data: { user: { username: string } } }).data.user.username).toBe('admin');
+  });
+
+  it('纯空格用户名返回 400 VALIDATION_ERROR', async () => {
+    const res = await api(app, 'POST', '/auth/login', {
+      body: { username: '   ', password: 'admin123' },
+    });
+    expect(res.status).toBe(400);
+    expect((res.body as { code: string }).code).toBe('VALIDATION_ERROR');
+  });
+
   it('错误密码返回 401 INVALID_CREDENTIALS', async () => {
     const res = await api(app, 'POST', '/auth/login', {
       body: { username: 'admin', password: 'wrong-password-1' },
