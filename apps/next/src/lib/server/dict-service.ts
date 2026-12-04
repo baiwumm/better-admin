@@ -66,7 +66,7 @@ function handleUniqueError(error: unknown): never {
     );
   }
 
-  throw new ServerApiError(500, "INTERNAL_ERROR", "服务器内部错误");
+  throw error;
 }
 
 async function writeLog(

@@ -496,7 +496,7 @@ function mapUniqueViolation(error: unknown): never {
     throw new ServerApiError(409, 'EMAIL_EXISTS', '邮箱已存在')
   }
 
-  throw new ServerApiError(500, 'INTERNAL_ERROR', '服务器内部错误')
+  throw error
 }
 
 export interface CreateUserInput {
