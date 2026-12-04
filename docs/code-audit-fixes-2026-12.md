@@ -146,7 +146,7 @@ Next / Nuxt 两端服务端目前没有任何自动化测试（审计 H-7），�
 | L-44 | React 端 `index.html` 无效 `key` 属性 + viewport 禁用缩放 | 删两个 `key`；viewport 改为允许缩放 | 是：移动端恢复双指缩放 | ✅ |
 | L-46 | website 缺 `turbopack.root` 固定 | 补 `turbopack.root`，注释从 Next 平移 | 否 | ✅ |
 | L-47 | `release.yml` 将 `GITHUB_REF_NAME` 插值进 shell 命令 | tag 加 `vX.Y.Z` 白名单；Git 命令改参数数组并加 `--end-of-options` | 否：合法 tag 行为不变 | ✅ |
-| L-48 | 1.7MB 字体在五端各复制一份，无一致性机制 | `build-assets.py` 加五端字体 md5 一致性断言 | 否 | ⬜ |
+| L-48 | 1.7MB 字体在五端各复制一份，无一致性机制 | `build-assets.py` 加五端字体 MD5 一致性断言，缺失或不一致即失败 | 否 | ✅ |
 | L-50 | ESLint 关闭规则缺理由注释 + `globalIgnores` 模板残留 | 补注释；清理残留 | 否 | ⬜ |
 
 ### 3.5 建议
