@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { api, closeTestApp, createTestApp, login, type TestApp } from './setup/test-app';
+import { TEST_ADMIN_PASSWORD, TEST_PASSWORD } from './setup/fixtures';
 
 describe('M-1 入参校验口径对齐', () => {
   let app: TestApp;
@@ -10,7 +11,7 @@ describe('M-1 入参校验口径对齐', () => {
 
   beforeAll(async () => {
     app = await createTestApp();
-    const session = await login(app, 'admin', 'admin123');
+    const session = await login(app, 'admin', TEST_ADMIN_PASSWORD);
     token = session.accessToken;
     adminId = session.user.id;
   });
@@ -23,7 +24,7 @@ describe('M-1 入参校验口径对齐', () => {
     const base = {
       username: `m1_status_${stamp}`,
       email: `m1_status_${stamp}@e2e.test`,
-      password: 'E2ePass123',
+      password: TEST_PASSWORD,
       displayName: 'M1 Status',
     };
     const invalidStatus = await api(app, 'POST', '/users', {
