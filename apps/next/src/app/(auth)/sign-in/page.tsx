@@ -22,7 +22,7 @@ import {
 import { Eye, EyeOff, Lock, ShieldCheck, Dices, User } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { useTranslation } from "@/i18n";
+import { getErrorMessage, useTranslation } from "@/i18n";
 import { ApiClientError } from "@/lib/api-client";
 import { ENV } from "@/lib/env";
 import { useAuthStore } from "@/stores/auth-store";
@@ -93,9 +93,19 @@ export default function SignInPage() {
       );
       finishSignIn();
     } catch (error) {
-      toast.danger(
-        error instanceof Error ? error.message : t("auth.signIn.failed"),
-      );
+      // 后端错误码 → 本地化文案（INVALID_CREDENTIALS / USER_DISABLED），未命中回退后端 message
+      const code = error instanceof ApiClientError ? error.code : undefined;
+      const fallback = t("auth.signIn.failed");
+      const message =
+        code === "INVALID_CREDENTIALS"
+          ? getErrorMessage("errors.auth.invalidCredentials", fallback)
+          : code === "USER_DISABLED"
+            ? getErrorMessage("errors.auth.userDisabled", fallback)
+            : error instanceof Error
+              ? error.message
+              : fallback;
+
+      toast.danger(message);
     }
   };
 

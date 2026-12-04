@@ -38,6 +38,7 @@ import { useDict } from "@/stores/dict-store";
 import { EmptyContent } from "@/components/common/empty-content/empty-content";
 import { useMenuPermissions } from "@/hooks/use-permissions";
 import { useTranslation } from "@/i18n";
+import { formatDateTime } from "@/lib/format-date";
 
 /**
  * 公告详情抽屉（管理侧，契约 v1.7.0）：
@@ -55,7 +56,7 @@ export function NoticeDetailDrawer({
   state: UseOverlayStateReturn;
   notice: NoticeDetail | null;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const { canEdit } = useMenuPermissions();
 
@@ -214,7 +215,7 @@ export function NoticeDetailDrawer({
                     <Typography color="muted" type="body-xs">
                       {t("features.notices.detail.publisher", {
                         name: detail.publisherName ?? "—",
-                        time: new Date(detail.publishTime).toLocaleString(),
+                        time: formatDateTime(detail.publishTime, i18n.language),
                       })}
                     </Typography>
                   </div>
@@ -353,7 +354,7 @@ export function NoticeDetailDrawer({
                             type="body-xs"
                           >
                             {entry.readAt
-                              ? new Date(entry.readAt).toLocaleString()
+                              ? formatDateTime(entry.readAt, i18n.language)
                               : "—"}
                           </Typography>
                         </div>
