@@ -68,6 +68,21 @@ describe('auth e2e', () => {
     expect((me.body as { data: { username: string } }).data.username).toBe('admin');
   });
 
+  it('同一 refreshToken 并发轮换仅一路成功', async () => {
+    const session = await login(app, 'admin', 'admin123');
+    const results = await Promise.all(
+      Array.from({ length: 10 }, () =>
+        api(app, 'POST', '/auth/refresh', { body: { refreshToken: session.refreshToken } }),
+      ),
+    );
+
+    expect(results.filter((result) => result.status === 200)).toHaveLength(1);
+    expect(results.filter((result) => result.status === 401)).toHaveLength(9);
+    for (const result of results.filter((item) => item.status === 401)) {
+      expect((result.body as { code: string }).code).toBe('REFRESH_TOKEN_INVALID');
+    }
+  });
+
   it('logout（204）后，该 refreshToken 立即不可再换新', async () => {
     const session = await login(app, 'admin', 'admin123');
 

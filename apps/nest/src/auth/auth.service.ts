@@ -410,7 +410,13 @@ export class AuthService {
     );
 
     await db.transaction(async (tx) => {
-      await tx.delete(refreshTokens).where(eq(refreshTokens.tokenHash, tokenHash));
+      const deleted = await tx
+        .delete(refreshTokens)
+        .where(eq(refreshTokens.tokenHash, tokenHash))
+        .returning({ id: refreshTokens.id });
+      if (deleted.length === 0) {
+        throw this.invalidRefreshToken();
+      }
       await tx.insert(refreshTokens).values({
         userId: payload.sub,
         tokenHash: this.hashToken(newRefreshToken),

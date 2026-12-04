@@ -439,9 +439,13 @@ export async function refresh(
   )
 
   await db.transaction(async (tx) => {
-    await tx
+    const deleted = await tx
       .delete(refreshTokens)
       .where(eq(refreshTokens.tokenHash, tokenHash))
+      .returning({ id: refreshTokens.id })
+    if (deleted.length === 0) {
+      throw invalidRefreshToken()
+    }
     await tx.insert(refreshTokens).values({
       id: generateRecordId(),
       userId: payload.sub,
