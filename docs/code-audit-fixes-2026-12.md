@@ -81,7 +81,7 @@ Next / Nuxt 两端服务端目前没有任何自动化测试（审计 H-7），�
 | 编号 | 问题 | 处理方式 | 行为变化 | 状态 |
 | --- | --- | --- | --- | --- |
 | M-1 | Next / Nuxt 路由层入参校验宽于 Nest DTO（17 处） | 只修会 500 与语义反转的 4 处：数组元素类型、`entryDate` 格式、`avatar` 非字符串、布尔字段严格判定；其余 11 处口径待确认 | 是：这 4 类非法输入由 500 / 反转为 400 | ✅（4 处） |
-| M-2 | `updatedAt` 自动维护仅 Nest 存在 | 两端 `schema.ts` 的业务表补 `$onUpdate`，并在 `sync-pulled-schema.mjs` 加补丁规则防被 pull 覆盖 | 是：两端原先漏掉的写路径开始刷新 `updated_at` | ⬜ |
+| M-2 | `updatedAt` 自动维护仅 Nest 存在 | 两端 `schema.ts` 的业务表补 `$onUpdate`，并在 `sync-pulled-schema.mjs` 加补丁规则防被 pull 覆盖 | 是：两端原先漏掉的写路径开始刷新 `updated_at` | ✅ |
 | M-3 | Nest 端 Drizzle SQL 日志恒开 | 改为 `NODE_ENV !== "production"`，与两端对齐 | 是：生产不再输出 SQL 日志 | ⬜ |
 | M-4 | Next / Nuxt 唯一冲突兜底把原始 DB 错误吞成无日志的 500 | 兜底分支重新抛出原始错误，交给统一 500 + 日志路径 | 否：响应体不变 | ⬜ |
 | M-6 | Next proxy 每个页面请求重复读 menus 全表 | 只做纯去重：`getAllMenuPaths` 与 `findMenuTree` 共享同一次全量读取；不加缓存 | 否：查询数减少，判定不变 | ⬜ |

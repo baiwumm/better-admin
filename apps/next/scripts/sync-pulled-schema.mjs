@@ -49,6 +49,13 @@ for (const file of ["schema.ts", "relations.ts"]) {
     /(\t)deptId: text\("dept_id"\),/,
     '$1deptId: text("dept_id").references((): AnyPgColumn => depts.id),',
   );
+  // pull 产物不包含 Drizzle 的客户端更新时间钩子；所有业务表 updatedAt
+  // 统一补回，避免下次 db:pull 再次丢掉 Nest 已有的自动维护语义。
+  content = content.replace(
+    /(^[ \t]+)updatedAt: timestamp\("updated_at", \{ withTimezone: true, mode: "string" \}\)\n[ \t]+\.defaultNow\(\)\n[ \t]+\.notNull\(\)(,?)/gm,
+    (_match, indent, comma) =>
+      `${indent}updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" })\n${indent}  .defaultNow()\n${indent}  .notNull()\n${indent}  .$onUpdate(() => new Date().toISOString())${comma}`,
+  );
   writeFileSync(join(dbDir, file), content);
 }
 
