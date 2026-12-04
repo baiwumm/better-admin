@@ -141,8 +141,8 @@ export async function getStatsOverview() {
       .from(logs)
       .where(and(eq(logs.type, "operation"), gte(logs.createdAt, todayStart))),
     countDailyByType("operation", kpiSince),
-    db.select({ n: count() }).from(depts),
-    db.select({ n: count() }).from(posts),
+    db.select({ n: count() }).from(depts).where(isNull(depts.deletedAt)),
+    db.select({ n: count() }).from(posts).where(isNull(posts.deletedAt)),
     countDailyByType("login", trendSince),
     db
       .select({
