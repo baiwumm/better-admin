@@ -54,12 +54,14 @@ export class HttpExceptionFilter implements ExceptionFilter {
         }
       }
 
-      // 校验异常：class-validator 抛出 BadRequestException，其响应体含
-      // validationErrors / message 为数组；统一 code 为 VALIDATION_ERROR。
+      // 校验异常：class-validator 与框架管道（如 ParseArrayPipe）抛出的
+      // BadRequestException 统一使用 VALIDATION_ERROR；已有业务 code 时保留。
       const resObj = res as Record<string, unknown>;
       if (
         status === HttpStatus.BAD_REQUEST &&
-        (Array.isArray(resObj.message) || 'validationErrors' in resObj)
+        (code === 'INTERNAL_ERROR' ||
+          Array.isArray(resObj.message) ||
+          'validationErrors' in resObj)
       ) {
         code = 'VALIDATION_ERROR';
       }
