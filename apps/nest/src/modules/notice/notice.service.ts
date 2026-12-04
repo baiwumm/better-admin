@@ -33,8 +33,8 @@ import {
   buildDeptPathMap,
   collectDeptSubtreeIds,
   DbOrTx,
+  normalizeEmploymentStatus,
   resolveScopeUserIds,
-  toDirectoryEntryView,
 } from '@/modules/org/org-views';
 import { AuthUser } from '@/auth/auth.service';
 import { NoticeCreateDto } from './dto/notice.dto';
@@ -1101,17 +1101,7 @@ export class NoticesService {
         avatar: row.avatar,
         deptPath: row.deptId ? (deptPathMap.get(row.deptId) ?? null) : null,
         mainPostName: mainPostMap.get(row.id) ?? null,
-        employmentStatus: toDirectoryEntryView({
-          id: row.id,
-          username: row.username,
-          displayName: row.displayName,
-          avatar: row.avatar,
-          employeeNo: null,
-          phone: null,
-          email: null,
-          entryDate: null,
-          employmentStatus: row.employmentStatus,
-        }).employmentStatus,
+        employmentStatus: normalizeEmploymentStatus(row.employmentStatus),
         readAt,
       });
     }

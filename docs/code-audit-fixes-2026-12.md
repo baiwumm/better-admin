@@ -116,7 +116,7 @@ Next / Nuxt 两端服务端目前没有任何自动化测试（审计 H-7），�
 | L-9 | 注释与实现不一致（6 处） | 逐条改为与现状一致 | 否 | ✅ |
 | L-10 | 字典类型删除的引用校验与删除间存在 TOCTOU | count 校验移入事务并在事务内删除，三端同改 | 否 | ✅ |
 | L-11 | 组织拖拽排序在事务内逐条 `UPDATE` | 改为单条批量语句，三端同改 | 否 | ✅ |
-| L-13 | `read-stats` 绕路归一单字段；`SORTABLE` 每次重建 | 改用 `normalizeEmploymentStatus`；`SORTABLE` 提为模块级常量 | 否 | ⬜ |
+| L-13 | `read-stats` 绕路归一单字段；`SORTABLE` 每次重建 | 改用 `normalizeEmploymentStatus`；`SORTABLE` 提为模块级常量 | 否 | ✅ |
 | L-14 | Nest 服务端 18 处显式 `any` | `detail` 直传；`handleUniqueError(err: unknown)` 收窄；排序列用列映射 | 否 | ⬜ |
 | L-15 | 列表 `count` 与数据页非同一事务 | 补注释说明取舍 | 否 | ⬜ |
 | L-16 | 用户列表 / 详情 `SELECT *` 取出 `password_hash` | 改显式列清单，三端同改 | 否：响应字节级不变 | ⬜ |
