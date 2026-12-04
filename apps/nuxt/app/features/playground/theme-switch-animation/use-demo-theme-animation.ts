@@ -51,11 +51,16 @@ export interface AnimationParams {
  */
 let releaseTimer: ReturnType<typeof setTimeout> | undefined
 
+/** 摘除演示转场挂到 `<html>` 的临时属性；计时器与卸载兜底共用。 */
+export function clearDemoVtAttribute(): void {
+  document.documentElement.removeAttribute(DEMO_VT_ATTR)
+}
+
 function holdDemoVtAttribute(duration: number): void {
   clearTimeout(releaseTimer)
   document.documentElement.setAttribute(DEMO_VT_ATTR, '')
   releaseTimer = setTimeout(() => {
-    document.documentElement.removeAttribute(DEMO_VT_ATTR)
+    clearDemoVtAttribute()
     releaseTimer = undefined
   }, duration + SETTLE_BUFFER_MS)
 }
@@ -137,7 +142,10 @@ export function useDemoThemeAnimation<T extends HTMLElement = HTMLButtonElement>
     }, duration + SETTLE_BUFFER_MS)
   }
 
-  onBeforeUnmount(() => clearTimeout(settleTimer))
+  onBeforeUnmount(() => {
+    clearTimeout(settleTimer)
+    clearDemoVtAttribute()
+  })
 
   return { isAnimating, isDark, triggerRef, toggle }
 }
