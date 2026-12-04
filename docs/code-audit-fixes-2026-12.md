@@ -144,7 +144,7 @@ Next / Nuxt 两端服务端目前没有任何自动化测试（审计 H-7），�
 | L-42 | `sync-pulled-schema.mjs` 精确字符串修补无命中断言 | 6 条必需修补加命中断言，未命中 exit 1；补成功 / 失败回归测试 | 否 | ✅ |
 | L-43 | 环境变量与代码双向脱节 | `.env.example` 补 `LOG_RETENTION_DAYS`（Nuxt）与 `NEXT_MEM_CAP_MB`（website）；`SUPABASE_AVATAR_BUCKET` 待确认 | 否 | ✅（部分） |
 | L-44 | React 端 `index.html` 无效 `key` 属性 + viewport 禁用缩放 | 删两个 `key`；viewport 改为允许缩放 | 是：移动端恢复双指缩放 | ✅ |
-| L-46 | website 缺 `turbopack.root` 固定 | 补 `turbopack.root`，注释从 Next 平移 | 否 | ⬜ |
+| L-46 | website 缺 `turbopack.root` 固定 | 补 `turbopack.root`，注释从 Next 平移 | 否 | ✅ |
 | L-47 | `release.yml` 将 `GITHUB_REF_NAME` 插值进 shell 命令 | tag 加格式白名单；range 参数加引号 | 否：合法 tag 行为不变 | ⬜ |
 | L-48 | 1.7MB 字体在五端各复制一份，无一致性机制 | `build-assets.py` 加五端字体 md5 一致性断言 | 否 | ⬜ |
 | L-50 | ESLint 关闭规则缺理由注释 + `globalIgnores` 模板残留 | 补注释；清理残留 | 否 | ⬜ |
