@@ -220,8 +220,11 @@ function NoticeFormModal({
   // 数据源：岗位选项 + 人员候选（无限分页加载，第 51+ 条滚动加载，
   // 不再截断在首页 50 条——长列表组织的岗位/人员全量可选）
   const SCOPE_PAGE_SIZE = 50;
+  // 键末尾的 "infinite" 维度不能省：用户表单用同源的 ["org","posts","options"] 做普通查询，
+  // 两者数据形态不同（{ data, pagination } vs { pages, pageParams }），共用缓存会让后打开的
+  // 一方读到不相容的形态——先开用户表单再开公告表单时，公告表单在构造观察者阶段即抛错
   const postOptionsQuery = useInfiniteQuery({
-    queryKey: ["org", "posts", "options"],
+    queryKey: ["org", "posts", "options", "infinite"],
     queryFn: ({ pageParam }) =>
       fetchApiList<{
         id: string;

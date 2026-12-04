@@ -117,8 +117,10 @@ const detailQuery = useQuery({
 });
 
 // 数据源：岗位选项 + 人员候选（串行拉全量，scope-selector 本地多选）
+// 键末尾的 "infinite" 维度不能省：用户表单用同源的 ["org","posts","options"] 做普通查询，
+// 两者数据形态不同，共用缓存会让后打开的一方读到不相容的形态（审计 S-1）
 const postOptionsQuery = useInfiniteQuery({
-  queryKey: ["org", "posts", "options"],
+  queryKey: ["org", "posts", "options", "infinite"],
   queryFn: ({ pageParam }) =>
     fetchApiList<{
       id: string;
