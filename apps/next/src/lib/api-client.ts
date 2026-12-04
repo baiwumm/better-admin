@@ -9,6 +9,7 @@ import {
 } from "@/lib/api-shared";
 import { getErrorMessage } from "@/i18n/config";
 import { progressStart, progressStop } from "@/lib/progress";
+import { createRequestSignal } from "@/lib/request-signal";
 
 // 转发共享基座导出：业务模块沿用 React 版的导入习惯（from "@/lib/api-client"）
 export { API_BASE, ApiClientError, parseEnvelope, type ApiErrorBody };
@@ -103,7 +104,14 @@ export async function fetchApiRaw(
   path: string,
   options: RequestOptions = {},
 ): Promise<{ data: unknown; pagination?: unknown }> {
-  const { body, auth = true, allowRetry = true, headers, ...rest } = options;
+  const {
+    body,
+    auth = true,
+    allowRetry = true,
+    headers,
+    signal,
+    ...rest
+  } = options;
 
   // 进度条：仅业务请求触发（auth: false 为登录/刷新等内部请求，跳过）。
   // try/finally 保证所有退出路径（含网络异常、解析异常）都配对释放计数；
@@ -126,6 +134,7 @@ export async function fetchApiRaw(
 
     const response = await fetch(`${API_BASE}${path}`, {
       ...rest,
+      signal: createRequestSignal(signal),
       credentials: "include",
       headers: requestHeaders,
       body: finalBody as BodyInit | undefined,

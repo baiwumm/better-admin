@@ -97,6 +97,27 @@ describe("Next API 响应解析", () => {
     });
   });
 
+  it("请求封装透传合并后的取消/超时 signal", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ data: { id: "u-1" } }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+
+    vi.stubGlobal("fetch", fetchMock);
+    const controller = new AbortController();
+
+    await fetchApiRaw("/users", { auth: false, signal: controller.signal });
+
+    const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
+
+    expect(init.signal).toBeInstanceOf(AbortSignal);
+    expect(init.signal).not.toBe(controller.signal);
+    controller.abort();
+    expect(init.signal?.aborted).toBe(true);
+  });
+
   it("合法成功信封继续返回 data", async () => {
     mockFetchResponse(
       new Response(JSON.stringify({ data: { id: "u-1" } }), {

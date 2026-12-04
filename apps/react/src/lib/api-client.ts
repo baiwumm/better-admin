@@ -3,6 +3,7 @@ import type { ApiListEnvelope, ListQueryParams } from "@/lib/api-types";
 import { ENV } from "@/lib/env";
 import { getErrorMessage } from "@/i18n";
 import { progressStart, progressStop } from "@/lib/progress";
+import { createRequestSignal } from "@/lib/request-signal";
 
 /**
  * 统一 API 客户端（fetch 封装）。
@@ -193,7 +194,14 @@ export async function fetchApiRaw(
   path: string,
   options: RequestOptions = {},
 ): Promise<{ data: unknown; pagination?: unknown }> {
-  const { body, auth = true, allowRetry = true, headers, ...rest } = options;
+  const {
+    body,
+    auth = true,
+    allowRetry = true,
+    headers,
+    signal,
+    ...rest
+  } = options;
 
   // 进度条：仅业务请求触发（auth: false 为登录/刷新等内部请求，跳过）。
   // try/finally 保证所有退出路径（含网络异常、解析异常）都配对释放计数；
@@ -222,6 +230,7 @@ export async function fetchApiRaw(
 
     const response = await fetch(`${ENV.apiBaseUrl}${path}`, {
       ...rest,
+      signal: createRequestSignal(signal),
       headers: requestHeaders,
       body: finalBody as BodyInit | undefined,
     });

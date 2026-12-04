@@ -38,9 +38,9 @@ Next / Nuxt 两端服务端目前没有任何自动化测试（审计 H-7），�
 | 严重 | 2 | 2 | 0 |
 | 高 | 7 | 6 | 1 |
 | 中 | 28 | 23（M-1、M-6 另有部分子项待确认） | 5 |
-| 低 | 50 | 43（L-3、L-6、L-43 另有部分子项待确认） | 7 |
+| 低 | 50 | 44（L-3、L-6、L-43 另有部分子项待确认） | 6 |
 | 建议 | 9 | 4 | 5 |
-| **合计** | **96** | **78** | **18** |
+| **合计** | **96** | **79** | **17** |
 | 补充发现 | 4 | 2 | 2 |
 
 > 数字随修复推进更新；以 §3、§4 各表的状态为准。
@@ -128,6 +128,7 @@ Next / Nuxt 两端服务端目前没有任何自动化测试（审计 H-7），�
 | L-19 | 角色 `description` 显式 `null` 的清空语义 Nest 与契约偏离 | Nest 改为 `=== undefined` 判别 | 是：`description: null` 可清空 | ✅ |
 | L-20 | Nest 框架级 400 的错误码兜底为 `INTERNAL_ERROR` | 过滤器兜底改 `VALIDATION_ERROR` | 是：400 不再携带 500 码 | ✅ |
 | L-21 | `EXPORT` 权限点 label 漂移且四端 i18n 缺键 | 四端补 `features.permissions.items.EXPORT`（API 响应不变） | 是：四端显示一致 | ✅ |
+| L-22 | api-client 业务请求无超时与取消机制 | 四端合并 30s timeout 与调用方 signal；列表 query 透传 TanStack取消信号 | 是：挂起请求有界，翻页/卸载可取消 | ✅ |
 | L-23 | `collapsed-menu` 折叠态 Popover 用裸 `useState`（违反 §7.2） | 改用 `useOverlayState()` | 否 | ✅ |
 | L-24 | React 端主题 store 的 `localStorage` 读写无异常防护 | 读写包 try-catch 返回默认值，对齐 Next | 否：存储被禁时不再白屏 | ✅ |
 | L-25 | 头像 objectURL 缺卸载兜底释放 | 补 `useEffect` 清理 | 否 | ✅ |
@@ -179,7 +180,6 @@ Next / Nuxt 两端服务端目前没有任何自动化测试（审计 H-7），�
 | L-6a | 换头像跨扩展名时旧 Storage 对象不清理 | 需连接 Supabase Storage 才能验证，本次全程不碰线上；是否留待线上环境验证后再做 |
 | L-6b | 头像超限的三端状态码与错误码不一致 | 契约是否允许 `AVATAR_FILE_TOO_LARGE` 出现在 413 上 |
 | L-12 | 日志批量删除 `ids` 无数量上限 | 是否对齐加上限（行为变更） |
-| L-22 | api-client 业务请求无超时与取消机制 | 超时值（建议 30s）与失败提示；四端同批的行为变更 |
 | L-38 | fluid-orb 无 `webglcontextlost` 处理 | 需要图形面板手工验证，本次不做无法验证的改动 |
 | L-40 | Vue / Nuxt 端 playground 格式体系分叉 | 是否给 Nuxt 端补 prettier 配置（仓库级决策） |
 | L-41 | React 与 Next 三处依赖版本漂移、锁版方式不一致 | 是否对齐（会改 lockfile，按 §15 约定宜随依赖批次处理） |
