@@ -124,7 +124,7 @@ better-admin/
 ## 16. 测试与常用命令
 
 - 关键业务逻辑与 API 要有自动化测试（重点：用户 / 角色 / 权限）；前端重组件与关键交互，后端重 API 与业务逻辑；数据库测试用隔离库（nest e2e 走共享库 e2e schema，坑见 mechanisms §42）。
-- 各端命令以**环境真源为准**：dev / build / lint / test / type-check（或 typecheck）等 scripts 一律查各端 `package.json`（勿在本文件维护副本）；语言包完整性：react / next 跑 `check-locales`，vue / nuxt 由 `sync-locales` 在 dev / build / test 前自动同步，CI `check-locales.yml` 把关。
+- 各端命令以**环境真源为准**：dev / build / lint / test / type-check（或 typecheck）等 scripts 一律查各端 `package.json`（勿在本文件维护副本）；语言包完整性：react / next / nuxt 跑 `check-locales`，vue / nuxt 由 `sync-locales` 在 dev / build / test 前自动同步；CI `check-locales.yml`（Next）与 `ci.yml` 矩阵（Nuxt）把关。
 
 ## 17. 部署规范
 

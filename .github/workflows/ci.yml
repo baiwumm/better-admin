@@ -98,6 +98,9 @@ jobs:
             step: lint
           - app: nuxt
             pnpm: 12.3.4
+            step: check-locales
+          - app: nuxt
+            pnpm: 12.3.4
             step: typecheck
           - app: nuxt
             pnpm: 12.3.4
