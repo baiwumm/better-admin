@@ -163,25 +163,35 @@ export class DictService {
   }
 
   async deleteType(code: string, operatorId: string | null) {
-    const existing = await db.query.dictTypes.findFirst({ where: eq(dictTypes.code, code) });
-    if (!existing) {
-      throw new NotFoundException({
-        code: 'DICT_TYPE_NOT_FOUND',
-        message: '字典类型不存在',
-      });
-    }
-    // 检查是否有字典项引用
-    const [{ cnt }] = await db
-      .select({ cnt: count() })
-      .from(dictItems)
-      .where(eq(dictItems.typeCode, code));
-    if (cnt > 0) {
-      throw new ConflictException({
-        code: 'DICT_TYPE_IN_USE',
-        message: '该字典类型下仍有字典项，无法删除',
-      });
-    }
-    await db.delete(dictTypes).where(eq(dictTypes.code, code));
+    await db.transaction(async (tx) => {
+      // 先锁父行：新增字典项的 FK 校验会与删除串行化，避免计数后、删除前
+      // 插入的项被 CASCADE 静默清除。
+      const [existing] = await tx
+        .select({ id: dictTypes.id })
+        .from(dictTypes)
+        .where(eq(dictTypes.code, code))
+        .for('update');
+      if (!existing) {
+        throw new NotFoundException({
+          code: 'DICT_TYPE_NOT_FOUND',
+          message: '字典类型不存在',
+        });
+      }
+
+      const [{ cnt }] = await tx
+        .select({ cnt: count() })
+        .from(dictItems)
+        .where(eq(dictItems.typeCode, code));
+      if (cnt > 0) {
+        throw new ConflictException({
+          code: 'DICT_TYPE_IN_USE',
+          message: '该字典类型下仍有字典项，无法删除',
+        });
+      }
+
+      await tx.delete(dictTypes).where(eq(dictTypes.code, code));
+    });
+
     await this.writeLog('dict_type.delete', operatorId, { code });
     return null;
   }
