@@ -100,25 +100,42 @@ const SORTABLE_COLUMNS: Record<string, PgColumn> = {
   updatedAt: users.updatedAt,
 };
 
+/** 用户对外查询投影：显式排除密码、令牌版本与软删标记，避免内部列进入缓冲区。 */
+const USER_COLUMNS = {
+  id: users.id,
+  username: users.username,
+  email: users.email,
+  displayName: users.displayName,
+  avatar: users.avatar,
+  phone: users.phone,
+  tags: users.tags,
+  lastLoginAt: users.lastLoginAt,
+  website: users.website,
+  githubUsername: users.githubUsername,
+  xUsername: users.xUsername,
+  deptId: users.deptId,
+  employeeNo: users.employeeNo,
+  employmentStatus: users.employmentStatus,
+  entryDate: users.entryDate,
+  gender: users.gender,
+  status: users.status,
+  createdAt: users.createdAt,
+  updatedAt: users.updatedAt,
+};
+
+type UserRow = Pick<typeof users.$inferSelect, keyof typeof USER_COLUMNS>;
+
 /** 内置管理员用户名（seed 固定创建，见 src/db/seed.ts） */
 const ADMIN_USERNAME = 'admin';
 
 function toView(
-  row: typeof users.$inferSelect,
+  row: UserRow,
   extras?: { deptName: string | null; posts: UserPostView[] },
 ): Omit<UserView, 'roles'> {
-  // tokenVersion 为内部会话撤销用的版本号，不对外暴露；
-  // 组织/岗位摘要由 extras 注入（deptName 联查、posts 列表）
-  const {
-    passwordHash: _omit,
-    deletedAt: _d,
-    tokenVersion: _tv,
-    ...rest
-  } = row;
   return {
-    ...rest,
+    ...row,
     // 存量 employment_status 为 NULL 的按在职输出
-    employmentStatus: rest.employmentStatus === 'resigned' ? 'resigned' : 'employed',
+    employmentStatus: row.employmentStatus === 'resigned' ? 'resigned' : 'employed',
     deptName: extras?.deptName ?? null,
     posts: extras?.posts ?? [],
   } as Omit<UserView, 'roles'>;
@@ -460,7 +477,7 @@ export class UsersService {
     const orderBy = dir(SORTABLE_COLUMNS[sortCol]);
 
     const rows = await db
-      .select()
+      .select(USER_COLUMNS)
       .from(users)
       .where(where)
       .orderBy(
@@ -485,9 +502,11 @@ export class UsersService {
   }
 
   async findOne(id: string) {
-    const row = await db.query.users.findFirst({
-      where: and(eq(users.id, id), isNull(users.deletedAt)),
-    });
+    const [row] = await db
+      .select(USER_COLUMNS)
+      .from(users)
+      .where(and(eq(users.id, id), isNull(users.deletedAt)))
+      .limit(1);
     if (!row) {
       throw new NotFoundException({
         code: 'USER_NOT_FOUND',

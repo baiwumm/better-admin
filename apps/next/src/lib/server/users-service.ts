@@ -60,6 +60,31 @@ const SORTABLE = [
 
 type SortableColumn = (typeof SORTABLE)[number] | "createdAt";
 
+/** 用户对外查询投影：显式排除密码、令牌版本与软删标记，避免内部列进入缓冲区。 */
+const USER_COLUMNS = {
+  id: users.id,
+  username: users.username,
+  email: users.email,
+  displayName: users.displayName,
+  avatar: users.avatar,
+  phone: users.phone,
+  tags: users.tags,
+  lastLoginAt: users.lastLoginAt,
+  website: users.website,
+  githubUsername: users.githubUsername,
+  xUsername: users.xUsername,
+  deptId: users.deptId,
+  employeeNo: users.employeeNo,
+  employmentStatus: users.employmentStatus,
+  entryDate: users.entryDate,
+  gender: users.gender,
+  status: users.status,
+  createdAt: users.createdAt,
+  updatedAt: users.updatedAt,
+};
+
+type UserRow = Pick<typeof users.$inferSelect, keyof typeof USER_COLUMNS>;
+
 /** 角色 → 用户的批量联查（一次查询，避免 N+1），按 roles.sort/name 排序。 */
 async function attachRoles(rows: Omit<User, "roles">[]): Promise<User[]> {
   if (rows.length === 0) return [];
@@ -166,7 +191,7 @@ async function attachDeptNames(
 }
 
 /** 契约 User 基础视图（不含 roles/posts，两关联由 attach* 补齐）。 */
-function toView(row: typeof users.$inferSelect): Omit<User, "roles" | "posts"> {
+function toView(row: UserRow): Omit<User, "roles" | "posts"> {
   return {
     id: row.id,
     username: row.username,
@@ -264,7 +289,7 @@ export async function listUsers(params: UserListParams): Promise<{
     .where(where);
 
   const rows = await db
-    .select()
+    .select(USER_COLUMNS)
     .from(users)
     .where(where)
     // 次级 createdAt 降序 + id 兜底，主列即 createdAt 时不重复加（契约 v1.7.2）
@@ -286,9 +311,11 @@ export async function listUsers(params: UserListParams): Promise<{
 
 /** GET /users/:id — 详情（软删行视为不存在）。 */
 export async function findUser(id: string): Promise<User> {
-  const row = await db.query.users.findFirst({
-    where: and(eq(users.id, id), isNull(users.deletedAt)),
-  });
+  const [row] = await db
+    .select(USER_COLUMNS)
+    .from(users)
+    .where(and(eq(users.id, id), isNull(users.deletedAt)))
+    .limit(1);
 
   if (!row) {
     throw new ServerApiError(404, "USER_NOT_FOUND", "用户不存在");
