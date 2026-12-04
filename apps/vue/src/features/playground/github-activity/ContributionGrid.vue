@@ -4,6 +4,13 @@ import type { Contribution, FormatDay } from "./github-activity-types";
 import { useResizeObserver } from "@vueuse/core";
 import { computed, nextTick, ref, watch } from "vue";
 
+import {
+  gapFor,
+  toMonthLabels,
+  toWeeks,
+  weeksFor,
+} from "./github-activity-utils";
+
 /**
  * 贡献热力图网格（按 rare-ui `github-activity` 的 ContributionGrid 重写）：
  * 列 = 周、按容器宽度自适应裁列；格子入场 stagger / 月份标签模糊揭示以 CSS 动画等效；
@@ -20,60 +27,10 @@ const props = defineProps<{
   formatDay: FormatDay;
 }>();
 
-const WEEKS_PER_MONTH = 365.25 / 12 / 7;
-const MIN_LABEL_WEEKS = 3;
 const TOOLTIP_EDGE = 8;
 const COLUMN_STAGGER_MS = 12;
 const CELL_FADE_MS = 200;
 const LABEL_BLUR = 6;
-
-const MONTH_NAMES = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
-
-const gapFor = (cellSize: number) => Math.max(2, Math.round(cellSize / 4));
-// 永不为零：weeks.slice(-0) 会返回全部历史而非空
-const weeksFor = (months: number) =>
-  Math.max(1, Math.ceil(months * WEEKS_PER_MONTH));
-
-function toWeeks(contributions: Contribution[]) {
-  const weeks: Contribution[][] = [];
-
-  for (let i = 0; i < contributions.length; i += 7) {
-    weeks.push(contributions.slice(i, i + 7));
-  }
-
-  return weeks;
-}
-
-function toMonthLabels(weeks: Contribution[][]) {
-  const labels: (string | null)[] = weeks.map(() => null);
-  const monthAt = (index: number) => weeks[index]?.[0]?.date.slice(5, 7);
-
-  let start = 0;
-
-  for (let i = 1; i <= weeks.length; i++) {
-    if (i < weeks.length && monthAt(i) === monthAt(start)) continue;
-    // 太短的月份段比标签本身还窄，会压到下个月
-    if (i - start >= MIN_LABEL_WEEKS) {
-      labels[start] = MONTH_NAMES[Number(monthAt(start)) - 1] ?? null;
-    }
-    start = i;
-  }
-
-  return labels;
-}
 
 const gridRef = ref<HTMLDivElement | null>(null);
 const columns = ref<number>();

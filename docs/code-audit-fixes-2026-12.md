@@ -140,7 +140,7 @@ Next / Nuxt 两端服务端目前没有任何自动化测试（审计 H-7），�
 | L-35 | Vue / Nuxt 端 okr-tree 页 fit 双 rAF 无失活取消 | 抽双 rAF 调度 helper，第二帧前失活则跳过 | 否：消除边缘观感缺陷 | ✅ |
 | L-36 | github-activity 保留不可达的外部拉取代码 | 维持 vendor 同步，在端点 / hook / 调用链补不可达说明 | 否 | ✅ |
 | L-37 | 复制按钮失败静默吞错 | 复制结果三态化，失败显示叉号 / 危险色 / i18n 提示 | 是：失败可感知 | ✅ |
-| L-39 | `mulberry32` 每端两份；Vue / Nuxt 端 github-activity 工具函数重复 | `mulberry32` 提升为各端 playground 共享 utils；工具函数收进 utils 文件 | 否 | ⬜ |
+| L-39 | `mulberry32` 每端两份；Vue / Nuxt 端 github-activity 工具函数重复 | `mulberry32` 收敛为四端共享实现；Vue / Nuxt 网格工具与默认 formatter 收进 utils | 否 | ✅ |
 | L-42 | `sync-pulled-schema.mjs` 精确字符串修补无命中断言 | 每组替换后加命中断言 | 否 | ⬜ |
 | L-43 | 环境变量与代码双向脱节 | `.env.example` 补 `LOG_RETENTION_DAYS`（Nuxt）与 `NEXT_MEM_CAP_MB`（website）（`SUPABASE_AVATAR_BUCKET` 待确认） | 否 | ⬜ |
 | L-44 | React 端 `index.html` 无效 `key` 属性 + viewport 禁用缩放 | 删两个 `key`；viewport 改为允许缩放 | 是：移动端恢复双指缩放 | ⬜ |
