@@ -13,6 +13,7 @@ import {
 } from "vue3-okr-tree";
 import "vue3-okr-tree/style.css";
 
+import { useDemoActive } from "../use-demo-active";
 import DemoControl from "../DemoControl.vue";
 import DemoSection from "../DemoSection.vue";
 import DemoSegmented from "../DemoSegmented.vue";
@@ -23,6 +24,7 @@ import OkrNodeCard from "./OkrNodeCard.vue";
 import OrgNodeCard from "./OrgNodeCard.vue";
 import ViewportToolbar from "./ViewportToolbar.vue";
 import { okrTreeMeta } from "./meta";
+import { scheduleActiveDoubleRaf } from "./okr-tree-fit";
 import {
   createOkrInitiativeData,
   createOkrObjectiveData,
@@ -50,6 +52,7 @@ const MIN_ZOOM = 0.55;
  * MIN_ZOOM 可读下限为止，剩余部分交拖拽平移。
  */
 const { t } = useI18n();
+const active = useDemoActive();
 
 const orgTreeRef = ref<VueOkrTreeInstance>();
 const canvasRef = ref<HTMLDivElement | null>(null);
@@ -63,8 +66,7 @@ const zoom = ref(1);
 const offset = ref<ViewportOffset>({ x: 0, y: 0 });
 
 let fitObserver: ResizeObserver | undefined;
-let outerRaf = 0;
-let innerRaf = 0;
+let cancelFit: (() => void) | undefined;
 
 /**
  * 画布自动适配：双 rAF 等 DOM 提交 + 布局稳定后重算。与包 fitToScreen 的
@@ -73,10 +75,10 @@ let innerRaf = 0;
  * 亚像素定位会让文本发虚。
  */
 function fit() {
-  cancelAnimationFrame(outerRaf);
-  cancelAnimationFrame(innerRaf);
-  outerRaf = requestAnimationFrame(() => {
-    innerRaf = requestAnimationFrame(() => {
+  cancelFit?.();
+  cancelFit = scheduleActiveDoubleRaf(
+    () => active.value,
+    () => {
       const viewport =
         canvasRef.value?.querySelector<HTMLElement>(".okr-viewport");
       const content = canvasRef.value?.querySelector<HTMLElement>(
@@ -99,8 +101,8 @@ function fit() {
         x: Math.round((viewport.clientWidth - width * nextZoom) / 2),
         y: Math.round((viewport.clientHeight - height * nextZoom) / 2),
       };
-    });
-  });
+    },
+  );
 }
 
 onMounted(() => {
@@ -116,8 +118,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   fitObserver?.disconnect();
-  cancelAnimationFrame(outerRaf);
-  cancelAnimationFrame(innerRaf);
+  cancelFit?.();
 });
 
 function onCanvasDblclick(event: MouseEvent) {

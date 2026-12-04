@@ -137,7 +137,7 @@ Next / Nuxt 两端服务端目前没有任何自动化测试（审计 H-7），�
 | L-32 | `KeepAliveOutlet` 两个路径级映射无上限增长 | 标签路径变化时清理无对应标签的映射；Nuxt sessionStorage 表加 200 条上限 | 否 | ✅ |
 | L-33 | Next 端 code-block 页安装命令写成 `better-admin-react` | 改为 `better-admin-next` | 是：展示文案 | ✅ |
 | L-34 | Vue / Nuxt 端 theme-switch 页缺卸载兜底摘除属性 | 补 `onBeforeUnmount` 摘除 `data-theme-demo-vt` | 是：对齐 React | ✅ |
-| L-35 | Vue / Nuxt 端 okr-tree 页 fit 双 rAF 无失活取消 | fit 内层回调首行加失活守卫 | 否：消除边缘观感缺陷 | ⬜ |
+| L-35 | Vue / Nuxt 端 okr-tree 页 fit 双 rAF 无失活取消 | 抽双 rAF 调度 helper，第二帧前失活则跳过 | 否：消除边缘观感缺陷 | ✅ |
 | L-36 | github-activity 保留不可达的外部拉取代码 | 维持 vendor 同步，仅补注释说明不可达 | 否 | ⬜ |
 | L-37 | 复制按钮失败静默吞错 | catch 分支置失败状态并走既有 i18n 提示 | 是：失败可感知 | ⬜ |
 | L-39 | `mulberry32` 每端两份；Vue / Nuxt 端 github-activity 工具函数重复 | `mulberry32` 提升为各端 playground 共享 utils；工具函数收进 utils 文件 | 否 | ⬜ |
