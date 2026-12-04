@@ -322,8 +322,10 @@ export class DeptsService {
     if (query.status) {
       conditions.push(eq(depts.status, query.status));
     }
-    if (query.keyword) {
-      const pattern = `%${query.keyword}%`;
+    const normalizedKeyword = query.keyword?.trim();
+
+    if (normalizedKeyword) {
+      const pattern = `%${normalizedKeyword}%`;
       conditions.push(
         sql`(${depts.name} ILIKE ${pattern} OR ${depts.code} ILIKE ${pattern})`,
       );

@@ -461,8 +461,10 @@ export class UsersService {
     if (query.status) {
       conditions.push(eq(users.status, query.status));
     }
-    if (query.search) {
-      const pattern = `%${query.search}%`;
+    const normalizedSearch = query.search?.trim();
+
+    if (normalizedSearch) {
+      const pattern = `%${normalizedSearch}%`;
       conditions.push(
         sql`(${users.username} ILIKE ${pattern} OR ${users.email} ILIKE ${pattern} OR ${users.displayName} ILIKE ${pattern})`,
       );

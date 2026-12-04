@@ -1,4 +1,4 @@
-import { IsIn, IsInt, IsOptional, IsString, Length } from 'class-validator';
+import { IsIn, IsInt, IsOptional, IsString, Length, MinLength } from 'class-validator';
 import { Type } from 'class-transformer';
 
 /**
@@ -19,6 +19,7 @@ export class DeptUpdateDto {
 
   @IsOptional()
   @IsString()
+  @MinLength(1)
   parentId?: string | null;
 
   @IsOptional()

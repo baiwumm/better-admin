@@ -5,7 +5,11 @@ import { requireAuthUser } from "@/lib/server/route-auth";
 import { findMenu, removeMenu, updateMenu } from "@/lib/server/menus-service";
 import { ServerApiError } from "@/lib/server/http";
 import { jsonOk, handleRouteError } from "@/lib/server/route-helpers";
-import { findInvalidBooleanField } from "@/lib/server/validation";
+import {
+  findInvalidBooleanField,
+  isNonNegativeInteger,
+  isStringInRange,
+} from "@/lib/server/validation";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -50,6 +54,24 @@ export async function PUT(request: NextRequest, context: RouteContext) {
         "VALIDATION_ERROR",
         `${invalidBoolean} 必须为布尔值`,
       );
+    }
+
+    if (body.label !== undefined && !isStringInRange(body.label, 1, 20)) {
+      throw new ServerApiError(
+        400,
+        "VALIDATION_ERROR",
+        "label 长度须为 1-20 个字符",
+      );
+    }
+    if (body.icon !== undefined && !isStringInRange(body.icon, 1, 30)) {
+      throw new ServerApiError(
+        400,
+        "VALIDATION_ERROR",
+        "icon 长度须为 1-30 个字符",
+      );
+    }
+    if (body.sort !== undefined && !isNonNegativeInteger(body.sort)) {
+      throw new ServerApiError(400, "VALIDATION_ERROR", "sort 必须为非负整数");
     }
 
     const node = await updateMenu(

@@ -5,7 +5,10 @@ import { requireAuthUser } from "@/lib/server/route-auth";
 import { createRole, listRoles } from "@/lib/server/roles-service";
 import { ServerApiError } from "@/lib/server/http";
 import { jsonList, jsonOk, handleRouteError } from "@/lib/server/route-helpers";
-import { findInvalidBooleanField } from "@/lib/server/validation";
+import {
+  findInvalidBooleanField,
+  isNonNegativeInteger,
+} from "@/lib/server/validation";
 
 /**
  * /api/roles 集合路由（契约 GET/POST /roles）：
@@ -83,6 +86,10 @@ export async function POST(request: NextRequest) {
         "VALIDATION_ERROR",
         `${invalidBoolean} 必须为布尔值`,
       );
+    }
+
+    if (body.sort !== undefined && !isNonNegativeInteger(body.sort)) {
+      throw new ServerApiError(400, "VALIDATION_ERROR", "sort 必须为非负整数");
     }
 
     const role = await createRole(

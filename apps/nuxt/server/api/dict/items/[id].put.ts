@@ -27,11 +27,11 @@ export default defineEventHandler(async (event) => {
     const i18nKey
       = typeof body.i18nKey === 'string' ? body.i18nKey.trim() : undefined
 
-    if (value !== undefined && value.length > 50) {
+    if (value !== undefined && (value.length < 1 || value.length > 50)) {
       throw new ServerApiError(
         400,
         'VALIDATION_ERROR',
-        'value 不能超过 50 个字符'
+        'value 长度须为 1-50 个字符'
       )
     }
     if (label !== undefined && (label.length < 1 || label.length > 20)) {

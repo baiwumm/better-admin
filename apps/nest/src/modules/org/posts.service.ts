@@ -137,8 +137,10 @@ export class PostsService {
       const subtreeIds = await collectDeptSubtreeIds(query.deptId);
       conditions.push(inArray(posts.deptId, subtreeIds));
     }
-    if (query.keyword) {
-      const pattern = `%${query.keyword}%`;
+    const normalizedKeyword = query.keyword?.trim();
+
+    if (normalizedKeyword) {
+      const pattern = `%${normalizedKeyword}%`;
       conditions.push(sql`${posts.name} ILIKE ${pattern}`);
     }
     if (query.category) {

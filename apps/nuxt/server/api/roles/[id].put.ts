@@ -3,7 +3,10 @@ import { requireAuthUser } from '../../lib/route-auth'
 import { updateRole } from '../../lib/roles-service'
 import { ServerApiError } from '../../lib/http'
 import { jsonOk, handleRouteError } from '../../lib/route-helpers'
-import { findInvalidBooleanField } from '../../lib/validation'
+import {
+  findInvalidBooleanField,
+  isNonNegativeInteger
+} from '../../lib/validation'
 
 /** PUT /api/roles/:id（EDIT 位）— 更新（code 锁定；super_admin 仅 description 可改）。 */
 export default defineEventHandler(async (event) => {
@@ -38,6 +41,10 @@ export default defineEventHandler(async (event) => {
     const invalidBoolean = findInvalidBooleanField(body, ['enabled'])
     if (invalidBoolean) {
       throw new ServerApiError(400, 'VALIDATION_ERROR', `${invalidBoolean} 必须为布尔值`)
+    }
+
+    if (body.sort !== undefined && !isNonNegativeInteger(body.sort)) {
+      throw new ServerApiError(400, 'VALIDATION_ERROR', 'sort 必须为非负整数')
     }
 
     const role = await updateRole(

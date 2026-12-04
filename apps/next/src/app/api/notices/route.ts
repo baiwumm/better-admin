@@ -5,6 +5,7 @@ import { requireAuthUser } from "@/lib/server/route-auth";
 import { createNotice, listNotices } from "@/lib/server/notices-service";
 import { ServerApiError } from "@/lib/server/http";
 import { jsonList, jsonOk, handleRouteError } from "@/lib/server/route-helpers";
+import { isEnumValue } from "@/lib/server/validation";
 
 /**
  * /api/notices 集合路由（契约 v1.7.0）：
@@ -16,11 +17,24 @@ export async function GET(request: NextRequest) {
     await requireAuthUser(request, Permissions.SEARCH);
 
     const { searchParams } = request.nextUrl;
+    const status = searchParams.get("status") ?? undefined;
+
+    if (
+      status !== undefined &&
+      !isEnumValue(status, ["draft", "published", "withdrawn"])
+    ) {
+      throw new ServerApiError(
+        400,
+        "VALIDATION_ERROR",
+        "status 必须为 draft、published 或 withdrawn",
+      );
+    }
+
     const result = await listNotices({
       page: Number(searchParams.get("page") ?? 1),
       pageSize: Number(searchParams.get("pageSize") ?? 10),
       keyword: searchParams.get("keyword") ?? undefined,
-      status: searchParams.get("status") ?? undefined,
+      status,
       sort: searchParams.get("sort") ?? undefined,
       order: searchParams.get("order") ?? undefined,
     });

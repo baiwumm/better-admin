@@ -52,9 +52,11 @@ export class LogsService {
     if (query.type) {
       conditions.push(eq(logs.type, query.type));
     }
-    if (query.search) {
+    const normalizedSearch = query.search?.trim();
+
+    if (normalizedSearch) {
       // 有意只搜 action 列（契约 GET /logs search 参数已注明不匹配 message / detail）
-      const pattern = `%${query.search}%`;
+      const pattern = `%${normalizedSearch}%`;
       conditions.push(sql`${logs.action} ILIKE ${pattern}`);
     }
     const where = conditions.length ? and(...conditions) : undefined;

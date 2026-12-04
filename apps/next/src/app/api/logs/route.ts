@@ -4,6 +4,8 @@ import { Permissions } from "@/lib/server/permissions";
 import { requireAuthUser } from "@/lib/server/route-auth";
 import { batchRemoveLogs, listLogs } from "@/lib/server/logs-service";
 import { jsonList, jsonOk, handleRouteError } from "@/lib/server/route-helpers";
+import { ServerApiError } from "@/lib/server/http";
+import { isEnumValue } from "@/lib/server/validation";
 
 /**
  * /api/logs 集合路由（契约）：
@@ -15,11 +17,24 @@ export async function GET(request: NextRequest) {
     await requireAuthUser(request, Permissions.SEARCH);
 
     const { searchParams } = request.nextUrl;
+    const type = searchParams.get("type") ?? undefined;
+
+    if (
+      type !== undefined &&
+      !isEnumValue(type, ["operation", "login", "api", "error"])
+    ) {
+      throw new ServerApiError(
+        400,
+        "VALIDATION_ERROR",
+        "type 必须为 operation、login、api 或 error",
+      );
+    }
+
     const result = await listLogs({
       page: Number(searchParams.get("page") ?? 1),
       pageSize: Number(searchParams.get("pageSize") ?? 10),
       search: searchParams.get("search") ?? undefined,
-      type: searchParams.get("type") ?? undefined,
+      type,
     });
 
     return jsonList(result.data, result.pagination);

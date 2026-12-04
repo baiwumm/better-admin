@@ -10,7 +10,10 @@ import {
   jsonError,
   handleRouteError,
 } from "@/lib/server/route-helpers";
-import { findInvalidBooleanField } from "@/lib/server/validation";
+import {
+  findInvalidBooleanField,
+  isNonNegativeInteger,
+} from "@/lib/server/validation";
 
 /**
  * GET /api/menus（契约 v1.6.0 /menus，200）。
@@ -67,6 +70,10 @@ export async function POST(request: NextRequest) {
         "VALIDATION_ERROR",
         `${invalidBoolean} 必须为布尔值`,
       );
+    }
+
+    if (body.sort !== undefined && !isNonNegativeInteger(body.sort)) {
+      throw new ServerApiError(400, "VALIDATION_ERROR", "sort 必须为非负整数");
     }
 
     const node = await createMenu(

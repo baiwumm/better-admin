@@ -112,8 +112,10 @@ export class RolesService {
     const page = query.page ?? 1;
     const pageSize = query.pageSize ?? 10;
     const conditions = [];
-    if (query.search) {
-      const pattern = `%${query.search}%`;
+    const normalizedSearch = query.search?.trim();
+
+    if (normalizedSearch) {
+      const pattern = `%${normalizedSearch}%`;
       conditions.push(
         sql`(${roles.name} ILIKE ${pattern} OR ${roles.code} ILIKE ${pattern})`,
       );

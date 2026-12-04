@@ -11,7 +11,12 @@ import { jsonList, jsonOk, handleRouteError } from "@/lib/server/route-helpers";
 import { ServerApiError } from "@/lib/server/http";
 import { assertPasswordFormat } from "@/lib/server/password-policy";
 import { EMAIL_PATTERN } from "@/lib/constants";
-import { isEntryDate, isStringArray } from "@/lib/server/validation";
+import {
+  isEntryDate,
+  isEnumValue,
+  isStringArray,
+  isStringInRange,
+} from "@/lib/server/validation";
 
 /**
  * /api/users 集合路由（契约 GET/POST /users、DELETE /users?ids=）：
@@ -118,6 +123,23 @@ export async function POST(request: NextRequest) {
     if (body.avatar != null && typeof body.avatar !== "string") {
       throw new ServerApiError(400, "VALIDATION_ERROR", "avatar 必须为字符串");
     }
+    if (
+      body.status !== undefined &&
+      !isEnumValue(body.status, ["active", "disabled"])
+    ) {
+      throw new ServerApiError(
+        400,
+        "VALIDATION_ERROR",
+        "status 必须为 active 或 disabled",
+      );
+    }
+    if (body.employeeNo != null && !isStringInRange(body.employeeNo, 0, 50)) {
+      throw new ServerApiError(
+        400,
+        "VALIDATION_ERROR",
+        "employeeNo 不能超过 50 个字符",
+      );
+    }
 
     const user = await createUser(
       {
@@ -126,16 +148,13 @@ export async function POST(request: NextRequest) {
         password: body.password,
         displayName: body.displayName.trim(),
         avatar: body.avatar,
-        status: body.status,
+        status: body.status as "active" | "disabled" | undefined,
         roleIds: Array.isArray(body.roleIds) ? body.roleIds : undefined,
         deptId:
           typeof body.deptId === "string" && body.deptId.length > 0
             ? body.deptId
             : null,
-        employeeNo:
-          typeof body.employeeNo === "string" && body.employeeNo.length > 0
-            ? body.employeeNo
-            : null,
+        employeeNo: body.employeeNo === undefined ? undefined : body.employeeNo,
         entryDate:
           typeof body.entryDate === "string" && body.entryDate.length > 0
             ? body.entryDate

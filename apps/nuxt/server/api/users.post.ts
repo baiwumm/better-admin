@@ -5,7 +5,12 @@ import { jsonOk, handleRouteError } from '../lib/route-helpers'
 import { ServerApiError } from '../lib/http'
 import { assertPasswordFormat } from '../lib/password-policy'
 import { EMAIL_PATTERN } from '../../app/lib/constants'
-import { isEntryDate, isStringArray } from '../lib/validation'
+import {
+  isEntryDate,
+  isEnumValue,
+  isStringArray,
+  isStringInRange
+} from '../lib/validation'
 
 /**
  * POST /api/users（ADD 位）：创建（成功 200，非 201，与契约一致）。
@@ -82,6 +87,26 @@ export default defineEventHandler(async (event) => {
     if (body.avatar != null && typeof body.avatar !== 'string') {
       throw new ServerApiError(400, 'VALIDATION_ERROR', 'avatar 必须为字符串')
     }
+    if (
+      body.status !== undefined
+      && !isEnumValue(body.status, ['active', 'disabled'])
+    ) {
+      throw new ServerApiError(
+        400,
+        'VALIDATION_ERROR',
+        'status 必须为 active 或 disabled'
+      )
+    }
+    if (
+      body.employeeNo != null
+      && !isStringInRange(body.employeeNo, 0, 50)
+    ) {
+      throw new ServerApiError(
+        400,
+        'VALIDATION_ERROR',
+        'employeeNo 不能超过 50 个字符'
+      )
+    }
 
     const user = await createUser(
       {
@@ -90,16 +115,14 @@ export default defineEventHandler(async (event) => {
         password: body.password,
         displayName: body.displayName.trim(),
         avatar: body.avatar,
-        status: body.status,
+        status: body.status as 'active' | 'disabled' | undefined,
         roleIds: Array.isArray(body.roleIds) ? body.roleIds : undefined,
         deptId:
           typeof body.deptId === 'string' && body.deptId.length > 0
             ? body.deptId
             : null,
         employeeNo:
-          typeof body.employeeNo === 'string' && body.employeeNo.length > 0
-            ? body.employeeNo
-            : null,
+          body.employeeNo === undefined ? undefined : body.employeeNo,
         entryDate:
           typeof body.entryDate === 'string' && body.entryDate.length > 0
             ? body.entryDate

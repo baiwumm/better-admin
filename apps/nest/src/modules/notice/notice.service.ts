@@ -425,8 +425,10 @@ export class NoticesService {
     const pageSize = query.pageSize ?? 10;
 
     const conditions = [isNull(notices.deletedAt)];
-    if (query.keyword) {
-      const pattern = `%${query.keyword}%`;
+    const normalizedKeyword = query.keyword?.trim();
+
+    if (normalizedKeyword) {
+      const pattern = `%${normalizedKeyword}%`;
       conditions.push(sql`${notices.title} ILIKE ${pattern}`);
     }
     if (query.status) {

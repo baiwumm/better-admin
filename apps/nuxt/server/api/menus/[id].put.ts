@@ -3,7 +3,11 @@ import { requireAuthUser } from '../../lib/route-auth'
 import { updateMenu } from '../../lib/menus-service'
 import { ServerApiError } from '../../lib/http'
 import { jsonOk, handleRouteError } from '../../lib/route-helpers'
-import { findInvalidBooleanField } from '../../lib/validation'
+import {
+  findInvalidBooleanField,
+  isNonNegativeInteger,
+  isStringInRange
+} from '../../lib/validation'
 
 /** PUT /api/menus/:id（EDIT 位）— 更新（to 传 null 转为目录节点）。 */
 export default defineEventHandler(async (event) => {
@@ -28,6 +32,30 @@ export default defineEventHandler(async (event) => {
     ])
     if (invalidBoolean) {
       throw new ServerApiError(400, 'VALIDATION_ERROR', `${invalidBoolean} 必须为布尔值`)
+    }
+
+    if (
+      body.label !== undefined
+      && !isStringInRange(body.label, 1, 20)
+    ) {
+      throw new ServerApiError(
+        400,
+        'VALIDATION_ERROR',
+        'label 长度须为 1-20 个字符'
+      )
+    }
+    if (
+      body.icon !== undefined
+      && !isStringInRange(body.icon, 1, 30)
+    ) {
+      throw new ServerApiError(
+        400,
+        'VALIDATION_ERROR',
+        'icon 长度须为 1-30 个字符'
+      )
+    }
+    if (body.sort !== undefined && !isNonNegativeInteger(body.sort)) {
+      throw new ServerApiError(400, 'VALIDATION_ERROR', 'sort 必须为非负整数')
     }
 
     const node = await updateMenu(

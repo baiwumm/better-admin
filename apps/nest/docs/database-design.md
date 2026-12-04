@@ -521,3 +521,4 @@ role_menus.permissions  (某角色在该菜单授权了哪些位，子集)
 | 2026-09-22 | v0.13 | §2.1 `users` 补录两个长期缺失的列：**`gender`**（`text` 可空，v1.6.0 阶段 2 补充、迁移 `0008_*`）与 **`token_version`**（`integer notNull default 0`，契约 v1.2、迁移 `0001_*`，JWT `ver` claim 的载体，改密/封禁/撤销时 +1 实现全端强制下线，机制引 mechanisms §5）。两列均按 `src/db/schema/users.schema.ts` 实际定义与注释撰写。（仓库根 `docs/launch-audit.md` #53） |
 | 2026-12-04 | v0.14 | 契约 v1.14.2：公告 `remind` 仅允许 `published`；`withdraw` 同事务清理对应 `notice_publish` / `notice_remind` 站内信，避免死链接。无 Schema / 迁移变化。 |
 | 2026-12-04 | v0.15 | 契约 v1.14.3：`DELETE /logs?ids=` 单次最多 200 个 ID，超限 400 `VALIDATION_ERROR`；空列表 / 无效 ID 仍为 `INVALID_OPERATION`。无 Schema / 迁移变化。 |
+| 2026-12-04 | v0.16 | 契约 v1.14.4：三端入参校验口径对齐，组织 `code` / `parentId` 显式空串收敛为 400，列表 `keyword` / `search` 统一 trim。无 Schema / 迁移变化。 |

@@ -3,7 +3,10 @@ import { requireAuthUser } from '../lib/route-auth'
 import { createMenu } from '../lib/menus-service'
 import { ServerApiError } from '../lib/http'
 import { jsonOk, handleRouteError } from '../lib/route-helpers'
-import { findInvalidBooleanField } from '../lib/validation'
+import {
+  findInvalidBooleanField,
+  isNonNegativeInteger
+} from '../lib/validation'
 
 /** POST /api/menus（契约，ADD 位）— 创建顶级/指定父级菜单。 */
 export default defineEventHandler(async (event) => {
@@ -34,6 +37,10 @@ export default defineEventHandler(async (event) => {
     ])
     if (invalidBoolean) {
       throw new ServerApiError(400, 'VALIDATION_ERROR', `${invalidBoolean} 必须为布尔值`)
+    }
+
+    if (body.sort !== undefined && !isNonNegativeInteger(body.sort)) {
+      throw new ServerApiError(400, 'VALIDATION_ERROR', 'sort 必须为非负整数')
     }
 
     const node = await createMenu(

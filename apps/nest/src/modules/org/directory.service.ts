@@ -62,8 +62,10 @@ export class DirectoryService {
       const subtreeIds = await collectDeptSubtreeIds(query.deptId);
       conditions.push(inArray(users.deptId, subtreeIds));
     }
-    if (query.keyword) {
-      const pattern = `%${query.keyword}%`;
+    const normalizedKeyword = query.keyword?.trim();
+
+    if (normalizedKeyword) {
+      const pattern = `%${normalizedKeyword}%`;
       conditions.push(
         sql`(${users.displayName} ILIKE ${pattern} OR ${users.employeeNo} ILIKE ${pattern} OR ${users.username} ILIKE ${pattern})`,
       );

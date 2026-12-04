@@ -5,6 +5,7 @@ import { requireAuthUser } from "@/lib/server/route-auth";
 import { createDept, listDepts } from "@/lib/server/depts-service";
 import { ServerApiError } from "@/lib/server/http";
 import { jsonList, jsonOk, handleRouteError } from "@/lib/server/route-helpers";
+import { isNonEmptyString, isStringInRange } from "@/lib/server/validation";
 
 /**
  * /api/org/depts 集合路由（契约）：
@@ -54,11 +55,26 @@ export async function POST(request: NextRequest) {
         "name 不能超过 100 个字符",
       );
     }
-    if (typeof body.code === "string" && body.code.length > 50) {
+    if (
+      body.code !== undefined &&
+      body.code !== null &&
+      !isStringInRange(body.code, 1, 50)
+    ) {
       throw new ServerApiError(
         400,
         "VALIDATION_ERROR",
-        "code 不能超过 50 个字符",
+        "code 长度须为 1-50 个字符",
+      );
+    }
+    if (
+      body.parentId !== undefined &&
+      body.parentId !== null &&
+      !isNonEmptyString(body.parentId)
+    ) {
+      throw new ServerApiError(
+        400,
+        "VALIDATION_ERROR",
+        "parentId 必须为非空字符串或 null",
       );
     }
 
