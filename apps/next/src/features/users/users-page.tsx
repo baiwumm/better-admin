@@ -58,6 +58,7 @@ import { createListStore } from "@/hooks/create-list-store";
 import { useListQuery } from "@/hooks/use-list-query";
 import { useTranslation } from "@/i18n";
 import { formatDateTime } from "@/lib/format-date";
+import { isProtectedUser as isUserProtected } from "@/lib/user-protection";
 import { useAuthStore } from "@/stores/auth-store";
 
 /**
@@ -83,11 +84,8 @@ const useUsersListStore = createListStore<{ status: string | null }>({
 export function UsersPage() {
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
-  const currentUserId = useAuthStore((state) => state.user?.id);
-  // 规则 3 豁免：当前登录用户自身为 super_admin 时可操作其他 super_admin 用户
-  const currentUserIsSuperAdmin = useAuthStore(
-    (state) => state.user?.roles.includes("super_admin") ?? false,
-  );
+  const currentUser = useAuthStore((state) => state.user);
+  const currentUserId = currentUser?.id;
 
   /**
    * 目标用户是否受写操作保护（删除/停用/重置密码入口隐藏条件，v1.4.6）：
@@ -95,12 +93,8 @@ export function UsersPage() {
    * （操作者自身为 super_admin 时豁免最后一条，与后端校验对齐）。
    */
   const isProtectedUser = useCallback(
-    (user: User) =>
-      user.id === currentUserId ||
-      user.username === "admin" ||
-      (user.roles.some((r) => r.code === "super_admin") &&
-        !currentUserIsSuperAdmin),
-    [currentUserId, currentUserIsSuperAdmin],
+    (user: User) => isUserProtected(user, currentUser),
+    [currentUser],
   );
 
   const { canAdd, canEdit, canDelete, canBatchDelete, canResetPassword } =

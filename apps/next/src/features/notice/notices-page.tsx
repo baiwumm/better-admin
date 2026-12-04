@@ -54,6 +54,7 @@ import { useListQuery } from "@/hooks/use-list-query";
 import { useDict } from "@/stores/dict-store";
 import { useTranslation } from "@/i18n";
 import { formatDateTime } from "@/lib/format-date";
+import { isSuperAdminOperator } from "@/lib/user-protection";
 import { useAuthStore } from "@/stores/auth-store";
 
 /**
@@ -103,10 +104,9 @@ export function NoticesPage() {
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const userId = useAuthStore((state) => state.user?.id);
-  const currentUserId = useAuthStore((state) => state.user?.id);
-  const currentUserIsSuperAdmin = useAuthStore(
-    (state) => state.user?.roles.includes("super_admin") ?? false,
-  );
+  const currentUser = useAuthStore((state) => state.user);
+  const currentUserId = currentUser?.id;
+  const currentUserIsSuperAdmin = isSuperAdminOperator(currentUser);
   const { canAdd, canEdit, canDelete } = useMenuPermissions();
 
   // 发布人本人或 super_admin 才显示编辑/撤回/删除入口（与后端保护一致）
