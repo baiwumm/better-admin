@@ -833,7 +833,7 @@ export class UsersService {
     await db.transaction(async (tx) => {
       await tx
         .update(users)
-        .set({ passwordHash, tokenVersion: existing.tokenVersion + 1 })
+        .set({ passwordHash, tokenVersion: sql`${users.tokenVersion} + 1` })
         .where(eq(users.id, id));
       await tx.delete(refreshTokens).where(eq(refreshTokens.userId, id));
     });
@@ -861,12 +861,15 @@ export class UsersService {
     }
     // 封禁时 bump tokenVersion 并清空托管会话：已登录设备即刻全端下线；
     // 解封不 bump（恢复账号无需追加撤销）。
-    const bumpVersion =
-      status === 'disabled' ? existing.tokenVersion + 1 : existing.tokenVersion;
     const [row] = await db.transaction(async (tx) => {
       const [updated] = await tx
         .update(users)
-        .set({ status, tokenVersion: bumpVersion })
+        .set({
+          status,
+          ...(status === 'disabled'
+            ? { tokenVersion: sql`${users.tokenVersion} + 1` }
+            : {}),
+        })
         .where(eq(users.id, id))
         .returning();
       // 停用与清空托管会话同一事务（中途失败不留「已停用但会话存活」中间态）
