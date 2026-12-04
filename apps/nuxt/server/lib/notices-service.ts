@@ -139,6 +139,163 @@ async function computeStats(noticeId: string): Promise<{
   }
 }
 
+/** 管理列表统计视图（批量版返回结构，口径与逐条 computeStats 完全一致）。 */
+async function computeStatsBatch(
+  noticeIds: string[]
+): Promise<
+  Map<string, { readCount: number, totalCount: number, readRate: number | null }>
+> {
+  type Stats = {
+    readCount: number
+    totalCount: number
+    readRate: number | null
+  }
+  const map = new Map<string, Stats>()
+
+  for (const id of noticeIds) {
+    map.set(id, { readCount: 0, totalCount: 0, readRate: null })
+  }
+  if (noticeIds.length === 0) return map
+
+  // 1. 全页 scope 行一次取出并按公告分组，同时合并三粒度目标（跨公告去重）。
+  const scopeRows = await db
+    .select()
+    .from(noticeScopes)
+    .where(inArray(noticeScopes.noticeId, noticeIds))
+  const scopesByNotice = new Map<
+    string,
+    { scopeType: 'dept' | 'post' | 'user', targetId: string }[]
+  >()
+  for (const id of noticeIds) scopesByNotice.set(id, [])
+  const allDeptIds = new Set<string>()
+  const allPostIds = new Set<string>()
+  const allUserIds = new Set<string>()
+
+  for (const row of scopeRows) {
+    scopesByNotice.get(row.noticeId)?.push({
+      scopeType: row.scopeType as 'dept' | 'post' | 'user',
+      targetId: row.targetId
+    })
+    if (row.scopeType === 'dept') allDeptIds.add(row.targetId)
+    else if (row.scopeType === 'post') allPostIds.add(row.targetId)
+    else allUserIds.add(row.targetId)
+  }
+
+  // 2. 部门子树：每个不同部门目标一次递归 CTE，页内共享目标自然去重。
+  const subtreeByDept = new Map<string, string[]>()
+  for (const deptId of allDeptIds) {
+    subtreeByDept.set(deptId, await collectDeptSubtreeIds(deptId))
+  }
+
+  // 3. 范围解析三段合并（各 1 次查询，替代每公告 3 次）。
+  const usersByDept = new Map<string, Set<string>>()
+  const allSubtreeIds = new Set<string>()
+  for (const ids of subtreeByDept.values()) {
+    for (const id of ids) allSubtreeIds.add(id)
+  }
+  if (allSubtreeIds.size > 0) {
+    const rows = await db
+      .select({ id: users.id, deptId: users.deptId })
+      .from(users)
+      .where(
+        and(isNull(users.deletedAt), inArray(users.deptId, [...allSubtreeIds]))
+      )
+    for (const row of rows) {
+      if (!row.deptId) continue
+      let set = usersByDept.get(row.deptId)
+      if (!set) {
+        set = new Set<string>()
+        usersByDept.set(row.deptId, set)
+      }
+      set.add(row.id)
+    }
+  }
+
+  const usersByPost = new Map<string, Set<string>>()
+  if (allPostIds.size > 0) {
+    const rows = await db
+      .select({ userId: userPosts.userId, postId: userPosts.postId })
+      .from(userPosts)
+      .innerJoin(
+        users,
+        and(eq(userPosts.userId, users.id), isNull(users.deletedAt))
+      )
+      .where(inArray(userPosts.postId, [...allPostIds]))
+    for (const row of rows) {
+      let set = usersByPost.get(row.postId)
+      if (!set) {
+        set = new Set<string>()
+        usersByPost.set(row.postId, set)
+      }
+      set.add(row.userId)
+    }
+  }
+
+  const validDirectUsers = new Set<string>()
+  if (allUserIds.size > 0) {
+    const rows = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(and(isNull(users.deletedAt), inArray(users.id, [...allUserIds])))
+    for (const row of rows) validDirectUsers.add(row.id)
+  }
+
+  // 4. 内存组装每公告范围用户集合（三类并集、含离职），并求全页并集。
+  const scopeUsersByNotice = new Map<string, Set<string>>()
+  const unionUsers = new Set<string>()
+  for (const id of noticeIds) {
+    const scopedUsers = new Set<string>()
+    for (const scope of scopesByNotice.get(id) ?? []) {
+      if (scope.scopeType === 'dept') {
+        for (const deptId of subtreeByDept.get(scope.targetId) ?? []) {
+          for (const userId of usersByDept.get(deptId) ?? []) {
+            scopedUsers.add(userId)
+          }
+        }
+      } else if (scope.scopeType === 'post') {
+        for (const userId of usersByPost.get(scope.targetId) ?? []) {
+          scopedUsers.add(userId)
+        }
+      } else if (validDirectUsers.has(scope.targetId)) {
+        scopedUsers.add(scope.targetId)
+      }
+    }
+    scopeUsersByNotice.set(id, scopedUsers)
+    for (const userId of scopedUsers) unionUsers.add(userId)
+  }
+
+  // 5. 已读明细一次取出，按公告与范围用户集合求交集计数。
+  if (unionUsers.size > 0) {
+    const readRows = await db
+      .select({
+        noticeId: noticeReadRecords.noticeId,
+        userId: noticeReadRecords.userId
+      })
+      .from(noticeReadRecords)
+      .where(
+        and(
+          inArray(noticeReadRecords.noticeId, noticeIds),
+          inArray(noticeReadRecords.userId, [...unionUsers])
+        )
+      )
+    for (const row of readRows) {
+      const scope = scopeUsersByNotice.get(row.noticeId)
+      const stats = map.get(row.noticeId)
+      if (scope && stats && scope.has(row.userId)) stats.readCount += 1
+    }
+  }
+
+  // 6. 分母与已读率（百分比两位小数，与逐条版一致）。
+  for (const [id, stats] of map) {
+    const total = scopeUsersByNotice.get(id)?.size ?? 0
+    stats.totalCount = total
+    stats.readRate
+      = total === 0 ? null : Math.round((stats.readCount / total) * 10000) / 100
+  }
+
+  return map
+}
+
 /** 批量装载多条公告的范围明细（含 targetName 回填）：全页 4 组查询。 */
 async function loadScopesBatch(
   noticeIds: string[]
@@ -651,12 +808,17 @@ export async function listNotices(params: NoticeListParams): Promise<{
   const noticeIds = rows.map(r => r.id)
   const scopesByNotice = await loadScopesBatch(noticeIds)
   const readersByNotice = await loadReadersBatch(noticeIds)
+  const statsByNotice = await computeStatsBatch(noticeIds)
 
   const data: NoticeView[] = []
 
   for (const row of rows) {
     const scopes = scopesByNotice.get(row.id) ?? []
-    const stats = await computeStats(row.id)
+    const stats = statsByNotice.get(row.id) ?? {
+      readCount: 0,
+      totalCount: 0,
+      readRate: null
+    }
 
     data.push({
       ...row,
