@@ -44,6 +44,7 @@ import {
 } from "./dict-type-form-dialog";
 
 import { ConfirmDialog } from "@/components/common/confirm-dialog/confirm-dialog";
+import { ErrorContent } from "@/components/common/error-content/error-content";
 import { DataTable } from "@/components/common/data-table";
 import {
   DataTableSearchReset,
@@ -439,6 +440,15 @@ export function DictsPage() {
                 </div>
               ))}
             </div>
+          ) : typesQuery.isError ? (
+            <ErrorContent
+              action={
+                <Button size="sm" onPress={() => void typesQuery.refetch()}>
+                  {t("common.retry")}
+                </Button>
+              }
+              title={t("common.loadError")}
+            />
           ) : filteredTypes.length === 0 ? (
             <Typography color="muted" type="body-xs">
               {t(
@@ -576,8 +586,10 @@ export function DictsPage() {
                 </div>
               )
             }
+            isError={itemsQuery.isError}
             isLoading={itemsQuery.isLoading || itemsQuery.isFetching}
             table={table}
+            onRetry={() => void itemsQuery.refetch()}
           />
         </div>
       </div>

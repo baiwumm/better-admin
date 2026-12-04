@@ -44,7 +44,7 @@ function getPermissionBaseName(item: PermissionItem, t: TFunction) {
 export function PermissionsPage() {
   const { t } = useTranslation();
   const userId = useAuthStore((state) => state.user?.id);
-  const { data, isLoading } = usePermissions();
+  const { data, isLoading, isError, refetch } = usePermissions();
   // 搜索采用提交式语义：输入框输入 → 「搜索」按钮 / Enter 应用，「重置」清空
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
@@ -170,8 +170,10 @@ export function PermissionsPage() {
         aria-label={t("menu.pageTitle.permissions")}
         className="w-full"
         contentClassName="min-w-140"
+        isError={isError}
         isLoading={isLoading}
         table={table}
+        onRetry={() => void refetch()}
       />
     </div>
   );

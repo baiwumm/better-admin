@@ -32,6 +32,7 @@ import {
 } from "./menus-tree-table";
 
 import { ConfirmDialog } from "@/components/common/confirm-dialog/confirm-dialog";
+import { ErrorContent } from "@/components/common/error-content/error-content";
 import {
   DataTableSearchReset,
   DataTableToolbar,
@@ -65,7 +66,7 @@ export function MenusPage() {
 
   // staleTime 0：任何一次访问都取最新（菜单数据要求强一致）
   // keepPreviousData：搜索切换/保存刷新时保留旧数据，配合轻遮罩（Antd 风格）
-  const { data, isLoading, isFetching } = useQuery({
+  const { data, isLoading, isFetching, isError, refetch } = useQuery({
     queryKey: [...MENUS_TREE_QUERY_KEY, appliedSearch],
     queryFn: () => fetchManageMenuTree(appliedSearch),
     placeholderData: keepPreviousData,
@@ -195,12 +196,25 @@ export function MenusPage() {
       </DataTableToolbar>
 
       <div className="relative">
-        {isLoading && (
-          <div className="absolute inset-0 z-10 grid place-items-center bg-default/60">
-            <Spinner size="md" />
-          </div>
+        {isError ? (
+          <ErrorContent
+            action={
+              <Button size="sm" onPress={() => void refetch()}>
+                {t("common.retry")}
+              </Button>
+            }
+            title={t("common.loadError")}
+          />
+        ) : (
+          <>
+            {isLoading && (
+              <div className="absolute inset-0 z-10 grid place-items-center bg-default/60">
+                <Spinner size="md" />
+              </div>
+            )}
+            <MenusTreeTable isLoading={isFetching} table={table} />
+          </>
         )}
-        <MenusTreeTable isLoading={isFetching} table={table} />
       </div>
 
       <MenuFormDialog
