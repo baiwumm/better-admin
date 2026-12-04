@@ -47,11 +47,13 @@ async function resolveSeedId(
   return row.id;
 }
 
-async function seed() {
+type SeedTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+async function seed(tx: SeedTransaction, passwordHash: string) {
   // ---------- 角色（按 code 幂等） ----------
   const superAdminRoleId = await resolveSeedId(
     async () => {
-      const [row] = await db
+      const [row] = await tx
         .select({ id: roles.id })
         .from(roles)
         .where(eq(roles.code, SUPER_ADMIN_ROLE_CODE))
@@ -59,7 +61,7 @@ async function seed() {
       return row;
     },
     async () => {
-      const [row] = await db
+      const [row] = await tx
         .insert(roles)
         .values({
           id: nanoid(),
@@ -77,7 +79,7 @@ async function seed() {
   // admin 角色当前无绑定引用，仍需保证存在（保留解析调用触发插入）
   await resolveSeedId(
     async () => {
-      const [row] = await db
+      const [row] = await tx
         .select({ id: roles.id })
         .from(roles)
         .where(eq(roles.code, 'admin'))
@@ -85,7 +87,7 @@ async function seed() {
       return row;
     },
     async () => {
-      const [row] = await db
+      const [row] = await tx
         .insert(roles)
         .values({
           id: nanoid(),
@@ -104,9 +106,8 @@ async function seed() {
   // 已有 admin 的库上重跑 seed 时插入被跳过，必须查回真实 id，
   // 否则后续 user_roles 引用随机 id 触发外键违规
   const adminUserId = nanoid();
-  const passwordHash = await hash(SEED_ADMIN_PASSWORD, BCRYPT_ROUNDS);
 
-  const [adminInsertRow] = await db
+  const [adminInsertRow] = await tx
     .insert(users)
     .values({
       id: adminUserId,
@@ -122,7 +123,7 @@ async function seed() {
   const adminResolvedId =
     adminInsertRow?.id ??
     (
-      await db
+      await tx
         .select({ id: users.id })
         .from(users)
         .where(eq(users.username, 'admin'))
@@ -134,7 +135,7 @@ async function seed() {
   }
 
   // 关联 admin → super_admin
-  await db
+  await tx
     .insert(userRoles)
     .values({ userId: adminResolvedId, roleId: superAdminRoleId })
     .onConflictDoNothing();
@@ -162,7 +163,7 @@ async function seed() {
   const resolveMenu = (i18nKey: string, values: MenuInsertValues) =>
     resolveSeedId(
       async () => {
-        const [row] = await db
+        const [row] = await tx
           .select({ id: menus.id })
           .from(menus)
           .where(eq(menus.i18nKey, i18nKey))
@@ -170,7 +171,7 @@ async function seed() {
         return row;
       },
       async () => {
-        const [row] = await db
+        const [row] = await tx
           .insert(menus)
           .values({ ...values, i18nKey, id: nanoid() })
           .returning({ id: menus.id });
@@ -319,7 +320,7 @@ async function seed() {
     mNotices,
     mOrgChart,
   ];
-  await db
+  await tx
     .insert(roleMenus)
     .values(
       allMenuIds.map((menuId) => ({
@@ -332,7 +333,7 @@ async function seed() {
     .onConflictDoNothing();
 
   // ---------- 字典初值 ----------
-  await db
+  await tx
     .insert(dictTypes)
     .values([
       {
@@ -356,7 +357,7 @@ async function seed() {
     ])
     .onConflictDoNothing();
 
-  await db
+  await tx
     .insert(dictItems)
     .values([
       {
@@ -446,7 +447,13 @@ async function seed() {
   console.log('[seed] Phase 2 种子数据写入完成。');
 }
 
-seed()
+async function runSeed() {
+  // bcrypt 计算不占数据库事务，避免哈希期间无谓持锁。
+  const passwordHash = await hash(SEED_ADMIN_PASSWORD, BCRYPT_ROUNDS);
+  await db.transaction((tx) => seed(tx, passwordHash));
+}
+
+runSeed()
   .then(() => process.exit(0))
   .catch((err) => {
      
