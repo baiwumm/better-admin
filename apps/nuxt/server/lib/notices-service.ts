@@ -1320,10 +1320,15 @@ export async function withdrawNotice(
     )
   }
 
-  await db
-    .update(notices)
-    .set({ status: 'withdrawn' })
-    .where(eq(notices.id, id))
+  await db.transaction(async (tx) => {
+    await tx
+      .update(notices)
+      .set({ status: 'withdrawn' })
+      .where(eq(notices.id, id))
+    await tx
+      .delete(notifications)
+      .where(eq(notifications.link, `/org/notices/${id}`))
+  })
   await writeLog('notice.withdraw', user.id, {
     id,
     title: existing.title
@@ -1494,6 +1499,13 @@ export async function remindNotice(
     throw new ServerApiError(404, 'NOTICE_NOT_FOUND', '公告不存在')
   }
   assertNoticeOperator(notice, user)
+  if (notice.status !== 'published') {
+    throw new ServerApiError(
+      409,
+      'NOTICE_NOT_PUBLISHED',
+      '仅已发布的公告可催办'
+    )
+  }
 
   // 24h 防频
   const [recent] = await db

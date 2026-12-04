@@ -386,6 +386,8 @@ role_menus.permissions  (某角色在该菜单授权了哪些位，子集)
 
 索引：`notifications_recipient_idx (recipient_id, read_at)`。**顶栏铃铛的数据源**（未读数 = read_at IS NULL 计数）。
 
+契约 v1.14.2 状态机约束：公告 `withdraw` 时，在同一事务内删除 `link = '/org/notices/{id}'` 的 `notice_publish` / `notice_remind` 站内信，避免撤回后出现死链接；`remind` 仅允许 `published` 公告，其他状态返回 409 `NOTICE_NOT_PUBLISHED`。无表结构变化。
+
 ### 2.18 `refresh_tokens`（刷新令牌托管，契约 v1.2 建表，迁移 `0001_*`）
 
 | 字段 | 类型 | 约束 | 说明 |
@@ -517,3 +519,4 @@ role_menus.permissions  (某角色在该菜单授权了哪些位，子集)
 | 2026-09-22 | v0.11 | 本文档清账（**纯文档修正，零 Schema / 零契约变更**，背景见仓库根 `docs/launch-audit.md` #50）：① 新增 §2.18 `refresh_tokens` 小节——该表自契约 v1.2（迁移 `0001_*`）起即存在，此前 §2 长期无小节，现按 `refresh_tokens.schema.ts` 逐列补录，并记明用途、轮换/撤销链路与 `REFRESH_TOKEN_CLEANUP_*` 清理机制。② §2 标题计数改准：`pgTable(` 声明 **18** 处 / 库中物理表 **17** 张（与 `drizzle/meta/0009_snapshot.json` 一致），并注明 `settings` 声明未进 barrel、不参与迁移生成。③ §2.8 表述纠偏：「已移除」易被误读为「表还在库里」——现写明物理表已由 `0002_*` DROP、源码仍留一份无引用的死声明（不动 schema、不删表）。④ §2.9 日志清理由「建议」改为已实现事实（`LOG_RETENTION_DAYS` / `LOG_CLEANUP_CRON` / `LOG_CLEANUP_ENABLED`）。⑤ §9 历史行按日期+版本重排为升序（此前 v0.10 在 v0.6 之上、v0.9 在 v0.5 之下），**行内容逐字未改**，仅版式排序。 |
 | 2026-09-22 | v0.12 | **类型列口径对齐实现（纯文档，零 Schema 变更）**：§2 各表类型列原写 `varchar(N)`，实测 drizzle schema（`src/db/schema/*.ts`）与全部迁移 SQL（`drizzle/*.sql`）**零 `varchar`**，字符串列一律 `text`（含 `text[]` 数组列），长度与格式约束在 DTO / class-validator 层。33 处类型统一改写为 `text（≤N）`，N 保留原设计意图备查；§2 头新增「类型口径」说明块，明确用户输入列的 N 为 DTO 实际校验上限、服务端自写列（`logs.ip` / `logs.user_agent`）无 DTO 约束仅作容量参考。裁决依据：不把 schema 改回 varchar，避免五端共用线上库做无收益迁移（仓库根 `docs/launch-audit.md` #54）。 |
 | 2026-09-22 | v0.13 | §2.1 `users` 补录两个长期缺失的列：**`gender`**（`text` 可空，v1.6.0 阶段 2 补充、迁移 `0008_*`）与 **`token_version`**（`integer notNull default 0`，契约 v1.2、迁移 `0001_*`，JWT `ver` claim 的载体，改密/封禁/撤销时 +1 实现全端强制下线，机制引 mechanisms §5）。两列均按 `src/db/schema/users.schema.ts` 实际定义与注释撰写。（仓库根 `docs/launch-audit.md` #53） |
+| 2026-12-04 | v0.14 | 契约 v1.14.2：公告 `remind` 仅允许 `published`；`withdraw` 同事务清理对应 `notice_publish` / `notice_remind` 站内信，避免死链接。无 Schema / 迁移变化。 |

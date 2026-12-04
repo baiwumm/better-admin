@@ -1002,10 +1002,15 @@ export class NoticesService {
       });
     }
 
-    await db
-      .update(notices)
-      .set({ status: 'withdrawn' })
-      .where(eq(notices.id, id));
+    await db.transaction(async (tx) => {
+      await tx
+        .update(notices)
+        .set({ status: 'withdrawn' })
+        .where(eq(notices.id, id));
+      await tx
+        .delete(notifications)
+        .where(eq(notifications.link, `/org/notices/${id}`));
+    });
     await this.writeLog('notice.withdraw', user.id, { id, title: existing.title });
     return this.findVisibleDetail(id, user);
   }
@@ -1133,6 +1138,12 @@ export class NoticesService {
       });
     }
     this.assertNoticeOperator(notice, user);
+    if (notice.status !== 'published') {
+      throw new ConflictException({
+        code: 'NOTICE_NOT_PUBLISHED',
+        message: '仅已发布的公告可催办',
+      });
+    }
 
     // 24h 防频
     const [recent] = await db

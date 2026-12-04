@@ -118,7 +118,7 @@ export function getNoticeErrorMessage(error: unknown): string {
     case "NOTICE_NOT_PUBLISHED":
       return getErrorMessage(
         "errors.notices.notPublished",
-        "仅已发布的公告可撤回",
+        "仅已发布的公告可执行该操作",
       );
     case "NOTICE_NOT_VISIBLE":
       return getErrorMessage(

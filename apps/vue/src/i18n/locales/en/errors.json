@@ -44,7 +44,7 @@
   "errors.notFound.title": "Page Not Found",
   "errors.notices.noUnread": "No unread members to remind",
   "errors.notices.notFound": "Notice not found",
-  "errors.notices.notPublished": "Only published notices can be withdrawn",
+  "errors.notices.notPublished": "Only published notices can perform this operation",
   "errors.notices.notPublisher": "Only the publisher or a super admin can operate this notice",
   "errors.notices.notVisible": "You are not in the scope of this notice",
   "errors.notices.remindTooFrequent": "Already reminded within 24 hours. Please try later",
