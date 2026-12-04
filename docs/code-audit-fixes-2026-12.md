@@ -110,7 +110,7 @@ Next / Nuxt 两端服务端目前没有任何自动化测试（审计 H-7），�
 | L-2 | `seed.ts` 无整体事务 | `seed()` 主体套事务 | 否 | ✅ |
 | L-3 | Nest 无优雅关闭（helmet 另见 §4） | `enableShutdownHooks()` + 关闭时 `pool.end()` | 否 | ✅ |
 | L-5 | refresh 入口 catch-all 把 DB 故障归一为 401 | 仅验签失败 / 托管记录不存在 / `ver` 不一致抛 401，其余重抛 | 是：DB 故障返回 500 并落日志 | ✅ |
-| L-6 | 头像上传链路加固点 | c 先校验 `file.size` 再读内容；d 按扩展名做魔数嗅探（a、b 待确认） | d 是：伪装成图片的文件被拒 | ⬜ |
+| L-6 | 头像上传链路加固点 | c 先校验 `file.size` 再读内容；d 按扩展名做魔数嗅探（a、b 待确认） | d 是：伪装成图片的文件被拒 | ✅（c/d） |
 | L-7 | 登录 `username` 处理口径漂移 | Nest `LoginDto.username` 补 `@Transform` trim | 是：`" admin"` 可登录 | ⬜ |
 | L-8 | Next proxy matcher 的排除前缀无词边界 | 静态资源排除项收紧 | 否：当前路由表下守卫行为不变 | ⬜ |
 | L-9 | 注释与实现不一致（6 处） | 逐条改为与现状一致 | 否 | ⬜ |

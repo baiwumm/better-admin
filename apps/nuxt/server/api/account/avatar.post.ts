@@ -1,6 +1,7 @@
 import { requireAuthUser } from '../../lib/route-auth'
 import { updateAccountAvatar } from '../../lib/account-service'
 import { ServerApiError } from '../../lib/http'
+import { assertValidAvatarFile } from '../../lib/avatar-storage'
 import { jsonOk, handleRouteError } from '../../lib/route-helpers'
 
 /**
@@ -19,6 +20,8 @@ export default defineEventHandler(async (event) => {
       throw new ServerApiError(400, 'AVATAR_FILE_INVALID', '未提供头像文件')
     }
 
+    // 先校验元数据，避免超大文件先被完整读入内存。
+    assertValidAvatarFile({ mimetype: file.type, size: file.size })
     const buffer = Buffer.from(await file.arrayBuffer())
     const result = await updateAccountAvatar(user.id, {
       buffer,
