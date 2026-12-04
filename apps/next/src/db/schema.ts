@@ -90,7 +90,9 @@ export const users = pgTable(
     website: text(),
     githubUsername: text("github_username"),
     xUsername: text("x_username"),
-    deptId: text("dept_id").references((): AnyPgColumn => depts.id),
+    deptId: text("dept_id").references((): AnyPgColumn => depts.id, {
+      onDelete: "set null",
+    }),
     employeeNo: text("employee_no"),
     employmentStatus: text("employment_status"),
     entryDate: date("entry_date"),
@@ -172,6 +174,11 @@ export const dictItems = pgTable(
       .$onUpdate(() => new Date().toISOString()),
   },
   (table) => [
+    uniqueIndex("dict_items_type_label_unique").using(
+      "btree",
+      table.typeCode.asc().nullsLast().op("text_ops"),
+      table.label.asc().nullsLast().op("text_ops"),
+    ),
     uniqueIndex("dict_items_type_value_unique").using(
       "btree",
       table.typeCode.asc().nullsLast().op("text_ops"),
