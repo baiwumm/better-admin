@@ -442,8 +442,16 @@ export class RolesService {
       assertValidBits(m.permissions);
     }
 
-    // 全量替换：先删后插（事务）
+    // 全量替换：先锁角色行再删后插（事务），串行化同一角色的并发授权保存。
     await db.transaction(async (tx) => {
+      const locked = await tx
+        .select({ id: roles.id })
+        .from(roles)
+        .where(eq(roles.id, id))
+        .for('update');
+      if (locked.length === 0) {
+        throw new NotFoundException({ code: 'ROLE_NOT_FOUND', message: '角色不存在' });
+      }
       await tx.delete(roleMenus).where(eq(roleMenus.roleId, id));
       if (dto.menus.length > 0) {
         await tx.insert(roleMenus).values(
