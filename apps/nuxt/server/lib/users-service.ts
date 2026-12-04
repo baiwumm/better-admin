@@ -424,6 +424,38 @@ async function assertTargetOperable(
   return
 }
 
+/** 批量保护校验：任一目标命中即整体拒绝，错误码按本人 → admin → super_admin 优先级判定。 */
+async function assertBatchOperable(
+  operator: AuthUser,
+  targets: { id: string, username: string }[]
+): Promise<void> {
+  if (targets.some(target => target.id === operator.id)) {
+    throw new ServerApiError(
+      400,
+      'SELF_OPERATION_FORBIDDEN',
+      '不能对当前登录用户执行该操作'
+    )
+  }
+  if (targets.some(target => target.username === 'admin')) {
+    throw new ServerApiError(403, 'ADMIN_USER_PROTECTED', '内置管理员受保护')
+  }
+
+  const superAdminUserIds = await filterSuperAdminIds([
+    ...targets.map(target => target.id),
+    operator.id
+  ])
+  const hasProtectedTarget = targets.some(target =>
+    superAdminUserIds.has(target.id)
+  )
+  if (hasProtectedTarget && !superAdminUserIds.has(operator.id)) {
+    throw new ServerApiError(
+      403,
+      'SUPER_ADMIN_USER_PROTECTED',
+      '超级管理员绑定的用户受保护'
+    )
+  }
+}
+
 /** 校验 roleIds 中是否包含 super_admin 角色 */
 async function roleContainsSuperAdmin(roleIds: string[]): Promise<boolean> {
   if (roleIds.length === 0) return false
@@ -873,11 +905,13 @@ export async function batchRemoveUsers(
   }
 
   const rows = await db
-    .select()
+    .select({ id: users.id, username: users.username })
     .from(users)
     .where(and(inArray(users.id, ids), isNull(users.deletedAt)))
+  const validIds = new Set(rows.map(row => row.id))
+  const invalid = ids.filter(id => !validIds.has(id))
 
-  if (rows.length !== ids.length) {
+  if (invalid.length > 0) {
     throw new ServerApiError(
       400,
       'INVALID_OPERATION',
@@ -885,10 +919,7 @@ export async function batchRemoveUsers(
     )
   }
 
-  for (const id of ids) {
-    // 保护校验逐个执行（任一命中整体拒绝），但不重复返回 404（上面已校验）
-    await assertTargetOperable(operator, id)
-  }
+  await assertBatchOperable(operator, rows)
 
   await db.transaction(async (tx) => {
     await tx
