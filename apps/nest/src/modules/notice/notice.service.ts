@@ -1209,10 +1209,12 @@ export class NoticesService {
       );
     let published = 0;
     for (const notice of due) {
-      await db
+      const updated = await db
         .update(notices)
         .set({ status: 'published' })
-        .where(eq(notices.id, notice.id));
+        .where(and(eq(notices.id, notice.id), eq(notices.status, 'draft')))
+        .returning({ id: notices.id });
+      if (updated.length === 0) continue;
       await this.notifyScopePublish(
         db,
         notice.id,

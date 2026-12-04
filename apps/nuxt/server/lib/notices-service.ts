@@ -442,8 +442,11 @@ async function buildDeptPathMap(): Promise<Map<string, string>> {
 }
 
 /** 收集组织及其全部下级组织 ID（未删除；递归 CTE）。 */
-async function collectDeptSubtreeIds(deptId: string): Promise<string[]> {
-  const result = await db.execute(sql`
+async function collectDeptSubtreeIds(
+  deptId: string,
+  client: DbClient = db
+): Promise<string[]> {
+  const result = await client.execute(sql`
     WITH RECURSIVE dept_tree AS (
       SELECT id FROM depts WHERE id = ${deptId} AND deleted_at IS NULL
       UNION ALL
@@ -461,7 +464,8 @@ async function collectDeptSubtreeIds(deptId: string): Promise<string[]> {
  * 解析公告发布范围内的全部用户 ID（三粒度并集去重，仅未删除用户）。
  */
 async function resolveScopeUserIds(
-  scopes: { scopeType: string, targetId: string }[]
+  scopes: { scopeType: string, targetId: string }[],
+  client: DbClient = db
 ): Promise<string[]> {
   const collected = new Set<string>()
   const deptIds = scopes
@@ -478,7 +482,9 @@ async function resolveScopeUserIds(
     const subtreeIds = new Set<string>()
 
     for (const deptId of deptIds) {
-      for (const id of await collectDeptSubtreeIds(deptId)) subtreeIds.add(id)
+      for (const id of await collectDeptSubtreeIds(deptId, client)) {
+        subtreeIds.add(id)
+      }
     }
     if (subtreeIds.size > 0) {
       const rows = await db
@@ -680,7 +686,8 @@ export async function notifyScopePublish(
     scopeRows.map(r => ({
       scopeType: r.scopeType as 'dept' | 'post' | 'user',
       targetId: r.targetId
-    }))
+    })),
+    client
   )
 
   if (userIds.length === 0) return 0
@@ -721,11 +728,25 @@ export async function publishDueNotices(): Promise<number> {
   let published = 0
 
   for (const notice of due) {
-    await db
-      .update(notices)
-      .set({ status: 'published' })
-      .where(eq(notices.id, notice.id))
-    await notifyScopePublish(notice.id, notice.title, notice.content ?? null)
+    const didPublish = await db.transaction(async (tx) => {
+      const updated = await tx
+        .update(notices)
+        .set({ status: 'published' })
+        .where(and(eq(notices.id, notice.id), eq(notices.status, 'draft')))
+        .returning({ id: notices.id })
+      if (updated.length === 0) return false
+
+      await notifyScopePublish(
+        notice.id,
+        notice.title,
+        notice.content ?? null,
+        tx
+      )
+
+      return true
+    })
+    if (!didPublish) continue
+
     await writeLog('notice.auto_publish', null, {
       id: notice.id,
       title: notice.title
