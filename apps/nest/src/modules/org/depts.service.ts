@@ -579,15 +579,20 @@ export class DeptsService {
     }
 
     await db.transaction(async (tx) => {
-      for (const item of dto.items) {
-        await tx
-          .update(depts)
-          .set({
-            parentId: item.parentId ?? null,
-            sort: item.sort ?? 0,
-          })
-          .where(eq(depts.id, item.id));
-      }
+      const parentIdCases = dto.items.map(
+        (item) => sql`when ${item.id} then ${item.parentId ?? null}`,
+      );
+      const sortCases = dto.items.map(
+        (item) => sql`when ${item.id} then ${item.sort ?? 0}`,
+      );
+
+      await tx
+        .update(depts)
+        .set({
+          parentId: sql`case ${depts.id} ${sql.join(parentIdCases, sql.raw(' '))} else ${depts.parentId} end`,
+          sort: sql`case ${depts.id} ${sql.join(sortCases, sql.raw(' '))} else ${depts.sort} end`,
+        })
+        .where(inArray(depts.id, ids));
     });
     await this.writeLog('dept.sort', operatorId, { items: dto.items });
     return null;
