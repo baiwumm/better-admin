@@ -294,9 +294,6 @@ function NoticeFormModal({
       onSaved(saved, mode);
       onOpenChange(false);
     },
-    onError: (error) => {
-      toast.danger(error instanceof Error ? error.message : String(error));
-    },
   });
 
   // 校验失败由各字段下方 FieldError 呈现（react-hook-form errors → isInvalid），
