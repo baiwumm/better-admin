@@ -108,7 +108,7 @@ Next / Nuxt 两端服务端目前没有任何自动化测试（审计 H-7），�
 | --- | --- | --- | --- | --- |
 | L-1 | `clean-logs` 脚本单条 `DELETE` 不分批 | 改为 `LIMIT 1000` 循环，对齐 Nest | 否 | ✅ |
 | L-2 | `seed.ts` 无整体事务 | `seed()` 主体套事务 | 否 | ✅ |
-| L-3 | Nest 无优雅关闭（helmet 另见 §4） | `enableShutdownHooks()` + 关闭时 `pool.end()` | 否 | ⬜ |
+| L-3 | Nest 无优雅关闭（helmet 另见 §4） | `enableShutdownHooks()` + 关闭时 `pool.end()` | 否 | ✅ |
 | L-5 | refresh 入口 catch-all 把 DB 故障归一为 401 | 仅验签失败 / 托管记录不存在 / `ver` 不一致抛 401，其余重抛 | 是：DB 故障返回 500 并落日志 | ⬜ |
 | L-6 | 头像上传链路加固点 | c 先校验 `file.size` 再读内容；d 按扩展名做魔数嗅探（a、b 待确认） | d 是：伪装成图片的文件被拒 | ⬜ |
 | L-7 | 登录 `username` 处理口径漂移 | Nest `LoginDto.username` 补 `@Transform` trim | 是：`" admin"` 可登录 | ⬜ |

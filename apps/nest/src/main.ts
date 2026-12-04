@@ -15,6 +15,9 @@ async function bootstrap() {
   loadConfig();
 
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  // 接收 SIGTERM / SIGINT 后先停止 HTTP 接入，再执行 onApplicationShutdown
+  // 生命周期钩子（含数据库连接池释放），避免在途请求被硬切。
+  app.enableShutdownHooks();
 
   // 反代信任三跳（契约 v1.14.1，2026-10-14 线上取证定值）：真实链路是
   // client → Cloudflare for SaaS 边缘（104.22.x.x，Render 平台自带，见 runbook §1.3
