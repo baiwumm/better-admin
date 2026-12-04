@@ -125,7 +125,7 @@ Next / Nuxt 两端服务端目前没有任何自动化测试（审计 H-7），�
 | L-19 | 角色 `description` 显式 `null` 的清空语义 Nest 与契约偏离 | Nest 改为 `=== undefined` 判别 | 是：`description: null` 可清空 | ✅ |
 | L-20 | Nest 框架级 400 的错误码兜底为 `INTERNAL_ERROR` | 过滤器兜底改 `VALIDATION_ERROR` | 是：400 不再携带 500 码 | ✅ |
 | L-21 | `EXPORT` 权限点 label 漂移且四端 i18n 缺键 | 四端补 `features.permissions.items.EXPORT`（API 响应不变） | 是：四端显示一致 | ✅ |
-| L-23 | `collapsed-menu` 折叠态 Popover 用裸 `useState`（违反 §7.2） | 改用 `useOverlayState()` | 否 | ⬜ |
+| L-23 | `collapsed-menu` 折叠态 Popover 用裸 `useState`（违反 §7.2） | 改用 `useOverlayState()` | 否 | ✅ |
 | L-24 | React 端主题 store 的 `localStorage` 读写无异常防护 | 读写包 try-catch 返回默认值，对齐 Next | 否：存储被禁时不再白屏 | ⬜ |
 | L-25 | 头像 objectURL 缺卸载兜底释放 | 补 `useEffect` 清理 | 否 | ⬜ |
 | L-26 | 公告表单提交失败弹两个相同错误 toast | 删除 mutation 的 `onError`，保留 `toast.promise` | 是：失败提示由两个变一个 | ⬜ |
