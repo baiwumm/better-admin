@@ -8,9 +8,8 @@ import { and, asc, count, desc, eq, ilike, or } from 'drizzle-orm';
 import { db } from '@/db/client';
 import { menus, roleMenus, userRoles, roles, logs } from '@/db/schema';
 import {
+  assertValidBits,
   normalizePermissionBits,
-  Permissions,
-  SUPER_ADMIN_BITS,
   SUPER_ADMIN_BITS_POSITIVE,
 } from '@/db/schema/permissions.enum';
 import { CreateMenuDto } from './dto/menu-create.dto';
@@ -34,12 +33,6 @@ export type MenuNode = {
   userPermissions: string | null;
   children: MenuNode[];
 };
-
-/** 全部合法权限位的并集（与 roles.service 同口径） */
-const ALL_PERMISSION_BITS = (Object.values(Permissions) as { bits: bigint }[]).reduce(
-  (acc, p) => acc | p.bits,
-  0n,
-);
 
 function rowToBase(row: typeof menus.$inferSelect) {
   return {
@@ -341,25 +334,10 @@ export class MenusService {
     }
   }
 
-  /** 校验菜单权限位：必须是合法权限位的组合（或全量位 -1n / 正数 9223372036854775807），与 roles.service 同口径 */
+  /** 菜单 permissions 可省略；出现时复用权限模块的统一校验。 */
   private assertValidPermissions(raw: string | undefined | null) {
     if (raw === undefined || raw === null) return;
-    let bits: bigint;
-    try {
-      bits = BigInt(raw);
-    } catch {
-      throw new BadRequestException({
-        code: 'INVALID_OPERATION',
-        message: 'permissions 不是合法的位掩码',
-      });
-    }
-    if (bits === SUPER_ADMIN_BITS || bits === SUPER_ADMIN_BITS_POSITIVE) return;
-    if (bits < 0n || (bits & ~ALL_PERMISSION_BITS) !== 0n) {
-      throw new BadRequestException({
-        code: 'INVALID_OPERATION',
-        message: 'permissions 包含非法权限位',
-      });
-    }
+    assertValidBits(raw);
   }
 
   /** 校验父菜单存在性（create / update 移动场景） */

@@ -6,9 +6,7 @@ import { and, count, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm'
 import { db } from '../db/client'
 import { logs, menus, roleMenus, roles, userRoles, users } from '../db/schema'
 import {
-  ALL_PERMISSION_BITS,
-  SUPER_ADMIN_BITS,
-  SUPER_ADMIN_BITS_POSITIVE,
+  assertValidBits,
   SUPER_ADMIN_ROLE_CODE,
   normalizePermissionBits
 } from './permissions'
@@ -59,31 +57,6 @@ function toView(row: typeof roles.$inferSelect): RoleView {
     sort: row.sort,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt
-  }
-}
-
-/** 校验位掩码：必须是合法权限位的组合（或全量位 -1n / 正数 2^63-1） */
-function assertValidBits(raw: string): void {
-  let bits: bigint
-
-  try {
-    bits = BigInt(raw)
-  } catch {
-    throw new ServerApiError(
-      400,
-      'INVALID_OPERATION',
-      'permissions 不是合法的位掩码'
-    )
-  }
-
-  if (bits === SUPER_ADMIN_BITS || bits === SUPER_ADMIN_BITS_POSITIVE) return
-
-  if (bits < 0n || (bits & ~ALL_PERMISSION_BITS) !== 0n) {
-    throw new ServerApiError(
-      400,
-      'INVALID_OPERATION',
-      'permissions 包含非法权限位'
-    )
   }
 }
 

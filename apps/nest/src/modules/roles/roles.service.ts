@@ -9,9 +9,7 @@ import { and, count, desc, eq, inArray, sql } from 'drizzle-orm';
 import { db } from '@/db/client';
 import { roles, roleMenus, userRoles, menus, logs, users } from '@/db/schema';
 import {
-  Permissions,
-  SUPER_ADMIN_BITS,
-  SUPER_ADMIN_BITS_POSITIVE,
+  assertValidBits,
   SUPER_ADMIN_ROLE_CODE,
   normalizePermissionBits,
 } from '@/db/schema/permissions.enum';
@@ -48,12 +46,6 @@ export type RoleReaderView = {
   avatar: string | null;
 };
 
-/** 所有合法权限位的 OR 聚合（用于校验传入的位掩码是否越界） */
-const ALL_PERMISSION_BITS = (Object.values(Permissions) as { bits: bigint }[]).reduce(
-  (acc, p) => acc | p.bits,
-  0n,
-);
-
 function toView(row: typeof roles.$inferSelect): RoleView {
   return {
     id: row.id,
@@ -65,26 +57,6 @@ function toView(row: typeof roles.$inferSelect): RoleView {
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
-}
-
-/** 校验位掩码：必须是合法权限位的组合（或全量位 -1n / 正数 9223372036854775807） */
-function assertValidBits(raw: string) {
-  let bits: bigint;
-  try {
-    bits = BigInt(raw);
-  } catch {
-    throw new BadRequestException({
-      code: 'INVALID_OPERATION',
-      message: 'permissions 不是合法的位掩码',
-    });
-  }
-  if (bits === SUPER_ADMIN_BITS || bits === SUPER_ADMIN_BITS_POSITIVE) return;
-  if (bits < 0n || (bits & ~ALL_PERMISSION_BITS) !== 0n) {
-    throw new BadRequestException({
-      code: 'INVALID_OPERATION',
-      message: 'permissions 包含非法权限位',
-    });
-  }
 }
 
 @Injectable()

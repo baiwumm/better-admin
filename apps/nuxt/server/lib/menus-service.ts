@@ -6,9 +6,8 @@ import { db } from '../db/client'
 import { logs, menus, roleMenus, userRoles, roles } from '../db/schema'
 import { I18N_KEY_PATTERN } from '../../app/lib/constants'
 import {
-  ALL_PERMISSION_BITS,
+  assertValidBits,
   normalizePermissionBits,
-  SUPER_ADMIN_BITS,
   SUPER_ADMIN_BITS_POSITIVE
 } from './permissions'
 
@@ -388,31 +387,10 @@ async function writeMenuLog(
   }
 }
 
-/** 校验菜单权限位：必须是合法权限位的组合（或全量位 -1n / 正数 2^63-1），与 roles.service 同口径 */
+/** 菜单 permissions 可省略；出现时复用权限模块的统一校验。 */
 function assertValidPermissions(raw: string | undefined | null): void {
   if (raw === undefined || raw === null) return
-
-  let bits: bigint
-
-  try {
-    bits = BigInt(raw)
-  } catch {
-    throw new ServerApiError(
-      400,
-      'INVALID_OPERATION',
-      'permissions 不是合法的位掩码'
-    )
-  }
-
-  if (bits === SUPER_ADMIN_BITS || bits === SUPER_ADMIN_BITS_POSITIVE) return
-
-  if (bits < 0n || (bits & ~ALL_PERMISSION_BITS) !== 0n) {
-    throw new ServerApiError(
-      400,
-      'INVALID_OPERATION',
-      'permissions 包含非法权限位'
-    )
-  }
+  assertValidBits(raw)
 }
 
 /** 校验父菜单存在性（create / update 移动场景） */
