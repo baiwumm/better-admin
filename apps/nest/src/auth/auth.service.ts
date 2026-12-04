@@ -87,8 +87,9 @@ export class AuthService {
   /**
    * 按 id 加载用户视图（含角色 code 与聚合权限位）。
    * 传入 expectedVer 时同时校验 JWT 的 ver claim 与用户当前 token_version
-   * 一致（旧 token 无 ver 视为 0），不一致返回 null → 守卫层表现为 401，
-   * 实现「改密码/封禁后全端强制下线」，且不增加额外查询。
+   * 一致；expectedVer 为 undefined 时跳过该校验（现行签发端恒带 ver）。
+   * 不一致返回 null → 守卫层表现为 401，实现「改密码/封禁后全端强制下线」，
+   * 且不增加额外查询。
    */
   async loadUserWithPermissions(userId: string, expectedVer?: number): Promise<AuthUser | null> {
     // 软删除用户不可再通过任何鉴权链路（登录/每请求/refresh 均走本方法）

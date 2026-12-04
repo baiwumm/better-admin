@@ -204,7 +204,7 @@ function ItemFormModal({
                     onChange={field.onChange}
                   >
                     <Label>{t("features.dicts.form.value")}</Label>
-                    {/* Suffix 实时字数（上限与后端 @Length(1,50) 对齐） */}
+                    {/* Suffix 实时字数（value 上限 50，与后端 @Length(1,50) 对齐） */}
                     <InputGroup variant="secondary">
                       <InputGroup.Input
                         maxLength={VALUE_MAX_LENGTH}
@@ -266,6 +266,7 @@ function ItemFormModal({
                     onChange={field.onChange}
                   >
                     <Label>{t("features.dicts.form.i18nKey")}</Label>
+                    {/* Suffix 实时字数（i18nKey 上限 100，与后端 @Length(0,100) 对齐） */}
                     <InputGroup variant="secondary">
                       <InputGroup.Input
                         maxLength={I18N_KEY_MAX_LENGTH}

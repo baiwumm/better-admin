@@ -113,7 +113,7 @@ Next / Nuxt 两端服务端目前没有任何自动化测试（审计 H-7），�
 | L-6 | 头像上传链路加固点 | c 先校验 `file.size` 再读内容；d 按扩展名做魔数嗅探（a、b 待确认） | d 是：伪装成图片的文件被拒 | ✅（c/d） |
 | L-7 | 登录 `username` 处理口径漂移 | Nest `LoginDto.username` 补 `@Transform` trim | 是：`" admin"` 可登录 | ✅ |
 | L-8 | Next proxy matcher 的排除前缀无词边界 | 静态资源排除项收紧 | 否：当前路由表下守卫行为不变 | ✅ |
-| L-9 | 注释与实现不一致（6 处） | 逐条改为与现状一致 | 否 | ⬜ |
+| L-9 | 注释与实现不一致（6 处） | 逐条改为与现状一致 | 否 | ✅ |
 | L-10 | 字典类型删除的引用校验与删除间存在 TOCTOU | count 校验移入事务并在事务内删除，三端同改 | 否 | ⬜ |
 | L-11 | 组织拖拽排序在事务内逐条 `UPDATE` | 改为单条批量语句，三端同改 | 否 | ⬜ |
 | L-13 | `read-stats` 绕路归一单字段；`SORTABLE` 每次重建 | 改用 `normalizeEmploymentStatus`；`SORTABLE` 提为模块级常量 | 否 | ⬜ |

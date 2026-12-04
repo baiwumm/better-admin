@@ -131,7 +131,8 @@ export const noticeRemindLogs = pgTable(
 /**
  * notifications（站内信表，详见 database-design.md §2.18，阶段 3 实现）
  *
- * - 顶栏铃铛的数据源：recipientId 为 null 的广播消息（预留）或指定收件人的点对点消息。
+ * - 顶栏铃铛的数据源：仅指定收件人的点对点消息；recipientId 为 notNull，
+ *   广播消息需另行建模，不能用 null 表示。
  * - type 预留：notice_remind 公告催办 / notice_publish 新公告 / system 系统消息等。
  */
 export const notifications = pgTable(
