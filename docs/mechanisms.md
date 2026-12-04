@@ -1,9 +1,9 @@
-# 机制沉淀：跨端与框架行为的实测结论（§0-§50）
+# 机制沉淀：跨端与框架行为的实测结论（§0-§52）
 
 > 本文沉淀高频疑问的机制结论，供开发与排查快速查阅。
 > 相关设计文档：`apps/nest/docs/database-design.md`（§1.1 超管全量位、§1.5 菜单可见性）、
 > `docs/progress.md`（keepAlive 路由缓存 + 过渡动画重构条目）、`apps/nest/openapi/openapi.yaml`（API Contract）。
-> 持续追加（最新：§50，2026-12-04）；各条按当时代码实现梳理，一律以代码为准。
+> 持续追加（最新：§52，2026-12-04）；各条按当时代码实现梳理，一律以代码为准。
 
 ---
 
@@ -1261,3 +1261,15 @@ beUI（<https://beui.dev>）是 shadcn registry，取用的是**逐字源码**�
 - **结论**：同构文件常因注释、Prettier 换行和 Next 的 `"use client"` 指令产生原始文本差异，直接 diff 会噪音淹没真实语义漂移。用 TypeScript `createSourceFile + Printer({ removeComments: true })` 归一化后比较，可忽略格式但保留标识符、字面量、调用与控制流差异。
 - **白名单驱动**：只检查明确登记的配对文件（当前 10 组），避免把平台差异误报为缺陷；新增配对须评审。脚本挂在 CI `isomorphic-drift` job 并纳入 `gate`。
 - **依据**：`scripts/check-isomorphic-drift.mjs`、`scripts/isomorphic-drift.json`。审计条目 I-6 第一阶段。
+
+## 51. 数据库 TLS 加固必须“默认兼容、显式校验、CA 强制校验”（Nest / Next / Nuxt，2026-12-04）
+
+- **结论**：直接把 `rejectUnauthorized` 改为 `true` 会打断本地无 TLS / 自签证书环境；保留固定 `false` 又无法获得服务端身份认证。可采取三态配置：未配置时维持兼容，`DATABASE_SSL_REJECT_UNAUTHORIZED=true` 使用系统信任链，`DATABASE_SSL_CA_CERT` 指定 PEM CA 后强制开启校验。
+- **fail-fast**：布尔值只接受 `true/false`；CA 必须是 PEM；CA 与显式 `false` 同时出现直接抛错，避免“传了 CA 却仍未验证”的假加固。运行时、迁移和日志清理脚本必须共用同一解析口径。
+- **依据**：三端 `db/ssl.ts`、Nest `scripts/migrate.ts`、Next / Nuxt `scripts/database-ssl.mjs` 与 `clean-logs.mjs`。审计条目 I-9。
+
+## 52. 跨端入参校验应以契约为准，不能把某一端的 500 当基准（Nest / Next / Nuxt，2026-12-04）
+
+- **结论**：M-1 中组织 `parentId: ""` 的 Nest 旧实现会绕过 DTO 后触发 FK 500，而 Next / Nuxt 归一为 null。对齐目标应是契约的非法输入 400，而不是复制某一端的错误状态码。
+- **实现**：路由层复用枚举、非负整数、字符串长度、非空字符串 helper；`null` 保留合法清空语义，显式空串拒绝；列表 `keyword/search` 三端统一 trim 后再匹配。Nest DTO 同步补 `MinLength(1)`，OpenAPI 补 `minLength` 与版本注记。
+- **依据**：三端用户 / 角色 / 菜单 / 组织 / 字典 / 查询路由，Nest `m1-validation.e2e-spec.ts`，Next / Nuxt M-1 路由探针。审计条目 M-1。

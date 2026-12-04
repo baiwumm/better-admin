@@ -197,3 +197,4 @@ Next / Nuxt 两端服务端目前没有任何自动化测试（审计 H-7），�
 
 - **2026-12-04（首批）**：阶段可处理项收尾，已同步 `docs/progress.md` 置顶条目、`AGENTS.md` §19、`docs/mechanisms.md` §44–§45、`docs/feature-matrix.md`（新增前端纯逻辑回归测试行，分母 29 → 30）与 `docs/code-review-backlog.md`（剩余 21 项统一指向本文件 §4）。未推送、未改根版本、未打 tag。
 - **2026-12-04（剩余项批次）**：修复 L-4、M-5、M-10、L-22、L-12、M-20、L-45、L-49、I-3、M-25，并完成 H-7 / I-6 第一阶段；同步 `progress.md` 新条目、`mechanisms.md` §46–§50、`feature-matrix.md` 测试说明、`code-review-backlog.md` 与 `AGENTS.md` §19。汇总更新为 87 项已修复、9 项整条待确认；部分子项与补充发现仍在 §4。未推送、未改根版本、未打 tag。
+- **2026-12-04（优先项收尾）**：完成 I-9 数据库 TLS 可配置证书校验与 M-1 剩余 11 处入参对齐，OpenAPI 升至 v1.14.4；同步 `progress.md`、`mechanisms.md` §51–§52、`feature-matrix.md`、`code-review-backlog.md` 与 `AGENTS.md` §19。汇总为 88 项已修复、8 项整条待确认；其余按条件触发 / 暂缓。未推送、未改根版本、未打 tag。
