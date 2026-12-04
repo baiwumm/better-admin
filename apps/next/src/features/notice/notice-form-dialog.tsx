@@ -39,6 +39,7 @@ import { NoticeScopeSelector } from "./notice-scope-selector";
 import { RichTextEditor } from "./rich-text-editor";
 
 import { fetchApiList } from "@/lib/api-client";
+import { toISOWithOffset, toLocalMinuteInput } from "@/lib/notice-datetime";
 import { useTranslation } from "@/i18n";
 
 /**
@@ -72,17 +73,6 @@ const FORM_ID = "notice-form";
 
 /** 标题长度上限（与后端 NoticeCreateDto @MaxLength(50) 对齐） */
 const TITLE_MAX_LENGTH = 50;
-
-/** ISO 时间戳 → 本地 "YYYY-MM-DDTHH:mm"（DatePicker minute 粒度的受控值） */
-function toLocalMinuteInput(iso: string | null | undefined): string {
-  if (!iso) return "";
-  const d = new Date(iso);
-
-  if (Number.isNaN(d.getTime())) return "";
-  const pad = (n: number) => String(n).padStart(2, "0");
-
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
 
 const noticeFormSchema = z
   .object({
@@ -240,7 +230,7 @@ function NoticeFormModal({
           content: values.content,
           scopeTargets,
           isTop: values.isTop,
-          publishTime: values.publishDate || null,
+          publishTime: toISOWithOffset(values.publishDate) || null,
         };
 
         return updateNotice(noticeId!, input);
@@ -251,7 +241,7 @@ function NoticeFormModal({
         content: values.content,
         scopeTargets,
         isTop: values.isTop,
-        publishTime: values.publishDate || null,
+        publishTime: toISOWithOffset(values.publishDate) || null,
       };
 
       return createNotice(input);
