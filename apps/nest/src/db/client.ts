@@ -32,4 +32,7 @@ export const pool = new Pool({
   keepAliveInitialDelayMillis: 10_000,
 });
 
-export const db = drizzle(pool, { schema, logger: true });
+export const db = drizzle(pool, {
+  schema,
+  logger: process.env.NODE_ENV !== 'production',
+});
