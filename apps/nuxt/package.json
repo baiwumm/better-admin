@@ -63,7 +63,7 @@
     "@vueuse/nuxt": "^14.4.0",
     "bcryptjs": "^3.0.3",
     "clsx": "2.1.1",
-    "dompurify": "^3.4.18",
+    "dompurify": "^3.5.0",
     "drizzle-orm": "^0.45.4",
     "jose": "^6.2.17",
     "nanoid": "^6.0.2",
