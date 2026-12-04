@@ -10,7 +10,12 @@ import type {
 } from "@/lib/api-types";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+} from "@tanstack/react-query";
 import {
   Button,
   Calendar,
@@ -31,7 +36,7 @@ import {
 import { parseDateTime } from "@internationalized/date";
 import { Check, X } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { z } from "zod";
 
 import { createNotice, fetchNoticeDetail, updateNotice } from "./notice-api";
@@ -40,6 +45,11 @@ import { RichTextEditor } from "./rich-text-editor";
 
 import { fetchApiList } from "@/lib/api-client";
 import { toISOWithOffset, toLocalMinuteInput } from "@/lib/notice-datetime";
+import {
+  flattenNoticeScopePages,
+  getNextNoticeScopePage,
+  NOTICE_SCOPE_PAGE_SIZE,
+} from "@/lib/notice-scope-paging";
 import { useTranslation } from "@/i18n";
 
 /**
@@ -183,25 +193,58 @@ function NoticeFormModal({
     });
   }, [notice, reset]);
 
-  // 数据源：岗位选项 + 人员候选（首页 50 条，与负责人选择器同源）
-  const { data: postOptionsRes } = useQuery({
-    queryKey: ["org", "posts", "options"],
-    queryFn: () =>
+  // 数据源：岗位选项 + 人员候选（无限分页，第 51+ 条滚动加载）。
+  // 岗位键保留 "infinite" 维度，避免与用户表单的同源普通查询缓存互相覆盖。
+  const postOptionsQuery = useInfiniteQuery({
+    queryKey: ["org", "posts", "options", "infinite"],
+    queryFn: ({ pageParam }) =>
       fetchApiList<{
         id: string;
         name: string;
         deptPath: string;
         status: string;
-      }>("/org/posts", { page: 1, pageSize: 50 }),
+      }>("/org/posts", {
+        page: pageParam,
+        pageSize: NOTICE_SCOPE_PAGE_SIZE,
+      }),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage, allPages) =>
+      getNextNoticeScopePage(
+        allPages.length * NOTICE_SCOPE_PAGE_SIZE,
+        lastPage.pagination.total,
+      ),
     staleTime: 60_000,
+    placeholderData: keepPreviousData,
   });
-  const postOptions = postOptionsRes?.data ?? [];
-  const { data: usersRes } = useQuery({
+  const postOptions = flattenNoticeScopePages(postOptionsQuery.data?.pages);
+  const usersQuery = useInfiniteQuery({
     queryKey: ["users", "notice-scope-options"],
-    queryFn: () => fetchApiList<User>("/users", { page: 1, pageSize: 50 }),
+    queryFn: ({ pageParam }) =>
+      fetchApiList<User>("/users", {
+        page: pageParam,
+        pageSize: NOTICE_SCOPE_PAGE_SIZE,
+      }),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage, allPages) =>
+      getNextNoticeScopePage(
+        allPages.length * NOTICE_SCOPE_PAGE_SIZE,
+        lastPage.pagination.total,
+      ),
     staleTime: 60_000,
+    placeholderData: keepPreviousData,
   });
-  const userOptions = usersRes?.data ?? [];
+  const userOptions = flattenNoticeScopePages(usersQuery.data?.pages);
+  // ListBoxLoadMoreItem 进入视口可能连续触发，翻页中不重复 fetchNextPage。
+  const loadMorePosts = useCallback(() => {
+    if (postOptionsQuery.hasNextPage && !postOptionsQuery.isFetchingNextPage) {
+      void postOptionsQuery.fetchNextPage();
+    }
+  }, [postOptionsQuery]);
+  const loadMoreUsers = useCallback(() => {
+    if (usersQuery.hasNextPage && !usersQuery.isFetchingNextPage) {
+      void usersQuery.fetchNextPage();
+    }
+  }, [usersQuery]);
 
   const mutation = useMutation({
     mutationFn: (values: NoticeFormValues) => {
@@ -392,10 +435,20 @@ function NoticeFormModal({
                         isError={Boolean(fieldState.error)}
                         postIds={watch("scopePostIds") ?? []}
                         posts={postOptions}
+                        postsPaging={{
+                          hasMore: postOptionsQuery.hasNextPage,
+                          loading: postOptionsQuery.isFetchingNextPage,
+                          loadMore: loadMorePosts,
+                        }}
                         tree={tree}
                         userIds={watch("scopeUserIds") ?? []}
                         users={userOptions}
                         usersLoading={false}
+                        usersPaging={{
+                          hasMore: usersQuery.hasNextPage,
+                          loading: usersQuery.isFetchingNextPage,
+                          loadMore: loadMoreUsers,
+                        }}
                         // setValue 默认不重跑校验（refine 的「至少一项」错误挂在
                         // scopeDeptIds 路径），三类粒度任一变化后统一 trigger
                         // 错误路径字段，即时清除已显示的 FieldError

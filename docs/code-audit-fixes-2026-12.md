@@ -72,7 +72,7 @@ Next / Nuxt 两端服务端目前没有任何自动化测试（审计 H-7），�
 | H-1 | Next / Nuxt 的 refresh token 无 `jti`，同秒重复登录 500 | 对齐 Nest：refresh 载荷加 `jti: nanoid()`（登录、演示登录、刷新三处） | 是：新签发的 refresh token 多一个 `jti` claim；同秒重复登录由 500 变 200 | ✅ |
 | H-2 | Next / Nuxt 公告列表逐行统计已读率（N+1） | 平移 Nest 的 `computeStatsBatch` | 否：响应逐字段相等 | ✅ |
 | H-3 | Next 端标签治理缺前缀豁免，公告详情标签被误关 | `pruneTabs` 补第二参数 `LOGIN_REQUIRED_PREFIXES` | 是：公告详情标签不再被治理误关 | ✅ |
-| H-4 | Next 端公告接收人候选截断在首页 50 条 | 平移 React 端的无限查询 + 滚动加载（查询键带 `infinite` 维度） | 是：补齐滚动加载，候选不再截断 | ⬜ |
+| H-4 | Next 端公告接收人候选截断在首页 50 条 | 平移 React 端的无限查询 + 滚动加载（查询键带 `infinite` 维度） | 是：补齐滚动加载，候选不再截断 | ✅ |
 | H-5 | Next / Nuxt 字典项 `i18nKey` 清空静默失效 | route 层不再把空串转成 `undefined`；service 用 `!== undefined` 判别 | 是：清空后保存生效 | ⬜ |
 | H-6 | 定时发布惰性触发的并发竞态与事务缺失 | 状态翻转改为原子条件更新并以受影响行数闸门通知写入；Next / Nuxt 两步包进事务；三端同改 | 否：正常路径一致，并发下不再重复或丢通知 | ⬜ |
 
