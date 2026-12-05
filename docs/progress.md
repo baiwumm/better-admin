@@ -2,6 +2,12 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### Dependabot 剩余 11 条告警聚合修复（2026-12-05）
+
+- **范围**：在聚合分支 `fix/dependabot-security-followup-2026-12` 处理剩余 11 条 open 告警；React / Next / Nest / Website / Nuxt 的 `minimatch` 收敛至 `11.0.10`，Vue 直接升级 `vue-i18n` 至 `11.4.25`，Nuxt 的 `vue-i18n` / `@intlify/shared` / `@intlify/core-base` / `@intlify/core` 收敛至 `11.4.22`。
+- **兼容性**：沿用各端区间 override，仅抬升受影响版本；未修改业务源码、根版本或 tag。Nuxt 既有 peer 错配保持不变，测试与构建通过。
+- **验证**：六端冻结安装通过；本地 React 133、Vue 135、Next 178、Nuxt 174、Website 9，共 629 个测试通过；六端 lint、类型检查、生产构建及同构漂移检查通过。Nest e2e 由 PR CI 的隔离 PostgreSQL 覆盖。
+
 ### Dependabot 新增 23 条告警聚合修复（2026-12-04）
 
 - **范围**：在聚合分支 `fix/dependabot-security-2026-12` 一并处理 23 条 open 告警，覆盖 `cross-spawn`、`dompurify`、`minimatch`、`terser`、`node-forge` 与 `@tiptap/core`；复用 Dependabot #26–#30 的升级，并补齐 Vue 四告警及 Nuxt 遗漏的 `minimatch` / `node-forge`。
