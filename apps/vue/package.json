@@ -61,7 +61,7 @@
     "clsx": "2.1.1",
     "consola": "^3.4.2",
     "defu": "^6.1.7",
-    "dompurify": "^3.4.18",
+    "dompurify": "^3.5.0",
     "hookable": "^6.1.2",
     "ohash": "^2.0.12",
     "pinia": "^4.1.0",

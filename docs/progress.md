@@ -2,6 +2,12 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### Dependabot 新增 23 条告警聚合修复（2026-12-04）
+
+- **范围**：在聚合分支 `fix/dependabot-security-2026-12` 一并处理 23 条 open 告警，覆盖 `cross-spawn`、`dompurify`、`minimatch`、`terser`、`node-forge` 与 `@tiptap/core`；复用 Dependabot #26–#30 的升级，并补齐 Vue 四告警及 Nuxt 遗漏的 `minimatch` / `node-forge`。
+- **修复方式**：安全版本不足的传递依赖继续用各端 `overrides` 收敛；Nuxt 将 `eslint-plugin-import-x` 固定到已支持 `minimatch@11` 的稳定版 `4.18.1`，避免旧插件引用已移除的 `makeRe` 导出，同时不新增 24 小时供应链放行。
+- **验证**：六端冻结安装与供应链策略校验通过；React 133、Next 178、Nest 71、Website 9、Vue 135、Nuxt 174，共 700 个测试通过；六端类型检查、ESLint（0 error）与生产构建通过，10 组同构文件漂移检查通过。Nuxt `pnpm peers check` 仍有既有 `@emnapi` 与 Vite peer 错配，以及 TipTap 单包安全升级带来的版本错配，测试和构建未受影响。
+
 ### Dependabot 安全依赖聚合修复（2026-12-04）
 
 - **范围**：在聚合分支 `fix/ci-dependabot-2026-12` 修复 8 条 Dependabot 告警：Nuxt 的 `tar@7.5.21 → 8.0.2`，Nest / Vue 的 `glob@13.0.6 → 14.0.6`。

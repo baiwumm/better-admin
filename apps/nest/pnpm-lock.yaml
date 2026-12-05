@@ -148,7 +148,7 @@ importers:
         version: 8.73.0(eslint@9.18.0(supports-color@8.1.1))(supports-color@8.1.1)(typescript@5.8.3)
       vitest:
         specifier: 4.1.12
-        version: 4.1.12(@types/node@22.18.1)(vite@8.3.3(@types/node@22.18.1)(esbuild@0.28.2)(terser@5.51.2)(tsx@4.23.13))
+        version: 4.1.12(@types/node@22.18.1)(vite@8.3.3(@types/node@22.18.1)(esbuild@0.28.2)(terser@5.51.4)(tsx@4.23.13))
 
 packages:
 
@@ -1699,8 +1699,8 @@ packages:
     resolution: {integrity: sha512-fkdfq+b+AHI4cKdhZlppHveI/mgz2qpiYxcm+t5E5TsxX7QrLS1VE0+7GENEk9z0EeGPcpSciGv6ez24duWhwQ==}
     engines: {node: '>=18.x'}
 
-  cross-spawn@7.0.6:
-    resolution: {integrity: sha512-uV2QOWP2nWzsy2aMp8aRibhi9dlzF5Hgh5SHaB9OiTGEyDTiJJyx0uy51QXdyWbtAHNua4XJzUKca3OzKUd3vA==}
+  cross-spawn@7.1.2:
+    resolution: {integrity: sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==}
     engines: {node: '>= 8'}
 
   debug@4.4.3:
@@ -2916,8 +2916,8 @@ packages:
       uglify-js:
         optional: true
 
-  terser@5.51.2:
-    resolution: {integrity: sha512-bWnjSNscmuI+GJze6ZupnHP8G/cTcsJF+bXCeQknk2SHQsgbNJnLrqiH9jZ2W4STPVXH2mDKKRX3iwPhc9Cn/Q==}
+  terser@5.51.4:
+    resolution: {integrity: sha512-VPi1CkDvCWLGUVIToctNBG+NdHbSXwOPjHJnQ3pdB0XknaldnI76wSkAFOGxV2ZdkzOP5d6gpQ5c58XvDghRvw==}
     engines: {node: '>=10'}
     hasBin: true
 
@@ -4249,13 +4249,13 @@ snapshots:
       chai: 6.2.2
       tinyrainbow: 3.1.1
 
-  '@vitest/mocker@4.1.12(vite@8.3.3(@types/node@22.18.1)(esbuild@0.28.2)(terser@5.51.2)(tsx@4.23.13))':
+  '@vitest/mocker@4.1.12(vite@8.3.3(@types/node@22.18.1)(esbuild@0.28.2)(terser@5.51.4)(tsx@4.23.13))':
     dependencies:
       '@vitest/spy': 4.1.12
       estree-walker: 3.0.3
       magic-string: 0.30.21
     optionalDependencies:
-      vite: 8.3.3(@types/node@22.18.1)(esbuild@0.28.2)(terser@5.51.2)(tsx@4.23.13)
+      vite: 8.3.3(@types/node@22.18.1)(esbuild@0.28.2)(terser@5.51.4)(tsx@4.23.13)
 
   '@vitest/pretty-format@4.1.12':
     dependencies:
@@ -4618,7 +4618,7 @@ snapshots:
       '@types/luxon': 3.7.5
       luxon: 3.7.2
 
-  cross-spawn@7.0.6:
+  cross-spawn@7.1.2:
     dependencies:
       path-key: 3.1.1
       shebang-command: 2.0.0
@@ -4824,7 +4824,7 @@ snapshots:
       '@types/json-schema': 7.0.15
       ajv: 6.15.0
       chalk: 4.1.2
-      cross-spawn: 7.0.6
+      cross-spawn: 7.1.2
       debug: 4.4.3(supports-color@8.1.1)
       escape-string-regexp: 4.0.0
       eslint-scope: 8.4.0
@@ -5760,14 +5760,14 @@ snapshots:
       '@jridgewell/trace-mapping': 0.3.31
       jest-worker: 27.5.1
       schema-utils: 4.3.3
-      terser: 5.51.2
+      terser: 5.51.4
       webpack: 5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.28)
     optionalDependencies:
       esbuild: 0.28.2
       lightningcss: 1.33.0
       postcss: 8.5.28
 
-  terser@5.51.2:
+  terser@5.51.4:
     dependencies:
       '@jridgewell/source-map': 0.3.11
       acorn: 8.18.0
@@ -5903,7 +5903,7 @@ snapshots:
 
   vary@1.1.2: {}
 
-  vite@8.3.3(@types/node@22.18.1)(esbuild@0.28.2)(terser@5.51.2)(tsx@4.23.13):
+  vite@8.3.3(@types/node@22.18.1)(esbuild@0.28.2)(terser@5.51.4)(tsx@4.23.13):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
@@ -5914,13 +5914,13 @@ snapshots:
       '@types/node': 22.18.1
       esbuild: 0.28.2
       fsevents: 2.3.3
-      terser: 5.51.2
+      terser: 5.51.4
       tsx: 4.23.13
 
-  vitest@4.1.12(@types/node@22.18.1)(vite@8.3.3(@types/node@22.18.1)(esbuild@0.28.2)(terser@5.51.2)(tsx@4.23.13)):
+  vitest@4.1.12(@types/node@22.18.1)(vite@8.3.3(@types/node@22.18.1)(esbuild@0.28.2)(terser@5.51.4)(tsx@4.23.13)):
     dependencies:
       '@vitest/expect': 4.1.12
-      '@vitest/mocker': 4.1.12(vite@8.3.3(@types/node@22.18.1)(esbuild@0.28.2)(terser@5.51.2)(tsx@4.23.13))
+      '@vitest/mocker': 4.1.12(vite@8.3.3(@types/node@22.18.1)(esbuild@0.28.2)(terser@5.51.4)(tsx@4.23.13))
       '@vitest/pretty-format': 4.1.12
       '@vitest/runner': 4.1.12
       '@vitest/snapshot': 4.1.12
@@ -5937,7 +5937,7 @@ snapshots:
       tinyexec: 1.3.1
       tinyglobby: 0.2.17
       tinyrainbow: 3.1.1
-      vite: 8.3.3(@types/node@22.18.1)(esbuild@0.28.2)(terser@5.51.2)(tsx@4.23.13)
+      vite: 8.3.3(@types/node@22.18.1)(esbuild@0.28.2)(terser@5.51.4)(tsx@4.23.13)
       why-is-node-running: 2.3.0
     optionalDependencies:
       '@types/node': 22.18.1
