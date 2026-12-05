@@ -3,7 +3,7 @@ import type { AccountProfile } from '@/lib/api-types'
 import type { FormSubmitEvent } from '@nuxt/ui'
 
 import * as z from 'zod'
-import { reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 
 import { getAccountErrorMessage, updateAccountProfile } from '../account-api'
 
@@ -129,8 +129,14 @@ function buildPreviewUrl(field: (typeof linkFields)[number]): string | null {
   return bare === '' ? null : `${field.prefix}${bare}`
 }
 
+const previewUrls = computed<Record<LinkField, string | null>>(() => ({
+  website: buildPreviewUrl(linkFields[0]!),
+  githubUsername: buildPreviewUrl(linkFields[1]!),
+  xUsername: buildPreviewUrl(linkFields[2]!)
+}))
+
 function openPreview(field: (typeof linkFields)[number]) {
-  const url = buildPreviewUrl(field)
+  const url = previewUrls.value[field.name]
 
   if (url) openExternalLink(url)
 }
@@ -193,7 +199,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
           />
           <UButton
             :aria-label="t('features.account.links.open')"
-            :disabled="buildPreviewUrl(field) === null"
+            :disabled="previewUrls[field.name] === null"
             color="neutral"
             icon="i-lucide-external-link"
             variant="outline"

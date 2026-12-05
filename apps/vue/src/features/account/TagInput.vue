@@ -17,10 +17,8 @@ export const TAG_MAX_LENGTH = 20;
 import { ref } from "vue";
 import { useI18n } from "vue-i18n";
 
-const props = withDefaults(
+withDefaults(
   defineProps<{
-    /** 标签列表（受控，全量数组） */
-    modelValue: string[];
     /** 字段标签文案 */
     label: string;
     placeholder?: string;
@@ -29,7 +27,7 @@ const props = withDefaults(
   { placeholder: undefined, disabled: false },
 );
 
-const emit = defineEmits<{ "update:modelValue": [tags: string[]] }>();
+const modelValue = defineModel<string[]>({ required: true });
 
 const { t } = useI18n();
 const error = ref<string | null>(null);
@@ -41,16 +39,13 @@ function trimTag(value: string) {
 
 /** 标签变化：过滤空串后回写（UForm 经 v-model 同步 state.tags），并清除上次错误 */
 function onUpdate(tags: string[]) {
-  emit(
-    "update:modelValue",
-    tags.filter((tag) => tag !== ""),
-  );
+  modelValue.value = tags.filter((tag) => tag !== "");
   error.value = null;
 }
 
 /** 添加被拒绝（重复 / 超过数量上限）：区分原因给出内联提示 */
 function onInvalid(tag: string) {
-  error.value = props.modelValue.includes(tag)
+  error.value = modelValue.value.includes(tag)
     ? t("features.account.tags.duplicated")
     : t("features.account.tags.tooMany", { max: TAG_MAX_COUNT });
 }

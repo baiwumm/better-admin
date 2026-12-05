@@ -20,13 +20,11 @@ import { fetchApiList } from '@/lib/api-client'
  * - 无权限（403）等加载失败：禁用选择器，不阻塞表单其余字段编辑。
  */
 const props = defineProps<{
-  /** 当前选中值（"" = 未选择） */
-  modelValue: string
   /** 编辑回显兜底候选（当前负责人不在已加载列表时显示） */
   currentLeader: { id: string, displayName: string } | null
 }>()
 
-const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
+const modelValue = defineModel<string>({ required: true })
 
 const { t } = useI18n()
 
@@ -82,7 +80,7 @@ const items = computed<LeaderOption[]>(() => {
   // 编辑回显兜底：当前负责人不在已加载用户列表中时补为首条候选
   if (
     props.currentLeader
-    && props.modelValue
+    && modelValue.value
     && !options.some(option => option.value === props.currentLeader!.id)
   ) {
     const name = props.currentLeader.displayName
@@ -98,7 +96,7 @@ const items = computed<LeaderOption[]>(() => {
 })
 
 const selectedOption = computed(
-  () => items.value.find(option => option.value === props.modelValue) ?? null
+  () => items.value.find(option => option.value === modelValue.value) ?? null
 )
 
 const placeholder = computed(() => {
@@ -124,10 +122,7 @@ useInfiniteScroll(
 )
 
 function onSelect(key: unknown) {
-  emit(
-    'update:modelValue',
-    key === null || key === undefined ? '' : String(key)
-  )
+  modelValue.value = key === null || key === undefined ? '' : String(key)
 }
 </script>
 

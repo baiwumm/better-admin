@@ -2,6 +2,12 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### Vue / Nuxt Skill 规范审计修复（2026-12-05）
+
+- **范围**：按更新后的 `vue-best-practices` 审计 Vue / Nuxt 代码，修复模板中重复派生计算、重复函数调用与旧式 `modelValue` 契约；涉及两端共 16 个 SFC，未改变业务行为、API 或组件边界。
+- **实现**：OKR 树默认展开键、最近动态显示名、个人链接预览地址、我的公告发布人、欢迎横幅时段文案改为 `computed` / 预计算；`PasswordField`、`TagInput`、`DeptLeaderSelect` 改用 `defineModel`。
+- **验证**：Vue lint / type-check / test / build 全通过（135 测试）；Nuxt lint / check-locales / typecheck / test / build 全通过（174 测试）；`git diff --check` 通过。
+
 ### Vue / React Agent Skills 整理与更新（2026-12-05）
 
 - **Vue 技能集**：`vue-best-practices` 更新至 19.1.0，`pinia` / `nuxt` / `vite` / `vitest` 更新至 antfu/skills 最新生成版本，`vueuse-functions` 同步至 vueuse/skills 最新提交；`vue-router-best-practices` 与 `vue-testing-best-practices` 已是最新 1.0.0。

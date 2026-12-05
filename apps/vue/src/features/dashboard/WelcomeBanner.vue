@@ -92,6 +92,8 @@ const { data: menus } = useMenus();
 
 const now = new Date();
 const hour = now.getHours();
+const greeting = greetingKey(hour);
+const subtitle = subtitleKey(hour);
 
 // 与路由守卫同判据：目标路径在用户可见菜单集合内才渲染入口
 const links = computed(() => {
@@ -126,10 +128,10 @@ const weather = weatherOfDay(now);
     >
       <div class="flex min-w-0 flex-col gap-1">
         <h1 class="text-highlighted text-2xl font-semibold tracking-tight">
-          {{ t(greetingKey(hour), { name: user.displayName }) }}
+          {{ t(greeting, { name: user.displayName }) }}
         </h1>
         <p class="text-muted text-sm">
-          {{ t(subtitleKey(hour)) }}
+          {{ t(subtitle) }}
         </p>
         <div class="mt-2 flex flex-wrap items-center gap-2">
           <UBadge

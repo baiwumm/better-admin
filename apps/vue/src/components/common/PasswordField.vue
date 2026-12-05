@@ -11,7 +11,6 @@ import { useI18n } from "vue-i18n";
 withDefaults(
   defineProps<{
     label: string;
-    modelValue: string;
     /** UForm 校验字段名（schema 字段路径） */
     name?: string;
     placeholder?: string;
@@ -27,10 +26,8 @@ withDefaults(
   },
 );
 
-const emit = defineEmits<{
-  "update:modelValue": [value: string];
-  blur: [];
-}>();
+const modelValue = defineModel<string>({ required: true });
+const emit = defineEmits<{ blur: [] }>();
 
 const { t } = useI18n();
 const isVisible = ref(false);
@@ -47,12 +44,11 @@ const visibilityLabel = computed(() =>
 <template>
   <UFormField :help="description" :label="label" :name="name">
     <UInput
+      v-model="modelValue"
       :autocomplete="autoComplete"
       :placeholder="placeholder"
       :type="inputType"
-      :model-value="modelValue"
       class="w-full"
-      @update:model-value="(value: string) => emit('update:modelValue', value)"
       @blur="emit('blur')"
     >
       <template #trailing>

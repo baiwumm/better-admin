@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  watch
+} from 'vue'
 import {
   clampZoom,
   OkrTreeViewport,
@@ -133,6 +140,7 @@ function onCanvasDblclick(event: MouseEvent) {
 
 /** 两棵演示树各自经工厂取数 */
 const orgData = createOrgData()
+const orgExpandedKeys = computed(() => orgData.map(node => node.id))
 const objectiveData = createOkrObjectiveData()
 const initiativeData = createOkrInitiativeData()
 
@@ -263,7 +271,7 @@ function onOrgNodeClick(data: TreeNodeData) {
             :data="orgData"
             :direction="direction"
             :filter-node-method="filterOrgNode"
-            :default-expanded-keys="orgData.map((node) => node.id)"
+            :default-expanded-keys="orgExpandedKeys"
             :show-collapsable="true"
             :show-node-num="showNodeNum"
             node-key="id"

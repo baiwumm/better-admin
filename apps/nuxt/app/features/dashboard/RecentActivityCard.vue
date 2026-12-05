@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { StatsLogItem } from '@/lib/api-types'
 
+import { computed } from 'vue'
+
 import { formatRelativeTime } from '@/lib/format-date'
 
 /**
@@ -35,7 +37,7 @@ const ACTION_I18N: Record<string, string> = {
   'logout': 'features.dashboard.action.logout'
 }
 
-defineProps<{
+const props = defineProps<{
   items: StatsLogItem[]
   /** 卡头「查看全部」出口路径（页面按菜单可见性判定后传入；缺省不渲染） */
   viewAllTo?: string
@@ -48,6 +50,10 @@ function nameOf(item: StatsLogItem): string {
     item.displayName ?? item.username ?? t('features.dashboard.activity.system')
   )
 }
+
+const displayNames = computed<Record<string, string>>(() =>
+  Object.fromEntries(props.items.map(item => [item.id, nameOf(item)]))
+)
 </script>
 
 <template>
@@ -92,14 +98,16 @@ function nameOf(item: StatsLogItem): string {
                避免头像加载失败后 fallback 不回显（同 UserInfo 口径） -->
           <UAvatar
             :key="item.avatar ?? 'fallback'"
-            :alt="nameOf(item)"
+            :alt="displayNames[item.id]"
             :src="item.avatar ?? undefined"
-            :text="nameOf(item).slice(0, 1)"
+            :text="displayNames[item.id]!.slice(0, 1)"
             class="shrink-0"
             size="sm"
           />
           <p class="min-w-0 flex-1 truncate text-sm">
-            <span class="text-default font-medium">{{ nameOf(item) }}</span>
+            <span class="text-default font-medium">{{
+              displayNames[item.id]
+            }}</span>
             <span
               v-if="ACTION_I18N[item.action]"
               class="text-muted ml-1.5"

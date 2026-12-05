@@ -223,6 +223,14 @@ function publisherOf(notice: Notice) {
     : null;
 }
 
+const noticePublishers = computed(
+  () =>
+    new Map(notices.value.map((notice) => [notice.id, publisherOf(notice)])),
+);
+const detailPublisher = computed(() =>
+  detailQuery.data.value ? publisherOf(detailQuery.data.value) : null,
+);
+
 function onErrorRetry() {
   toast.add({ color: "info", title: t("common.loading") });
   void detailQuery.refetch();
@@ -341,8 +349,8 @@ export default { name: "MyNoticesPage" };
                 <div class="flex items-center justify-between gap-3">
                   <!-- 发布人被删除（publisherId 置空）时整体占位 -->
                   <UserInfo
-                    v-if="publisherOf(notice)"
-                    :user="publisherOf(notice)!"
+                    v-if="noticePublishers.get(notice.id)"
+                    :user="noticePublishers.get(notice.id)!"
                     class="min-w-0 flex-1"
                   />
                   <span v-else class="text-muted text-sm">—</span>
@@ -539,8 +547,8 @@ export default { name: "MyNoticesPage" };
 
         <div class="flex items-center justify-between gap-4 px-5 py-4 md:px-6">
           <UserInfo
-            v-if="publisherOf(detailQuery.data.value!)"
-            :user="publisherOf(detailQuery.data.value!)!"
+            v-if="detailPublisher"
+            :user="detailPublisher!"
             class="min-w-0 flex-1"
           />
           <span v-else class="text-muted text-sm">—</span>
