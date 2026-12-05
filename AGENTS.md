@@ -107,8 +107,10 @@ better-admin/
 | `docs/nuxt-ui-guide.md` | Nuxt UI 组件使用指引（§21 指向） |
 | `docs/launch-runbook.md` | 上线操作手册：部署顺序、环境变量、冒烟与回滚（版本更新复用） |
 | `docs/launch-audit.md` / `docs/code-review-backlog.md` | 上线审计台账（已归档只读）/ 代码审查未修项追踪 |
+| `docs/archive/` | 已归档的一次性报告与修复台账（只读追溯，保留原文件名；剩余决策项由 `code-review-backlog.md` 承接） |
 | `apps/nest/docs/*` | 数据库设计、OpenAPI Contract 设计说明 |
 
+- **目录约定**：`docs/` 根目录只放活文档；一次性报告、已收尾审计台账等移入 `docs/archive/`，保留原文件名以避免断链。归档文档只读，不再更新；残余待办迁移到 `code-review-backlog.md`。
 - **更新触发**：完成阶段 → progress.md 置顶条目 + §19 同步；契约 / Schema 变更 → openapi.yaml / database-design.md 先行；机制结论 → mechanisms.md（进度条目只留一行引用）；新增功能 → feature-matrix.md（§18 第 5 条）；新增或改写领域术语 → GLOSSARY.md；出现「难逆转 + 反直觉 + 真实取舍」的决策 → `docs/adr/`（按序编号）。
 - **现状与历史分离**：「当前是什么」的表述过时必须更新；「当时做了什么」的记录（progress 条目、变更记录表、README 阶段历史）**永不回改**，事实修正写新条目。
 
@@ -155,8 +157,8 @@ better-admin/
 
 > 进度细节一律查 [`docs/progress.md`](docs/progress.md)（倒序）与 feature-matrix；本节只留快照与「勿遗忘」约束。
 
-- **当前阶段**：六端统一上线已完成（2026-09-23）后进入持续迭代，最新版本 **v1.2.3**（tag 见 release.yml 流程）。近期里程碑：Nest e2e 基建 31 用例（2026-09-25，mechanisms §42）、refresh token 同秒重复缺陷 jti 根治（2026-09-25，§42 坑 4）、Nest auth 限流 + trust proxy 三跳（2026-10-14，§43）、Vercel WAF 防刷上线（runbook §0.3）、React / Vue 迁 Vercel + 两端接入站点分析并线上复验通过（2026-11-02，runbook §2.4）、Next / Website 接入 Vitest + CI 矩阵扩至 21 job（2026-11-03）、四端 a11y 收尾（命令面板 Esc + 进度条 aria 播报）与 `@vercel/analytics` peer 收口（2026-11-04）、文档站与 GitHub README SEO 收口（2026-11-18，canonical / JSON-LD / OG / FAQ / llms.txt；README 默认英文 + 中文切换）、Next.js 16.4.6 / React 19.3.1 升级（2026-11-18）、安全依赖批次一至五与 pnpm 供应链配置清理（2026-11-18）、全库代码审计修复 88 项、剩余项批次、I-9 数据库 TLS 校验、M-1 三端入参对齐、Dependabot tar/glob 安全升级、新增 23 条告警聚合修复与 H-7 / I-6 第一阶段测试基建（2026-12-04，台账 `docs/code-audit-fixes-2026-12.md`，机制 §44–§52）。
-- **当前待办**：审计可处理项已清零；**8 项整条待确认**见 `docs/code-audit-fixes-2026-12.md` §4，另有部分子项与补充发现，需用户 / 产品 / 运维决策后另行立项。新待办出现时在此登记。
+- **当前阶段**：六端统一上线已完成（2026-09-23）后进入持续迭代，最新版本 **v1.2.3**（tag 见 release.yml 流程）。近期里程碑：全库代码审计 88 项修复与 H-7 / I-6 第一阶段测试基建、Dependabot 新增 23 条告警聚合修复、剩余 11 条告警修复至 open 归零、Vue / React Agent Skills 整理更新、Vue / Nuxt Skill 规范审计修复（2026-12-04 ～ 2026-12-05；审计文档已归档，剩余决策见 `docs/code-review-backlog.md`）。
+- **当前待办**：审计可处理项已清零；**8 项整条待确认**、M-6 / L-3 / L-6 / L-43 部分子项与 E-2 / E-3 环境补充发现统一见 [`docs/code-review-backlog.md`](docs/code-review-backlog.md)，需用户 / 产品 / 运维决策后另行立项。新待办出现时在此登记。
 - 📌 **备忘（非待办）**：CI `nest-e2e` 走自托管 TLS postgres 容器，不连 Supabase（直连 / pooler 均不可用作 CI 测试库，原因见 mechanisms §42）；初版方案曾设计 `TEST_DATABASE_URL` secret，改判容器方案后从未实际创建。
 - ⚠️ **website 内容是手写 MDX、不是 `docs/` 的自动同步**（`apps/website/content/**` 独立维护）——`docs/` 每次口径变化必须人工回写文档站（曾因此积压过时数字，launch-audit #11 / #12）。
 - **品牌标识**：已定稿方案 03「Monogram B」精修版，真源 `assets/logo/`；除 Next 外五端的 `public/` 图标 + Next 端 `src/app/` 文件约定图标均由 `build-assets.py` 统一生成，**新增端或图标路径必须同步扩展脚本**；几何常量与验收口径 ui-spec §19。⚠️ Next 的 file-based metadata 优先于 `metadata.icons`。

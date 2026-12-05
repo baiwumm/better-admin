@@ -2,6 +2,12 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### 文档同步与全库审计归档（2026-12-05）
+
+- **现行口径**：同步 `AGENTS.md` §13 / §19，补充 Dependabot 剩余告警归零、Vue / React Skills 更新与 Vue / Nuxt 规范修复里程碑；当前待办改指 `docs/code-review-backlog.md`。
+- **审计归档**：`docs/archive/code-audit-2026-12-03.md` 与 `docs/archive/code-audit-fixes-2026-12.md` 移入 `docs/archive/` 并保留原文件名，标记“已归档只读”；剩余 8 项整条待确认、M-6 / L-3 / L-6 / L-43 部分子项及 E-2 / E-3 补充发现迁移至 `docs/code-review-backlog.md`，作为唯一待办真源。
+- **边界**：仅文档与状态指针调整，未修改代码、根版本或 tag；历史进度条目不回改。
+
 ### Vue / Nuxt Skill 规范审计修复（2026-12-05）
 
 - **范围**：按更新后的 `vue-best-practices` 审计 Vue / Nuxt 代码，修复模板中重复派生计算、重复函数调用与旧式 `modelValue` 契约；涉及两端共 16 个 SFC，未改变业务行为、API 或组件边界。
@@ -36,14 +42,14 @@
 
 ### 审计优先项收尾：数据库 TLS 校验与三端入参对齐（2026-12-04）
 
-- **范围与结果**：完成 I-9 与 M-1 剩余 11 处校验对齐；审计汇总为 **88 项已修复、8 项整条待确认**，其余条件触发 / 暂缓项仍登记在 [`docs/code-audit-fixes-2026-12.md`](code-audit-fixes-2026-12.md) §4。
+- **范围与结果**：完成 I-9 与 M-1 剩余 11 处校验对齐；审计汇总为 **88 项已修复、8 项整条待确认**，其余条件触发 / 暂缓项仍登记在 [`docs/archive/code-audit-fixes-2026-12.md`](archive/code-audit-fixes-2026-12.md) §4。
 - **数据库 TLS**：Nest / Next / Nuxt 运行时与 Nest 迁移、Next / Nuxt 日志清理脚本共用 SSL 配置解析；默认保持本地兼容，生产可设 `DATABASE_SSL_REJECT_UNAUTHORIZED=true` 或用 `DATABASE_SSL_CA_CERT` 指定 PEM CA，配置 CA 后强制校验且非法配置启动即失败。
 - **入参校验**：M-1 17 处全部对齐，覆盖用户状态 / 工号 / 性别、角色与菜单排序、菜单与字典非空、组织 code / parentId、公告 / 日志 / 我的公告 / 通讯录 / 站内信查询枚举；组织空串由 FK 500 收敛为 400，`keyword/search` 三端统一 trim。OpenAPI 升至 v1.14.4，无 Schema 变化。
 - **验证**：Nest 71、Next 178、React 133、Vue 135、Nuxt 174 个测试通过；Next / Nuxt 路由探针各 19 个非法用例返回 400，合法 `null` 进入原有 404、搜索 trim 返回 200；三端类型检查、改动文件 ESLint 0 error、五端生产构建通过。提交 `052c934`、`7d89f13`，未推送、未改根版本、未打 tag。
 
 ### 审计剩余项批次：安全收敛、状态机与测试基建（2026-12-04）
 
-- **范围与结果**：承接首批 75 项修复，本轮完成 L-4、M-5、M-10、L-22、L-12、M-20、L-45、L-49、I-3、M-25，并落地 H-7 / I-6 第一阶段；审计汇总更新为 **87 项已修复、9 项整条待确认**，另有部分子项与补充发现留在 [`docs/code-audit-fixes-2026-12.md`](code-audit-fixes-2026-12.md) §4。
+- **范围与结果**：承接首批 75 项修复，本轮完成 L-4、M-5、M-10、L-22、L-12、M-20、L-45、L-49、I-3、M-25，并落地 H-7 / I-6 第一阶段；审计汇总更新为 **87 项已修复、9 项整条待确认**，另有部分子项与补充发现留在 [`docs/archive/code-audit-fixes-2026-12.md`](archive/code-audit-fixes-2026-12.md) §4。
 - **安全与状态机**：三端 refresh 轮换改为事务内 `DELETE … RETURNING`，并发同令牌仅一路成功；Nest 无 Authorization 的 401 不再写 error 日志；公告 `remind` 仅允许 `published`，`withdraw` 同事务清理对应站内信，契约升至 v1.14.2 / v1.14.3。
 - **前端与工程**：四端业务请求合并 30 秒超时与调用方 signal；日志批量删除限制 200 个 ID；React / Next 公告名单真正累加；删除孤立 npm lockfile 配置与重复语言包 workflow；Vue build 类型检查先行。
 - **性能**：三端概览日志聚合 15→10 次，普通数据 JSON 等价并修正 UTC+8 午夜双计；四端 grid-reveal 无图稳态降至 12fps，有图恢复逐帧。
@@ -52,7 +58,7 @@
 
 ### 全库代码审计修复批次收尾（2026-12-04）
 
-- **范围与结果**：分支 `fix/code-audit-2026-12` 自 `e9a1e90` 切出，代码修复阶段共 79 个提交（不含本文档收尾提交）；审计 96 项中修复 75 项，另处理补充发现 4 项中的 2 项，剩余 21 项因方向不唯一或需产品 / 运维决策，统一登记在 [`docs/code-audit-fixes-2026-12.md`](code-audit-fixes-2026-12.md) §4，不在本分支静默选方案。
+- **范围与结果**：分支 `fix/code-audit-2026-12` 自 `e9a1e90` 切出，代码修复阶段共 79 个提交（不含本文档收尾提交）；审计 96 项中修复 75 项，另处理补充发现 4 项中的 2 项，剩余 21 项因方向不唯一或需产品 / 运维决策，统一登记在 [`docs/archive/code-audit-fixes-2026-12.md`](archive/code-audit-fixes-2026-12.md) §4，不在本分支静默选方案。
 - **主要修复**：严重项 2/2（公告查询键冲突、Next 定时发布时区）；高危项 6/7（refresh jti、公告统计批量查询、标签治理、候选人分页、字典清空、定时发布原子化）；中低项覆盖并发写保护、显式列投影、原子 token 撤销、错误码与 i18n 对齐、资源释放、构建与 CI 加固等。建议项完成位掩码校验单源、用户列表并行回填、前端纯逻辑回归与 Vue 类型检查先行。
 - **前端测试补齐**：四端新增 `sanitizeNoticeHtml` 真实 DOM 回归，覆盖脚本、事件属性、内联样式、禁用标签与 `javascript:` 协议；Next 补 `use-list-query` 测试并增强 `create-list-store`，Vue / Nuxt 整理 `computed` 导入。React / Next 增加 `jsdom` 开发依赖，仅测试环境使用。
 - **验证**：Nest 52、React 121、Next 145、Vue 127、Nuxt 145 个测试通过；五端类型检查、改动文件 ESLint 与生产构建通过。Nest e2e 曾因本机动态端口命中 Fetch 禁止端口出现 `bad port`，单独重跑 52/52 通过，属已登记环境噪声 E-2。
@@ -259,7 +265,7 @@
 
 ### Vercel 防火墙限流上线：Next / Nuxt auth 接口防刷（2026-10-14）
 
-- **做了什么**：在 Vercel WAF 为 `next` / `nuxt` 两个项目各配一条 Rate Limit 规则（Request Path starts with `/api/auth/`，Fixed Window 60s / 20 次 per IP，超限 429），覆盖 `login` / `demo-login` / `refresh` 三个公开入口——线上 `DEMO_MODE=true` 下 `demo-login` 可免密铸造会话，且六端共库，无限流时被刷会先拖垮 Supabase 6543 pooler。选平台层而非代码层的依据（`vercel.json` 不支持 rate limit、serverless 内存限流不可靠、DB 计数反加压）与完整规则记录见 [`docs/launch-runbook.md`](docs/launch-runbook.md) §0.3。
+- **做了什么**：在 Vercel WAF 为 `next` / `nuxt` 两个项目各配一条 Rate Limit 规则（Request Path starts with `/api/auth/`，Fixed Window 60s / 20 次 per IP，超限 429），覆盖 `login` / `demo-login` / `refresh` 三个公开入口——线上 `DEMO_MODE=true` 下 `demo-login` 可免密铸造会话，且六端共库，无限流时被刷会先拖垮 Supabase 6543 pooler。选平台层而非代码层的依据（`vercel.json` 不支持 rate limit、serverless 内存限流不可靠、DB 计数反加压）与完整规则记录见 [`launch-runbook.md`](launch-runbook.md) §0.3。
 - **验证**：两端实测 25 并发失败登录（不存在用户名，无副作用、不写日志）均精确落在「20×401 + 5×429」，窗口过后自动恢复 401；应用代码零改动、零新依赖。
 - **已知限制**：规则只存在于 Vercel Dashboard（不随仓库走，重建项目须按 runbook §0.3 重配）；计数按 region 统计、属护栏非硬保证；触发后自动封禁 IP 的持久化动作需 Pro；Nest（Render）不受覆盖，React / Vue 的 API 防刷暂未做（记录在案，另行评估）。
 
@@ -732,7 +738,7 @@
 
 ### Phase 0 演示上线准备全部完成（T1~T5，2026-09-17 ~ 09-18）
 
-- **背景**：演示站公开上线前的最后一块能力：faker 逼真数据集 + 全站只读守卫 + 快捷登录 + 日志降噪。执行全程见 [`plan-phase0-execution.md`](plan-phase0-execution.md) §0/§4（T1 契约 `d7b7bb3` + 实现 `4147654`、T2 脚本 `1e5d48f`、T3 `4cb3436`、T4 用户手动完成）。
+- **背景**：演示站公开上线前的最后一块能力：faker 逼真数据集 + 全站只读守卫 + 快捷登录 + 日志降噪。执行全程见 `plan-phase0-execution.md` §0/§4（原文档已删除，见 git 历史）（T1 契约 `d7b7bb3` + 实现 `4147654`、T2 脚本 `1e5d48f`、T3 `4cb3436`、T4 用户手动完成）。
 - **T5 全链路验收（2026-09-18，定时任务 B 自动执行）**：① 以进程环境变量注入 `DEMO_MODE=true`（不改 `.env`、无残留）启动 Nest 构建产物，curl 全链路矩阵全过——白名单放行（login 401 到 handler / demo-login 200 / refresh / logout 204 / notifications read-all）、非 GET 直拦（未登录与已登录 POST/PUT/DELETE 均 403 `DEMO_READONLY`）、demo-login 两 kind 成功（admin → `sys_admin`；random 30 次覆盖全部 4 演示角色 guest / employee / dept_manager / hr_specialist，无超管混入）、登录-刷新-退出完整（旧 refresh 撤销后 401）；超管双保险为 handler 层逻辑经代码确认（DEMO 守卫先拦，与任务 A 口径一致）。② 查库确认：`DEMO_READONLY` 拦截 0 条 error 日志（过滤器硬编码特判）；`LOG_API_SKIP_GET=true` 下 GET 0 条 api 日志而 POST 正常记录，未登录 GET 的 401 error 日志正常保留。③ `demo-reset` 幂等复跑（D/E 两轮）：11 张业务表（roles / user_roles / role_menus / depts / posts / user_posts / notices / notice_scopes / notice_read_records / notice_remind_logs / notifications）业务字段 md5 指纹逐表一致；超管 `admin` 密码哈希四轮执行全同且为全库唯一 super_admin 绑定用户；users 表指纹差异仅 avatar 列（单轮 1~2 张头像下载失败回退空头像，命中 T2 降级预案，faker 序列不受影响——头像 URL 先于下载由 seed 确定）；头像 150 张全部为自家 Supabase Storage 域名零外链。
 - **T3 遗留清理**：四端语言包删除废弃键 `githubDeveloping` / `googleDeveloping`（全仓 grep 源码零引用后删；React 真源 + Next 手工同步 + Vue / Nuxt `sync-locales` 重新生成，两端 check-locales 14 文件一致通过，Nuxt locales 测试 3 用例过）。提交 `5dbd607`。
 - **文档收尾**：`feature-matrix.md` 核心业务模块新增「演示模式（快捷登录 / 只读守卫）」行（四端 + NestJS 全 ✅）；`ui-spec.md` §1.3 补 `/sign-in` 快捷登录口径与 `/playground/*` 行；计划 §8 一致性同步清单逐项核对打钩（Dashboard 两项如实标注待 Phase C）；`AGENTS.md` §19 当前待办指针同步（Phase 0 完成 → 下一步 Phase C Dashboard 与四端统一上线）。提交 `docs: Phase 0 验收与文档同步`。
