@@ -2,6 +2,13 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### Vue / React Agent Skills 整理与更新（2026-12-05）
+
+- **Vue 技能集**：`vue-best-practices` 更新至 19.1.0，`pinia` / `nuxt` / `vite` / `vitest` 更新至 antfu/skills 最新生成版本，`vueuse-functions` 同步至 vueuse/skills 最新提交；`vue-router-best-practices` 与 `vue-testing-best-practices` 已是最新 1.0.0。
+- **Nuxt UI**：从官方 `nuxt/ui` 的 `v4` 分支同步完整 skill（入口与 14 个 references），并登记到 `skills-lock.json`。
+- **React 技能集**：Vercel React 三件套更新至 `vercel-labs/agent-skills` 最新提交 `5a37a632`，HeroUI skill 更新至 `heroui-inc/heroui` 的 `v3` 分支最新提交 `1779d146`。
+- **清理与约束**：删除重复的 `vue` 与不匹配当前 Nuxt 4 / Nitro 2 的 `nitro` skill；在 `AGENTS.md` 补充 Vue Skill 触发、Router 5、Nuxt 4 与 Vitest 4 的版本优先级。CLI 产生的 `.claude/skills` 与 `.zcode/skills` 副产物已清理，保留 `.zcode/plans`。
+
 ### Dependabot 剩余 11 条告警聚合修复（2026-12-05）
 
 - **范围**：在聚合分支 `fix/dependabot-security-followup-2026-12` 处理剩余 11 条 open 告警；React / Next / Nest / Website / Nuxt 的 `minimatch` 收敛至 `11.0.10`，Vue 直接升级 `vue-i18n` 至 `11.4.25`，Nuxt 的 `vue-i18n` / `@intlify/shared` / `@intlify/core-base` / `@intlify/core` 收敛至 `11.4.22`。

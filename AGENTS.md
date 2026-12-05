@@ -125,6 +125,7 @@ better-admin/
 
 - 关键业务逻辑与 API 要有自动化测试（重点：用户 / 角色 / 权限）；前端重组件与关键交互，后端重 API 与业务逻辑；数据库测试用隔离库（nest e2e 走共享库 e2e schema，坑见 mechanisms §42）。
 - 各端命令以**环境真源为准**：dev / build / lint / test / type-check（或 typecheck）等 scripts 一律查各端 `package.json`（勿在本文件维护副本）；语言包完整性：react / next / nuxt 跑 `check-locales`，vue / nuxt 由 `sync-locales` 在 dev / build / test 前自动同步；CI `ci.yml` 矩阵（Next / Nuxt）把关。
+- **测试 Skill 版本约束**：`vitest` skill 最新版基于 Vitest 5 beta，本项目实际使用 Vitest 4；新增 API 与配置不得直接照搬，以项目安装版本、`node_modules` 类型定义和官方文档为准。
 
 ## 17. 部署规范
 
@@ -179,5 +180,7 @@ better-admin/
 - **布局硬约束**：侧边栏 / 顶部栏 / 命令面板必须优先官方 Dashboard 套件（`UDashboardGroup` / `UDashboardPanel` / `UDashboardSidebar` / `UDashboardNavbar` / `UDashboardSearch` / `UCommandPalette` 等），禁止从零手写。
 - **图表库不属于「UI 组件库唯一」约束**：Vue 端 = **Unovis**（`@unovis/vue` + `@unovis/ts` 精确锁版），Nuxt 端 = **nuxt-charts**；不强求同源引擎，只对齐功能与信息口径（选型实测 mechanisms §32）。
 - **主题策略**：直接用 Nuxt UI 默认 Design Tokens 与 Color System，暗色由内置 color mode 提供；不从 React 端移植 token、不建映射层；品牌定制经 `ui({ ui: { colors } })`，禁止业务代码硬编码色值。
-- **代码生成前置检查**：产出前 ① 确认 Skill 可用（`npx skills ls` 应列出 `nuxt/ui` 与 antfu 系列，Vue / Nuxt 全套已装于项目级 `.agents/skills/`）；② 查 Nuxt UI 官方文档确认组件存在、API 正确，**禁止凭记忆或猜测使用 Nuxt UI API**。
+- **代码生成前置检查**：产出前 ① 确认 Skill 可用（`npx skills ls` 应列出 `vuejs-ai/skills`、`antfu/skills`、`vueuse/skills` 与 `nuxt/ui` 相关技能，均装于项目级 `.agents/skills/`）；② 查 Nuxt UI 官方文档确认组件存在、API 正确，**禁止凭记忆或猜测使用 Nuxt UI API**。
+- **Vue Skill 触发与版本约束**：修改 Vue SFC、composable、Router、Pinia 或 Vite 代码前，先读 `.agents/skills/vue-best-practices/SKILL.md` 并按任务加载 reference；`vue-router-best-practices` 面向 Router 4，本项目实际使用 Router 5，路由 API 以项目安装版本和官方文档为准。
+- **Nuxt Skill 版本约束**：`nuxt` skill 最新版基于 Nuxt 5 beta，本项目实际使用 Nuxt 4 + Nitro 2；Nuxt 5 的 Nitro v3、路由类型化、server 导入等迁移规则不自动适用于本项目，一切 Nuxt API 仍按 §18 第 8 条以官方指南和项目安装版本为准。
 - **UI 对齐口径**：页面结构、布局骨架、交互行为与 React 端一致（侧边栏折叠、Header 操作区顺序等）；组件视觉直接用 Nuxt UI 默认风格，不刻意模仿 HeroUI；品牌标识一致；**功能对齐优先于像素级对齐**。
