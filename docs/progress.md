@@ -2,6 +2,11 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### L-38 风险接受（2026-12-05）
+
+- **决策**：fluid-orb 保持现状，接受缺少 `webglcontextlost` / `webglcontextrestored` 处理带来的上下文丢失后无法自动恢复风险；未执行真实浏览器 / GPU 手工验证，暂不立项修改。
+- **台账**：`docs/code-review-backlog.md` 中 L-38 由待确认改为接受风险；审计剩余项至此全部完成或明确暂缓。
+
 ### 审计剩余决策项处置（2026-12-05）
 
 - **格式与依赖**：Nuxt 补 Prettier 配置与开发依赖；Prettier 与既有 ESLint 在单参数箭头函数括号、赋值运算符换行和类型成员分隔符上存在差异，日常格式以 ESLint 为最终权威。React / Next 的 `react-hook-form`、`zustand`、`@tanstack/react-table` 三处依赖对齐并锁定相同版本。

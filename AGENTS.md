@@ -157,8 +157,8 @@ better-admin/
 
 > 进度细节一律查 [`docs/progress.md`](docs/progress.md)（倒序）与 feature-matrix；本节只留快照与「勿遗忘」约束。
 
-- **当前阶段**：六端统一上线已完成（2026-09-23）后进入持续迭代，最新版本 **v1.2.3**（tag 见 release.yml 流程）。近期里程碑：全库代码审计 88 项修复与 H-7 / I-6 第一阶段测试基建、Dependabot 新增 23 条告警聚合修复、剩余 11 条告警修复至 open 归零、Vue / React Agent Skills 整理更新、Vue / Nuxt Skill 规范审计修复、审计剩余决策项处置（2026-12-04 ～ 2026-12-05；审计文档已归档，剩余决策见 `docs/code-review-backlog.md`）。
-- **当前待办**：审计可处理项已清零；L-38 待真实浏览器 / GPU 验证，M-6 / M-12 / M-13 / M-24 / I-1 / I-7 / E-3 已暂缓或接受风险，统一见 [`docs/code-review-backlog.md`](docs/code-review-backlog.md)。新待办出现时在此登记。
+- **当前阶段**：六端统一上线已完成（2026-09-23）后进入持续迭代，最新版本 **v1.2.3**（tag 见 release.yml 流程）。近期里程碑：全库代码审计 88 项修复与 H-7 / I-6 第一阶段测试基建、Dependabot 新增 23 条告警聚合修复、剩余 11 条告警修复至 open 归零、Vue / React Agent Skills 整理更新、Vue / Nuxt Skill 规范审计修复、审计剩余决策项处置（2026-12-04 ～ 2026-12-05；审计文档已归档，状态与风险处置见 `docs/code-review-backlog.md`）。
+- **当前待办**：审计可处理项已清零；L-38 / M-6 / M-12 / M-13 / M-24 / I-1 / I-7 / E-3 已暂缓或接受风险，统一见 [`docs/code-review-backlog.md`](docs/code-review-backlog.md)。新待办出现时在此登记。
 - 📌 **备忘（非待办）**：CI `nest-e2e` 走自托管 TLS postgres 容器，不连 Supabase（直连 / pooler 均不可用作 CI 测试库，原因见 mechanisms §42）；初版方案曾设计 `TEST_DATABASE_URL` secret，改判容器方案后从未实际创建。
 - ⚠️ **website 内容是手写 MDX、不是 `docs/` 的自动同步**（`apps/website/content/**` 独立维护）——`docs/` 每次口径变化必须人工回写文档站（曾因此积压过时数字，launch-audit #11 / #12）。
 - **品牌标识**：已定稿方案 03「Monogram B」精修版，真源 `assets/logo/`；除 Next 外五端的 `public/` 图标 + Next 端 `src/app/` 文件约定图标均由 `build-assets.py` 统一生成，**新增端或图标路径必须同步扩展脚本**；几何常量与验收口径 ui-spec §19。⚠️ Next 的 file-based metadata 优先于 `metadata.icons`。
