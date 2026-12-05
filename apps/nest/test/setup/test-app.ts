@@ -1,6 +1,7 @@
 import { ValidationPipe, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { AppModule } from '@/app.module';
+import { applySecurityHeaders } from '@/common/security-headers';
 
 export interface TestApp {
   app: INestApplication;
@@ -19,6 +20,25 @@ export interface ApiResult<T = Record<string, unknown>> {
  * Test 模块不经过 main.ts 的 bootstrap，二者任一变更须同步另一处。
  * CORS / Swagger 文档不影响行为断言，不起。
  */
+function isForbiddenPortError(error: unknown): boolean {
+  const code = (error as { code?: string } | null)?.code;
+  const message = error instanceof Error ? error.message : String(error);
+
+  return code === 'ERR_SOCKET_BAD_PORT' || /bad port/i.test(message);
+}
+
+/** 随机端口偶尔命中 Fetch 规范禁止端口；命中后换端口重试。 */
+async function listenWithRetry(app: INestApplication): Promise<void> {
+  for (let attempt = 1; attempt <= 5; attempt += 1) {
+    try {
+      await app.listen(0);
+      return;
+    } catch (error) {
+      if (!isForbiddenPortError(error) || attempt === 5) throw error;
+    }
+  }
+}
+
 export async function createTestApp(): Promise<TestApp> {
   // e2e 默认关闭 auth 限流（契约 v1.14.1）：登录类用例（含失败重试）可能超过阈值
   // 被 429 打断；限流自身的用例（throttler.e2e-spec.ts）在装配前显式置 'true' 覆盖
@@ -26,6 +46,7 @@ export async function createTestApp(): Promise<TestApp> {
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
   // logger 保留 error/warn 级：500 等未捕获异常的堆栈直接落到测试输出，便于定位
   const app = moduleRef.createNestApplication({ logger: ['error', 'warn'] });
+  applySecurityHeaders(app);
   app.setGlobalPrefix('api');
   app.useGlobalPipes(
     new ValidationPipe({
@@ -35,7 +56,7 @@ export async function createTestApp(): Promise<TestApp> {
     }),
   );
   await app.init();
-  await app.listen(0);
+  await listenWithRetry(app);
   return { app, baseUrl: await app.getUrl() };
 }
 

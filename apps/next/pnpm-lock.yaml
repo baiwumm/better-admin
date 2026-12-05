@@ -116,7 +116,7 @@ importers:
         specifier: 6.2.3
         version: 6.2.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react-hook-form:
-        specifier: ^7.87.0
+        specifier: 7.87.0
         version: 7.87.0(react@19.3.1)
       react-i18next:
         specifier: ^17.0.12
@@ -137,7 +137,7 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
       zustand:
-        specifier: ^5.0.15
+        specifier: 5.0.15
         version: 5.0.15(@types/react@19.3.0)(immer@11.1.18)(react@19.3.1)(use-sync-external-store@1.6.0(react@19.3.1))
     devDependencies:
       '@eslint/compat':

@@ -226,9 +226,14 @@ export class AccountService {
     userId: string,
     file: { buffer: Buffer; mimetype: string; size: number },
   ): Promise<{ avatar: string }> {
-    await this.loadRow(userId);
+    const existing = await this.loadRow(userId);
+    const previousObjectPath = this.avatarStorage.objectPathFromUrl(existing.avatar);
     const avatar = await this.avatarStorage.upload(userId, file);
     await db.update(users).set({ avatar }).where(eq(users.id, userId));
+    const nextObjectPath = this.avatarStorage.objectPathFromUrl(avatar);
+    if (previousObjectPath && previousObjectPath !== nextObjectPath) {
+      await this.avatarStorage.removeObject(previousObjectPath);
+    }
     await this.writeLog('account.avatar_update', userId, null);
     return { avatar };
   }
@@ -240,10 +245,9 @@ export class AccountService {
   async deleteAvatar(userId: string): Promise<AccountProfile> {
     const row = await this.loadRow(userId);
     if (row.avatar) {
-      // avatar URL 形如 .../storage/v1/object/public/avatars/{userId}.{ext}?v=...
-      const match = row.avatar.match(/avatars\/([^?]+)/);
-      if (match) {
-        await this.avatarStorage.removeObject(decodeURIComponent(match[1]));
+      const objectPath = this.avatarStorage.objectPathFromUrl(row.avatar);
+      if (objectPath) {
+        await this.avatarStorage.removeObject(objectPath);
       }
     }
     await db.update(users).set({ avatar: null }).where(eq(users.id, userId));

@@ -220,7 +220,10 @@ info:
      用户 status / employeeNo / gender、角色与菜单 sort、菜单 label / icon、
      字典项 value、公告 / 日志 / 我的公告 / 通讯录 / 站内信查询枚举均按契约校验；
      keyword / search 三端统一 trim 后匹配。无 Schema 变化，Nest / Next / Nuxt 同批对齐。
-  version: 1.14.4
+     v1.14.5 头像上传超限统一返回 413 AVATAR_FILE_TOO_LARGE；更换头像扩展名时，
+     新对象写入并更新 users.avatar 后尽力删除旧 Storage 对象。无 Schema 变化，
+     Nest / Next / Nuxt 同批对齐。
+  version: 1.14.5
 
 servers:
   - url: https://nest.baiwumm.com/api
@@ -2414,9 +2417,10 @@ paths:
       summary: 上传/更新头像（multipart，服务端中转写入 Supabase Storage）
       description: >
         图片经前端裁剪后上传（multipart/form-data，字段名 file）。服务端校验类型与大小：
-        仅允许 image/webp、image/png、image/jpeg，≤ 2MB（超限 400 AVATAR_FILE_TOO_LARGE，
+        仅允许 image/webp、image/png、image/jpeg，≤ 2MB（超限 413 AVATAR_FILE_TOO_LARGE，
         类型非法 400 AVATAR_FILE_INVALID）。以 {userId}.{ext} 覆盖写入公开 bucket avatars，
-        每用户固定一张头像；返回的 avatar URL 带时间戳查询参数，天然穿透 CDN/浏览器缓存。
+        每用户固定一张头像；扩展名变化时，新对象写入并更新 users.avatar 后尽力删除旧对象。
+        返回的 avatar URL 带时间戳查询参数，天然穿透 CDN/浏览器缓存。
       security:
         - bearerAuth: []
       x-permission: NONE
@@ -2444,8 +2448,7 @@ paths:
                     $ref: '#/components/schemas/AccountAvatarResponse'
         '400':
           description: >
-            未提供文件或文件为空（AVATAR_FILE_INVALID）；类型非法（AVATAR_FILE_INVALID）；
-            超过 2MB（AVATAR_FILE_TOO_LARGE）。
+            未提供文件或文件为空（AVATAR_FILE_INVALID）；类型非法（AVATAR_FILE_INVALID）。
           content:
             application/json:
               schema:
@@ -2455,10 +2458,15 @@ paths:
                   value:
                     code: AVATAR_FILE_INVALID
                     message: 头像文件类型不支持，仅支持 webp / png / jpeg
-                avatarTooLarge:
-                  value:
-                    code: AVATAR_FILE_TOO_LARGE
-                    message: 头像文件不能超过 2MB
+        '413':
+          description: 文件超过 2MB（AVATAR_FILE_TOO_LARGE）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: AVATAR_FILE_TOO_LARGE
+                message: 头像文件不能超过 2MB
         '401':
           $ref: '#/components/responses/Unauthorized'
         '500':

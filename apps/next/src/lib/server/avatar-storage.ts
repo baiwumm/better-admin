@@ -95,7 +95,7 @@ export function assertValidAvatarFile(file: {
   }
   if (file.size > AVATAR_MAX_SIZE) {
     throw new ServerApiError(
-      400,
+      413,
       "AVATAR_FILE_TOO_LARGE",
       "头像文件不能超过 2MB",
     );
@@ -140,6 +140,14 @@ export async function uploadAvatar(
   const base = process.env.SUPABASE_URL;
 
   return `${base}/storage/v1/object/public/${AVATAR_BUCKET}/${path}?v=${Date.now()}`;
+}
+
+/** 从公开头像 URL 提取 Storage 对象路径；无法识别时返回 null。 */
+export function avatarObjectPathFromUrl(url: string | null): string | null {
+  if (!url) return null;
+  const match = url.match(/\/storage\/v1\/object\/public\/[^/]+\/([^?]+)/);
+
+  return match ? decodeURIComponent(match[1]) : null;
 }
 
 /**

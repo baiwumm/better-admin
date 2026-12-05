@@ -15,24 +15,38 @@ const AVATAR_MAX_SIZE = 2 * 1024 * 1024
 /** 按存储扩展名校验文件魔数，避免公开 bucket 被当作任意文件托管。 */
 function hasValidMagic(buffer: Buffer, ext: string): boolean {
   if (ext === 'png') {
-    const signature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+    const signature = Buffer.from([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a
+    ])
 
-    return buffer.length >= signature.length && buffer.subarray(0, signature.length).equals(signature)
+    return (
+      buffer.length >= signature.length
+      && buffer.subarray(0, signature.length).equals(signature)
+    )
   }
   if (ext === 'jpg') {
-    return buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff
+    return (
+      buffer.length >= 3
+      && buffer[0] === 0xff
+      && buffer[1] === 0xd8
+      && buffer[2] === 0xff
+    )
   }
   if (ext === 'webp') {
-    return buffer.length >= 12
+    return (
+      buffer.length >= 12
       && buffer.toString('ascii', 0, 4) === 'RIFF'
       && buffer.toString('ascii', 8, 12) === 'WEBP'
+    )
   }
 
   return false
 }
 
-/** 公开 bucket 名（由 nest 端 pnpm storage:init 幂等创建） */
-const AVATAR_BUCKET = 'avatars'
+/** 公开 bucket 名（由 nest 端 pnpm storage:init 幂等创建，允许环境变量覆盖） */
+function getAvatarBucket(): string {
+  return process.env.SUPABASE_AVATAR_BUCKET || 'avatars'
+}
 
 /**
  * Supabase Storage 头像存储服务（v1.5.0，与 nest/src/account/avatar-storage.service.ts
@@ -81,7 +95,7 @@ export function assertValidAvatarFile(file: {
   }
   if (file.size > AVATAR_MAX_SIZE) {
     throw new ServerApiError(
-      400,
+      413,
       'AVATAR_FILE_TOO_LARGE',
       '头像文件不能超过 2MB'
     )
@@ -108,7 +122,7 @@ export async function uploadAvatar(
   const { ext } = assertValidAvatarFile(file)
   const path = `${userId}.${ext}`
   const { error } = await getClient()
-    .storage.from(AVATAR_BUCKET)
+    .storage.from(getAvatarBucket())
     .upload(path, file.buffer, {
       contentType: file.mimetype,
       upsert: true
@@ -125,7 +139,15 @@ export async function uploadAvatar(
 
   const base = process.env.SUPABASE_URL
 
-  return `${base}/storage/v1/object/public/${AVATAR_BUCKET}/${path}?v=${Date.now()}`
+  return `${base}/storage/v1/object/public/${getAvatarBucket()}/${path}?v=${Date.now()}`
+}
+
+/** 从公开头像 URL 提取 Storage 对象路径；无法识别时返回 null。 */
+export function avatarObjectPathFromUrl(url: string | null): string | null {
+  if (!url) return null
+  const match = url.match(/\/storage\/v1\/object\/public\/[^/]+\/([^?]+)/)
+
+  return match ? decodeURIComponent(match[1]) : null
 }
 
 /**
@@ -135,7 +157,7 @@ export async function uploadAvatar(
 export async function removeAvatarObject(objectPath: string): Promise<void> {
   try {
     const { error } = await getClient()
-      .storage.from(AVATAR_BUCKET)
+      .storage.from(getAvatarBucket())
       .remove([objectPath])
 
     if (error) {

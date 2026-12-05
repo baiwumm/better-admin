@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Injectable,
   InternalServerErrorException,
+  PayloadTooLargeException,
 } from '@nestjs/common';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
@@ -76,7 +77,7 @@ export class AvatarStorageService {
       });
     }
     if (file.size > AVATAR_MAX_SIZE) {
-      throw new BadRequestException({
+      throw new PayloadTooLargeException({
         code: 'AVATAR_FILE_TOO_LARGE',
         message: '头像文件不能超过 2MB',
       });
@@ -114,6 +115,13 @@ export class AvatarStorageService {
     }
     const base = process.env.SUPABASE_URL;
     return `${base}/storage/v1/object/public/${AVATAR_BUCKET}/${path}?v=${Date.now()}`;
+  }
+
+  /** 从公开头像 URL 提取 Storage 对象路径；无法识别时返回 null。 */
+  objectPathFromUrl(url: string | null): string | null {
+    if (!url) return null;
+    const match = url.match(/\/storage\/v1\/object\/public\/[^/]+\/([^?]+)/);
+    return match ? decodeURIComponent(match[1]) : null;
   }
 
   /**

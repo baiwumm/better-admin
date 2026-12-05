@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { assertValidAvatarFile, uploadAvatar } from '../avatar-storage'
+import {
+  assertValidAvatarFile,
+  avatarObjectPathFromUrl,
+  uploadAvatar
+} from '../avatar-storage'
 
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0])
@@ -10,11 +14,17 @@ const WEBP = Buffer.concat([
   Buffer.from('WEBP', 'ascii')
 ])
 
-function expectInvalid(file: Parameters<typeof assertValidAvatarFile>[0], code: string): void {
+function expectInvalid(
+  file: Parameters<typeof assertValidAvatarFile>[0],
+  code: string
+): void {
   try {
     assertValidAvatarFile(file)
   } catch (error) {
-    expect(error).toMatchObject({ status: 400, code })
+    expect(error).toMatchObject({
+      status: code === 'AVATAR_FILE_TOO_LARGE' ? 413 : 400,
+      code
+    })
     return
   }
 
@@ -23,20 +33,34 @@ function expectInvalid(file: Parameters<typeof assertValidAvatarFile>[0], code: 
 
 describe('assertValidAvatarFile', () => {
   it('读取前仅校验元数据时可通过白名单类型', () => {
-    expect(assertValidAvatarFile({ mimetype: 'image/png', size: 100 })).toEqual({
-      ext: 'png'
-    })
+    expect(assertValidAvatarFile({ mimetype: 'image/png', size: 100 })).toEqual(
+      {
+        ext: 'png'
+      }
+    )
   })
 
   it('接受 PNG / JPEG / WebP 的正确魔数', () => {
     expect(
-      assertValidAvatarFile({ mimetype: 'image/png', size: PNG.length, buffer: PNG })
+      assertValidAvatarFile({
+        mimetype: 'image/png',
+        size: PNG.length,
+        buffer: PNG
+      })
     ).toEqual({ ext: 'png' })
     expect(
-      assertValidAvatarFile({ mimetype: 'image/jpeg', size: JPEG.length, buffer: JPEG })
+      assertValidAvatarFile({
+        mimetype: 'image/jpeg',
+        size: JPEG.length,
+        buffer: JPEG
+      })
     ).toEqual({ ext: 'jpg' })
     expect(
-      assertValidAvatarFile({ mimetype: 'image/webp', size: WEBP.length, buffer: WEBP })
+      assertValidAvatarFile({
+        mimetype: 'image/webp',
+        size: WEBP.length,
+        buffer: WEBP
+      })
     ).toEqual({ ext: 'webp' })
   })
 
@@ -71,6 +95,16 @@ describe('assertValidAvatarFile', () => {
       },
       'AVATAR_FILE_TOO_LARGE'
     )
+  })
+
+  it('从公开 URL 解析 Storage 对象路径', () => {
+    expect(
+      avatarObjectPathFromUrl(
+        'https://example.supabase.co/storage/v1/object/public/avatars/user-1.png?v=123'
+      )
+    ).toBe('user-1.png')
+    expect(avatarObjectPathFromUrl(null)).toBeNull()
+    expect(avatarObjectPathFromUrl('not-a-storage-url')).toBeNull()
   })
 
   it('伪装文件在上传前被拒，不会初始化 Storage 客户端', async () => {

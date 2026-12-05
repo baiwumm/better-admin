@@ -2,6 +2,15 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### 审计剩余决策项处置（2026-12-05）
+
+- **格式与依赖**：Nuxt 补 Prettier 配置与开发依赖；Prettier 与既有 ESLint 在单参数箭头函数括号、赋值运算符换行和类型成员分隔符上存在差异，日常格式以 ESLint 为最终权威。React / Next 的 `react-hook-form`、`zustand`、`@tanstack/react-table` 三处依赖对齐并锁定相同版本。
+- **配置与安全头**：Nuxt 头像存储读取 `SUPABASE_AVATAR_BUCKET`（缺省 `avatars`）；Nest 引入 `helmet`，CSP 使用请求级 nonce，兼容 Scalar 文档页。
+- **头像契约**：OpenAPI 升至 v1.14.5，三端头像超限统一 413 `AVATAR_FILE_TOO_LARGE`；Nest 增加 multer 超限专用过滤器。更换头像扩展名时，新对象落库后尽力删除旧 Storage 对象，并补 Next / Nuxt 服务级回归测试。
+- **测试基建**：Nest e2e 增加禁止端口检测与换端口重试；补安全响应头与头像路径解析断言。L-38 仍需真实浏览器 / GPU 手工验证，暂不修改。
+- **验证**：React lint / test / build 通过（133 测试）；Next lint / check-locales / test / build 通过（182 测试）；Nuxt lint / check-locales / typecheck / test / build 通过（178 测试）；Nest lint / build 通过，OpenAPI YAML 解析通过；`git diff --check` 通过。Nest e2e 因本机无 PostgreSQL 未执行，交由 CI 隔离库覆盖。
+- **台账**：`docs/code-review-backlog.md` 中 L-3 / L-6a / L-6b / L-40 / L-41 / L-43 / E-2 标记完成，M-6 / M-12 / M-13 / M-24 / I-1 / I-7 / E-3 标记暂缓或接受风险。
+
 ### 文档同步与全库审计归档（2026-12-05）
 
 - **现行口径**：同步 `AGENTS.md` §13 / §19，补充 Dependabot 剩余告警归零、Vue / React Skills 更新与 Vue / Nuxt 规范修复里程碑；当前待办改指 `docs/code-review-backlog.md`。

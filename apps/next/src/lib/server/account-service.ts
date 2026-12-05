@@ -8,7 +8,11 @@ import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import { db } from "@/db/client";
 import { logs, refreshTokens, roles, userRoles, users } from "@/db/schema";
 import { ServerApiError } from "@/lib/server/http";
-import { removeAvatarObject, uploadAvatar } from "@/lib/server/avatar-storage";
+import {
+  avatarObjectPathFromUrl,
+  removeAvatarObject,
+  uploadAvatar,
+} from "@/lib/server/avatar-storage";
 import { generateRecordId } from "@/lib/server/ids";
 import {
   assertPasswordNotContainingUsername,
@@ -335,11 +339,17 @@ export async function updateAccountAvatar(
   userId: string,
   file: { buffer: Buffer; mimetype: string; size: number },
 ): Promise<{ avatar: string }> {
-  await loadRow(userId);
+  const existing = await loadRow(userId);
+  const previousObjectPath = avatarObjectPathFromUrl(existing.avatar);
 
   const avatar = await uploadAvatar(userId, file);
 
   await db.update(users).set({ avatar }).where(eq(users.id, userId));
+  const nextObjectPath = avatarObjectPathFromUrl(avatar);
+
+  if (previousObjectPath && previousObjectPath !== nextObjectPath) {
+    await removeAvatarObject(previousObjectPath);
+  }
 
   await writeLog("account.avatar_update", userId, null);
 
@@ -356,11 +366,10 @@ export async function deleteAccountAvatar(
   const row = await loadRow(userId);
 
   if (row.avatar) {
-    // avatar URL 形如 .../storage/v1/object/public/avatars/{userId}.{ext}?v=...
-    const match = row.avatar.match(/avatars\/([^?]+)/);
+    const objectPath = avatarObjectPathFromUrl(row.avatar);
 
-    if (match) {
-      await removeAvatarObject(decodeURIComponent(match[1]));
+    if (objectPath) {
+      await removeAvatarObject(objectPath);
     }
   }
 

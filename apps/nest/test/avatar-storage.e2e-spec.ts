@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, PayloadTooLargeException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
 import { AvatarStorageService } from '@/account/avatar-storage.service';
 
@@ -18,8 +18,10 @@ function expectInvalid(
   try {
     service.assertValidFile(file);
   } catch (error) {
-    expect(error).toBeInstanceOf(BadRequestException);
-    expect((error as BadRequestException).getResponse()).toMatchObject({ code });
+    const expectedException =
+      code === 'AVATAR_FILE_TOO_LARGE' ? PayloadTooLargeException : BadRequestException;
+    expect(error).toBeInstanceOf(expectedException);
+    expect((error as BadRequestException | PayloadTooLargeException).getResponse()).toMatchObject({ code });
     return;
   }
 
@@ -62,6 +64,24 @@ describe('AvatarStorageService file validation', () => {
       { mimetype: 'image/webp', size: 8, buffer: WEBP.subarray(0, 8) },
       'AVATAR_FILE_INVALID',
     );
+  });
+
+  it('超大文件返回 413 AVATAR_FILE_TOO_LARGE', () => {
+    expectInvalid(
+      service,
+      { mimetype: 'image/png', size: 2 * 1024 * 1024 + 1 },
+      'AVATAR_FILE_TOO_LARGE',
+    );
+  });
+
+  it('从公开 URL 解析 Storage 对象路径', () => {
+    expect(
+      service.objectPathFromUrl(
+        'https://example.supabase.co/storage/v1/object/public/avatars/user-1.png?v=123',
+      ),
+    ).toBe('user-1.png');
+    expect(service.objectPathFromUrl(null)).toBeNull();
+    expect(service.objectPathFromUrl('not-a-storage-url')).toBeNull();
   });
 
   it('伪装文件在上传前被拒，不会初始化 Storage 客户端', async () => {

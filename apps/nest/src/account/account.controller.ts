@@ -9,6 +9,7 @@ import {
   Put,
   Req,
   UploadedFile,
+  UseFilters,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
@@ -16,6 +17,7 @@ import { AuthGuard } from '@nestjs/passport';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Request } from 'express';
 import { AccountService } from './account.service';
+import { AvatarUploadExceptionFilter } from './avatar-upload.exception-filter';
 import {
   UpdateAccountEmailDto,
   UpdateAccountPasswordDto,
@@ -71,6 +73,7 @@ export class AccountController {
    * buffer 直接交由 AvatarStorageService 中转上传 Supabase Storage。
    */
   @Post('avatar')
+  @UseFilters(AvatarUploadExceptionFilter)
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 2 * 1024 * 1024 } }))
   updateAvatar(
     @Req() req: Request,

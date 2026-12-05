@@ -5,16 +5,19 @@ import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import type { Request, Response } from 'express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { apiReference } from '@scalar/nestjs-api-reference';
 import { AppModule } from './app.module';
 import { loadConfig } from './config/env';
+import { applySecurityHeaders } from './common/security-headers';
 
 async function bootstrap() {
   // 启动期环境变量校验：缺失 DATABASE_URL / JWT_SECRET 时显式报错
   loadConfig();
 
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  applySecurityHeaders(app);
   // 接收 SIGTERM / SIGINT 后先停止 HTTP 接入，再执行 onApplicationShutdown
   // 生命周期钩子（含数据库连接池释放），避免在途请求被硬切。
   app.enableShutdownHooks();
@@ -65,7 +68,7 @@ async function bootstrap() {
   const swaggerConfig = new DocumentBuilder()
     .setTitle('Better Admin API')
     .setDescription('Better Admin Phase 2 (NestJS + PostgreSQL) API Contract')
-    .setVersion('1.14.1')
+    .setVersion('1.14.5')
     .addBearerAuth()
     .build();
   const document = SwaggerModule.createDocument(app, swaggerConfig);
@@ -73,14 +76,14 @@ async function bootstrap() {
     swaggerUiEnabled: false,
     jsonDocumentUrl: '/docs-json',
   });
-  app.use(
-    '/docs',
+  app.use('/docs', (req: Request, res: Response) => {
     apiReference({
       url: '/docs-json',
       pageTitle: 'Better Admin API',
-      theme: 'alternate'
-    }),
-  );
+      theme: 'alternate',
+      nonce: res.locals.cspNonce
+    })(req, res);
+  });
 
   const port = Number(process.env.PORT ?? 3000);
   await app.listen(port);

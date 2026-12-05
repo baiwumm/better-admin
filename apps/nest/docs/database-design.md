@@ -522,3 +522,4 @@ role_menus.permissions  (某角色在该菜单授权了哪些位，子集)
 | 2026-12-04 | v0.14 | 契约 v1.14.2：公告 `remind` 仅允许 `published`；`withdraw` 同事务清理对应 `notice_publish` / `notice_remind` 站内信，避免死链接。无 Schema / 迁移变化。 |
 | 2026-12-04 | v0.15 | 契约 v1.14.3：`DELETE /logs?ids=` 单次最多 200 个 ID，超限 400 `VALIDATION_ERROR`；空列表 / 无效 ID 仍为 `INVALID_OPERATION`。无 Schema / 迁移变化。 |
 | 2026-12-04 | v0.16 | 契约 v1.14.4：三端入参校验口径对齐，组织 `code` / `parentId` 显式空串收敛为 400，列表 `keyword` / `search` 统一 trim。无 Schema / 迁移变化。 |
+| 2026-12-05 | v0.17 | 契约 v1.14.5：头像超限统一 413 `AVATAR_FILE_TOO_LARGE`；更换扩展名时尽力清理旧 Storage 对象。无 Schema / 迁移变化。 |

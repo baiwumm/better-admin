@@ -23,6 +23,13 @@ describe('health & baseline e2e', () => {
     expect(data.timestamp).toBeTruthy();
   });
 
+  it('GET /health 返回安全响应头', async () => {
+    const response = await fetch(`${app.baseUrl}/api/health`);
+
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(response.headers.get('content-security-policy')).toContain("default-src 'self'");
+  });
+
   it('受保护端点未带令牌返回 401 UNAUTHORIZED（顶层错误结构）', async () => {
     const res = await api(app, 'GET', '/users');
     expect(res.status).toBe(401);

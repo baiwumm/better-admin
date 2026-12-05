@@ -42,7 +42,7 @@ describe("POST /api/account/avatar", () => {
     vi.clearAllMocks();
   });
 
-  it("超大文件在 arrayBuffer 前返回 400", async () => {
+  it("超大文件在 arrayBuffer 前返回 413", async () => {
     const file = new File([new Uint8Array(2 * 1024 * 1024 + 1)], "avatar.png", {
       type: "image/png",
     });
@@ -53,7 +53,7 @@ describe("POST /api/account/avatar", () => {
 
     const response = await POST(request as unknown as NextRequest);
 
-    expect(response.status).toBe(400);
+    expect(response.status).toBe(413);
     expect(await response.json()).toMatchObject({
       code: "AVATAR_FILE_TOO_LARGE",
     });
