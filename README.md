@@ -119,7 +119,7 @@ Each app is self-contained: no pnpm workspace, separate lockfile / install / bui
 ## 🚀 Quick Start
 
 ```bash
-# Backend API (data source for React / Vue; needs DATABASE_URL and friends in .env)
+# Backend API (data source for React / Vue; inject server-side env vars first, see AGENTS.md §9)
 cd apps/nest && pnpm install
 pnpm db:migrate && pnpm db:seed
 pnpm start:dev            # http://localhost:3000/api (Swagger at /docs)

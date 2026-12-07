@@ -66,8 +66,13 @@ better-admin/
 
 ## 9. 环境变量管理规范
 
-- 各子项目维护 `.env.local` / `.env`，提供 `.env.example` 提交仓库；**真实密钥（数据库连接串、JWT 密钥、OAuth Secret）严禁入库**。
+- **单一真源是 Infisical 项目 `better-admin`（环境 `prod`）**：本机不保留 `.env` / `.env.local`；各子项目仍提交 `.env.example` 作键名模板（不含真实值），**真实密钥（数据库连接串、JWT 密钥、OAuth Secret）严禁入库**，`.infisical.yaml` 亦不入库。
+- 需要密钥的只有 `apps/nest`、`apps/next`、`apps/nuxt`，各自带 `secrets:check` / `dev:secrets`（nest 为 `start:dev:secrets`）/ `build:secrets`；`apps/react`、`apps/vue`、`apps/website` 只有公开配置，照旧用各自 `.env.example` 的默认值。`db:*` 等一次性脚本无专属包装，用 `infisical run --env prod --path /shared --path /nest -- pnpm db:migrate` 直接注入。
+- 密钥按文件夹组织：`/shared` 放跨应用共用的 `JWT_*`、`REFRESH_EXPIRES_*`、`SUPABASE_URL`、`SUPABASE_SECRET_KEY`，`/nest`、`/next`、`/nuxt` 各自独有的键（含各自的 `DATABASE_URL`）；注入时以 `--path /shared --path /<app>` 叠加。⚠️ **`DATABASE_URL` 的端口差异是刻意的**：nest 用 `6543`（Supavisor 事务模式，请求结束即归还连接），next / nuxt 用 `5432`（会话模式，prepared statements 需要）；三份指向同一个 Supabase 库，**不要「统一」成同一端口**。
+- `JWT_REFRESH_SECRET` 刻意留空且不入库：代码把空串归一为「未设置」并回退 `JWT_SECRET`（`apps/nest/src/config/env.ts`、`apps/next/src/lib/server/auth/tokens.ts`）。
 - 数据库连接信息只在**服务端**环境变量；前端可见变量必须显式带公开前缀（`VITE_*` / `NEXT_PUBLIC_*` / `NUXT_PUBLIC_*`）；命名用大写下划线（`DATABASE_URL`、`JWT_SECRET`）。
+- 新机器三步：`infisical login` → 仓库根 `infisical init --project-id 1d484d6a-66a1-405b-a198-1abf3f6960b8` → 进子应用目录跑 `pnpm secrets:check` 自检。
+- `apps/nest` 的 `pnpm test` 只有 e2e（`test/**/*.e2e-spec.ts`），需要可执行 DDL 的直连串 `DATABASE_TEST_URL`（5432，勿用 6543 pooler）；该键**不在 vault**（会真写库），跑 e2e 时自行提供。
 
 ## 10. Git 提交规范
 

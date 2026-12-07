@@ -40,7 +40,10 @@
     "sync-locales": "node scripts/sync-locales.mjs",
     "check-locales": "node scripts/check-locales.mjs",
     "db:clean-logs": "node scripts/clean-logs.mjs",
-    "contract-diff": "node scripts/contract-diff.mjs"
+    "contract-diff": "node scripts/contract-diff.mjs",
+    "secrets:check": "infisical run --env prod --path /shared --path /nuxt -- node ../../scripts/check-env.mjs nuxt",
+    "dev:secrets": "infisical run --env prod --path /shared --path /nuxt -- pnpm dev",
+    "build:secrets": "infisical run --env prod --path /shared --path /nuxt -- pnpm build"
   },
   "dependencies": {
     "@bprogress/vue": "^1.1.5",

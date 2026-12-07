@@ -128,7 +128,7 @@ better-admin/
 ## 🚀 快速开始
 
 ```bash
-# 后端 API（React / Vue 的数据源；需在 .env 配好 DATABASE_URL 等服务端变量）
+# 后端 API（React / Vue 的数据源；需先注入服务端变量，见 AGENTS.md §9）
 cd apps/nest && pnpm install
 pnpm db:migrate && pnpm db:seed
 pnpm start:dev            # http://localhost:3000/api（Swagger 在 /docs）

@@ -10,3 +10,7 @@
 
 # ZCode 会话本地产物
 .zcode/
+
+# Infisical 本地绑定（project id 记在 AGENTS.md §9，不入库）
+.infisical.yaml
+.infisical.json
