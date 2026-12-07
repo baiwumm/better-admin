@@ -72,6 +72,7 @@ better-admin/
 - `JWT_REFRESH_SECRET` 刻意留空且不入库：代码把空串归一为「未设置」并回退 `JWT_SECRET`（`apps/nest/src/config/env.ts`、`apps/next/src/lib/server/auth/tokens.ts`）。
 - 数据库连接信息只在**服务端**环境变量；前端可见变量必须显式带公开前缀（`VITE_*` / `NEXT_PUBLIC_*` / `NUXT_PUBLIC_*`）；命名用大写下划线（`DATABASE_URL`、`JWT_SECRET`）。
 - 新机器三步：`infisical login` → 仓库根 `infisical init --project-id 1d484d6a-66a1-405b-a198-1abf3f6960b8` → 进子应用目录跑 `pnpm secrets:check` 自检。
+- 删除 vault 里的键必须带 `--type shared`：`set` / `create` 写的是 shared 密钥，而 `delete` 默认 `--type personal`，漏参数会报 `Secret not found` 而键其实还在、注入照旧有值。改完 vault 后**已启动的进程不会热更**（环境变量是启动快照），要重启才拿到新值。
 - `apps/nest` 的 `pnpm test` 只有 e2e（`test/**/*.e2e-spec.ts`），需要可执行 DDL 的直连串 `DATABASE_TEST_URL`（5432，勿用 6543 pooler）；该键**不在 vault**（会真写库），跑 e2e 时自行提供。
 
 ## 10. Git 提交规范
