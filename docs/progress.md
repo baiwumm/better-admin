@@ -2,6 +2,14 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### better-admin.cc 域名迁移收官：六端换域 + React / Vue 迁 EdgeOne Makers（2026-12-13）
+
+- **做了什么**：六端域名由 `*.baiwumm.com` 迁至 `better-admin.cc`（`www.` 文档站、`react.` / `vue.` / `next.` / `nuxt.` 四端、`api.` 为 NestJS）；React / Vue 由 Vercel 迁至腾讯云 EdgeOne Makers（三端各新增 `edgeone.json`：nodeVersion 22.21.1 + `npx --yes pnpm@11.24.0` 固定版本 + SPA 回退 rewrites，website 另有裸域 → www 301 redirects），react / vue 移除 `vercel.json` 与 `@vercel/analytics`；部署按目录触发——新增 `deploy-react` / `deploy-vue` / `deploy-website` 三个 workflow 把 main 镜像到 `react-release` / `vue-release` / `website-release`，EdgeOne 生产环境只跟随该分支；契约 `servers` 生产地址改 `api.better-admin.cc/api` 并升级 **v1.14.6**（纯元数据变更）；文档站换域名与备案号（粤ICP备2023007649号-6，公安号批复前页脚隐藏）；AGENTS §17、runbook、requirements、README、模板、文档站 MDX 同步。执行手册见 `docs/archive/domain-migration.md`（归档）。
+- **执行节奏（用户拍板）**：全部改动在 `feat/domain-migration` 攒成 PR #35 一次性合入（无中间态 push）；合入后用户拍板**不留 7 天回滚窗口**——旧域名绑定与 DNS 记录当天全部删除、Render `CORS_ORIGINS` 直接配终态两域、旧 Vercel react / vue 项目删除。
+- **关键实测结论**（详见 mechanisms §53）：EdgeOne 从控制台「根目录」读取 `edgeone.json`；生产环境关联分支可改（官方文档写不可改，已证伪）；pnpm 11.24.0 要求 Node ≥ 22.13 且裸 `pnpm` 随平台预装升级失效 → 三端统一固定 pnpm 版本 + Node 22.21.1（website 两次构建失败的根因）；workflow 绿勾 ≠ 平台构建成功。
+- **验收（全绿）**：六端新版上线（Render `docs-json` 1.14.6、Vercel next chip「云端部署」、EdgeOne react / vue env chunk 全新、website 裸域 301 保留路径与查询串 + 新备案号 + HSTS）；登录全链路（demo-login → me → refresh → logout）、CORS 新 Origin 回显旧 Origin 拒绝、429 限流 20×401+2×429、contract-diff 退出码 0、sitemap / 搜索索引 / 404 页 / OG 图全过；docs 提交不触发任何一端部署（按目录过滤收尾验证）。
+- **已知限制**：登录页品牌 chip 四端统一为「云端部署」（语言包值级一致校验，无法各端各显平台）；react / vue 页面访问统计随 `@vercel/analytics` 移除下线；线上 admin 邮箱为 `me@baiwumm.com`（用户个人邮箱，非 seed 值，`migrate-admin-email` 脚本按防呆设计中止未改）；EdgeOne 免费构建额度当日消耗约 10 分钟。
+
 ### L-38 风险接受（2026-12-05）
 
 - **决策**：fluid-orb 保持现状，接受缺少 `webglcontextlost` / `webglcontextrestored` 处理带来的上下文丢失后无法自动恢复风险；未执行真实浏览器 / GPU 手工验证，暂不立项修改。

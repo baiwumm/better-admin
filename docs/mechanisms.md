@@ -1273,3 +1273,13 @@ beUI（<https://beui.dev>）是 shadcn registry，取用的是**逐字源码**�
 - **结论**：M-1 中组织 `parentId: ""` 的 Nest 旧实现会绕过 DTO 后触发 FK 500，而 Next / Nuxt 归一为 null。对齐目标应是契约的非法输入 400，而不是复制某一端的错误状态码。
 - **实现**：路由层复用枚举、非负整数、字符串长度、非空字符串 helper；`null` 保留合法清空语义，显式空串拒绝；列表 `keyword/search` 三端统一 trim 后再匹配。Nest DTO 同步补 `MinLength(1)`，OpenAPI 补 `minLength` 与版本注记。
 - **依据**：三端用户 / 角色 / 菜单 / 组织 / 字典 / 查询路由，Nest `m1-validation.e2e-spec.ts`，Next / Nuxt M-1 路由探针。审计条目 M-1。
+
+## 53. EdgeOne Makers 托管的构建与部署行为（静态站，2026-12-13）
+
+- **`edgeone.json` 从控制台设置的「根目录」读取**：monorepo 子目录项目（根目录 `apps/<端>`）下放 `edgeone.json` 生效——构建日志出现 `Start validating the configuration file` 且 `BuildScript` 为文件里写的命令即证据。官方文档只写「在项目根目录中创建」，未区分仓库根与控制台根目录，以实测为准。
+- **生产环境的关联分支可以修改**：官方构建指南写「生产、预览为系统环境，名称与关联分支固定，不支持修改」，实测 website 项目已由 `main` 改为 `website-release`——文档与实际不符。
+- **生产环境自动部署关不掉**：解法是让生产环境只跟随专用 release 分支（`<端>-release`），分支由 GitHub Actions 按 `paths` 过滤后 force-push 维护；预览环境关联「所有未分配分支」，其自动部署必须手动保持关闭，否则无关推送触发另两个项目构建。
+- **`installCommand` 必须固定 pnpm 版本**：裸 `pnpm` 走平台预装，平台升级预装版本后构建突然失败。pnpm 11.24.0 的 engines 要求 Node ≥ 22.13，Node 22.11.0 装不上——`nodeVersion` 与 pnpm 版本必须成对校验（`npx --yes pnpm@11.24.0` + Node 22.21.1）。
+- **`redirects` 支持 `$host` / `$wwwhost` 变量**（仅自定义域名），可实现裸域 → www 的 301，路径与查询串保留；`rewrites` 只支持站内路径，静态资源优先匹配、未命中才回退（SPA 回退与 website 的 404 页由此区分）。
+- **`*.edgeone.run` 平台域名有访问保护**：必须用控制台「预览」链接（`eo_time` + 签名 token，3 小时有效）访问，直连 401；绑定自定义域名后无此限制——自动化验证一律走自定义域名。
+- **workflow 绿勾 ≠ 平台构建成功**：镜像 workflow 不校验 EdgeOne 构建结果；token-usage 曾因 `nodeVersion` 不在预装列表线上静默冻结两天而 CI 全绿。改配置后必须看控制台部署记录。
