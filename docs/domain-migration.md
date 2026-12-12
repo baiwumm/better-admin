@@ -145,11 +145,11 @@ react / vue（`apps/react/edgeone.json`、`apps/vue/edgeone.json`）：
 }
 ```
 
-website（`apps/website/edgeone.json`）——构建字段**照抄控制台现值**（2026-12-13 截图：Node `22.11.0`、`pnpm install --frozen-lockfile`、`pnpm build`、输出 `out`），只有 `redirects` 是新增的：
+website（`apps/website/edgeone.json`）——构建字段**照抄控制台现值**（构建字段为 `22.21.1` + `npx --yes pnpm@11.24.0`，详见下；2026-12-13 曾照抄控制台现值 22.11.0 + 裸 pnpm，平台升级预装 pnpm 后该组合失效）：
 
 ```json
 {
-  "nodeVersion": "22.11.0",
+  "nodeVersion": "22.21.1",
   "installCommand": "pnpm install --frozen-lockfile",
   "buildCommand": "pnpm build",
   "outputDirectory": "out",
@@ -159,7 +159,8 @@ website（`apps/website/edgeone.json`）——构建字段**照抄控制台现�
 
 - 版本依据：三端 `packageManager` 均为 `pnpm@11.24.0`；CI 用 Node 22，故 react / vue 取 `22.21.1`（在[官方预装列表](https://pages.edgeone.ai/zh/document/build-guide)内；不在列表的版本会让构建在切换 Node 阶段直接失败——token-usage 写成 `22.19.0` 时踩过）。本地 24.4.1 不在列表内。
 - **不要为了三端一致把 react / vue 改成 website 的 `22.11.0`**：Tailwind v4 的 `@tailwindcss/node` 以 CJS `require()` 加载仅发布 ESM 的 `magic-string`，依赖 `require(esm)`——Node 22.12 起才默认开启。22.11.0 下需要给 `buildCommand` 加 `NODE_OPTIONS=--experimental-require-module`，否则 `globals.css` 报 `ERR_REQUIRE_ESM`（token-usage 实测）。website 用 22.11.0 是线上在跑的现值，照抄不动。
-- 两种命令写法各有已验证的先例：react / vue 的 `npx --yes pnpm@11.24.0 …` 不依赖平台自带的 pnpm 版本（token-usage 同款）；website 的裸 `pnpm` 是它自己在 EdgeOne 上跑通的现值（平台预装 pnpm，按 `packageManager` 字段切到 11.24.0）。
+- **安装与构建命令一律固定 pnpm 版本（`npx --yes pnpm@11.24.0 …`，三端统一）**：裸 `pnpm` 走平台预装版本，不受仓库控制——2026-12-13 平台升级预装 pnpm 后，website 的「裸 pnpm + Node 22.11.0」组合在安装阶段即失败（新 pnpm 的 engines 要求 Node ≥ 22.13；pnpm 11.24.0 同样要求 ≥ 22.13，见下条）。固定版本后不再随平台环境漂移。
+- **三端 `nodeVersion` 统一 `22.21.1`**：pnpm 11.24.0 要求 Node ≥ 22.13，website 原值 22.11.0 已低于门槛（2026-12-13 两次构建失败）；22.21.1 在预装列表内且 ≥ 22.12，Tailwind v4 依赖的 `require(esm)` 默认开启，不触发 token-usage 那个坑。控制台的 Node 版本下拉仅供回显，`edgeone.json` 优先（react 构建日志证实）。
 - `rewrites` 与 `redirects` 的语义已由官方文档确认：静态资源优先匹配、未命中才回退；`$host` / `$wwwhost` 仅自定义域名可用；输出目录相对于根目录。
 - **文件位置（2026-12-13 实测）**：EdgeOne 从控制台设置的「根目录」读取 `edgeone.json`，即各端的 `apps/<端>/edgeone.json`，monorepo 子目录可用。官方文档只写「在项目根目录中创建」，没说清指仓库根还是根目录；实测证据见 §4。（「部分字段的合并规则」没有文档说明，三个文件都把构建字段写全，已规避。）
 - 仓库根不放 `edgeone.json`：单个文件无法同时服务三个项目——构建字段不同，且 SPA 回退规则会吃掉 website 的 404 页。
