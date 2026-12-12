@@ -21,7 +21,7 @@ describe("robots", () => {
       allow: "/",
       disallow: "/api/",
     });
-    expect(result.sitemap).toBe("https://better-admin.baiwumm.com/sitemap.xml");
+    expect(result.sitemap).toBe("https://www.better-admin.cc/sitemap.xml");
     // sitemap 地址必须与 SITE.url 同源派生（换域名只改一处）
     expect(result.sitemap).toBe(new URL("/sitemap.xml", SITE.url).toString());
   });

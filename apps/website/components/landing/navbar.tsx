@@ -12,7 +12,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { GithubIcon } from "@/components/ui/brand-icons";
 import { SITE } from "@/lib/site";
 
-const DEMO_URL = "https://react.baiwumm.com";
+const DEMO_URL = "https://react.better-admin.cc";
 
 /** 顶栏图标按钮共用的箭头提示（与参考站同款交互） */
 function NavTooltip({
