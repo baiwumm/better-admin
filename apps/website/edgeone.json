@@ -1,5 +1,5 @@
 {
-  "nodeVersion": "22.11.0",
+  "nodeVersion": "22.21.1",
   "installCommand": "npx --yes pnpm@11.24.0 install --frozen-lockfile",
   "buildCommand": "npx --yes pnpm@11.24.0 build",
   "outputDirectory": "out",
