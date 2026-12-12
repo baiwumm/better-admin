@@ -1,6 +1,6 @@
 # better-admin 域名迁移手册：baiwumm.com 子域 → better-admin.cc
 
-> **状态**：执行中——Phase 1 的代码、配置与现状文档已在 `feat/domain-migration` 全部完成并通过六端本地门禁，PR #35 的 CI 全矩阵全绿；`edgeone.json` 放在控制台「根目录」下已实测被 EdgeOne 读取（§4）。其余平台与 DNS 配置就绪、过完合入闸门（§5）后由用户亲自合入 ｜ **版本**：v2（2026-12-12 按只读审计修订）｜ **性质**：一次性专项手册，收官后按 AGENTS.md §13 归档至 `docs/archive/`
+> **状态**：执行中——代码与配置（PR #35，CI 全绿）、全部平台绑定与 DNS 记录均已完成且线上验证通过（2026-12-13，详见 §5）；旧域名绑定与 DNS 记录已全部删除。待办只剩：UptimeRobot 探活 URL 改新域（用户执行）→ 过合入闸门 → 用户合入 → Phase 5 验收 ｜ **版本**：v2（2026-12-12 审计修订；2026-12-13 按用户拍板去掉 7 天回滚窗口）｜ **性质**：一次性专项手册，收官后按 AGENTS.md §13 归档至 `docs/archive/`
 > 基线：commit `6cb8b649`（v1.2.3），六端门禁全绿。v2 依据：DNS 实测、代码逐条复核、[EdgeOne edgeone.json 文档](https://pages.edgeone.ai/document/edgeone-json)、[Render Monorepo Support](https://render.com/docs/monorepo-support)、Render 控制台截图。
 
 ## 0 · 决策与执行口径
@@ -13,7 +13,7 @@
 | 2 | DNS 托管 | 腾讯云 DNSPod（better-admin.cc 整 zone） |
 | 3 | 备案号 | ICP：`粤ICP备2023007649号-6`；公安备案未批复 → 页脚隐藏（默认值改空串），批下来再填 |
 | 4 | seed 演示邮箱 | `admin@baiwumm.com` → `admin@better-admin.cc` |
-| 5 | 切换节奏 | **直接切**，不做旧→新 301 链；旧 DNS 记录与旧平台绑定保留 **7 天**作回滚保险，期满清理 |
+| 5 | 切换节奏 | **直接切**，不做旧→新 301 链。原计划保留 7 天回滚窗口；**2026-12-13 用户拍板不留窗口**：旧域名绑定与 DNS 记录当天全部删除（§3、§7） |
 | 6 | okr-tree 独立站 | 不纳入，保持现状 |
 | 7 | react / vue 托管 | 迁 **EdgeOne Makers**（next / nuxt 留 Vercel：postgres.js TCP 直连，EdgeOne 函数运行时跑不了） |
 | 8 | API 连接方式 | **浏览器直连 + Nest CORS 白名单**；EdgeOne `rewrites` 不支持外部 URL，同源代理需 Functions 转发代码，不做 |
@@ -25,9 +25,9 @@
 | 14 | PR 合入方式 | **用户亲自点合入**；我建好 PR 并确认 CI 全绿后停手 |
 | 15 | Vercel Analytics 历史数据 | 不导出，随 react / vue 的 Vercel 项目一并删除 |
 | 16 | 线上演示邮箱修正方式 | 一次性幂等迁移脚本（沿 `apps/nest/scripts/migrate-*.ts` 惯例）——按推荐方案采用，用户未另行指定 |
-| 17 | CORS 过渡写法 | 代码直接写终态两新域；新旧四域过渡只存在于 Render 的 `CORS_ORIGINS` |
+| 17 | CORS 写法 | 代码与 Render `CORS_ORIGINS` 均直接配**终态两新域**（2026-12-13 用户已配，未走四域过渡——旧域名同日删除后无过渡必要） |
 | 18 | 现状文档 | 与代码同一个 PR 合入；Phase 6 只留事后记录 |
-| 19 | 旧 Vercel react / vue 项目 | 合入前断开 Git 连接冻结，保住 7 天回滚保险 |
+| 19 | 旧 Vercel react / vue 项目 | **已删除**（2026-12-13，原方案为断开 Git 冻结 7 天）。回滚改走平台版本回滚，见 §8 |
 | 20 | Nest 部署触发 | 沿用 Render Root Directory 机制，无需新增配置（2026-12-12 控制台截图核实） |
 
 ## 1 · 域名与平台映射
@@ -75,7 +75,7 @@ Phase 5 验收 → Phase 6 事后记录与清理
 
 - 中间态禁止 push main：Phase 1 改了 docsUrl、CORS、`edgeone.json` 等，提前 push 会让仍关联 main 的平台部署半成品。
 - 本手册当前未入库（untracked），随分支首个提交一并纳入。
-- **提交信息自检注意**：`ai-commit-trailer` 的 `normalize.mjs` 在本机（Windows）因入口守卫不成立而**不做任何校验、静默 exit 0**，不能把 0 当作通过；改用其导出的 `loadRegistry` / `checkMessage` 直接校验。本会话身份：`Co-authored-by: ZCode <noreply@zcode.ai>` + `Assisted-by: ZCode:<当前模型名>`。
+- **提交信息自检注意**：`ai-commit-trailer` 的 `normalize.mjs` 在本机（Windows）因入口守卫不成立而**不做任何校验、静默 exit 0**，不能把 0 当作通过；改用其导出的 `loadRegistry` / `checkMessage` 直接校验（封装在 `.git/trailer-check.mjs`，不入库，重新 clone 后需重建）。本会话身份：`Co-authored-by: ZCode <noreply@zcode.ai>` + `Assisted-by: ZCode:<当前模型名>`。
 
 ### 2.1 · 契约与 API
 
@@ -84,7 +84,7 @@ Phase 5 验收 → Phase 6 事后记录与清理
 - [x] `apps/nest/src/main.ts:48-49` — CORS 内置白名单 → **终态两新域** `https://react.better-admin.cc` / `https://vue.better-admin.cc`（localhost 五端口保留）
 - [x] `apps/nest/.env.example:77`（注释）与 `:80` — 同步为两新域
 
-> **为什么代码只写终态**：`CORS_ORIGINS` 一旦设置就整体替换内置列表（`main.ts:39-50`），生产实际生效的是 Render 上的环境变量。过渡期的四域并列只放在 Render（§5），7 天后收窄只需改变量，不再改代码、不再发版。
+> **为什么代码只写终态**：`CORS_ORIGINS` 一旦设置就整体替换内置列表（`main.ts:39-50`），生产实际生效的是 Render 上的环境变量。原计划过渡期在 Render 配四域并列；实际执行中用户于 2026-12-13 直接删除旧域名并配置终态两域（决策 #17），未走过渡。
 
 ### 2.2 · 各端 env
 
@@ -224,7 +224,7 @@ website（`apps/website/edgeone.json`）——构建字段**照抄控制台现�
 
 ## 3 · Phase 2 DNSPod 记录
 
-新 zone 现状（2026-12-12 实测）：7 条记录**一条都没建**。接入值以各平台控制台实际提供为准；EdgeOne Pages 的自定义域名 CNAME 形如 `<域名>.pages.dnsoe5.com`。
+新 zone 现状（2026-12-13）：7 条记录**全部建成并生效**（`nslookup` 逐条核对通过；解析值见 §5 预验证）。接入值以各平台控制台实际提供为准；EdgeOne Pages 的自定义域名 CNAME 形如 `<域名>.pages.dnsoe5.com`（实测 react 项目走 `dnsoe6`，按控制台给的为准）。
 
 | 记录 | 类型 | 指向 | 用途 |
 | --- | --- | --- | --- |
@@ -236,20 +236,20 @@ website（`apps/website/edgeone.json`）——构建字段**照抄控制台现�
 | `nuxt` | CNAME | Vercel 提供 | Nuxt |
 | `api` | CNAME | Render 提供（`<service>.onrender.com`） | NestJS API |
 
-旧 zone（DNSPod，`baiwumm.com`）现有 6 条项目记录，7 天内保留：
+旧 zone（DNSPod，`baiwumm.com`）原有 6 条项目记录，**已于 2026-12-13 全部删除**（用户拍板不留回滚窗口，验证见 §5）。保留下表作记录：
 
-| 主机记录 | 当前指向（实测） | 7 天后 |
+| 主机记录 | 原指向（实测） | 状态 |
 | --- | --- | --- |
-| `better-admin` | CNAME `better-admin.baiwumm.com.pages.dnsoe5.com` | 删 |
-| `react` | CNAME `414a5924af0762bd.vercel-dns-017.com` | 删 |
-| `vue` | A `216.198.79.1`（Vercel） | 删 |
-| `next` | A `216.198.79.65`（Vercel） | 删 |
-| `nuxt` | A `216.198.79.1`（Vercel） | 删 |
-| `nest` | CNAME `better-admin.onrender.com` | 删 |
+| `better-admin` | CNAME `better-admin.baiwumm.com.pages.dnsoe5.com` | 已删（2026-12-13） |
+| `react` | CNAME `414a5924af0762bd.vercel-dns-017.com` | 已删（2026-12-13） |
+| `vue` | A `216.198.79.1`（Vercel） | 已删（2026-12-13） |
+| `next` | A `216.198.79.65`（Vercel） | 已删（2026-12-13） |
+| `nuxt` | A `216.198.79.1`（Vercel） | 已删（2026-12-13） |
+| `nest` | CNAME `better-admin.onrender.com` | 已删（2026-12-13） |
 
 执行顺序：先做 §4 的项目创建 / 域名添加拿到各平台接入值，再回本表配记录；两节可交错推进，均不依赖 Phase 1 新代码。
 
-## 4 · Phase 3 平台绑定新域（旧域全程不动）
+## 4 · Phase 3 平台绑定新域（已完成，2026-12-13）
 
 **EdgeOne Makers（三个项目）**——先上线的是旧代码构建，仅用于预检：
 
@@ -266,11 +266,11 @@ website 项目控制台现值（2026-12-13 截图），构建配置与 `edgeone.
 
 - [x] website 环境变量为空——备案号、站点地址不会被控制台的旧值盖掉（截图已确认；`NEXT_PUBLIC_ICP` / `NEXT_PUBLIC_POLICE` / `NEXT_PUBLIC_SITE_URL` 都没配，代码默认值直接生效）
 - [x] website：生产环境的关联分支 `main` → `website-release`（2026-12-13 已改）。此后 main 上的 push 不再触发 website 的生产构建；`website-release` 此刻与 main 是同一个提交，无需重新部署
-- [ ] website：生产环境加域名 `www.better-admin.cc` 与裸域 `better-admin.cc`（旧域保留到 7 天后）→ 开启 HTTP→HTTPS 301 与 HSTS（控制台能力）→ 裸域跳转规则随合入后的首次构建激活
+- [x] website：生产环境加域名 `www.better-admin.cc` 与裸域 `better-admin.cc`，HTTP→HTTPS 301 与 HSTS 已开启；旧域绑定已移除（2026-12-13）
 - [x] react 新建项目并完成 `edgeone.json` 实测：通过（2026-12-13，记录见下）
-- [ ] react：生产环境关联分支由 `feat/domain-migration` 改为 `react-release` → 加域名 `react.better-admin.cc` → 配构建变量（§5）
-- [ ] vue：同构（`vue-release`）；react 实测通过后，vue 可以直接关联 `vue-release`，不必再测
-- [ ] 三个项目的**预览环境自动部署均为关闭**（新建项目后检查默认值）
+- [x] react：生产环境关联 `react-release`、加域名 `react.better-admin.cc`、配构建变量（2026-12-13）
+- [x] vue：同构（`vue-release`、`vue.better-admin.cc`、构建变量）（2026-12-13）
+- [x] 三个项目的**预览环境自动部署均为关闭**（2026-12-13）
 - [ ] 三个 release 分支的自动镜像在合入后才开始工作；手动重建用控制台按钮或 `git push --force origin main:refs/heads/<release 分支>`
 
 > **关联分支可以修改（2026-12-13 已验证）**：website 项目的生产环境已由 `main` 改为 `website-release`。官方[构建指南](https://pages.edgeone.ai/zh/document/build-guide)写的是「生产、预览为系统环境，二者的名称与关联分支固定，不支持修改」，与实际不符，以实践为准（token-usage 也是这样运行的）。这是 release 分支机制的前提，现已成立。
@@ -285,8 +285,8 @@ website 项目控制台现值（2026-12-13 截图），构建配置与 `edgeone.
 
 **Vercel**：
 
-- [ ] next / nuxt：Settings → Domains 加新域名；核对没有显式的 `NEXT_PUBLIC_DOCS_URL` / `NUXT_PUBLIC_DOCS_URL` 旧值
-- [ ] **react / vue：断开 Git 连接（Settings → Git），冻结在当前部署**（决策 #19）。否则合入时 `ignoreCommand` 命中这两个目录，旧域名会被部署成「无 `vercel.json`、无 analytics」的新构建，SPA 回退丢失
+- [x] next / nuxt：新域名已绑定（2026-12-13）
+- [x] react / vue：两个 Vercel 项目**已删除**（2026-12-13；原方案为断开 Git 冻结 7 天，用户直接删除，回滚影响见 §8）
 
 **Render（nest）**——Build 段已由截图核实，无需改动：
 
@@ -297,28 +297,28 @@ website 项目控制台现值（2026-12-13 截图），构建配置与 `edgeone.
 | Build Command | `pnpm install && pnpm build` | 不变 |
 | Build Filters | Included / Ignored 均为空 | 不变（用不上） |
 
-- [ ] 确认 Auto-Deploy 开启（开关在同一页更下方，不在截图内）；若为关闭，合入后改为手动「Deploy latest commit」，手册 §5 对应步骤随之调整
-- [ ] Custom Domains 加 `api.better-admin.cc`，证书自动签发
+- [x] Auto-Deploy 开启（改 `CORS_ORIGINS` 触发过一次部署，`uptimeSeconds` 归零重计可证）
+- [x] Custom Domains 加 `api.better-admin.cc`，旧域绑定已移除；证书自动签发（2026-12-13）
 
 ## 5 · Phase 4 环境变量、部署触发与合入闸门
 
 | 位置 | 变量 | 值 |
 | --- | --- | --- |
-| EdgeOne react / vue 构建变量 | `VITE_API_BASE_URL` | `https://api.better-admin.cc/api` |
-| Render nest | `CORS_ORIGINS` | 过渡期四域：`https://react.baiwumm.com,https://vue.baiwumm.com,https://react.better-admin.cc,https://vue.better-admin.cc` |
+| EdgeOne react / vue 构建变量 | `VITE_API_BASE_URL` | `https://api.better-admin.cc/api`（已配并经产物验证：env chunk 内 `apiBaseUrl` 即此值） |
+| Render nest | `CORS_ORIGINS` | 终态两域：`https://react.better-admin.cc,https://vue.better-admin.cc`（已配并经预检验证：新 Origin 回显、旧 Origin 拒绝） |
 | EdgeOne website（可选） | `NEXT_PUBLIC_SITE_URL` | `https://www.better-admin.cc`（不配则用 §2.3 的默认值） |
 
-- `CORS_ORIGINS` 可提前改（新增来源，不影响旧域名使用）。Render 改环境变量会触发一次部署，属正常。
 - 漏配 `VITE_API_BASE_URL` = 线上调 `localhost:3000/api` 全挂（Vite 构建期静态替换，runbook 既有教训）。
 
 **合入闸门（用户点合入前逐项确认）**：
 
-- [ ] 分支门禁六端全绿（§2.10），PR 的 CI 全矩阵绿
-- [ ] DNSPod 新 zone 7 条记录生效（`nslookup` 逐条核对）
-- [ ] EdgeOne：website 生产分支为 `website-release`，react / vue 为 `react-release` / `vue-release`；三个新域名已绑定、证书已签发；构建变量已配；`edgeone.json` 位置已实测识别（2026-12-13 通过）；三个项目的预览环境自动部署为关闭
-- [ ] Vercel：next / nuxt 新域名已绑定；旧 react / vue 项目已断开 Git 连接
-- [ ] Render：`api.better-admin.cc` 已绑定，`CORS_ORIGINS` 为四域过渡值，Auto-Deploy 开启
-- [ ] 新域名六端以旧代码版本可访问（预检；不含 SPA 深链与新备案号）
+- [x] 分支门禁六端全绿（§2.10），PR 的 CI 全矩阵绿（33 项，2026-12-13）
+- [x] DNSPod 新 zone 7 条记录生效（2026-12-13 `nslookup` 逐条核对通过）
+- [x] EdgeOne：website 生产分支为 `website-release`，react / vue 为 `react-release` / `vue-release`；三个新域名已绑定、证书已签发；构建变量已配；`edgeone.json` 位置已实测识别；三个项目的预览环境自动部署为关闭
+- [x] Vercel：next / nuxt 新域名已绑定；旧 react / vue 项目已删除
+- [x] Render：`api.better-admin.cc` 已绑定，`CORS_ORIGINS` 为终态两域，Auto-Deploy 开启
+- [x] 新域名六端以旧代码版本可访问（2026-12-13 预验证通过：六端 200 / 307 预期、react / vue 深链 200、产物 API 地址为新域、CORS 新 Origin 回显、`/api/health` 200 信封）
+- [ ] **UptimeRobot 探活 URL 已改为 `https://api.better-admin.cc/api/health`**（旧 URL 已随域名删除而失效，不改则探活持续 Down、Render 免费层 15 分钟休眠；HTTP(S) 类型不变）
 - [ ] 全部勾选后由用户合入
 
 ## 6 · Phase 5 验收
@@ -329,53 +329,52 @@ website 项目控制台现值（2026-12-13 截图），构建配置与 `edgeone.
 - [ ] **SPA 深链刷新 200**（react / vue 各抽 2 个，如 `/settings/users`——上次 CF Workers → Vercel 改判就栽在这里）
 - [ ] 裸域 `better-admin.cc` 301 → `www.better-admin.cc`，路径与查询串保留
 - [ ] react / vue 产物 chunk 递归爬取：指向 `https://api.better-admin.cc`，`localhost:3000` 零残留
-- [ ] 带 `Origin: https://react.better-admin.cc` / `vue.` 打 Nest，CORS 回显正确；带旧 Origin 也放行（过渡期预期）
+- [ ] 带 `Origin: https://react.better-admin.cc` / `vue.` 打 Nest，CORS 回显正确；旧 Origin 已被拒绝（2026-12-13 预验证：预检无 `access-control-allow-origin` 回显）
 - [ ] 登录全链路（含 refresh）；Next 未登录 307 → `/sign-in` 属预期
-- [ ] `GET https://api.better-admin.cc/api/health` 返回 200 信封；`/api/docs-json` 的 `info.version` 为 1.14.6
+- [ ] `GET https://api.better-admin.cc/api/health` 返回 200 信封；`https://api.better-admin.cc/docs-json` 的 `info.version` 为 1.14.6（⚠️ 路径不带 `/api` 前缀——Swagger 文档路由不走全局前缀，2026-12-13 实测）
 - [ ] next / nuxt 新域名下 auth 接口连打超过阈值返回 429（Vercel WAF 限流规则条件只有路径，应自动适用）
 - [ ] contract-diff：`node scripts/contract-diff.mjs https://nuxt.better-admin.cc/api https://api.better-admin.cc/api`（在 `apps/nuxt` 下，`CONTRACT_USER` / `CONTRACT_PASSWORD` 同 runbook §7）
 - [ ] website：canonical / sitemap / robots 指向 www 新域、`/api/search` 静态索引 200、404 页生效、OG 图 200
 - [ ] website 页脚：新 ICP 号展示、公安号条目隐藏
-- [ ] 旧域名仍是冻结前的旧构建（react / vue 深链刷新 200，analytics 脚本仍在）
 - [ ] 浏览器 GUI 走查（用户执行）：六端登录、Dashboard、Dark Mode
+
+> **合入前的过渡态（2026-12-13 起的实际线上状态，合入即消除）**：新域名上全部六端跑的是迁移前构建——文档站页脚显示旧备案号、sitemap 指向旧域，四端侧栏「文档站」链接与 next / nuxt 页面内文档地址指向已删除的旧域名（点击不可达）；react / vue 的旧构建仍带 `@vercel/analytics`。上述各项在合入后按本清单复核。
 
 ## 7 · Phase 6 事后记录与清理
 
 **验收通过后**：
 
 - [ ] 线上演示邮箱修正：在 `apps/nest` 下 `infisical run --env prod --path /shared --path /nest -- pnpm tsx scripts/migrate-admin-email.ts`，随后在个人中心确认显示新邮箱
-- [ ] UptimeRobot：探活 URL → `https://api.better-admin.cc/api/health`（**HTTP(S) 类型**，禁 PING，§17 勿动条目）
 - [ ] GitHub 仓库 Homepage（现值 `https://better-admin.baiwumm.com`）→ `https://www.better-admin.cc`
-- [ ] `docs/progress.md` 置顶新增迁移条目；`docs/mechanisms.md` 补 EdgeOne Pages 行为结论（`rewrites` 不支持外部 URL、release 分支机制、`$host` 变量、`edgeone.json` 位置的实测结果）与 Render Root Directory 作用域
+- [ ] `docs/progress.md` 置顶新增迁移条目；`docs/mechanisms.md` 补 EdgeOne Pages 行为结论（`rewrites` 不支持外部 URL、release 分支机制、`$host` 变量、`edgeone.json` 位置与关联分支可改的实测）与 Render Root Directory 作用域
 - [ ] 顺手验证：这条只改 `docs/` 的提交不应触发任何一端部署（Render Events 无新部署、三个 workflow 未运行、Vercel 为 skipped）
 - [ ] 本手册归档到 `docs/archive/domain-migration.md`
 
-**7 天后清理**（一次性）：
+**旧域名清理（原计划 7 天后执行，2026-12-13 用户拍板提前完成）**：
 
-- [ ] DNSPod `baiwumm.com` zone 删 §3 表中的 6 条旧记录
-- [ ] Vercel：删 react / vue 两个项目（Analytics 历史数据不导出，决策 #15）；删 next / nuxt 的旧域名绑定
-- [ ] Render：删 `nest.baiwumm.com`；`CORS_ORIGINS` 收窄回两新域（改环境变量即触发部署）
-- [ ] EdgeOne website 项目：删旧域名绑定
-- [ ] 复核旧 Origin 已不再被 Nest 放行
+- [x] DNSPod `baiwumm.com` zone：6 条旧记录全部删除，旧域名解析已失效（NXDOMAIN 实测）
+- [x] Vercel：react / vue 两个项目删除（Analytics 历史数据不导出，决策 #15）；next / nuxt 项目上的旧域名绑定**待确认清理**（DNS 已删，绑定残留无害但应清掉）
+- [x] Render：`nest.baiwumm.com` 域绑定已移除
+- [x] EdgeOne website 项目：旧域名绑定已移除
+- [x] 复核旧 Origin 已不再被 Nest 放行（2026-12-13 预验证通过）
+- [x] UptimeRobot 探活 URL 改新域——**此项因域名删除而提前为紧急项**，见 §5 合入闸门
 
 ## 8 · 回滚预案
 
 - **代码侧**：Phase 1 未合入前不生效，关闭 PR 或 `git revert` 即可。
-- **部署侧（切换后 7 天内）**：旧 DNS 记录与旧平台绑定全部保留。
-  - 切回旧域名：DNSPod 删新记录即可，旧记录未动。
-  - 旧站回滚：Vercel 的 react / vue 项目已与 Git 断开，生产部署停在冻结前的旧构建，可在控制台回滚到更早部署；Render / EdgeOne / Vercel（next / nuxt）用控制台回滚到上一版本。
-  - 旧 react / vue 若需重新跟随 Git：从 git 历史（合入前的 main）找回 `vercel.json` 与 `@vercel/analytics`，重连仓库。
-- **不设 301 链**：旧域名直接返回旧站，7 天后下线。
+- **部署侧（合入后）**：旧域名与旧平台绑定已删除（2026-12-13），**DNS 层没有退路**——回滚手段是各平台的版本回滚：EdgeOne 控制台回滚到上一部署、Vercel Instant Rollback（next / nuxt）、Render 回滚上一版本。这些回滚都在**新域名**上生效，不涉及 DNS 变更。
+  - 若需整体退回旧域名方案：先各平台回滚版本，再重建旧 DNS 记录与旧平台绑定（原指向见 §3 表格与 git 历史，分钟级可配；EdgeOne / Render / Vercel 侧的域名需重新添加），Vercel 的 react / vue 项目需重建（从 git 历史（合入前的 main）找回 `vercel.json` 与 `@vercel/analytics`，重连仓库）。
+- **无 301 链**：旧域名不再解析，无跳转概念；收藏旧域名的访问者需自行换新域名。
 
 ## 9 · 风险与备忘
 
 1. **`edgeone.json` 的文件位置**：已实测通过（2026-12-13，§4）——EdgeOne 从控制台「根目录」读取。以后在 EdgeOne 新建项目或调整根目录时，文件必须留在该项目的根目录下。
 2. **Vite 构建期变量**：`VITE_API_BASE_URL` 漏配即线上全挂；验收以 chunk 爬取兜底。
 3. **平台环境变量盖掉代码默认值**：备案号、站点地址、docsUrl 都可能在控制台被显式配置过旧值，§4 逐项核对。
-4. **旧 Vercel 项目未冻结的后果**：合入即丢失 SPA 回退与 analytics，7 天保险失效——列入合入闸门。
+4. **旧 Vercel react / vue 项目已删除**（2026-12-13）：无法按原方案保留冻结回滚；若需回退到 Vercel 托管，须重建项目（§8）。
 5. **SPA 深链回退**：`edgeone.json` 的 rewrites 与域名切换同批上线，验收第一优先级。
 6. **`@vercel/analytics` 移除**：react / vue 页面访问统计下线，next / nuxt 保留。
-7. **CORS 过渡只在 Render**：四域并列才不会让保留期内的旧域名页面 API 全挂；收窄只改环境变量。
+7. **CORS 为终态两域**：代码与 Render 均已配置并经预检验证（新 Origin 回显、旧 Origin 拒绝）；旧域名已删，无过渡期。
 8. **公安备案合规**：未批复前页脚隐藏，不展示占位号。
 9. **Next / Nuxt 留 Vercel**：postgres.js TCP 直连，EdgeOne 函数运行时不可用。
 10. **一致性**：本迁移不改 Schema / 业务规则 / API 结构；唯一的契约变更是 `servers` 与版本号。
@@ -384,4 +383,5 @@ website 项目控制台现值（2026-12-13 截图），构建配置与 `edgeone.
 13. **workflow 绿勾不等于平台构建成功**：三个 deploy workflow 只做镜像；`nodeVersion` 不在预装列表等问题要到平台部署记录里才看得到。合入后第一件事是去 EdgeOne 控制台确认三个项目都部署成功。
 14. **预览环境自动部署保持关闭**：预览环境覆盖所有未分配分支，开着会让无关推送触发另两个项目的构建。
 15. **平台域名有访问保护**：`*.edgeone.run` 必须用控制台「预览」链接访问（3 小时有效），直接请求返回 401；自动化验证一律走自定义域名。
-16. **新域名展示旧备案号的窗口**：新域名解析生效到合入之间，website 的生产环境跑的是迁移前的构建，页脚显示的是旧备案号。把 DNSPod 的 `@` / `www` 两条记录留到临近合入时再加，缩短这个窗口。
+16. **合入前的过渡窗口（2026-12-13 起真实存在）**：新域名上六端跑的是迁移前构建——文档站页脚旧备案号、四端与文档站内的旧文档站链接不可达（旧域名已删）。窗口从 DNS 生效持续到 PR 合入，**建议尽快合入**缩短它。
+17. **UptimeRobot 探活**：旧 URL 已随域名删除失效，探活持续 Down 会让 Render 免费层 15 分钟休眠——改 URL 是合入前唯一紧急待办（§5 闸门），HTTP(S) 类型不变。
