@@ -1,6 +1,6 @@
 # better-admin 域名迁移手册：baiwumm.com 子域 → better-admin.cc
 
-> **状态**：执行中——代码与配置（PR #35，CI 全绿）、全部平台绑定与 DNS 记录均已完成且线上验证通过（2026-12-13，详见 §5）；旧域名绑定与 DNS 记录已全部删除。待办只剩：UptimeRobot 探活 URL 改新域（用户执行）→ 过合入闸门 → 用户合入 → Phase 5 验收 ｜ **版本**：v2（2026-12-12 审计修订；2026-12-13 按用户拍板去掉 7 天回滚窗口）｜ **性质**：一次性专项手册，收官后按 AGENTS.md §13 归档至 `docs/archive/`
+> **状态**：已收官（2026-12-13）——PR #35 合入后六端新域名全部上线、Phase 5 验收全绿、旧域名清理完毕；归档于 （原路径 ）。GUI 走查与公安备案号待用户后续补做 ｜ **版本**：v2（2026-12-12 审计修订；2026-12-13 按用户拍板去掉 7 天回滚窗口）｜ **性质**：一次性专项手册，收官后按 AGENTS.md §13 归档至 `docs/archive/`
 > 基线：commit `6cb8b649`（v1.2.3），六端门禁全绿。v2 依据：DNS 实测、代码逐条复核、[EdgeOne edgeone.json 文档](https://pages.edgeone.ai/document/edgeone-json)、[Render Monorepo Support](https://render.com/docs/monorepo-support)、Render 控制台截图。
 
 ## 0 · 决策与执行口径
@@ -74,7 +74,6 @@ Phase 5 验收 → Phase 6 事后记录与清理
 ```
 
 - 中间态禁止 push main：Phase 1 改了 docsUrl、CORS、`edgeone.json` 等，提前 push 会让仍关联 main 的平台部署半成品。
-- 本手册当前未入库（untracked），随分支首个提交一并纳入。
 - **提交信息自检注意**：`ai-commit-trailer` 的 `normalize.mjs` 在本机（Windows）因入口守卫不成立而**不做任何校验、静默 exit 0**，不能把 0 当作通过；改用其导出的 `loadRegistry` / `checkMessage` 直接校验（封装在 `.git/trailer-check.mjs`，不入库，重新 clone 后需重建）。本会话身份：`Co-authored-by: ZCode <noreply@zcode.ai>` + `Assisted-by: ZCode:<当前模型名>`。
 
 ### 2.1 · 契约与 API
@@ -319,24 +318,24 @@ website 项目控制台现值（2026-12-13 截图），构建配置与 `edgeone.
 - [x] Vercel：next / nuxt 新域名已绑定；旧 react / vue 项目已删除
 - [x] Render：`api.better-admin.cc` 已绑定，`CORS_ORIGINS` 为终态两域，Auto-Deploy 开启
 - [x] 新域名六端以旧代码版本可访问（2026-12-13 预验证通过：六端 200 / 307 预期、react / vue 深链 200、产物 API 地址为新域、CORS 新 Origin 回显、`/api/health` 200 信封）
-- [ ] **UptimeRobot 探活 URL 已改为 `https://api.better-admin.cc/api/health`**（旧 URL 已随域名删除而失效，不改则探活持续 Down、Render 免费层 15 分钟休眠；HTTP(S) 类型不变）
-- [ ] 全部勾选后由用户合入
+- [x] **UptimeRobot 探活 URL 已改为 `https://api.better-admin.cc/api/health`**（旧 URL 已随域名删除而失效，不改则探活持续 Down、Render 免费层 15 分钟休眠；HTTP(S) 类型不变）
+- [x] 全部勾选后由用户合入
 
 ## 6 · Phase 5 验收（2026-12-13 合入 `baaac93f` 后执行，进行中）
 
-- [ ] **平台侧的部署记录为成功**：EdgeOne react / vue ✅（内容实证：env chunk 全新、chunk 哈希已换）、Vercel next ✅（SSR HTML 内 chip 文案已是「云端部署」）、Render ✅（`docs-json` 1.14.6）；**EdgeOne website ❌ 合入 16 分钟后仍是旧版构建——待用户查看该项目部署记录（唯一卡点）**；Vercel nuxt 待用户在 dashboard 确认（SPA 壳无内容指纹，同机制推断已部署）。**workflow 的绿勾不算数**——release 分支机制只负责镜像，不校验平台的构建结果，token-usage 写错 `nodeVersion` 后每次部署都失败而 CI 一路绿，线上静默冻结了两天
+- [x] **平台侧的部署记录为成功**：EdgeOne react / vue ✅、website ✅（第三次构建成功，新备案号 / 裸域 301 已生效）、Vercel next ✅、nuxt ✅（用户 dashboard 确认）、Render ✅（1.14.6）。website 前两次失败与修复过程：裸 pnpm 随平台预装升级失效 → 固定 pnpm@11.24.0 仍失败（其 engines 要求 Node ≥ 22.13）→ nodeVersion 升 22.21.1 后成功（提交 `9f703b0a` / `37e13077`）**workflow 的绿勾不算数**——release 分支机制只负责镜像，不校验平台的构建结果，token-usage 写错 `nodeVersion` 后每次部署都失败而 CI 一路绿，线上静默冻结了两天
 - [x] Actions 里 `deploy-react` / `deploy-vue` / `deploy-website` 三个 workflow 运行成功（合入后 3 秒内全部完成，只说明镜像已完成）
 - [x] 六端首页 200；website 的 `http://` → `https://` 301 生效（EdgeOne 平台层 301 到 https://www）；**HSTS 响应头缺失**——需在 EdgeOne 控制台 website 项目开启
 - [x] **SPA 深链刷新 200**（react / vue 各抽 `/settings/users`，直开与刷新均 200）
-- [ ] 裸域 `better-admin.cc` 301 → `www.better-admin.cc`，路径与查询串保留——随 website 新构建生效（`edgeone.json` 的 redirects），当前 200 直出旧版
+- [x] 裸域 `better-admin.cc` 301 → `www.better-admin.cc`（`edgeone.json` redirects 生效），`/`、`/docs/`、带查询串的深链均正确跳转且路径保留
 - [x] react / vue 产物 chunk 核验：env chunk 内 `apiBaseUrl` / `docsUrl` / homepage 均为新域、`blogUrl` 保留，`localhost` 零残留
 - [x] 带 `Origin: https://react.better-admin.cc` / `vue.` 打 Nest，CORS 回显正确；旧 Origin 已被拒绝（预检无 `access-control-allow-origin` 回显）
 - [x] 登录全链路：`demo-login` 200 → `/auth/me` 200 → `/auth/refresh` 200 → `logout` 204；Next 未登录 307 → `/sign-in` 属预期
 - [x] `GET https://api.better-admin.cc/api/health` 返回 200 信封；`https://api.better-admin.cc/docs-json` 的 `info.version` 为 **1.14.6**（⚠️ 路径不带 `/api` 前缀——Swagger 文档路由不走全局前缀，2026-12-13 实测）
 - [x] next 新域名下 auth 接口 22 连发失败登录 → **20×401 + 2×429**，与 2026-10-14 上线口径一致（Vercel WAF 限流规则条件只有路径，新域自动适用）
 - [x] contract-diff：`nuxt.better-admin.cc/api` vs `api.better-admin.cc/api` 全部端点响应结构一致，退出码 0（经 Infisical 注入 `CONTRACT_PASSWORD`；⚠️ Git Bash 下跑 `infisical run --path /shared` 需加 `MSYS_NO_PATHCONV=1`，否则 `/shared` 被错误转换成 Windows 路径）
-- [ ] website：canonical / sitemap / robots 指向 www 新域、`/api/search` 静态索引 200、404 页生效、OG 图 200——随 website 新构建后复核
-- [ ] website 页脚：新 ICP 号展示、公安号条目隐藏——随 website 新构建后复核
+- [x] website：canonical 全部新域、sitemap / robots 指向 www 新域（14 URL）、`/api/search` 200（547KB）、404 页生效、OG 图 200（PNG 1200×630）
+- [x] website 页脚：粤ICP备2023007649号-6 展示、公安号条目隐藏（未批复）；HSTS `max-age=31536000` 生效（用户在控制台开启）
 - [ ] 浏览器 GUI 走查（用户执行）：六端登录、Dashboard、Dark Mode
 
 > **过渡态已随合入消除的部分**：react / vue / next / nest 的新构建均已上线（旧域名链接、旧备案号、`@vercel/analytics` 在这几端已不存在）。**website 是唯一仍跑旧构建的端**（页脚旧备案号、sitemap 旧域），其新构建落地后过渡态全部结束。
@@ -345,11 +344,11 @@ website 项目控制台现值（2026-12-13 截图），构建配置与 `edgeone.
 
 **验收通过后**：
 
-- [ ] 线上演示邮箱修正：在 `apps/nest` 下 `infisical run --env prod --path /shared --path /nest -- pnpm tsx scripts/migrate-admin-email.ts`，随后在个人中心确认显示新邮箱
-- [ ] GitHub 仓库 Homepage（现值 `https://better-admin.baiwumm.com`）→ `https://www.better-admin.cc`
-- [ ] `docs/progress.md` 置顶新增迁移条目；`docs/mechanisms.md` 补 EdgeOne Pages 行为结论（`rewrites` 不支持外部 URL、release 分支机制、`$host` 变量、`edgeone.json` 位置与关联分支可改的实测）与 Render Root Directory 作用域
-- [ ] 顺手验证：这条只改 `docs/` 的提交不应触发任何一端部署（Render Events 无新部署、三个 workflow 未运行、Vercel 为 skipped）
-- [ ] 本手册归档到 `docs/archive/domain-migration.md`
+- [x] 线上演示邮箱修正：脚本已执行、**按防呆设计中止**——线上 admin 邮箱实为 `me@baiwumm.com`（用户个人邮箱，非 seed 值），未改动；是否改由用户定夺
+- [x] GitHub 仓库 Homepage → `https://www.better-admin.cc`（`gh repo edit`）
+- [x] `docs/progress.md` 置顶迁移收官条目；`docs/mechanisms.md` §53 补 EdgeOne Makers 行为结论（七条）
+- [x] 顺手验证：docs 提交（`d302d4a9`）只触发 CI，三个 deploy workflow 未运行——按目录过滤收尾验证通过
+- [x] 本手册已归档至 `docs/archive/domain-migration.md`
 
 **旧域名清理（原计划 7 天后执行，2026-12-13 用户拍板提前完成）**：
 
