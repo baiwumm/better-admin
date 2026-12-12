@@ -1,6 +1,6 @@
 # better-admin 域名迁移手册：baiwumm.com 子域 → better-admin.cc
 
-> **状态**：执行中——Phase 1 的代码、配置与现状文档已在 `feat/domain-migration` 全部完成并通过六端本地门禁，PR #35 的 CI 全矩阵全绿；`edgeone.json` 在 monorepo 子目录能否被识别待用户在 EdgeOne 实测（§4）。其余平台与 DNS 配置就绪、过完合入闸门（§5）后由用户亲自合入 ｜ **版本**：v2（2026-12-12 按只读审计修订）｜ **性质**：一次性专项手册，收官后按 AGENTS.md §13 归档至 `docs/archive/`
+> **状态**：执行中——Phase 1 的代码、配置与现状文档已在 `feat/domain-migration` 全部完成并通过六端本地门禁，PR #35 的 CI 全矩阵全绿；`edgeone.json` 放在控制台「根目录」下已实测被 EdgeOne 读取（§4）。其余平台与 DNS 配置就绪、过完合入闸门（§5）后由用户亲自合入 ｜ **版本**：v2（2026-12-12 按只读审计修订）｜ **性质**：一次性专项手册，收官后按 AGENTS.md §13 归档至 `docs/archive/`
 > 基线：commit `6cb8b649`（v1.2.3），六端门禁全绿。v2 依据：DNS 实测、代码逐条复核、[EdgeOne edgeone.json 文档](https://pages.edgeone.ai/document/edgeone-json)、[Render Monorepo Support](https://render.com/docs/monorepo-support)、Render 控制台截图。
 
 ## 0 · 决策与执行口径
@@ -161,8 +161,8 @@ website（`apps/website/edgeone.json`）——构建字段**照抄控制台现�
 - **不要为了三端一致把 react / vue 改成 website 的 `22.11.0`**：Tailwind v4 的 `@tailwindcss/node` 以 CJS `require()` 加载仅发布 ESM 的 `magic-string`，依赖 `require(esm)`——Node 22.12 起才默认开启。22.11.0 下需要给 `buildCommand` 加 `NODE_OPTIONS=--experimental-require-module`，否则 `globals.css` 报 `ERR_REQUIRE_ESM`（token-usage 实测）。website 用 22.11.0 是线上在跑的现值，照抄不动。
 - 两种命令写法各有已验证的先例：react / vue 的 `npx --yes pnpm@11.24.0 …` 不依赖平台自带的 pnpm 版本（token-usage 同款）；website 的裸 `pnpm` 是它自己在 EdgeOne 上跑通的现值（平台预装 pnpm，按 `packageManager` 字段切到 11.24.0）。
 - `rewrites` 与 `redirects` 的语义已由官方文档确认：静态资源优先匹配、未命中才回退；`$host` / `$wwwhost` 仅自定义域名可用；输出目录相对于根目录。
-- **官方文档没有说明、只能实测的一点**：文件位置。文档只说「在项目根目录中创建 `edgeone.json`」，没说 monorepo 下指仓库根目录还是控制台的「根目录」。margin 与 token-usage 都是根目录单项目，无先例。（「部分字段的合并规则」同样没说明，三个文件都把构建字段写全，已规避。）
-- 实测方法见 §4 的 react 条目。**若子目录下的文件不被识别，停下来重新评估，不自行变更方案**（备选方向：控制台规则；仓库根的单个文件无法同时服务三个项目——构建字段不同，且 SPA 回退规则会吃掉 website 的 404 页）。
+- **文件位置（2026-12-13 实测）**：EdgeOne 从控制台设置的「根目录」读取 `edgeone.json`，即各端的 `apps/<端>/edgeone.json`，monorepo 子目录可用。官方文档只写「在项目根目录中创建」，没说清指仓库根还是根目录；实测证据见 §4。（「部分字段的合并规则」没有文档说明，三个文件都把构建字段写全，已规避。）
+- 仓库根不放 `edgeone.json`：单个文件无法同时服务三个项目——构建字段不同，且 SPA 回退规则会吃掉 website 的 404 页。
 
 ### 2.6 · CI：release 分支触发部署
 
@@ -267,20 +267,21 @@ website 项目控制台现值（2026-12-13 截图），构建配置与 `edgeone.
 - [x] website 环境变量为空——备案号、站点地址不会被控制台的旧值盖掉（截图已确认；`NEXT_PUBLIC_ICP` / `NEXT_PUBLIC_POLICE` / `NEXT_PUBLIC_SITE_URL` 都没配，代码默认值直接生效）
 - [ ] website：生产环境的关联分支 `main` → `website-release`（分支已建好）。**必须在合入前改**：不改的话合入时 main 会直接触发生产构建，随后 workflow 强推 `website-release` 再构建一次
 - [ ] website：生产环境加域名 `www.better-admin.cc` 与裸域 `better-admin.cc`（旧域保留到 7 天后）→ 开启 HTTP→HTTPS 301 与 HSTS（控制台能力）→ 裸域跳转规则随合入后的首次构建激活
-- [ ] react：新建项目并完成 `edgeone.json` 实测（步骤见下），通过后生产环境关联 `react-release` → 加域名 `react.better-admin.cc` → 配构建变量（§5）
+- [x] react 新建项目并完成 `edgeone.json` 实测：通过（2026-12-13，记录见下）
+- [ ] react：生产环境关联分支由 `feat/domain-migration` 改为 `react-release` → 加域名 `react.better-admin.cc` → 配构建变量（§5）
 - [ ] vue：同构（`vue-release`）；react 实测通过后，vue 可以直接关联 `vue-release`，不必再测
 - [ ] 三个项目的**预览环境自动部署均为关闭**（新建项目后检查默认值）
 - [ ] 三个 release 分支的自动镜像在合入后才开始工作；手动重建用控制台按钮或 `git push --force origin main:refs/heads/<release 分支>`
 
 > **关联分支能否修改**：官方[构建指南](https://pages.edgeone.ai/zh/document/build-guide)写的是「生产、预览为系统环境，二者的名称与关联分支固定，不支持修改」，但 token-usage 的生产环境确实跟着 `landing-release` 走（该分支落后于 main，线上照常更新）。以实践为准；若控制台里这个字段确实是灰的，停下来重新评估——release 分支机制的前提就是它可改。
 
-**`edgeone.json` 位置实测（用 react 新项目做，它还没绑自定义域名，是个干净的沙箱）**：
+**`edgeone.json` 位置实测记录（2026-12-13，react 新项目，未绑自定义域名）**：
 
-1. 新建项目：导入仓库，根目录 `apps/react`，**生产关联分支先选 `feat/domain-migration`**，不绑自定义域名，触发首次构建。
-2. 看这次构建的部署记录。读到了 `apps/react/edgeone.json` 的标志：实际 Node 版本是 `22.21.1`、安装命令是 `npx --yes pnpm@11.24.0 install --frozen-lockfile`（这串字符不可能来自控制台的自动检测）；仍是控制台里选的版本和命令 = 没读到。
-3. 在平台给的临时域名上验证：深链（如 `/settings/users`）返回 200 + HTML、`/assets/*.js` 仍是 JavaScript（`rewrites` 生效）。此时产物里的 API 地址是 localhost，属预期，不影响判断。
-4. 读到且通过 → 生产关联分支改 `react-release`，继续绑定域名与构建变量。
-5. 没读到 → 停下来告知执行者，不自行变通。website 读不到的后果较轻（构建字段与控制台一致，只是裸域跳转不生效），react / vue 读不到则 SPA 深链 404，必须换方案。
+- 做法：新建项目，根目录 `apps/react`，生产关联分支选 `feat/domain-migration`，触发首次构建。
+- 结果：**读到了 `apps/react/edgeone.json`**。构建日志开头为 `Start validating the configuration file` → `End validating!`，随后 `[StaticAssetsBuilder] BuildScript: npx --yes pnpm@11.24.0 build`——执行的正是在文件里写的 `buildCommand`，这串字符不可能来自控制台的自动检测。构建成功，首页可访问。
+- vue 与 website 同构（文件都在各自的根目录下），不再单独实测；website 的裸域跳转要绑定自定义域名后才能验证，列入 §6。
+
+> **判读只认构建日志**：EdgeOne 对单页应用会自动提供页面回退，「深链能打开」说明不了 `edgeone.json` 被读取。另外 `*.edgeone.run` 这类平台域名必须用控制台「预览」按钮生成的链接访问（有效期 3 小时），直接请求返回 401——这是[平台规则](https://pages.edgeone.ai/zh/document/error-codes)，绑定自定义域名后不受限制。
 
 **Vercel**：
 
@@ -314,7 +315,7 @@ website 项目控制台现值（2026-12-13 截图），构建配置与 `edgeone.
 
 - [ ] 分支门禁六端全绿（§2.10），PR 的 CI 全矩阵绿
 - [ ] DNSPod 新 zone 7 条记录生效（`nslookup` 逐条核对）
-- [ ] EdgeOne：website 生产分支为 `website-release`，react / vue 为 `react-release` / `vue-release`；三个新域名已绑定、证书已签发；构建变量已配；`edgeone.json` 位置已实测识别；三个项目的预览环境自动部署为关闭
+- [ ] EdgeOne：website 生产分支为 `website-release`，react / vue 为 `react-release` / `vue-release`；三个新域名已绑定、证书已签发；构建变量已配；`edgeone.json` 位置已实测识别（2026-12-13 通过）；三个项目的预览环境自动部署为关闭
 - [ ] Vercel：next / nuxt 新域名已绑定；旧 react / vue 项目已断开 Git 连接
 - [ ] Render：`api.better-admin.cc` 已绑定，`CORS_ORIGINS` 为四域过渡值，Auto-Deploy 开启
 - [ ] 新域名六端以旧代码版本可访问（预检；不含 SPA 深链与新备案号）
@@ -368,7 +369,7 @@ website 项目控制台现值（2026-12-13 截图），构建配置与 `edgeone.
 
 ## 9 · 风险与备忘
 
-1. **`edgeone.json` 在 monorepo 子目录能否被识别未经验证**（§2.5、§4）——Phase 3 的第一个技术风险点，实测不通过就停下来重新评估。
+1. **`edgeone.json` 的文件位置**：已实测通过（2026-12-13，§4）——EdgeOne 从控制台「根目录」读取。以后在 EdgeOne 新建项目或调整根目录时，文件必须留在该项目的根目录下。
 2. **Vite 构建期变量**：`VITE_API_BASE_URL` 漏配即线上全挂；验收以 chunk 爬取兜底。
 3. **平台环境变量盖掉代码默认值**：备案号、站点地址、docsUrl 都可能在控制台被显式配置过旧值，§4 逐项核对。
 4. **旧 Vercel 项目未冻结的后果**：合入即丢失 SPA 回退与 analytics，7 天保险失效——列入合入闸门。
@@ -382,3 +383,4 @@ website 项目控制台现值（2026-12-13 截图），构建配置与 `edgeone.
 12. **中间态 push 防护**：Phase 1 全程在特性分支，`push main` 只有 PR 合入一次。
 13. **workflow 绿勾不等于平台构建成功**：三个 deploy workflow 只做镜像；`nodeVersion` 不在预装列表等问题要到平台部署记录里才看得到。合入后第一件事是去 EdgeOne 控制台确认三个项目都部署成功。
 14. **预览环境自动部署保持关闭**：预览环境覆盖所有未分配分支，开着会让无关推送触发另两个项目的构建。
+15. **平台域名有访问保护**：`*.edgeone.run` 必须用控制台「预览」链接访问（3 小时有效），直接请求返回 401；自动化验证一律走自定义域名。
