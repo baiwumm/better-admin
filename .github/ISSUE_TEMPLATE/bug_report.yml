@@ -50,7 +50,7 @@ body:
     attributes:
       label: 运行环境
       options:
-        - 官方演示站（baiwumm.com）
+        - 官方演示站（better-admin.cc）
         - 本地开发（pnpm dev）
         - 自建部署
     validations:

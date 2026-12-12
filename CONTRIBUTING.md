@@ -9,7 +9,7 @@
 - 项目定位与架构：[`docs/requirements.md`](docs/requirements.md)
 - 开发硬性规则（含提交规范、五端一致性、UI 基准）：[`AGENTS.md`](AGENTS.md)
 - 四端功能对齐现状：[`docs/feature-matrix.md`](docs/feature-matrix.md)
-- 完整文档站：<https://better-admin.baiwumm.com>
+- 完整文档站：<https://www.better-admin.cc>
 
 ## 环境准备
 
@@ -21,7 +21,7 @@ pnpm install
 pnpm dev
 ```
 
-可用的脚本（dev / build / lint / test / typecheck 等）以各端 `package.json` 为准；逐端的启动步骤见[快速开始](https://better-admin.baiwumm.com/docs/start/quick-start/)。
+可用的脚本（dev / build / lint / test / typecheck 等）以各端 `package.json` 为准；逐端的启动步骤见[快速开始](https://www.better-admin.cc/docs/start/quick-start/)。
 
 ## 可以贡献什么
 

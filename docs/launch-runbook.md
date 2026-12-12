@@ -3,6 +3,7 @@
 > **上线执行日：2026-09-23**。待办与取证见 [`docs/launch-audit.md`](./launch-audit.md)；上线前夜全量测试结论（✅ 可上线）原记于仓库根 `nightly-fulltest-report.md`（一次性时点报告，2026-09-24 已删除，git 历史 `30e783e` 可查；六端检查结论已由 CI 17 步矩阵与本文件 §7 收官表承接）。
 > **用户已拍板（2026-09-22）：线上即演示环境**——Nest / Next / Nuxt 三端 `DEMO_MODE=true`。
 > **✅ 2026-09-23 收官**：六端全部完成部署与上线冒烟（HTTP 层 + 用户浏览器 GUI 走查），收官线上 contract-diff 31 步一致（见 §7 总勾选表）。
+> **域名迁移（2026-12-12）**：六端域名由 `*.baiwumm.com` 迁至 `better-admin.cc`（`www.` 文档站、`react.` / `vue.` / `next.` / `nuxt.` 四端、`api.` 为 NestJS），React / Vue 同步由 Vercel 迁至腾讯云 EdgeOne Makers。本文件的现状表与操作步骤按迁移后口径维护；带日期的冒烟勾选与事故注记保留当时域名，不回改（AGENTS §13）。
 > **使用方式**：按「全局节」顺序逐端部署，每完成一端的部署与冒烟，把结果记入该端的冒烟勾选表。
 
 ---
@@ -12,7 +13,7 @@
 ### 0.1 上线顺序（必须遵守）
 
 ```text
-① Nest（Render）→ ② Nest 外部保活 → ③ React / Vue（Vercel）→ ④ Next / Nuxt（Vercel）→ ⑤ website（腾讯云 EdgeOne Makers 静态导出）→ ⑥ 收官线上契约冒烟
+① Nest（Render）→ ② Nest 外部保活 → ③ React / Vue（腾讯云 EdgeOne Makers）→ ④ Next / Nuxt（Vercel）→ ⑤ website（腾讯云 EdgeOne Makers 静态导出）→ ⑥ 收官线上契约冒烟
 ```
 
 Nest 必须最先：React / Vue 的 API 直接指向它；保活必须紧随其后（Render 免费层 15 分钟不活跃即休眠，且 Nest 进程内的日志 / refresh_token 清理 cron 依赖常驻才执行）。
@@ -50,16 +51,34 @@ Nest 必须最先：React / Vue 的 API 直接指向它；保活必须紧随其�
 - IP 维度在共享 NAT（办公室 / 运营商 CGNAT）下可能误伤，20 次/分对真人足够宽松，勿盲目调低。
 - Nest（Render）不在 Vercel 规则覆盖内；React / Vue 的 API 走 Nest，如需同等防刷需另行评估（暂未做）。
 
-### 0.4 Vercel 构建按目录过滤（2026-11-19 新增，四端通用）
+### 0.4 Vercel 构建按目录过滤（2026-11-19 新增；2026-12-12 起仅 Next / Nuxt 在用）
 
-四端 Vercel 项目均配置了 `ignoreCommand`：`git diff --quiet HEAD^ HEAD -- .`（React / Vue 写在既有 `vercel.json`，Next / Nuxt 新建同名文件）。提交未触及该应用目录时跳过构建，避免文档、后端或其它端的改动也触发四端全量构建（免费额度约 100 次构建/天，一次推送会消耗 preview + production 两份额度）。
+Next / Nuxt 两个 Vercel 项目配置了 `ignoreCommand`：`git diff --quiet HEAD^ HEAD -- .`（写在各端 `vercel.json`）。提交未触及该应用目录时跳过构建，避免文档、后端或其它端的改动也触发全量构建（免费额度约 100 次构建/天，一次推送会消耗 preview + production 两份额度）。React / Vue 在 Vercel 期间（2026-11-19 至 2026-12-12）用的是同一机制，迁 EdgeOne 后改用 §0.5。
 
-- **前提**：Vercel 项目 Settings → General 的 **Root Directory** 必须分别指向 `apps/react`、`apps/vue`、`apps/next`、`apps/nuxt`；Root Directory 调整后需重核本条。
+- **前提**：Vercel 项目 Settings → General 的 **Root Directory** 必须分别指向 `apps/next`、`apps/nuxt`；Root Directory 调整后需重核本条。
 - **为什么不用面板开关**：Vercel 自带的「Skip deployments when there are no changes to the root directory or its dependencies」要求仓库使用 npm / yarn / pnpm / Bun **workspaces**，未被 workspace 定义覆盖的改动一律视为全局改动并部署所有应用。本仓刻意不引入 pnpm workspace（AGENTS §3，各端独立 lockfile），该开关因此不生效（2026-11-19 实测：纯文档提交 `31ced24` 仍触发四端构建），故改用 `ignoreCommand`。
 - **语义**：命令在项目根目录执行，退出码 0 = 跳过构建，非 0 = 继续构建。
 - **限制**：比较的是本次提交与其父提交；PR 最后一个提交未触及该目录时预览会跳过（此前提交已生成对应预览，内容一致）。
-- **验证方式**：提交一次只改 `docs/` 的改动，四个项目的 Vercel 检查应为 skipped 且不产生新部署；反之只改某一个 `apps/*` 时，仅该项目构建。
+- **验证方式**：提交一次只改 `docs/` 的改动，两个项目的 Vercel 检查应为 skipped 且不产生新部署；反之只改某一个 `apps/*` 时，仅该项目构建。
 - **回滚**：删除 `ignoreCommand` 即恢复「每次提交全量构建」。
+
+### 0.5 EdgeOne 构建按目录过滤（2026-12-12 新增，React / Vue / website 通用）
+
+EdgeOne Makers 生产环境的自动部署关不掉，无法像 Vercel 那样按目录跳过构建。做法是让生产环境只跟随一个专用 release 分支，而该分支仅当对应目录变化时才由 workflow 更新：
+
+| 应用 | workflow | 监听路径 | release 分支 |
+| --- | --- | --- | --- |
+| React | `.github/workflows/deploy-react.yml` | `apps/react/**` | `react-release` |
+| Vue | `.github/workflows/deploy-vue.yml` | `apps/vue/**` | `vue-release` |
+| website | `.github/workflows/deploy-website.yml` | `apps/website/**` | `website-release` |
+
+- **机制**：push 到 `main` 且触及监听路径时，workflow 把该提交 `git push --force` 到 release 分支；EdgeOne 生产环境的关联分支指向它，于是只有相关改动会触发构建，main 上的其余提交到不了 release 分支。
+- **初始化**：`git push origin main:refs/heads/<release 分支>` 建分支 → EdgeOne 控制台「环境管理 → 生产 → 编辑 → 关联分支」切到该分支（自动部署保持开启，它关不掉）。三个分支由 workflow 强推维护——**不要删除，也不要直接往里提交**。
+- **合入方式**：workflow 只在 push 到 `main` 时触发；仓库只允许 squash 合入，PR 合并后自动完成镜像。push 其他分支（含 PR）不触发生产部署。
+- **手动重建**（改了控制台配置、没有代码改动时）：控制台「重新部署」，或 `git push --force origin main:refs/heads/<release 分支>`。
+- **限制**：release 分支是 main 的完整镜像（含其它目录），构建只用得到自己目录的文件，无副作用；同一应用连续两次 push 由 `concurrency` 串行，旧的 run 不会覆盖新的部署。
+- **验证方式**：提交一次只改 `docs/` 的改动，三个 workflow 均不运行；只改某一个 `apps/*` 时，仅对应的 workflow 运行。
+- **回滚**：EdgeOne 控制台回滚到上一版本（具体入口以控制台为准）。
 
 ---
 
@@ -68,8 +87,8 @@ Nest 必须最先：React / Vue 的 API 直接指向它；保活必须紧随其�
 | 项 | 值 |
 | --- | --- |
 | 平台 | Render（免费 Web Service） |
-| 域名 | `https://nest.baiwumm.com` |
-| Root Directory | `apps/nest` |
+| 域名 | `https://api.better-admin.cc`（`better-admin.cc` zone 托管在腾讯云 DNSPod） |
+| Root Directory | `apps/nest`（目录外的变更不触发自动部署；Build Filters 留空即可） |
 | Build Command | `pnpm install && pnpm build`（或按 Render 默认补 install） |
 | Start Command | `node dist/main.js` |
 | 端口 | Render 自动注入 `PORT`，**无需配置**（`main.ts` 读 `process.env.PORT ?? 3000`） |
@@ -86,7 +105,7 @@ Nest 必须最先：React / Vue 的 API 直接指向它；保活必须紧随其�
 | `JWT_REFRESH_SECRET` | 建议 | 独立强随机串；留空回退 `JWT_SECRET`（空串视为未设置） |
 | `JWT_EXPIRES_IN` | 可省 | 默认 `1h` |
 | `REFRESH_EXPIRES_IN` / `REFRESH_EXPIRES_IN_SHORT` | 可省 | 默认 `30d` / `1d`（记住我 / 短会话） |
-| `CORS_ORIGINS` | ✅ | `https://react.baiwumm.com,https://vue.baiwumm.com`——**只列 React / Vue 两域**（Next / Nuxt 独立全栈不调本服务）；不设则用 main.ts 内置白名单（含 localhost 五端口 + 两生产域） |
+| `CORS_ORIGINS` | ✅ | `https://react.better-admin.cc,https://vue.better-admin.cc`——**只列 React / Vue 两域**（Next / Nuxt 独立全栈不调本服务）。该变量一旦设置就整体替换内置列表；不设才用 main.ts 内置白名单（含 localhost 五端口 + 两生产域） |
 | `DEMO_MODE` | ✅ | `true`（2026-09-22 拍板：线上即演示环境；开启后非白名单写请求一律 403 `DEMO_READONLY`，并开放 `POST /api/auth/demo-login` 快捷登录） |
 | `LOG_API_SKIP_GET` | ✅ | `true`（演示环境 GET 不落 api 日志降噪；非 GET 照记） |
 | `THROTTLE_ENABLED` | 可省 | 默认 `true`（契约 v1.14.1：auth 三口限流开关，login/demo-login 20 次/60s per IP、refresh 60 次/60s，超限 429 `TOO_MANY_REQUESTS`；进程内存计数不碰库。保持默认开启即可，勿关） |
@@ -99,19 +118,20 @@ Nest 必须最先：React / Vue 的 API 直接指向它；保活必须紧随其�
 ### 1.2 部署步骤
 
 1. Render 创建 Web Service，连接本仓库，Root Directory 指向 `apps/nest`，填 Build / Start Command 与 1.1 全部环境变量。
-2. 部署完成后验证 `GET https://nest.baiwumm.com/api/health` 返回 200 信封。
+2. 部署完成后验证 `GET https://api.better-admin.cc/api/health` 返回 200 信封。
 3. **本地跑一次 `pnpm storage:init`**（幂等创建 Supabase `avatars` bucket，public read；只需一次，与 Render 部署无依赖关系）。
-4. **立即配置外部保活（必做，见 0.1②）**：UptimeRobot 或 CF Worker Cron，每 5-10 分钟以 **HTTP(S) 类型**探测 `https://nest.baiwumm.com/api/health`。⚠️ **禁止选 PING（ICMP）类型**——它不发 HTTP 请求、URL 路径对它无意义，且 Render 入口不响应 ICMP，结果永远是 Down 而服务其实健康（本次上线即因此空转，见 §1.3 注记与 `docs/mechanisms.md` §39）。
+4. **立即配置外部保活（必做，见 0.1②）**：UptimeRobot 或 CF Worker Cron，每 5-10 分钟以 **HTTP(S) 类型**探测 `https://api.better-admin.cc/api/health`。⚠️ **禁止选 PING（ICMP）类型**——它不发 HTTP 请求、URL 路径对它无意义，且 Render 入口不响应 ICMP，结果永远是 Down 而服务其实健康（本次上线即因此空转，见 §1.3 注记与 `docs/mechanisms.md` §39）。
 
 > ⚠️ Render 自带的 Health Check Path **不等于保活**：它只服务于平台监控与部署失败判定，不计入外部入站流量、**不会阻止免费层 15 分钟休眠**——上一步的外部探活不能被它替代，两者都要配。
 
-### 自定义域与 CF DNS（`nest.baiwumm.com`，zone 托管在 Cloudflare）
+### 自定义域接入（`api.better-admin.cc`，zone 托管在腾讯云 DNSPod）
 
-1. Render：Settings → Custom Domains → 添加 `nest.baiwumm.com`，记下它给的 CNAME 目标（形如 `<service>.onrender.com`）。
-2. **先查旧记录**：CF DNS 里该子域若已有指向历史旧项目的 A / CNAME 记录（react / next 现域名即指向旧项目），直接**改**那条记录，不要并存两条。
-3. CF DNS 添加 / 修改 CNAME：`nest` → `<service>.onrender.com`，**代理状态选「仅 DNS」（灰云）**；回 Render 完成验证，证书由 Render 自动签发。
-4. **推荐灰云直连**：API 后端不需要 CDN，少一层代理 = 少 CORS / 缓存 / 代理超时 / Bot 拦截一整类故障面，外部保活探活也直达源站。
-5. 若坚持开橙云（代理），四件事必须处理：① CF SSL/TLS 加密模式设 `Full`（绝不可 Flexible——Render 强制 HTTPS 会无限重定向循环）；② 加 Cache Rule 对 `/api/*` Bypass 缓存；③ CF 免费版代理超时 100s（Render 冷启动 30-50s 在限内，但保活探测端的超时要调得大于冷启动，否则误报）；④ 若 zone 开了 Bot Fight Mode / Under Attack，UptimeRobot 的 HTTP 探测会被当 bot 拦截，须加白名单或关闭。
+1. Render：Settings → Custom Domains → 添加 `api.better-admin.cc`，记下它给的 CNAME 目标（形如 `<service>.onrender.com`）。
+2. DNSPod 给 `better-admin.cc` zone 添加 CNAME：`api` → `<service>.onrender.com`（明文解析，前面没有代理层）。
+3. 回 Render 完成验证，证书由 Render 自动签发。
+4. 构建按目录触发：Root Directory 已设为 `apps/nest`，只有该目录下的变更会触发自动部署；改环境变量与手动部署不受此限制，照常部署。
+
+> 旧域 `nest.baiwumm.com` 于 2026-09-23 上线时走的是 Cloudflare DNS（灰云直连；开橙云须处理 SSL 模式、`/api/*` 缓存、代理超时、Bot 拦截四件事）。DNS 迁至 DNSPod 后那套做法不再适用，原文见 git 历史（2026-12-12 域名迁移之前的版本）；§1.3 中与旧域有关的取证记录按「历史不回改」保留。
 
 ### 1.3 上线后冒烟清单（✅ 2026-09-23 实测全绿）
 
@@ -134,29 +154,30 @@ Render Dashboard → 该服务 → **Redeploy 上一版本**（Deployments 列�
 
 ---
 
-## 2 · React（Vercel，2026-11-02 自 CF Workers 迁入）
+## 2 · React（腾讯云 EdgeOne Makers；2026-12-12 随域名迁移自 Vercel 迁入）
 
 | 项 | 值 |
 | --- | --- |
-| 平台 | Vercel（纯静态 SPA 产物） |
-| 域名 | `https://react.baiwumm.com`（baiwumm.com zone 仍在 Cloudflare DNS：CNAME 指向 Vercel + 代理设 **DNS only 灰云**，橙云会干扰 Vercel 域名验证与证书签发） |
+| 平台 | EdgeOne Makers（纯静态 SPA 产物） |
+| 域名 | `https://react.better-admin.cc`（`better-admin.cc` zone 托管在腾讯云 DNSPod：CNAME 指向 EdgeOne 给的接入值） |
 | Root Directory | `apps/react` |
-| 构建 | Vercel 识别 Vite：`pnpm build` → `dist/`；端内 `pnpm-lock.yaml` 决定用 pnpm 安装（端内 `pnpm-workspace.yaml` 仅为 pnpm 设置，非 workspace 声明） |
-| 配置 | `apps/react/vercel.json`：`rewrites: [{ "source": "/(.*)", "destination": "/index.html" }]`——**SPA 深链回退的唯一来源，缺它刷新任意深链即返回 `X-Vercel-Error: NOT_FOUND`**（2026-11-02 迁移当日实测踩坑）。rewrites 在文件系统匹配之后应用，`/assets/*`、图标等真实文件不受影响。原 `wrangler.jsonc`（`not_found_handling=single-page-application`）已删除，Workers/Pages 的 `_redirects` 方案一并作废 |
+| 构建 | `npx --yes pnpm@11.24.0 build` → `dist/`；Node 版本、安装与构建命令都写在 `apps/react/edgeone.json`（端内 `pnpm-workspace.yaml` 仅为 pnpm 设置，非 workspace 声明） |
+| 配置 | `apps/react/edgeone.json` 的 `rewrites: /* → /index.html`——**SPA 深链回退的唯一来源，缺它刷新任意深链即 404**。EdgeOne 先匹配静态资源、未命中才回退，`/assets/*`、图标等真实文件不受影响 |
+| 生产分支 | `react-release`（构建按目录触发，见 §0.5） |
 
 ### 2.1 环境变量表（⚠️ 构建期注入）
 
 | 变量 | 必填 | 取值说明 |
 | --- | --- | --- |
-| `VITE_API_BASE_URL` | ✅ | `https://nest.baiwumm.com/api`——**构建前必须显式设置**：`.env.example` 默认 `http://localhost:3000/api`，Vite 构建期静态替换，漏设 = 线上调本地 API 全挂。做法：Vercel Project → Settings → Environment Variables 配该变量（构建期注入），或本地构建前在 shell 里 export |
+| `VITE_API_BASE_URL` | ✅ | `https://api.better-admin.cc/api`——**构建前必须显式设置**：`.env.example` 与代码默认值都是 `http://localhost:3000/api`，Vite 构建期静态替换，漏设 = 线上调本地 API 全挂。做法：EdgeOne 项目环境变量里配置（构建期注入），或本地构建前在 shell 里 export |
 | `VITE_APP_NAME` / `VITE_APP_DESC` | 可省 | 默认 Better Admin 品牌名与描述 |
 
 ### 2.2 部署步骤
 
-1. Vercel 新建项目：导入仓库、**Root Directory = `apps/react`**，构建命令与输出目录用默认（`pnpm build` / `dist`）；SPA 回退由 `vercel.json` 提供，不需要在 Dashboard 的 Rewrites 面板另配。
-2. Environment Variables 配 `VITE_API_BASE_URL=https://nest.baiwumm.com/api`（作用域 Production）。
-3. 推送 `main` 触发构建；产物核验：本地 `pnpm build` 后 `grep -r "localhost:3000" dist/` 应无结果。
-4. Settings → Domains 添加 `react.baiwumm.com`；按 Vercel 提示把 Cloudflare DNS 里该记录改为指向 Vercel 的 CNAME，并将代理状态设为 **DNS only（灰云）**。
+1. EdgeOne Makers 新建项目：导入仓库、**Root Directory = `apps/react`**；构建命令、输出目录、Node 版本取自 `apps/react/edgeone.json`，SPA 回退也由它提供。
+2. 环境变量配 `VITE_API_BASE_URL=https://api.better-admin.cc/api`。
+3. 生产环境关联分支切到 `react-release`（§0.5），此后仅 `apps/react/**` 变化触发构建。产物核验：递归爬取线上 JS chunk，确认指向 `https://api.better-admin.cc` 且 `localhost:3000` 零残留。
+4. 自定义域名添加 `react.better-admin.cc`，按控制台给的接入值在 DNSPod 加 CNAME，证书由平台签发。
 
 ### 2.3 上线后冒烟清单（✅ 2026-09-23 于 CF Workers 实测全绿，历史记录保留；迁 Vercel 后的复验见 §2.4）
 
@@ -169,6 +190,8 @@ Render Dashboard → 该服务 → **Redeploy 上一版本**（Deployments 列�
 
 ### 2.4 Vercel 迁移复验（2026-11-02 起，React / Vue 两端通用）
 
+> 历史记录（Vercel 期间，2026-11-02 至 2026-12-12）：React / Vue 已迁至 EdgeOne 并移除 `@vercel/analytics`，下面「Web Analytics」两条不再适用，其余判据是通用口径，EdgeOne 复验见 §2.6。
+
 - [x] 深链直开全部 200 + HTML：`/settings/users`、`/org/depts`、`/playground/okr-tree`、`/sign-in`、`/org/notices/12`（判据 `curl -o /dev/null -w "%{http_code}"`，响应头不得出现 `X-Vercel-Error: NOT_FOUND`）——2026-11-02 `07b30b0` 部署后两端实测全 200 `text/html`，无 `X-Vercel-Error`
 - [x] 页面内**刷新**后仍停在原路由（本次报障现象即「首次访问可、刷新 404」）——浏览器刷新与直开深链同为硬导航 GET，落回同一份 `index.html` 后由客户端路由解析；深链直开全绿即等价通过，GUI 手感见最后一条
 - [x] 真实静态文件未被 rewrites 吃掉：`/assets/index-*.js`（200 `application/javascript`）、`/favicon.svg`、`/favicon.ico`、`/apple-touch-icon.png`、`/site.webmanifest`（MIME 均正确）；未命中路径（如 `/no-such-page-xyz`）回落 `index.html` 200 交由客户端 404 页处理
@@ -179,16 +202,25 @@ Render Dashboard → 该服务 → **Redeploy 上一版本**（Deployments 列�
 
 ### 2.5 回滚
 
-Vercel Dashboard → Deployments → 上一成功版本 → **Instant Rollback**。若需退回 Cloudflare Workers，先从 git 历史恢复被删的 `wrangler.jsonc`（2026-11-02 之前的版本）再 `npx wrangler deploy`。
+EdgeOne Makers 控制台回滚到上一版本（具体入口以控制台为准）。若需退回 Vercel：先从 git 历史（2026-12-12 域名迁移之前的版本）恢复 `apps/react/vercel.json` 与 `@vercel/analytics`，再按 §2.4 所列口径复验。
+
+### 2.6 EdgeOne 迁移复验（2026-12-12 起，React / Vue 两端通用）
+
+- [ ] 深链直开全部 200 + HTML：`/settings/users`、`/org/depts`、`/playground/okr-tree`、`/sign-in`、`/org/notices/12`
+- [ ] 真实静态文件未被 rewrites 吃掉：`/assets/index-*.js`、`/favicon.svg`、`/favicon.ico`、`/apple-touch-icon.png`、`/site.webmanifest`（MIME 均正确）
+- [ ] 产物 API 地址核验：线上 JS chunk 指向 `https://api.better-admin.cc`，`localhost:3000` 零残留
+- [ ] 带 `Origin: https://react.better-admin.cc` / `https://vue.better-admin.cc` 打线上 Nest，CORS 回显正常
+- [ ] 构建按目录触发：只改其它目录的提交不触发构建（§0.5）
+- [ ] GUI 走查：快捷登录可用 / 深链刷新后状态不丢 / 控制台无报错
 
 ---
 
-## 3 · Vue（Vercel，2026-11-02 自 CF Workers 迁入）
+## 3 · Vue（腾讯云 EdgeOne Makers；2026-12-12 随域名迁移自 Vercel 迁入）
 
-同 React **全套口径**：平台 Vercel / Root Directory `apps/vue` / `apps/vue/vercel.json`（同款 `rewrites` SPA 回退）/ 部署与回滚步骤一致；域名 `https://vue.baiwumm.com`，CF DNS 侧同样是 CNAME 指向 Vercel + **DNS only 灰云**。
+同 React **全套口径**：平台 EdgeOne Makers / Root Directory `apps/vue` / `apps/vue/edgeone.json`（同款 `rewrites` SPA 回退）/ 生产分支 `vue-release` / 部署与回滚步骤一致；域名 `https://vue.better-admin.cc`，DNSPod 侧同样是 CNAME 指向 EdgeOne 接入值。
 
-- `VITE_API_BASE_URL`：`apps/vue/.env.example` 模板已是线上值，构建时仍需确认一遍（同样构建期注入）。
-- 冒烟清单同 React §2.3（域名换 vue.baiwumm.com），迁移复验同 React §2.4。
+- `VITE_API_BASE_URL`：须在 EdgeOne 项目环境变量里配 `https://api.better-admin.cc/api`（同样构建期注入，代码默认值是 localhost）。
+- 冒烟清单同 React §2.3，EdgeOne 迁移复验同 React §2.6。
 
 ### 3.1 上线后冒烟清单（✅ 2026-09-23 于 CF Workers 实测全绿，历史记录保留；迁 Vercel 后复验见 React §2.4）
 
@@ -206,7 +238,7 @@ Vercel Dashboard → Deployments → 上一成功版本 → **Instant Rollback**
 | 项 | 值 |
 | --- | --- |
 | 平台 | Vercel |
-| 域名 | `https://next.baiwumm.com` |
+| 域名 | `https://next.better-admin.cc`（`better-admin.cc` zone 托管在腾讯云 DNSPod：按 Vercel 提示加 CNAME 指向它给出的目标，形如 `<hash>.vercel-dns-<n>.com`） |
 | Root Directory | `apps/next` |
 | 构建 | Vercel 自动识别 Next，无需自定义命令 |
 
@@ -249,7 +281,7 @@ Vercel Dashboard → Deployments → 上一成功版本 → **Instant Rollback**
 | 项 | 值 |
 | --- | --- |
 | 平台 | Vercel（Nitro node preset） |
-| 域名 | `https://nuxt.baiwumm.com` |
+| 域名 | `https://nuxt.better-admin.cc`（DNSPod CNAME 指向 Vercel 给出的目标，同 Next） |
 | Root Directory | `apps/nuxt` |
 
 ### 5.1 环境变量表
@@ -294,11 +326,12 @@ Vercel Instant Rollback。
 | 项 | 值 |
 | --- | --- |
 | 平台 | 腾讯云 EdgeOne Makers（静态托管，Git 集成构建） |
-| 域名 | `https://better-admin.baiwumm.com` |
+| 域名 | `https://www.better-admin.cc`（裸域 `better-admin.cc` 301 到 www；`better-admin.cc` zone 托管在腾讯云 DNSPod） |
 | Root Directory | `apps/website` |
-| 构建 | `pnpm run build`（`next.config.mjs` 已配 `output:'export'` 静态导出到 `./out`） |
-| 部署 | 以 EdgeOne Makers 控制台项目配置为准（Git 集成为构建触发方式），构建产物目录 `out/`；Cloudflare Workers 时期的 `apps/website/wrangler.jsonc` 已于 2026-11-04 删除（可从 git 历史找回） |
-| 环境变量 | **无服务端密钥变量**。构建期可选：`NEXT_PUBLIC_SITE_URL`（站点根地址，缺省 `https://better-admin.baiwumm.com`）、`NEXT_PUBLIC_ICP` / `NEXT_PUBLIC_POLICE`（备案号，缺省用代码内默认值；显式设为空字符串则页脚隐藏对应条目）。改值后需重新构建 |
+| 构建 | `pnpm run build`（`next.config.mjs` 已配 `output:'export'` 静态导出到 `./out`）；构建配置与跳转规则在 `apps/website/edgeone.json` |
+| 生产分支 | `website-release`（构建按目录触发，见 §0.5） |
+| 部署 | 构建产物目录 `out/`；域名绑定、回滚等具体操作以 EdgeOne Makers 控制台项目配置为准。Cloudflare Workers 时期的 `apps/website/wrangler.jsonc` 已于 2026-11-04 删除（可从 git 历史找回） |
+| 环境变量 | **无服务端密钥变量**。构建期可选：`NEXT_PUBLIC_SITE_URL`（站点根地址，缺省 `https://www.better-admin.cc`）、`NEXT_PUBLIC_ICP` / `NEXT_PUBLIC_POLICE`（备案号，缺省用代码内默认值：ICP 为 `粤ICP备2023007649号-6`，公安备案号批复前为空、页脚隐藏对应条目）。⚠️ 控制台若显式配置过这些变量会覆盖代码默认值，换值时两处都要看。改值后需重新构建 |
 
 > **URL 规范（2026-11-18）**：仓库内已补全站 canonical、统一内链尾斜杠、sitemap 尾斜杠；**HTTP → HTTPS 301 与 HSTS 属于 EdgeOne Makers 控制台能力，不在仓库内**，需在项目域名/规则配置中开启（当前线上 `http://` 仍返回 200）。
 
@@ -326,7 +359,7 @@ Vercel Instant Rollback。
 # 本地执行；CONTRACT_USER=admin，CONTRACT_PASSWORD 从 apps/nest/.env 读取（勿写进命令行历史）
 cd apps/nuxt
 CONTRACT_USER=admin CONTRACT_PASSWORD="$(grep -m1 '^CONTRACT_PASSWORD=' ../nest/.env | cut -d= -f2- | tr -d '"' | tr -d '\r')" \
-  node scripts/contract-diff.mjs https://nuxt.baiwumm.com/api https://nest.baiwumm.com/api
+  node scripts/contract-diff.mjs https://nuxt.better-admin.cc/api https://api.better-admin.cc/api
 ```
 
 - 即台账既定的「双端契约冒烟上线后全量跑」：openapi v1.14.0 全部只读 GET（31 步）对**线上地址**做结构 diff。

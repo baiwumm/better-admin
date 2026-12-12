@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <a href="https://better-admin.baiwumm.com"><img src="https://img.shields.io/badge/%E6%96%87%E6%A1%A3%E7%AB%99-%E5%9C%A8%E7%BA%BF-0A0A0A?style=flat-square" alt="官方文档站在线" /></a>
+  <a href="https://www.better-admin.cc"><img src="https://img.shields.io/badge/%E6%96%87%E6%A1%A3%E7%AB%99-%E5%9C%A8%E7%BA%BF-0A0A0A?style=flat-square" alt="官方文档站在线" /></a>
   <a href="https://github.com/baiwumm/better-admin/actions/workflows/ci.yml"><img src="https://github.com/baiwumm/better-admin/actions/workflows/ci.yml/badge.svg?branch=main&style=flat-square" alt="CI" /></a>
   <img src="https://img.shields.io/github/package-json/v/baiwumm/better-admin?style=flat-square&label=%E7%89%88%E6%9C%AC" alt="当前版本" />
   <img src="https://img.shields.io/badge/%E5%85%AD%E7%AB%AF%E5%B7%B2%E4%B8%8A%E7%BA%BF-2026--09--23-2ea44f?style=flat-square" alt="六端已于 2026-09-23 上线" />
@@ -39,7 +39,7 @@
 </p>
 
 <p align="center">
-  📚 <a href="https://better-admin.baiwumm.com">在线文档站</a> ·
+  📚 <a href="https://www.better-admin.cc">在线文档站</a> ·
   🧩 <a href="docs/feature-matrix.md">功能矩阵</a> ·
   🤖 <a href="AGENTS.md">开发规范</a> ·
   📈 <a href="docs/progress.md">进度记录</a>
@@ -55,10 +55,10 @@
 
 - **五端同构**：同一套产品、UI、业务逻辑与数据库，分别用 React、Vue、Next.js、Nuxt 与 NestJS 独立实现、独立部署。
 - **功能对齐 29/29**：四个前端的功能矩阵完全对齐，只保留两处有意的架构差异（[功能矩阵](docs/feature-matrix.md)）。
-- **认证与权限**：JWT 双 Token 会话 + RBAC 位掩码，服务端强制校验 API 权限（[认证与权限](https://better-admin.baiwumm.com/docs/architecture/auth/)）。
-- **契约优先**：OpenAPI 是 API Contract 唯一真源，五个应用共用同一份契约（[API 契约](https://better-admin.baiwumm.com/docs/architecture/api/)）。
-- **统一数据层**：PostgreSQL + Drizzle ORM，17 张表跨端一致（[数据库设计](https://better-admin.baiwumm.com/docs/architecture/database/)）。
-- **UI 一致性**：React 是 UI Source of Truth，Hero UI 与 Nuxt UI v4 两套组件库视觉与交互对齐（[UI 规范](https://better-admin.baiwumm.com/docs/design/ui/)）。
+- **认证与权限**：JWT 双 Token 会话 + RBAC 位掩码，服务端强制校验 API 权限（[认证与权限](https://www.better-admin.cc/docs/architecture/auth/)）。
+- **契约优先**：OpenAPI 是 API Contract 唯一真源，五个应用共用同一份契约（[API 契约](https://www.better-admin.cc/docs/architecture/api/)）。
+- **统一数据层**：PostgreSQL + Drizzle ORM，17 张表跨端一致（[数据库设计](https://www.better-admin.cc/docs/architecture/database/)）。
+- **UI 一致性**：React 是 UI Source of Truth，Hero UI 与 Nuxt UI v4 两套组件库视觉与交互对齐（[UI 规范](https://www.better-admin.cc/docs/design/ui/)）。
 
 ## 🌐 在线体验
 
@@ -66,14 +66,14 @@
 
 | 站点 | 地址 | 部署平台 |
 | --- | --- | --- |
-| 官方文档站 | <https://better-admin.baiwumm.com> | 腾讯云 EdgeOne Makers（静态导出） |
-| React（UI 基准） | <https://react.baiwumm.com> | Vercel |
-| Vue | <https://vue.baiwumm.com> | Vercel |
-| Next.js | <https://next.baiwumm.com> | Vercel |
-| Nuxt | <https://nuxt.baiwumm.com> | Vercel |
-| NestJS API | <https://nest.baiwumm.com> | Render（UptimeRobot 保活） |
+| 官方文档站 | <https://www.better-admin.cc> | 腾讯云 EdgeOne Makers（静态导出） |
+| React（UI 基准） | <https://react.better-admin.cc> | 腾讯云 EdgeOne Makers（静态 SPA） |
+| Vue | <https://vue.better-admin.cc> | 腾讯云 EdgeOne Makers（静态 SPA） |
+| Next.js | <https://next.better-admin.cc> | Vercel |
+| Nuxt | <https://nuxt.better-admin.cc> | Vercel |
+| NestJS API | <https://api.better-admin.cc> | Render（UptimeRobot 保活） |
 
-- API 文档（Swagger）：<https://nest.baiwumm.com/docs>
+- API 文档（Swagger）：<https://api.better-admin.cc/docs>
 - API Contract 唯一真源：[`apps/nest/openapi/openapi.yaml`](apps/nest/openapi/openapi.yaml)
 - 数据库：统一 PostgreSQL（Supabase 托管，仅作数据库 + 头像 Storage）+ Drizzle ORM
 
@@ -81,22 +81,22 @@
 
 | 文档 | 内容 |
 | --- | --- |
-| [项目概览](https://better-admin.baiwumm.com/docs/) | 五个应用的分工、数据流与架构约定 |
-| [快速开始](https://better-admin.baiwumm.com/docs/start/quick-start/) | 五端本地启动：依赖、环境变量、数据库初始化 |
-| [API 契约](https://better-admin.baiwumm.com/docs/architecture/api/) | 统一响应信封、分页参数与错误码规范 |
-| [认证与权限](https://better-admin.baiwumm.com/docs/architecture/auth/) | JWT 双 Token 与 RBAC 位掩码校验链路 |
-| [数据库设计](https://better-admin.baiwumm.com/docs/architecture/database/) | 17 张表分域、关键字段与权限位存储 |
-| [UI 规范](https://better-admin.baiwumm.com/docs/design/ui/) | Design Tokens、组件优先级与视觉一致规则 |
-| [React 实现](https://better-admin.baiwumm.com/docs/frontends/react/) | UI 基准版本的技术栈、目录结构与数据流 |
-| [Vue 实现](https://better-admin.baiwumm.com/docs/frontends/vue/) | 用 Nuxt UI v4 复刻 React 基准 |
-| [Next.js 实现](https://better-admin.baiwumm.com/docs/frontends/next/) | App Router 独立全栈实现 |
-| [Nuxt 实现](https://better-admin.baiwumm.com/docs/frontends/nuxt/) | Nitro 独立全栈实现 |
+| [项目概览](https://www.better-admin.cc/docs/) | 五个应用的分工、数据流与架构约定 |
+| [快速开始](https://www.better-admin.cc/docs/start/quick-start/) | 五端本地启动：依赖、环境变量、数据库初始化 |
+| [API 契约](https://www.better-admin.cc/docs/architecture/api/) | 统一响应信封、分页参数与错误码规范 |
+| [认证与权限](https://www.better-admin.cc/docs/architecture/auth/) | JWT 双 Token 与 RBAC 位掩码校验链路 |
+| [数据库设计](https://www.better-admin.cc/docs/architecture/database/) | 17 张表分域、关键字段与权限位存储 |
+| [UI 规范](https://www.better-admin.cc/docs/design/ui/) | Design Tokens、组件优先级与视觉一致规则 |
+| [React 实现](https://www.better-admin.cc/docs/frontends/react/) | UI 基准版本的技术栈、目录结构与数据流 |
+| [Vue 实现](https://www.better-admin.cc/docs/frontends/vue/) | 用 Nuxt UI v4 复刻 React 基准 |
+| [Next.js 实现](https://www.better-admin.cc/docs/frontends/next/) | App Router 独立全栈实现 |
+| [Nuxt 实现](https://www.better-admin.cc/docs/frontends/nuxt/) | Nitro 独立全栈实现 |
 
 ## 🤖 用 AI 查阅代码
 
 本仓库已被 [XERJ Corpus Hub](https://hub.xerj.org/contributors/baiwumm) 收录为面向 AI Agent 的可检索语料库。把仓库交给 AI 编程助手后，可以直接问「某个功能在哪实现、怎么实现」，回答会带文件与行号引用，而不是靠模型记忆猜测。
 
-- 文档站 AI 入口：[`llms.txt`](https://better-admin.baiwumm.com/llms.txt)
+- 文档站 AI 入口：[`llms.txt`](https://www.better-admin.cc/llms.txt)
 
 ## 🧱 技术栈
 

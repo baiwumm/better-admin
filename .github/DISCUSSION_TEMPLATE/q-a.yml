@@ -5,7 +5,7 @@ body:
     attributes:
       value: |
         ### 提问前
-        - 先搜一下已有讨论与 [文档站](https://better-admin.baiwumm.com)，很多问题在「快速开始」与架构章节里有答案。
+        - 先搜一下已有讨论与 [文档站](https://www.better-admin.cc)，很多问题在「快速开始」与架构章节里有答案。
         - 可复现的缺陷请开 Issue，不要发在这里。
         - 有人给出正确答案后，请把它**标记为已采纳**，方便后来的人。
 

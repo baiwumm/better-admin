@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <a href="https://better-admin.baiwumm.com"><img src="https://img.shields.io/badge/docs-live-0A0A0A?style=flat-square" alt="Docs site" /></a>
+  <a href="https://www.better-admin.cc"><img src="https://img.shields.io/badge/docs-live-0A0A0A?style=flat-square" alt="Docs site" /></a>
   <a href="https://github.com/baiwumm/better-admin/actions/workflows/ci.yml"><img src="https://github.com/baiwumm/better-admin/actions/workflows/ci.yml/badge.svg?branch=main&style=flat-square" alt="CI" /></a>
   <img src="https://img.shields.io/github/package-json/v/baiwumm/better-admin?style=flat-square&label=version" alt="Current version" />
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-0A0A0A?style=flat-square" alt="MIT License" /></a>
@@ -36,7 +36,7 @@
 </p>
 
 <p align="center">
-  📚 <a href="https://better-admin.baiwumm.com">Documentation</a> ·
+  📚 <a href="https://www.better-admin.cc">Documentation</a> ·
   🧩 <a href="docs/feature-matrix.md">Feature matrix</a> ·
   🤖 <a href="AGENTS.md">Dev conventions</a> ·
   📈 <a href="docs/progress.md">Progress log</a>
@@ -52,10 +52,10 @@
 
 - **Five-stack parity**: one product, one UI, one set of business logic, one database — implemented independently with React, Vue, Next.js, Nuxt, and NestJS.
 - **29/29 feature parity**: all four frontends stay aligned, with only two intentional architecture differences ([feature matrix](docs/feature-matrix.md)).
-- **Auth & RBAC**: dual-token JWT sessions and permission bitmasks, enforced on the server ([auth docs](https://better-admin.baiwumm.com/docs/architecture/auth/)).
-- **Contract-first API**: OpenAPI is the single source of truth for every app ([API contract](https://better-admin.baiwumm.com/docs/architecture/api/)).
-- **One data layer**: PostgreSQL + Drizzle ORM with the same 17 tables across stacks ([database design](https://better-admin.baiwumm.com/docs/architecture/database/)).
-- **UI consistency**: React is the UI source of truth; Hero UI and Nuxt UI v4 are aligned visually and behaviorally ([UI spec](https://better-admin.baiwumm.com/docs/design/ui/)).
+- **Auth & RBAC**: dual-token JWT sessions and permission bitmasks, enforced on the server ([auth docs](https://www.better-admin.cc/docs/architecture/auth/)).
+- **Contract-first API**: OpenAPI is the single source of truth for every app ([API contract](https://www.better-admin.cc/docs/architecture/api/)).
+- **One data layer**: PostgreSQL + Drizzle ORM with the same 17 tables across stacks ([database design](https://www.better-admin.cc/docs/architecture/database/)).
+- **UI consistency**: React is the UI source of truth; Hero UI and Nuxt UI v4 are aligned visually and behaviorally ([UI spec](https://www.better-admin.cc/docs/design/ui/)).
 
 ## 🌐 Live Demo
 
@@ -63,14 +63,14 @@ All sites run in read-only demo mode: the login page offers one-click "Admin / R
 
 | App | URL | Hosting |
 | --- | --- | --- |
-| Docs | <https://better-admin.baiwumm.com> | Tencent Cloud EdgeOne Makers (static export) |
-| React (UI reference) | <https://react.baiwumm.com> | Vercel |
-| Vue | <https://vue.baiwumm.com> | Vercel |
-| Next.js | <https://next.baiwumm.com> | Vercel |
-| Nuxt | <https://nuxt.baiwumm.com> | Vercel |
-| NestJS API | <https://nest.baiwumm.com> | Render |
+| Docs | <https://www.better-admin.cc> | Tencent Cloud EdgeOne Makers (static export) |
+| React (UI reference) | <https://react.better-admin.cc> | Tencent Cloud EdgeOne Makers (static SPA) |
+| Vue | <https://vue.better-admin.cc> | Tencent Cloud EdgeOne Makers (static SPA) |
+| Next.js | <https://next.better-admin.cc> | Vercel |
+| Nuxt | <https://nuxt.better-admin.cc> | Vercel |
+| NestJS API | <https://api.better-admin.cc> | Render |
 
-- Swagger: <https://nest.baiwumm.com/docs>
+- Swagger: <https://api.better-admin.cc/docs>
 - API contract (single source of truth): [`apps/nest/openapi/openapi.yaml`](apps/nest/openapi/openapi.yaml)
 - Database: one PostgreSQL instance (Supabase) shared by every app, accessed through Drizzle ORM
 
@@ -78,16 +78,16 @@ All sites run in read-only demo mode: the login page offers one-click "Admin / R
 
 | Page | Contents |
 | --- | --- |
-| [Overview](https://better-admin.baiwumm.com/docs/) | App responsibilities, data flow, and architecture rules |
-| [Quick start](https://better-admin.baiwumm.com/docs/start/quick-start/) | Run all five apps locally |
-| [API contract](https://better-admin.baiwumm.com/docs/architecture/api/) | Response envelope, pagination, and error codes |
-| [Auth & RBAC](https://better-admin.baiwumm.com/docs/architecture/auth/) | Dual-token JWT and permission bitmasks |
-| [Database design](https://better-admin.baiwumm.com/docs/architecture/database/) | 17 tables and permission-bit storage |
-| [UI spec](https://better-admin.baiwumm.com/docs/design/ui/) | Design tokens and component priority |
-| [React implementation](https://better-admin.baiwumm.com/docs/frontends/react/) | UI reference, structure, and data flow |
-| [Vue implementation](https://better-admin.baiwumm.com/docs/frontends/vue/) | React parity with Nuxt UI v4 |
-| [Next.js implementation](https://better-admin.baiwumm.com/docs/frontends/next/) | Full-stack App Router implementation |
-| [Nuxt implementation](https://better-admin.baiwumm.com/docs/frontends/nuxt/) | Full-stack Nitro implementation |
+| [Overview](https://www.better-admin.cc/docs/) | App responsibilities, data flow, and architecture rules |
+| [Quick start](https://www.better-admin.cc/docs/start/quick-start/) | Run all five apps locally |
+| [API contract](https://www.better-admin.cc/docs/architecture/api/) | Response envelope, pagination, and error codes |
+| [Auth & RBAC](https://www.better-admin.cc/docs/architecture/auth/) | Dual-token JWT and permission bitmasks |
+| [Database design](https://www.better-admin.cc/docs/architecture/database/) | 17 tables and permission-bit storage |
+| [UI spec](https://www.better-admin.cc/docs/design/ui/) | Design tokens and component priority |
+| [React implementation](https://www.better-admin.cc/docs/frontends/react/) | UI reference, structure, and data flow |
+| [Vue implementation](https://www.better-admin.cc/docs/frontends/vue/) | React parity with Nuxt UI v4 |
+| [Next.js implementation](https://www.better-admin.cc/docs/frontends/next/) | Full-stack App Router implementation |
+| [Nuxt implementation](https://www.better-admin.cc/docs/frontends/nuxt/) | Full-stack Nitro implementation |
 
 ## 🧱 Tech Stack
 
@@ -135,7 +135,7 @@ Requirements: Node.js ≥ 20, pnpm (version pinned per app), and a PostgreSQL co
 
 This repository is indexed by [XERJ Corpus Hub](https://hub.xerj.org/contributors/baiwumm) as an agent-readable corpus. Point an AI coding agent at the repo and ask where a feature lives or how it works — answers cite files and lines instead of relying on model memory.
 
-- AI entry point for the docs site: [`llms.txt`](https://better-admin.baiwumm.com/llms.txt)
+- AI entry point for the docs site: [`llms.txt`](https://www.better-admin.cc/llms.txt)
 
 ## 📚 Repository Docs
 
