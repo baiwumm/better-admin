@@ -265,7 +265,7 @@ website 项目控制台现值（2026-12-13 截图），构建配置与 `edgeone.
 | 预览环境 | 所有无环境分支；自动部署关闭 | 保持关闭 |
 
 - [x] website 环境变量为空——备案号、站点地址不会被控制台的旧值盖掉（截图已确认；`NEXT_PUBLIC_ICP` / `NEXT_PUBLIC_POLICE` / `NEXT_PUBLIC_SITE_URL` 都没配，代码默认值直接生效）
-- [ ] website：生产环境的关联分支 `main` → `website-release`（分支已建好）。**必须在合入前改**：不改的话合入时 main 会直接触发生产构建，随后 workflow 强推 `website-release` 再构建一次
+- [x] website：生产环境的关联分支 `main` → `website-release`（2026-12-13 已改）。此后 main 上的 push 不再触发 website 的生产构建；`website-release` 此刻与 main 是同一个提交，无需重新部署
 - [ ] website：生产环境加域名 `www.better-admin.cc` 与裸域 `better-admin.cc`（旧域保留到 7 天后）→ 开启 HTTP→HTTPS 301 与 HSTS（控制台能力）→ 裸域跳转规则随合入后的首次构建激活
 - [x] react 新建项目并完成 `edgeone.json` 实测：通过（2026-12-13，记录见下）
 - [ ] react：生产环境关联分支由 `feat/domain-migration` 改为 `react-release` → 加域名 `react.better-admin.cc` → 配构建变量（§5）
@@ -273,7 +273,7 @@ website 项目控制台现值（2026-12-13 截图），构建配置与 `edgeone.
 - [ ] 三个项目的**预览环境自动部署均为关闭**（新建项目后检查默认值）
 - [ ] 三个 release 分支的自动镜像在合入后才开始工作；手动重建用控制台按钮或 `git push --force origin main:refs/heads/<release 分支>`
 
-> **关联分支能否修改**：官方[构建指南](https://pages.edgeone.ai/zh/document/build-guide)写的是「生产、预览为系统环境，二者的名称与关联分支固定，不支持修改」，但 token-usage 的生产环境确实跟着 `landing-release` 走（该分支落后于 main，线上照常更新）。以实践为准；若控制台里这个字段确实是灰的，停下来重新评估——release 分支机制的前提就是它可改。
+> **关联分支可以修改（2026-12-13 已验证）**：website 项目的生产环境已由 `main` 改为 `website-release`。官方[构建指南](https://pages.edgeone.ai/zh/document/build-guide)写的是「生产、预览为系统环境，二者的名称与关联分支固定，不支持修改」，与实际不符，以实践为准（token-usage 也是这样运行的）。这是 release 分支机制的前提，现已成立。
 
 **`edgeone.json` 位置实测记录（2026-12-13，react 新项目，未绑自定义域名）**：
 
@@ -384,3 +384,4 @@ website 项目控制台现值（2026-12-13 截图），构建配置与 `edgeone.
 13. **workflow 绿勾不等于平台构建成功**：三个 deploy workflow 只做镜像；`nodeVersion` 不在预装列表等问题要到平台部署记录里才看得到。合入后第一件事是去 EdgeOne 控制台确认三个项目都部署成功。
 14. **预览环境自动部署保持关闭**：预览环境覆盖所有未分配分支，开着会让无关推送触发另两个项目的构建。
 15. **平台域名有访问保护**：`*.edgeone.run` 必须用控制台「预览」链接访问（3 小时有效），直接请求返回 401；自动化验证一律走自定义域名。
+16. **新域名展示旧备案号的窗口**：新域名解析生效到合入之间，website 的生产环境跑的是迁移前的构建，页脚显示的是旧备案号。把 DNSPod 的 `@` / `www` 两条记录留到临近合入时再加，缩短这个窗口。
