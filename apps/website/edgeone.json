@@ -1,7 +1,7 @@
 {
   "nodeVersion": "22.11.0",
-  "installCommand": "pnpm install --frozen-lockfile",
-  "buildCommand": "pnpm build",
+  "installCommand": "npx --yes pnpm@11.24.0 install --frozen-lockfile",
+  "buildCommand": "npx --yes pnpm@11.24.0 build",
   "outputDirectory": "out",
   "redirects": [
     {
