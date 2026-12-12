@@ -57,7 +57,7 @@ export default defineNuxtConfig({
     // `import ... from 'theme-switch-animation/vue'`（Vue 端即此写法）。
     'theme-switch-animation/nuxt',
     // Vercel 官方站点分析：模块内部注册 client-only 插件调用 injectAnalytics()，
-    // 无需手写 plugin；非 Vercel 生产环境下按设计为 no-op（React/Vue 在 CF 上不接）
+    // 无需手写 plugin；非 Vercel 生产环境下按设计为 no-op（React / Vue 不接入）
     '@vercel/analytics/nuxt',
     // Dashboard 图表（契约 v1.12.0）：AreaChart / DonutChart 组件自动导入，
     // 内置 theme.css 以 --ui-* / .dark 对接 Nuxt UI Design Tokens（用户拍板引入，
@@ -118,7 +118,7 @@ export default defineNuxtConfig({
       appName: 'Better Admin',
       appDesc: '一个探索多技术栈全栈开发的 Admin 项目。',
       apiBaseUrl: '/api',
-      docsUrl: 'https://better-admin.baiwumm.com',
+      docsUrl: 'https://www.better-admin.cc',
       blogUrl: 'https://www.baiwumm.com'
     }
   },

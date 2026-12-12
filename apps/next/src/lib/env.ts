@@ -36,8 +36,7 @@ export const ENV = {
   /** 作者 GitHub 用户名（登录页版权署名） */
   ownerName: repo.owner,
   /** 官方文档站（website 应用） */
-  docsUrl:
-    process.env.NEXT_PUBLIC_DOCS_URL ?? "https://better-admin.baiwumm.com",
+  docsUrl: process.env.NEXT_PUBLIC_DOCS_URL ?? "https://www.better-admin.cc",
   /** 作者博客 */
   blogUrl: process.env.NEXT_PUBLIC_BLOG_URL ?? "https://www.baiwumm.com",
 } as const;
