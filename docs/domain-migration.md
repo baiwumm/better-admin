@@ -158,7 +158,7 @@ website（`apps/website/edgeone.json`）——构建字段**照抄控制台现�
 ```
 
 - 版本依据：三端 `packageManager` 均为 `pnpm@11.24.0`；CI 用 Node 22，故 react / vue 取 `22.21.1`（在[官方预装列表](https://pages.edgeone.ai/zh/document/build-guide)内；不在列表的版本会让构建在切换 Node 阶段直接失败——token-usage 写成 `22.19.0` 时踩过）。本地 24.4.1 不在列表内。
-- **不要为了三端一致把 react / vue 改成 website 的 `22.11.0`**：Tailwind v4 的 `@tailwindcss/node` 以 CJS `require()` 加载仅发布 ESM 的 `magic-string`，依赖 `require(esm)`——Node 22.12 起才默认开启。22.11.0 下需要给 `buildCommand` 加 `NODE_OPTIONS=--experimental-require-module`，否则 `globals.css` 报 `ERR_REQUIRE_ESM`（token-usage 实测）。website 用 22.11.0 是线上在跑的现值，照抄不动。
+- **不要把任何一端的 Node 降到 `22.11.0`**：Tailwind v4 的 `@tailwindcss/node` 以 CJS `require()` 加载仅发布 ESM 的 `magic-string`，依赖 `require(esm)`——Node 22.12 起才默认开启。22.11.0 下需要给 `buildCommand` 加 `NODE_OPTIONS=--experimental-require-module`，否则构建报 `ERR_REQUIRE_ESM`（token-usage 实测），且低于 pnpm 11.24.0 的 engines 门槛（≥ 22.13）。三端统一 `22.21.1` 后这些坑都不存在。
 - **安装与构建命令一律固定 pnpm 版本（`npx --yes pnpm@11.24.0 …`，三端统一）**：裸 `pnpm` 走平台预装版本，不受仓库控制——2026-12-13 平台升级预装 pnpm 后，website 的「裸 pnpm + Node 22.11.0」组合在安装阶段即失败（新 pnpm 的 engines 要求 Node ≥ 22.13；pnpm 11.24.0 同样要求 ≥ 22.13，见下条）。固定版本后不再随平台环境漂移。
 - **三端 `nodeVersion` 统一 `22.21.1`**：pnpm 11.24.0 要求 Node ≥ 22.13，website 原值 22.11.0 已低于门槛（2026-12-13 两次构建失败）；22.21.1 在预装列表内且 ≥ 22.12，Tailwind v4 依赖的 `require(esm)` 默认开启，不触发 token-usage 那个坑。控制台的 Node 版本下拉仅供回显，`edgeone.json` 优先（react 构建日志证实）。
 - `rewrites` 与 `redirects` 的语义已由官方文档确认：静态资源优先匹配、未命中才回退；`$host` / `$wwwhost` 仅自定义域名可用；输出目录相对于根目录。
@@ -260,7 +260,7 @@ website 项目控制台现值（2026-12-13 截图），构建配置与 `edgeone.
 | --- | --- | --- |
 | 框架预设 / 根目录 / 输出目录 | Other / `apps/website` / `out` | 不变 |
 | 编译命令 / 安装命令 | `pnpm build` / `pnpm install --frozen-lockfile` | 不变 |
-| 构建规格 / Node.js 版本 | 4 核 8GB / `22.11.0` | 不变 |
+| 构建规格 / Node.js 版本 | 4 核 8GB / `22.11.0`（控制台下拉） | 控制台建议同步改为 `22.21.1`（`edgeone.json` 优先，两处一致防困惑） |
 | 环境变量 | **空** | 无需处理 |
 | 生产环境 | 域名 `better-admin.baiwumm.com`；关联分支 `main`；自动部署开启 | 关联分支改 `website-release`；加两个新域名 |
 | 预览环境 | 所有无环境分支；自动部署关闭 | 保持关闭 |
