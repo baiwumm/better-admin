@@ -390,7 +390,7 @@ info:
   title: Better Admin API
   version: 1.0.0
 servers:
-  - url: https://nest.baiwumm.com/api
+  - url: https://api.better-admin.cc/api
   - url: http://localhost:3000/api   # 本地
 tags:                                # 按模块分 tag
   - name: Auth
@@ -477,3 +477,4 @@ paths:
 | 2026-09-22 | v1.2 | 本文档断更补录（**不改契约，纯文档修正**，背景见 `docs/launch-audit.md` #6）：① §9 一次性追入自 v1.0 以来的全部契约版本注记，共 15 行（契约 v1.4.1 → v1.13.0，日期取 `docs/progress.md` 对应条目；行内以「补录」标注以与当时记录区分，历史行零改写）。② §3 端点清单补齐 §3.9–§3.16（我的账户 / 组织 / 岗位 / 通讯录 / 公告 / 站内信 / Stats / 系统探针），并回填早期小节漏项（`POST /auth/demo-login`、`GET /menus/tree`、`GET /dict/types/:code`、`DELETE /logs?ids=`、`GET /roles/:id/users`）与三处过时权限位（reset-password 由 `RESET` 改标 `RESET_PASSWORD`、`PUT /roles/:id/menus` 由 `EDIT` 改标 `GRANT`）。③ §2 权限点计数 9 → **10**（补 `EXPORT`(512)，真源 `src/db/schema/permissions.enum.ts`）。④ §3 头注明契约实测规模 **48 条路径 / 77 个 path+method 操作**（v1.14.0 逐 path 统计）。⑤ §4 补登 v1.8.0 / v1.9.0 / v1.10.0 引入却漏登记的错误码（`PASSWORD_CONTAINS_USERNAME` / `PASSWORD_SAME_AS_OLD` / `SUPER_ADMIN_LAST_PROTECTED` / `NOT_FOUND` / `DEMO_USER_NOT_AVAILABLE` / `DEMO_READONLY`），并将 v1.3 已随 Settings 移除的 `SETTING_NOT_FOUND` 标废止；§5 的 `Setting` 结构示例同标废止（yaml 中已无该 schema 与 `/settings` 路径）。 |
 | 2026-10-14 | v1.3 | 契约 v1.14.1（**纯文档补录，请求 / 响应结构零变化**）：`/auth/login`、`/auth/demo-login`、`/auth/refresh` 三口新增 `429`（`components.responses.TooManyRequests`，§4 错误码同步登记）——Nest 端引入 `@nestjs/throttler` 6.7.1 按 IP 固定窗口限流（login / demo-login 20 次/60s、refresh 放宽 60 次/60s）。运行时配套：进程内存计数（Render 单实例常驻即全局计数）、`main.ts` `trust proxy` 定值 **3** 跳（client → CF for SaaS 边缘 → Render 内部代理 → 应用，error 日志 `detail.xff` 取证）、429 不落 api / error 日志（与 `DEMO_READONLY` 同口径）、`THROTTLE_ENABLED` 开关（默认 true，e2e 装配默认关）。跨端口径：React / Vue 消费端走既有错误 toast 即可；Next / Nuxt 不调本服务、其 Vercel WAF 限流为平台层并行防线。纠偏与验证记录见 `docs/progress.md` 2026-10-14 条目与 `docs/launch-runbook.md` §1.3。 |
 | 2026-12-05 | v1.4 | 契约 v1.14.5：头像上传超限统一 413 `AVATAR_FILE_TOO_LARGE`；更换头像扩展名时，新对象写入并更新 `users.avatar` 后尽力删除旧 Storage 对象。Nest / Next / Nuxt 同批对齐，无 Schema / 迁移变化。 |
+| 2026-12-12 | v1.5 | 契约 v1.14.6（**纯元数据变更，路径 / 请求响应结构 / 错误码零变化**）：生产 `servers` 地址由 `https://nest.baiwumm.com/api` 改为 `https://api.better-admin.cc/api`（项目域名迁移到 better-admin.cc）。运行时出口同步：`main.ts` 的 `setVersion('1.14.6')`；CORS 内置白名单改为 `react.better-admin.cc` / `vue.better-admin.cc`（`CORS_ORIGINS` 一旦设置即整体替换内置列表，生产实际生效值以 Render 环境变量为准）。背景与执行手册见 `docs/progress.md` 对应条目。 |

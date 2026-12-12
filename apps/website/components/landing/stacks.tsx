@@ -19,7 +19,7 @@ const STACKS: {
     icon: "react",
     role: "UI Source of Truth，Hero UI 模板实现",
     stack: "React 19 · Vite · Hero UI",
-    url: "https://react.baiwumm.com",
+    url: "https://react.better-admin.cc",
     actionLabel: "在线演示",
   },
   {
@@ -27,7 +27,7 @@ const STACKS: {
     icon: "vue",
     role: "按 React 版复刻页面与交互",
     stack: "Vue 3 · Nuxt UI v4",
-    url: "https://vue.baiwumm.com",
+    url: "https://vue.better-admin.cc",
     actionLabel: "在线演示",
   },
   {
@@ -35,7 +35,7 @@ const STACKS: {
     icon: "nextjs",
     role: "独立全栈，不依赖 NestJS",
     stack: "Next 16 · 直连 PostgreSQL",
-    url: "https://next.baiwumm.com",
+    url: "https://next.better-admin.cc",
     actionLabel: "在线演示",
   },
   {
@@ -43,7 +43,7 @@ const STACKS: {
     icon: "nuxt",
     role: "独立全栈，不依赖 NestJS",
     stack: "Nuxt 4 · Nuxt UI v4",
-    url: "https://nuxt.baiwumm.com",
+    url: "https://nuxt.better-admin.cc",
     actionLabel: "在线演示",
   },
   {
@@ -52,7 +52,7 @@ const STACKS: {
     role: "REST API，只服务 React / Vue",
     stack: "NestJS · Drizzle ORM",
     // 接口文档（Scalar UI）：main.ts 的 SwaggerModule.setup('docs')，无全局 api 前缀
-    url: "https://nest.baiwumm.com/docs",
+    url: "https://api.better-admin.cc/docs",
     actionLabel: "接口文档",
   },
 ];

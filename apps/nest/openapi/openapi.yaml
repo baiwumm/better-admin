@@ -223,10 +223,12 @@ info:
      v1.14.5 头像上传超限统一返回 413 AVATAR_FILE_TOO_LARGE；更换头像扩展名时，
      新对象写入并更新 users.avatar 后尽力删除旧 Storage 对象。无 Schema 变化，
      Nest / Next / Nuxt 同批对齐。
-  version: 1.14.5
+     v1.14.6 生产 servers 地址由 nest.baiwumm.com/api 改为 api.better-admin.cc/api（域名迁移）；
+     纯元数据变更：路径 / 请求响应结构 / 错误码零变化。
+  version: 1.14.6
 
 servers:
-  - url: https://nest.baiwumm.com/api
+  - url: https://api.better-admin.cc/api
     description: Production (Render)
   - url: http://localhost:3000/api
     description: Local dev

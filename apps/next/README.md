@@ -1,6 +1,6 @@
 # Better Admin — Next.js Full-Stack
 
-- Live demo: <https://next.baiwumm.com> (Vercel; production `DATABASE_URL` uses the Supabase pooler on port 6543)
+- Live demo: <https://next.better-admin.cc> (Vercel; production `DATABASE_URL` uses the Supabase pooler on port 6543)
 
 The **standalone Next.js full-stack implementation** of the same Better Admin product (see the repo root [AGENTS.md](../../AGENTS.md)):
 App Router + Server Components/Route Handlers + PostgreSQL (Drizzle ORM), with no dependency on NestJS.

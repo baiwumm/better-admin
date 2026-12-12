@@ -137,9 +137,10 @@ better-admin/
 
 ## 17. 部署规范
 
-- **平台分工速览**：React / Vue / Next / Nuxt → Vercel（React / Vue 为纯静态 SPA，2026-11-02 由 CF Workers 改判过来）；website → 腾讯云 EdgeOne Makers 静态导出；NestJS → Render；数据库 → Supabase PostgreSQL。**各端域名、环境变量、部署顺序与回滚以 [`docs/launch-runbook.md`](docs/launch-runbook.md) 为唯一真源**；六端已于 2026-09-23 上线，线上即演示环境（Nest / Next / Nuxt `DEMO_MODE=true`）。
-- React / Vue 的 SPA 深链回退由各端 `vercel.json` 的 `rewrites: /(.*) → /index.html` 提供（Vercel 在文件系统匹配之后才应用 rewrites，静态资源不受影响；**缺它刷新任意深链即返回 `X-Vercel-Error: NOT_FOUND`**）。原 `wrangler.jsonc` 的 `not_found_handling` 与 Pages `_redirects` 方案一并作废；域名仍在 Cloudflare DNS，CNAME 指向 Vercel 时代理必须设 **DNS only（灰云）**。
-- **Next / Nuxt 必须留 Vercel**：数据层是 postgres.js TCP 直连，Workers 运行时跑不了。
+- **平台分工速览**：React / Vue / website → 腾讯云 EdgeOne Makers（React / Vue 为纯静态 SPA，website 为静态导出文档站）；Next / Nuxt → Vercel；NestJS → Render；数据库 → Supabase PostgreSQL。项目域名统一为 `better-admin.cc`（`www.` 文档站、`react.` / `vue.` / `next.` / `nuxt.` 四端、`api.` 为 NestJS），zone 托管在腾讯云 DNSPod。**各端域名、环境变量、部署顺序与回滚以 [`docs/launch-runbook.md`](docs/launch-runbook.md) 为唯一真源**；六端已于 2026-09-23 上线，线上即演示环境（Nest / Next / Nuxt `DEMO_MODE=true`）。
+- **部署按目录触发**（各平台机制不同）：React / Vue / website 由 `.github/workflows/deploy-<app>.yml` 在对应 `apps/<app>/**` 变化时把 main 强推到各自的 release 分支（`react-release` / `vue-release` / `website-release`），EdgeOne 生产环境只跟随该分支（其自动部署关不掉）——**看到这些分支不要删，也不要直接往里提交**；Next / Nuxt 靠各端 `vercel.json` 的 `ignoreCommand`（`git diff --quiet HEAD^ HEAD -- .`；仓库只允许 squash 合入，故 `HEAD^` 即上一个 main）；NestJS 靠 Render 的 Root Directory（`apps/nest`，目录外变更不触发自动部署）。
+- React / Vue 的 SPA 深链回退由各端 `edgeone.json` 的 `rewrites: /* → /index.html` 提供（EdgeOne 先匹配静态资源、未命中才回退；**缺它刷新任意深链即 404**——2026-11-02 由 CF Workers 迁 Vercel 时就栽在这里）。文档站裸域 `better-admin.cc` → `www` 的 301 由 `apps/website/edgeone.json` 的 `redirects` 提供。EdgeOne 的 `rewrites` 不支持外部 URL：React / Vue 调用 API 走浏览器直连 + Nest CORS 白名单，不做同源代理。
+- **Next / Nuxt 必须留 Vercel**：数据层是 postgres.js TCP 直连，Workers 运行时跑不了；EdgeOne 在本项目只承载纯静态端。
 - ⚠️ **Nest Render 保活（勿动）**：UptimeRobot **HTTP(S) 类型**每 5-10 分钟探活无鉴权 `GET /api/health`（无 DB 访问）；**禁止 PING（ICMP）类型**——它不发 HTTP 请求，只会永远 Down 而服务其实健康（机理与验证口径 mechanisms §39）。
 
 ## 18. AI Agent 开发规则（硬性）
@@ -168,7 +169,7 @@ better-admin/
 - 📌 **备忘（非待办）**：CI `nest-e2e` 走自托管 TLS postgres 容器，不连 Supabase（直连 / pooler 均不可用作 CI 测试库，原因见 mechanisms §42）；初版方案曾设计 `TEST_DATABASE_URL` secret，改判容器方案后从未实际创建。
 - ⚠️ **website 内容是手写 MDX、不是 `docs/` 的自动同步**（`apps/website/content/**` 独立维护）——`docs/` 每次口径变化必须人工回写文档站（曾因此积压过时数字，launch-audit #11 / #12）。
 - **品牌标识**：已定稿方案 03「Monogram B」精修版，真源 `assets/logo/`；除 Next 外五端的 `public/` 图标 + Next 端 `src/app/` 文件约定图标均由 `build-assets.py` 统一生成，**新增端或图标路径必须同步扩展脚本**；几何常量与验收口径 ui-spec §19。⚠️ Next 的 file-based metadata 优先于 `metadata.icons`。
-- **super_admin 保护设计（勿推翻）**：超管「全量权限」是 seed 写入 role_menus 的 `-1n` 全量位经登录 / 每请求实时 OR 聚合而来（`auth.service.aggregatePermissions`），**不是代码身份判定**；清空授权 = 全后台立即 403 且无自助恢复，故 `PUT /roles/{id}/menus` 与 `DELETE /roles/{id}` 对 `code === 'super_admin'` 必须返回 403 `SUPER_ADMIN_ROLE_PROTECTED`（背景见 progress.md 当时的契约 v1.4.2 / v1.4.3 条目——契约版本独立于产品版本编号，现行 v1.14.4）。
+- **super_admin 保护设计（勿推翻）**：超管「全量权限」是 seed 写入 role_menus 的 `-1n` 全量位经登录 / 每请求实时 OR 聚合而来（`auth.service.aggregatePermissions`），**不是代码身份判定**；清空授权 = 全后台立即 403 且无自助恢复，故 `PUT /roles/{id}/menus` 与 `DELETE /roles/{id}` 对 `code === 'super_admin'` 必须返回 403 `SUPER_ADMIN_ROLE_PROTECTED`（背景见 progress.md 当时的契约 v1.4.2 / v1.4.3 条目——契约版本独立于产品版本编号，现行 v1.14.6）。
 - **Playground 演示场**：10 页四端全部对齐（明细见 feature-matrix）；引入会自行输出 className 的第三方渲染器前，先查与 HeroUI 全局 BEM 类撞名（mechanisms §27，曾发生 prism `.tag` 撞 HeroUI Tag）。
 - **TanStack 官方 Skills（暂缓安装，勿遗忘）**：官方 SKILL.md 内嵌于 npm 包，项目已装版本尚不含；待四端下次例行升级 TanStack 全家桶（react / next 端的 react-query / react-table / react-router，vue / nuxt 端的 vue-query / vue-table）时随包带入并在 §20 登记，**不要为获取 Skill 单独发起依赖升级**（§15 锁版本约定）。
 - **站点探活验收口径**：Next 未登录访问受保护路由返回 **307 → `/sign-in` 属产品预期路由守卫**（用户 2026-11-04 确认），探活时 307 跳转后落到 200 即视为通过，不要按「首页必须 200」判失败。

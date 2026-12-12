@@ -1,0 +1,12 @@
+{
+  "nodeVersion": "22.21.1",
+  "installCommand": "npx --yes pnpm@11.24.0 install --frozen-lockfile",
+  "buildCommand": "npx --yes pnpm@11.24.0 build",
+  "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/*",
+      "destination": "/index.html"
+    }
+  ]
+}

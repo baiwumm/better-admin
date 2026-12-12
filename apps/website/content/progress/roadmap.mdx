@@ -11,7 +11,7 @@ description: 项目当前阶段、契约版本、六端部署与线上防护的�
 
 ## 契约现状
 
-真源是 `apps/nest/openapi/openapi.yaml`，当前版本 **v1.14.1**，共 **48 条路径 / 77 个操作**。契约版本独立于产品版本编号（后者见根 `package.json`）。
+真源是 `apps/nest/openapi/openapi.yaml`，当前版本 **v1.14.6**，共 **48 条路径 / 77 个操作**。契约版本独立于产品版本编号（后者见根 `package.json`）。
 
 ## 部署现状
 
@@ -19,16 +19,17 @@ description: 项目当前阶段、契约版本、六端部署与线上防护的�
 
 | 应用 | 线上地址 | 平台 |
 | --- | --- | --- |
-| React | [react.baiwumm.com](https://react.baiwumm.com) | Vercel（静态 SPA） |
-| Vue | [vue.baiwumm.com](https://vue.baiwumm.com) | Vercel（静态 SPA） |
-| Next.js | [next.baiwumm.com](https://next.baiwumm.com) | Vercel |
-| Nuxt | [nuxt.baiwumm.com](https://nuxt.baiwumm.com) | Vercel |
-| NestJS | [nest.baiwumm.com](https://nest.baiwumm.com) | Render |
-| website（本站） | [better-admin.baiwumm.com](https://better-admin.baiwumm.com) | 腾讯云 EdgeOne Makers（静态导出） |
+| React | [react.better-admin.cc](https://react.better-admin.cc) | 腾讯云 EdgeOne Makers（静态 SPA） |
+| Vue | [vue.better-admin.cc](https://vue.better-admin.cc) | 腾讯云 EdgeOne Makers（静态 SPA） |
+| Next.js | [next.better-admin.cc](https://next.better-admin.cc) | Vercel |
+| Nuxt | [nuxt.better-admin.cc](https://nuxt.better-admin.cc) | Vercel |
+| NestJS | [api.better-admin.cc](https://api.better-admin.cc) | Render |
+| website（本站） | [www.better-admin.cc](https://www.better-admin.cc) | 腾讯云 EdgeOne Makers（静态导出） |
 
-- React / Vue 是纯静态 SPA，深链回退由各端 `vercel.json` 的 `rewrites: /(.*) → /index.html` 提供。
+- React / Vue 是纯静态 SPA，托管在腾讯云 EdgeOne Makers，深链回退由各端 `edgeone.json` 的 `rewrites: /* → /index.html` 提供。
 - Next / Nuxt 依赖 postgres.js 的 TCP 直连，必须运行在支持长连接的平台（Vercel），不能部署到 Workers 运行时。
 - 演示模式开关只在 Nest / Next / Nuxt 三端配置 `DEMO_MODE=true`；React / Vue 通过 NestJS 继承该行为。
+- 部署按目录触发：React / Vue / website 由各自的 deploy workflow 在对应目录变化时更新 release 分支（`react-release` / `vue-release` / `website-release`），EdgeOne 只跟随该分支；Next / Nuxt 靠 `vercel.json` 的 `ignoreCommand`；NestJS 靠 Render 的 Root Directory。
 
 ## 线上保活与防刷
 

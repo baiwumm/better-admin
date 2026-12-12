@@ -2,8 +2,8 @@
 
 The **NestJS backend API** for Better Admin: it provides the REST API for React / Vue and is the **source of truth for the API contract and database migrations**.
 
-- Live URL: <https://nest.baiwumm.com> (Render; `/api/health` is polled by UptimeRobot every 5 minutes to keep the service awake)
-- API docs (Swagger): <https://nest.baiwumm.com/docs> (local: `/docs`)
+- Live URL: <https://api.better-admin.cc> (Render; `/api/health` is polled by UptimeRobot every 5 minutes to keep the service awake)
+- API docs (Swagger): <https://api.better-admin.cc/docs> (local: `/docs`)
 - Contract source: [`openapi/openapi.yaml`](./openapi/openapi.yaml) (currently v1.14.0; **define the contract before implementing**, shared by all four frontends)
 - Database: PostgreSQL (Supabase) + Drizzle ORM 0.45; **migrations are owned by [`drizzle/`](./drizzle)** — Next.js / Nuxt connect to the same database but neither generate nor run migrations
 - Auth: dual JWT tokens (Bearer); RBAC permission model (user ↔ role ↔ permission bitmask + menu grants; `super_admin` aggregates all permission bits in real time with OR)

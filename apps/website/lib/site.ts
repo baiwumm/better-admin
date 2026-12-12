@@ -20,7 +20,7 @@ const repo = parseGitHubRepo(repository.url);
 
 /** 站点根地址：换域名时用 NEXT_PUBLIC_SITE_URL 覆盖，末尾斜杠会被去掉 */
 const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://better-admin.baiwumm.com"
+  process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.better-admin.cc"
 ).replace(/\/+$/, "");
 
 export const SITE = {
@@ -47,18 +47,19 @@ export const OG_IMAGE = {
 } as const;
 
 /**
- * 备案信息：未设置环境变量时用作者默认值；显式设为空字符串（如 NEXT_PUBLIC_ICP=""）
+ * 备案信息：未设置环境变量时用代码默认值；显式设为空字符串（如 NEXT_PUBLIC_ICP=""）
  * 则隐藏对应条目。静态导出为构建期注入，改值后需重新构建。
+ * 公安备案号待批复：批复前保持空串隐藏页脚条目，批复后填入并重新构建。
  */
 export const BEIAN = {
-  icp: process.env.NEXT_PUBLIC_ICP ?? "粤ICP备2023007649号-2",
-  police: process.env.NEXT_PUBLIC_POLICE ?? "粤公网安备44030402006402号",
+  icp: process.env.NEXT_PUBLIC_ICP ?? "粤ICP备2023007649号-6",
+  police: process.env.NEXT_PUBLIC_POLICE ?? "",
 } as const;
 
 /** 四个前端演示站（线上即演示环境，DEMO_MODE=true 只读演示模式），文档站侧栏图标用 */
 export const DEMOS: { name: string; url: string; icon: StackKey }[] = [
-  { name: "React", url: "https://react.baiwumm.com", icon: "react" },
-  { name: "Vue", url: "https://vue.baiwumm.com", icon: "vue" },
-  { name: "Next.js", url: "https://next.baiwumm.com", icon: "nextjs" },
-  { name: "Nuxt", url: "https://nuxt.baiwumm.com", icon: "nuxt" },
+  { name: "React", url: "https://react.better-admin.cc", icon: "react" },
+  { name: "Vue", url: "https://vue.better-admin.cc", icon: "vue" },
+  { name: "Next.js", url: "https://next.better-admin.cc", icon: "nextjs" },
+  { name: "Nuxt", url: "https://nuxt.better-admin.cc", icon: "nuxt" },
 ];

@@ -9,7 +9,7 @@
     "url": "https://github.com/baiwumm"
   },
   "license": "MIT",
-  "homepage": "https://react.baiwumm.com",
+  "homepage": "https://react.better-admin.cc",
   "keywords": [
     "admin",
     "react",
@@ -51,7 +51,6 @@
     "@tiptap/pm": "^3.34.0",
     "@tiptap/react": "^3.34.0",
     "@tiptap/starter-kit": "^3.34.0",
-    "@vercel/analytics": "2.0.1",
     "@xyflow/react": "^12.11.6",
     "dompurify": "^3.5.0",
     "i18next": "^26.4.0",

@@ -44,7 +44,7 @@ const config: EnvConfig = {
   repoUrl: `https://github.com/${repo.owner}/${repo.name}`,
   ownerUrl: `https://github.com/${repo.owner}`,
   ownerName: repo.owner,
-  docsUrl: 'https://better-admin.baiwumm.com',
+  docsUrl: 'https://www.better-admin.cc',
   blogUrl: 'https://www.baiwumm.com'
 }
 

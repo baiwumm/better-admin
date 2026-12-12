@@ -17,10 +17,10 @@ const DOC_LINKS = [
 ];
 
 const DEMO_LINKS = [
-  { label: "React 版", href: "https://react.baiwumm.com" },
-  { label: "Vue 版", href: "https://vue.baiwumm.com" },
-  { label: "Next.js 版", href: "https://next.baiwumm.com" },
-  { label: "Nuxt 版", href: "https://nuxt.baiwumm.com" },
+  { label: "React 版", href: "https://react.better-admin.cc" },
+  { label: "Vue 版", href: "https://vue.better-admin.cc" },
+  { label: "Next.js 版", href: "https://next.better-admin.cc" },
+  { label: "Nuxt 版", href: "https://nuxt.better-admin.cc" },
 ];
 
 export function Footer() {

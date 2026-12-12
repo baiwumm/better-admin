@@ -4,27 +4,27 @@
 
 ## 文档
 
-- [项目概览](https://better-admin.baiwumm.com/docs/)
-- [快速开始](https://better-admin.baiwumm.com/docs/start/quick-start/)
-- [仓库结构](https://better-admin.baiwumm.com/docs/start/repo/)
-- [API 契约与错误码规范](https://better-admin.baiwumm.com/docs/architecture/api/)
-- [JWT 认证与 RBAC 权限](https://better-admin.baiwumm.com/docs/architecture/auth/)
-- [PostgreSQL 数据库设计](https://better-admin.baiwumm.com/docs/architecture/database/)
-- [UI 规范与 Design Tokens](https://better-admin.baiwumm.com/docs/design/ui/)
-- [React Admin 实现](https://better-admin.baiwumm.com/docs/frontends/react/)
-- [Vue Admin 实现](https://better-admin.baiwumm.com/docs/frontends/vue/)
-- [Next.js Admin 实现](https://better-admin.baiwumm.com/docs/frontends/next/)
-- [Nuxt Admin 实现](https://better-admin.baiwumm.com/docs/frontends/nuxt/)
-- [四端功能对齐矩阵](https://better-admin.baiwumm.com/docs/progress/feature-matrix/)
-- [项目现状与部署](https://better-admin.baiwumm.com/docs/progress/roadmap/)
+- [项目概览](https://www.better-admin.cc/docs/)
+- [快速开始](https://www.better-admin.cc/docs/start/quick-start/)
+- [仓库结构](https://www.better-admin.cc/docs/start/repo/)
+- [API 契约与错误码规范](https://www.better-admin.cc/docs/architecture/api/)
+- [JWT 认证与 RBAC 权限](https://www.better-admin.cc/docs/architecture/auth/)
+- [PostgreSQL 数据库设计](https://www.better-admin.cc/docs/architecture/database/)
+- [UI 规范与 Design Tokens](https://www.better-admin.cc/docs/design/ui/)
+- [React Admin 实现](https://www.better-admin.cc/docs/frontends/react/)
+- [Vue Admin 实现](https://www.better-admin.cc/docs/frontends/vue/)
+- [Next.js Admin 实现](https://www.better-admin.cc/docs/frontends/next/)
+- [Nuxt Admin 实现](https://www.better-admin.cc/docs/frontends/nuxt/)
+- [四端功能对齐矩阵](https://www.better-admin.cc/docs/progress/feature-matrix/)
+- [项目现状与部署](https://www.better-admin.cc/docs/progress/roadmap/)
 
 ## 演示站
 
-- [React 演示](https://react.baiwumm.com)
-- [Vue 演示](https://vue.baiwumm.com)
-- [Next.js 演示](https://next.baiwumm.com)
-- [Nuxt 演示](https://nuxt.baiwumm.com)
-- [NestJS 接口文档](https://nest.baiwumm.com/docs)
+- [React 演示](https://react.better-admin.cc)
+- [Vue 演示](https://vue.better-admin.cc)
+- [Next.js 演示](https://next.better-admin.cc)
+- [Nuxt 演示](https://nuxt.better-admin.cc)
+- [NestJS 接口文档](https://api.better-admin.cc/docs)
 
 ## 源码
 

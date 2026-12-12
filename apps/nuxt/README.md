@@ -2,7 +2,7 @@
 
 The **standalone Nuxt full-stack implementation** of Better Admin (no NestJS dependency): React is the UI reference, Vue is the component implementation blueprint, Next.js is the server blueprint, and server-side business logic is ported verbatim from NestJS.
 
-- Live demo: <https://nuxt.baiwumm.com> (Vercel, Nitro node preset)
+- Live demo: <https://nuxt.better-admin.cc> (Vercel, Nitro node preset)
 - Server: `server/api/**` with 76 method files + business services in `server/lib/**`, connecting directly to PostgreSQL (postgres.js) and matching the [`openapi.yaml`](../nest/openapi/openapi.yaml) contract (full coverage except the keep-alive-only `GET /health`); **migrations are owned by `nest/drizzle/`**, and this app neither generates nor runs them
 - UI components: **Nuxt UI v4** (the only component library) + the official Dashboard suite; charts use **nuxt-charts** (vccs under the hood, the Vue port of Recharts)
 - Core stack: Nuxt 4 · Nitro · TanStack vue-query · Pinia · Tailwind CSS 4 · TypeScript

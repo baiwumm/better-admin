@@ -112,7 +112,7 @@ async function seed(tx: SeedTransaction, passwordHash: string) {
     .values({
       id: adminUserId,
       username: 'admin',
-      email: 'admin@baiwumm.com',
+      email: 'admin@better-admin.cc',
       passwordHash,
       displayName: '管理员',
       status: 'active',

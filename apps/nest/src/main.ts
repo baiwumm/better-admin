@@ -45,8 +45,8 @@ async function bootstrap() {
         'http://localhost:3000',
         'http://localhost:3001',
         'http://localhost:3100',
-        'https://react.baiwumm.com',
-        'https://vue.baiwumm.com',
+        'https://react.better-admin.cc',
+        'https://vue.better-admin.cc',
       ];
   app.enableCors({
     origin: corsOrigins,
@@ -68,7 +68,7 @@ async function bootstrap() {
   const swaggerConfig = new DocumentBuilder()
     .setTitle('Better Admin API')
     .setDescription('Better Admin Phase 2 (NestJS + PostgreSQL) API Contract')
-    .setVersion('1.14.5')
+    .setVersion('1.14.6')
     .addBearerAuth()
     .build();
   const document = SwaggerModule.createDocument(app, swaggerConfig);

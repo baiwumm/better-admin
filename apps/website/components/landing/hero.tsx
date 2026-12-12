@@ -40,7 +40,7 @@ function StatValue({ total, value }: { total?: number; value: number }) {
 }
 
 /** 首个演示入口固定为 React 版（UI Source of Truth） */
-const DEMO_URL = "https://react.baiwumm.com";
+const DEMO_URL = "https://react.better-admin.cc";
 
 export function Hero() {
   const router = useRouter();

@@ -16,11 +16,3 @@ overrides:
   'glob@>=13.0.5 <=14.0.5': 14.0.6
   'cross-spawn@<7.1.0': 7.1.2
   'minimatch@>=10.0.0 <11.0.8': 11.0.10
-
-# @vercel/analytics 2.0.1 的 peer 仍声明 vue-router ^4，而本项目实装 ^5.3.1
-# （apps/vue/src/__tests__/analytics-pageview.test.ts 已在 v5 下守卫挂载与
-# pageview 上报）。npm 上仅 canary 版本把 peer 放宽到 ^4 || ^5，稳定版未跟进，
-# 不为此升 canary（§15 锁版本）；用允许规则抑制误报，随上游 peer 更新移除本条。
-peerDependencyRules:
-  allowedVersions:
-    '@vercel/analytics>vue-router': '^5'
