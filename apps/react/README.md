@@ -2,7 +2,7 @@
 
 The **React SPA implementation** of Better Admin and the product's **UI reference**: page structure, interactions, visuals, and design tokens are defined here, with Vue / Next.js / Nuxt aligning to this app.
 
-- Live demo: <https://react.baiwumm.com> (Vercel)
+- Live demo: <https://react.better-admin.cc> (Tencent Cloud EdgeOne Makers, static SPA)
 - Data source: all requests go through the **NestJS API** (start `apps/nest` locally; see `VITE_API_BASE_URL` in [`.env.example`](./.env.example)); no direct database access
 - UI components: **Hero UI v3 + project-level custom components** (no Shadcn / Radix); style variables follow the project design tokens, with Hero UI as the visual reference
 - Core stack: React 19 · Vite 8 · TanStack Router (file-based routing) · TanStack Query · Zustand · Tailwind CSS 4 · TypeScript
@@ -24,4 +24,4 @@ pnpm check-locales  # locale consistency check (enforced in CI)
 
 ## Deployment
 
-Vercel: Root Directory = `apps/react`, build output `dist/`. SPA deep-link fallback is provided by [`vercel.json`](./vercel.json)'s `rewrites: [{ "source": "/(.*)", "destination": "/index.html" }]` — without it, refreshing any deep link returns 404 (Vercel applies rewrites after filesystem matches, so `/assets/*` is unaffected). Only public `VITE_*` environment variables are needed.
+Tencent Cloud EdgeOne Makers (static SPA): Root Directory = `apps/react`, build output `dist/`; build settings (Node / pnpm / build command / output) live in [`edgeone.json`](./edgeone.json). SPA deep-link fallback is provided by its `rewrites: [{ "source": "/*", "destination": "/index.html" }]` — without it, refreshing any deep link returns 404 (static assets are matched first, so `/assets/*` is unaffected). Only the public `VITE_API_BASE_URL` build variable is needed and **must be set explicitly**: it is inlined at build time, and the code default is `http://localhost:3000/api`. Deploys are path-scoped: `.github/workflows/deploy-react.yml` mirrors `main` onto the `react-release` branch only when `apps/react/**` changes, and the EdgeOne production environment follows that branch.
