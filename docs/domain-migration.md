@@ -321,24 +321,24 @@ website 项目控制台现值（2026-12-13 截图），构建配置与 `edgeone.
 - [ ] **UptimeRobot 探活 URL 已改为 `https://api.better-admin.cc/api/health`**（旧 URL 已随域名删除而失效，不改则探活持续 Down、Render 免费层 15 分钟休眠；HTTP(S) 类型不变）
 - [ ] 全部勾选后由用户合入
 
-## 6 · Phase 5 验收
+## 6 · Phase 5 验收（2026-12-13 合入 `baaac93f` 后执行，进行中）
 
-- [ ] **平台侧的部署记录为成功**：EdgeOne 控制台三个项目的部署记录、Vercel next / nuxt 的生产部署、Render 的部署。**workflow 的绿勾不算数**——release 分支机制只负责镜像，不校验平台的构建结果，token-usage 写错 `nodeVersion` 后每次部署都失败而 CI 一路绿，线上静默冻结了两天
-- [ ] Actions 里 `deploy-react` / `deploy-vue` / `deploy-website` 三个 workflow 运行成功（只说明镜像已完成）
-- [ ] 六端首页 200；website 的 `http://` → `https://` 301 与 HSTS 生效
-- [ ] **SPA 深链刷新 200**（react / vue 各抽 2 个，如 `/settings/users`——上次 CF Workers → Vercel 改判就栽在这里）
-- [ ] 裸域 `better-admin.cc` 301 → `www.better-admin.cc`，路径与查询串保留
-- [ ] react / vue 产物 chunk 递归爬取：指向 `https://api.better-admin.cc`，`localhost:3000` 零残留
-- [ ] 带 `Origin: https://react.better-admin.cc` / `vue.` 打 Nest，CORS 回显正确；旧 Origin 已被拒绝（2026-12-13 预验证：预检无 `access-control-allow-origin` 回显）
-- [ ] 登录全链路（含 refresh）；Next 未登录 307 → `/sign-in` 属预期
-- [ ] `GET https://api.better-admin.cc/api/health` 返回 200 信封；`https://api.better-admin.cc/docs-json` 的 `info.version` 为 1.14.6（⚠️ 路径不带 `/api` 前缀——Swagger 文档路由不走全局前缀，2026-12-13 实测）
-- [ ] next / nuxt 新域名下 auth 接口连打超过阈值返回 429（Vercel WAF 限流规则条件只有路径，应自动适用）
-- [ ] contract-diff：`node scripts/contract-diff.mjs https://nuxt.better-admin.cc/api https://api.better-admin.cc/api`（在 `apps/nuxt` 下，`CONTRACT_USER` / `CONTRACT_PASSWORD` 同 runbook §7）
-- [ ] website：canonical / sitemap / robots 指向 www 新域、`/api/search` 静态索引 200、404 页生效、OG 图 200
-- [ ] website 页脚：新 ICP 号展示、公安号条目隐藏
+- [ ] **平台侧的部署记录为成功**：EdgeOne react / vue ✅（内容实证：env chunk 全新、chunk 哈希已换）、Vercel next ✅（SSR HTML 内 chip 文案已是「云端部署」）、Render ✅（`docs-json` 1.14.6）；**EdgeOne website ❌ 合入 16 分钟后仍是旧版构建——待用户查看该项目部署记录（唯一卡点）**；Vercel nuxt 待用户在 dashboard 确认（SPA 壳无内容指纹，同机制推断已部署）。**workflow 的绿勾不算数**——release 分支机制只负责镜像，不校验平台的构建结果，token-usage 写错 `nodeVersion` 后每次部署都失败而 CI 一路绿，线上静默冻结了两天
+- [x] Actions 里 `deploy-react` / `deploy-vue` / `deploy-website` 三个 workflow 运行成功（合入后 3 秒内全部完成，只说明镜像已完成）
+- [x] 六端首页 200；website 的 `http://` → `https://` 301 生效（EdgeOne 平台层 301 到 https://www）；**HSTS 响应头缺失**——需在 EdgeOne 控制台 website 项目开启
+- [x] **SPA 深链刷新 200**（react / vue 各抽 `/settings/users`，直开与刷新均 200）
+- [ ] 裸域 `better-admin.cc` 301 → `www.better-admin.cc`，路径与查询串保留——随 website 新构建生效（`edgeone.json` 的 redirects），当前 200 直出旧版
+- [x] react / vue 产物 chunk 核验：env chunk 内 `apiBaseUrl` / `docsUrl` / homepage 均为新域、`blogUrl` 保留，`localhost` 零残留
+- [x] 带 `Origin: https://react.better-admin.cc` / `vue.` 打 Nest，CORS 回显正确；旧 Origin 已被拒绝（预检无 `access-control-allow-origin` 回显）
+- [x] 登录全链路：`demo-login` 200 → `/auth/me` 200 → `/auth/refresh` 200 → `logout` 204；Next 未登录 307 → `/sign-in` 属预期
+- [x] `GET https://api.better-admin.cc/api/health` 返回 200 信封；`https://api.better-admin.cc/docs-json` 的 `info.version` 为 **1.14.6**（⚠️ 路径不带 `/api` 前缀——Swagger 文档路由不走全局前缀，2026-12-13 实测）
+- [x] next 新域名下 auth 接口 22 连发失败登录 → **20×401 + 2×429**，与 2026-10-14 上线口径一致（Vercel WAF 限流规则条件只有路径，新域自动适用）
+- [x] contract-diff：`nuxt.better-admin.cc/api` vs `api.better-admin.cc/api` 全部端点响应结构一致，退出码 0（经 Infisical 注入 `CONTRACT_PASSWORD`；⚠️ Git Bash 下跑 `infisical run --path /shared` 需加 `MSYS_NO_PATHCONV=1`，否则 `/shared` 被错误转换成 Windows 路径）
+- [ ] website：canonical / sitemap / robots 指向 www 新域、`/api/search` 静态索引 200、404 页生效、OG 图 200——随 website 新构建后复核
+- [ ] website 页脚：新 ICP 号展示、公安号条目隐藏——随 website 新构建后复核
 - [ ] 浏览器 GUI 走查（用户执行）：六端登录、Dashboard、Dark Mode
 
-> **合入前的过渡态（2026-12-13 起的实际线上状态，合入即消除）**：新域名上全部六端跑的是迁移前构建——文档站页脚显示旧备案号、sitemap 指向旧域，四端侧栏「文档站」链接与 next / nuxt 页面内文档地址指向已删除的旧域名（点击不可达）；react / vue 的旧构建仍带 `@vercel/analytics`。上述各项在合入后按本清单复核。
+> **过渡态已随合入消除的部分**：react / vue / next / nest 的新构建均已上线（旧域名链接、旧备案号、`@vercel/analytics` 在这几端已不存在）。**website 是唯一仍跑旧构建的端**（页脚旧备案号、sitemap 旧域），其新构建落地后过渡态全部结束。
 
 ## 7 · Phase 6 事后记录与清理
 
