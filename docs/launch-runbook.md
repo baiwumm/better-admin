@@ -77,6 +77,8 @@ EdgeOne Makers 生产环境的自动部署关不掉，无法像 Vercel 那样按
 - **合入方式**：workflow 只在 push 到 `main` 时触发；仓库只允许 squash 合入，PR 合并后自动完成镜像。push 其他分支（含 PR）不触发生产部署。
 - **手动重建**（改了控制台配置、没有代码改动时）：控制台「重新部署」，或 `git push --force origin main:refs/heads/<release 分支>`。
 - **限制**：release 分支是 main 的完整镜像（含其它目录），构建只用得到自己目录的文件，无副作用；同一应用连续两次 push 由 `concurrency` 串行，旧的 run 不会覆盖新的部署。
+- **预览环境必须保持自动部署关闭**：EdgeOne 每个项目自带生产与预览两个环境，预览关联「所有未分配给其他环境的 Git 分支」，即 `main` 与另外两个 release 分支也在其中。一旦开启，合入时的 main push 与每次强推 release 分支都会让另两个项目各做一次无意义的预览构建。
+- **workflow 绿勾不等于平台构建成功**：workflow 只负责镜像，不校验 EdgeOne 的构建结果；改过 `edgeone.json`（尤其 `nodeVersion`，必须在官方预装列表内）或发布后，到 EdgeOne 控制台看部署记录。
 - **验证方式**：提交一次只改 `docs/` 的改动，三个 workflow 均不运行；只改某一个 `apps/*` 时，仅对应的 workflow 运行。
 - **回滚**：EdgeOne 控制台回滚到上一版本（具体入口以控制台为准）。
 
@@ -328,7 +330,7 @@ Vercel Instant Rollback。
 | 平台 | 腾讯云 EdgeOne Makers（静态托管，Git 集成构建） |
 | 域名 | `https://www.better-admin.cc`（裸域 `better-admin.cc` 301 到 www；`better-admin.cc` zone 托管在腾讯云 DNSPod） |
 | Root Directory | `apps/website` |
-| 构建 | `pnpm run build`（`next.config.mjs` 已配 `output:'export'` 静态导出到 `./out`）；构建配置与跳转规则在 `apps/website/edgeone.json` |
+| 构建 | 配置在 `apps/website/edgeone.json`：Node `22.11.0`、`pnpm install --frozen-lockfile`、`pnpm build` → `out/`（`next.config.mjs` 已配 `output:'export'` 静态导出）；裸域 → www 的 301 规则也在该文件 |
 | 生产分支 | `website-release`（构建按目录触发，见 §0.5） |
 | 部署 | 构建产物目录 `out/`；域名绑定、回滚等具体操作以 EdgeOne Makers 控制台项目配置为准。Cloudflare Workers 时期的 `apps/website/wrangler.jsonc` 已于 2026-11-04 删除（可从 git 历史找回） |
 | 环境变量 | **无服务端密钥变量**。构建期可选：`NEXT_PUBLIC_SITE_URL`（站点根地址，缺省 `https://www.better-admin.cc`）、`NEXT_PUBLIC_ICP` / `NEXT_PUBLIC_POLICE`（备案号，缺省用代码内默认值：ICP 为 `粤ICP备2023007649号-6`，公安备案号批复前为空、页脚隐藏对应条目）。⚠️ 控制台若显式配置过这些变量会覆盖代码默认值，换值时两处都要看。改值后需重新构建 |
