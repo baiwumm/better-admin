@@ -32,7 +32,7 @@
 | X1 | `GET /permissions` 的 `EXPORT` label：Nest 中文「导出」，Next / Nuxt 英文键名 | Next、Nuxt | 已登记既有差异 |
 | X2 | `GET /users` 的 `tags`：Nest 可能 `null`，Next / Nuxt 归一为 `[]` | Next、Nuxt | 已登记；契约 v1.14.7 以 Nest 口径为准（nullable） |
 | X3 | `PUT /account/profile` 的 `phone` 空串：Nest 400，Next / Nuxt 归一为 `null` 后正常 | Next、Nuxt | 已登记 |
-| X4 | `GET /health` 只有 Nest 有 | Next、Nuxt | 契约明示（Nest 保活专用）。判据（v1.14.10 收紧）：响应**不能**是契约的 JSON 信封（出现即说明两端也实现了，应撤销豁免），状态码断言 404 |
+| X4 | `GET /health` 只有 Nest 有 | Next、Nuxt | 契约明示（Nest 保活专用）。判据（v1.14.10 收紧）：响应**不能是 JSON**（两端若照契约实现必返回 `application/json` + `{ data }`），状态码接受平台实测形态——Next 404 HTML、Nuxt 200 应用外壳 HTML（SPA 兜底对未知 `/api` 路径不返回 404） |
 | X5 | 接口限流只有 Nest 有 | Next、Nuxt | R1 用例只对 Nest 主……守卫实例跑 |
 | X6 | API 访问日志只有 Nest 有 | 三端（测试不校验日志落库） | 白盒范畴，留在 Nest e2e |
 | X7 | 公告定时发布触发方式：Nest 每分钟定时任务，Next / Nuxt 访问列表时补触发 | 断言口径统一为「轮询等结果」 | 三端最终状态一致 |

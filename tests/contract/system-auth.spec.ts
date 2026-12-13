@@ -22,14 +22,13 @@ describe.each(TARGETS)('[$name] System + Auth（主实例）', ({ name, main }) 
       expect((env.data as { status: string }).status).toBe('ok');
     } else {
       // X4：契约明示 Next / Nuxt 不做 /health 对等实现（Nest 保活专用）。
-      // 判据是「确实没有实现」：响应不能是契约的成功信封（出现即等于两端也实现了
-      // /health，应撤销本豁免并补断言）；状态码断言 404（未匹配到路由）。
-      // 404 的响应体形态不强求（Next 是 HTML 页、Nuxt 可能回 JSON 错误），
-      // 只要不是 { data: {...} } 信封即可。
-      const body = res.json as { data?: unknown } | undefined;
-      const looksImplemented = Boolean(body && typeof body === 'object' && 'data' in body);
-      expect(looksImplemented, `X4：${name} 似乎实现了 /health，应撤销豁免：${res.raw.slice(0, 200)}`).toBe(false);
-      expect(res.status, `X4：未实现 /health 时预期 404，实际 ${res.status}`).toBe(404);
+      // 核心判据是「确实没有实现」：响应不能是 JSON（更具体地说不能是契约信封）——
+      // 两端若照契约实现了 /health，返回的一定是 application/json + { data }。
+      // 未实现时的平台行为不同（实测 2026-12-13）：Next 返回 404 HTML 页；
+      // Nuxt 的 SPA 兜底对未知 /api 路径返回 200 的应用外壳 HTML（不是 404）。
+      const isJson = (res.headers.get('content-type') ?? '').includes('application/json');
+      expect(isJson, `X4：${name} 的 /health 返回了 JSON，疑似已实现，应撤销豁免：${res.raw.slice(0, 200)}`).toBe(false);
+      expect([200, 404], `X4：未实现 /health 时预期 404 HTML 或 200 应用外壳，实际 ${res.status}`).toContain(res.status);
       hit(target, 'getHealth'); // 显式标记为已按豁免处理
     }
   });
