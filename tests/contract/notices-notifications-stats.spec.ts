@@ -94,14 +94,29 @@ describe.each(TARGETS)('[$name] Notices + Notifications + Stats（主实例）',
     const { items: statItems } = expectList(stats);
     for (const e of statItems) expectSchema('NoticeReadStatEntry', e);
 
-    // 催办：published 可催办；紧接第二次 409 频控（窗口内）
-    const remind = await request<{ data: { remindedCount: number } }>(main, 'POST', `/notices/${noticeId}/remind`, {
+    // 催办：需存在未读人员——上面 viewer 已读 noticeId，故另发一条未读公告专测催办
+    const remindTarget = expectEnvelope(
+      await request<{ data: { id: string } }>(main, 'POST', '/notices', {
+        token: fx.adminToken,
+        body: {
+          title: `契约催办_${stamp()}`,
+          content: '<p>催办目标</p>',
+          scopeTargets: [{ scopeType: 'user', targetId: fx.viewerUserId, targetName: null }],
+        },
+      }),
+    ).data.id;
+    const remind = await request<{ data: { remindedCount: number } }>(main, 'POST', `/notices/${remindTarget}/remind`, {
       token: fx.adminToken,
     });
     hit(target, 'noticesRemind');
-    expectEnvelope(remind);
-    const remindAgain = await request(main, 'POST', `/notices/${noticeId}/remind`, { token: fx.adminToken });
+    const remindEnv = expectEnvelope(remind);
+    expect(remindEnv.data.remindedCount).toBeGreaterThanOrEqual(1);
+    const remindAgain = await request(main, 'POST', `/notices/${remindTarget}/remind`, { token: fx.adminToken });
     expectError(remindAgain, 409, 'NOTICE_REMIND_TOO_FREQUENT');
+    // 已全读的公告催办 → 409 NOTICE_NO_UNREAD（契约 v1.14.2 状态机口径）
+    const remindNoUnread = await request(main, 'POST', `/notices/${noticeId}/remind`, { token: fx.adminToken });
+    expectError(remindNoUnread, 409, 'NOTICE_NO_UNREAD');
+    await expectEnvelope(await request(main, 'DELETE', `/notices/${remindTarget}`, { token: fx.adminToken }));
 
     // 编辑：缺省不改（title 缺省），scopeTargets 全量替换语义由更新返回结构验证
     const updated = await request(main, 'PUT', `/notices/${noticeId}`, {
