@@ -35,6 +35,8 @@ export default defineConfig([globalIgnores([
     "**/coverage",
     "**/.next",
     "**/build",
+    // 契约类型生成物（openapi-typescript 产物，CI 校验漂移）：不进 ESLint
+    "src/lib/api-types.generated.ts",
     "!**/.commitlintrc.cjs",
     "!**/.lintstagedrc.cjs",
     "!**/react-shim.js",

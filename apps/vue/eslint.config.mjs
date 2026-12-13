@@ -16,6 +16,8 @@ export default defineConfigWithVueTs(
     "components.d.ts",
     "typed-router.d.ts",
     "scripts/**",
+    // 契约类型生成物（openapi-typescript 产物，CI 校验漂移）：不进 ESLint
+    "src/lib/api-types.generated.ts",
   ]),
   js.configs.recommended,
   pluginVue.configs["flat/recommended"],
