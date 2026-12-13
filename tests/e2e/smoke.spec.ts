@@ -36,8 +36,10 @@ async function demoLogin(page: Page): Promise<void> {
 async function openMenu(page: Page, label: RegExp, pathPart: string): Promise<void> {
   await page.getByText(label).first().click();
   await expect(page).toHaveURL(new RegExp(pathPart.replace(/\//g, '\\/')), { timeout: 20_000 });
-  // 表格骨架（四端均渲染原生 table 语义）
-  await expect(page.getByRole('table').first()).toBeVisible({ timeout: 20_000 });
+  // 表格骨架：HeroUI（React / Next 经 react-aria）渲染 role=grid，
+  // Vue / Nuxt 的 UTable 渲染原生 table——两者都接受
+  const grid = page.getByRole('grid').or(page.getByRole('table')).first();
+  await expect(grid).toBeVisible({ timeout: 20_000 });
 }
 
 test('冒烟：登录 → 首屏 → 模块页 → 主题（尽力而为）→ 登出', async ({ page }) => {
