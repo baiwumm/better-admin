@@ -1,1 +1,5 @@
 node_modules/
+.coverage-tmp/
+coverage-report.json
+test-results/
+test-results-prod/

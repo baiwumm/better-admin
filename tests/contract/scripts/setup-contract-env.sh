@@ -40,6 +40,11 @@ INSERT INTO user_roles (user_id, role_id)
 VALUES ('contract_demo_admin_user', 'contract_demo_role_sys'),
        ('contract_demo_other_user', 'contract_demo_role_other')
 ON CONFLICT DO NOTHING;
+-- 演示管理员角色按菜单声明位全量授权（与 demo-reset 的 DECLARED 口径一致）：
+-- 登录后侧边栏可见全部菜单，GUI 冒烟与权限类断言才能跑通
+INSERT INTO role_menus (role_id, menu_id, permissions)
+SELECT 'contract_demo_role_sys', m.id, m.permissions FROM menus m
+ON CONFLICT DO NOTHING;
 SQL
 done
 
