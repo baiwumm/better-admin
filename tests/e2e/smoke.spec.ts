@@ -10,7 +10,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 const DEMO_ADMIN_BUTTON = '管理员';
 const DEMO_ADMIN_DISPLAY_NAME = '契约演示管理员';
-const SIGN_IN_HEADING = '用户登录';
+const SIGN_IN_HEADING = '欢迎回来';
 const MENU_USERS = '用户管理';
 const MENU_ROLES = '角色管理';
 const COMMAND_TRIGGER = '搜索菜单';
