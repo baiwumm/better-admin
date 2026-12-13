@@ -9,7 +9,7 @@ description: 17 张表如何按领域拆分、关键字段怎么设计、RBAC �
 
 | 原则 | 做法 |
 | --- | --- |
-| **统一 ORM** | 全部表由 Drizzle ORM 定义，真源是 `apps/nest/src/db/schema/` 的 barrel `index.ts` |
+| **统一 ORM** | TypeScript 技术栈的表全部由 Drizzle ORM 定义，真源是 `apps/nest/src/db/schema/` 的 barrel `index.ts`；没有 Drizzle 实现的技术栈是唯一例外（见下方「跨端一致性约束」） |
 | **服务端生成主键** | `text` 主键 + `nanoid()`，不使用自增整数，避免 ID 可枚举 |
 | **软删除** | 统一用 `deletedAt`（timestamptz，可空）；唯一约束写成**部分唯一索引**，只对未删除记录生效 |
 | **时间戳带时区** | 一律 `timestamp(..., { withTimezone: true })`，`updatedAt` 用 `$onUpdate` 自动维护 |
@@ -114,4 +114,5 @@ export const users = pgTable(
 
 - **Schema、数据模型、业务规则、数据类型、API Contract 五项必须一致**，不能因为某个前端框架"顺手"就改结构。
 - **迁移只能从 NestJS 端发起**（`db:generate` → `db:migrate`）。Next.js 端的 `db:pull` 只做反向内省、生成类型，不产迁移也不执行迁移；Nuxt 端没有数据库脚本。
+- **ORM 只在 TypeScript 技术栈内统一**：没有 Drizzle 实现的技术栈，数据访问层可以用该生态的等价物，但表结构映射必须由生成器从迁移或数据库推导，不能手写（仓库 `docs/adr/0007`）。
 - 浏览器端**永远不允许**直连 PostgreSQL，连接串只存在于服务端环境变量。

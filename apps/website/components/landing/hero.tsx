@@ -12,7 +12,7 @@ import { SITE } from "@/lib/site";
 
 const STATS: { label: string; total?: number; value: number }[] = [
   { label: "应用", value: 5 },
-  { label: "功能对齐", value: 29, total: 29 },
+  { label: "功能对齐", value: 30, total: 30 },
   { label: "权限位", value: 10 },
   { label: "数据库", value: 1 },
 ];
@@ -20,7 +20,7 @@ const STATS: { label: string; total?: number; value: number }[] = [
 /**
  * 首屏数值：挂载后从 0 计数到目标值。
  * NumberFlow 只在数值变化时动画，所以先渲染 0 再推进；
- * 「29/29」这类分数只给左边的分子做动画，分母保持静态文本。
+ * 「30/30」这类分数只给左边的分子做动画，分母保持静态文本。
  */
 function StatValue({ total, value }: { total?: number; value: number }) {
   const [display, setDisplay] = useState(0);

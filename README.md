@@ -51,7 +51,7 @@
 ## ✨ Highlights
 
 - **Five-stack parity**: one product, one UI, one set of business logic, one database — implemented independently with React, Vue, Next.js, Nuxt, and NestJS.
-- **29/29 feature parity**: all four frontends stay aligned, with only two intentional architecture differences ([feature matrix](docs/feature-matrix.md)).
+- **30/30 feature parity**: all four frontends stay aligned, with only two intentional architecture differences ([feature matrix](docs/feature-matrix.md)).
 - **Auth & RBAC**: dual-token JWT sessions and permission bitmasks, enforced on the server ([auth docs](https://www.better-admin.cc/docs/architecture/auth/)).
 - **Contract-first API**: OpenAPI is the single source of truth for every app ([API contract](https://www.better-admin.cc/docs/architecture/api/)).
 - **One data layer**: PostgreSQL + Drizzle ORM with the same 17 tables across stacks ([database design](https://www.better-admin.cc/docs/architecture/database/)).

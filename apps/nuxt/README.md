@@ -9,7 +9,7 @@ The **standalone Nuxt full-stack implementation** of Better Admin (no NestJS dep
 
 ## Features
 
-Feature parity with the React reference at 29/29 (see [`docs/feature-matrix.md`](../../docs/feature-matrix.md)): authentication · Dashboard overview · users / roles / permissions / menus / dictionaries / logs · My account · full organization center · preferences · multi-tab workspace (built-in keepalive in NuxtPage) · command palette · full i18n · route transitions · Playground demos.
+Feature parity with the React reference at 30/30 (see [`docs/feature-matrix.md`](../../docs/feature-matrix.md)): authentication · Dashboard overview · users / roles / permissions / menus / dictionaries / logs · My account · full organization center · preferences · multi-tab workspace (built-in keepalive in NuxtPage) · command palette · full i18n · route transitions · Playground demos.
 
 ## Commands
 

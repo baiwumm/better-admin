@@ -29,7 +29,7 @@ Better Admin 是一个**同一套产品、同一套 UI、同一套业务逻辑�
 
 <Callout title="1 · 一个数据库，四端共用">
 
-全部版本共用同一个 **Supabase 托管的 PostgreSQL**，统一 **Drizzle ORM**。Supabase 在这里**只当数据库用** —— 不使用 Supabase Auth、RLS、Edge Functions（唯一豁免是 v1.5.0 起的用户头像 Storage）。
+全部版本共用同一个 **Supabase 托管的 PostgreSQL**，TypeScript 各端统一 **Drizzle ORM**。Supabase 在这里**只当数据库用** —— 不使用 Supabase Auth、RLS、Edge Functions（唯一豁免是 v1.5.0 起的用户头像 Storage）。
 
 浏览器端**禁止直连数据库**，连接串只存在于服务端环境变量。
 
@@ -53,7 +53,7 @@ API 设计**先定义 Contract，再动手实现**。契约真源是 `apps/nest/
 
 ## 当前状态
 
-四个前端的功能对齐度为 **29 / 29（100%）**，只剩两处有意保留的架构差异；**六个应用全部上线**，线上即演示环境（只读演示模式，登录页可快捷登录）：
+四个前端的功能对齐度为 **30 / 30（100%）**，只剩两处有意保留的架构差异；**六个应用全部上线**，线上即演示环境（只读演示模式，登录页可快捷登录）：
 
 | 站点 | 地址 | 平台 |
 | --- | --- | --- |

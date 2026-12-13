@@ -33,4 +33,4 @@
 ## 说明
 
 - 文档站内容为面向读者的精编版；仓库 `docs/` 面向开发者与 AI Agent，规则更细、篇幅更长，两处独立维护。
-- 所有版本共用同一个 PostgreSQL 数据库，ORM 统一为 Drizzle，API Contract 以 OpenAPI 为唯一事实来源。
+- 所有版本共用同一个 PostgreSQL 数据库，TypeScript 各端 ORM 统一为 Drizzle，API Contract 以 OpenAPI 为唯一事实来源。
