@@ -102,14 +102,15 @@
 
 **执行顺序**：① → ② → ③ 一次性进契约（v1.14.8）；随后 A2 后半按 CASE-PLAN.md 写断言，在三目标上全绿后本阶段验收。
 
-## 6. 契约测试套件的依赖评审（A2 开工前登记）
+## 6. 契约测试套件的依赖评审（A2 开工前登记，定稿于断言阶段）
 
 | 依赖 | 版本 | 用途 | nullable 证据 | 状态 |
 | --- | --- | --- | --- | --- |
-| `vitest` | 4.1.12（与各端同版精确锁） | 测试框架 | — | 已装（tests/package.json，骨架可运行） |
-| `ajv` + OpenAPI 3.0→JSON Schema 转换层 | ajv 8（TS 生态最成熟） | 200/201 响应体按契约 schema 校验 | 3.0.3 的 `nullable: true` 非标准 JSON Schema 关键字——转换层需把 `nullable` 展开为 `type: [T, "null"]`（或 draft-04 兼容写法）；132 处 nullable + `$ref` 循环引用（MenuNode.children）需可解 | **候选；断言阶段先用真实契约原型验证后再定稿入库**（临时分析项目验证，不提前装进 tests/） |
+| `vitest` | 4.1.12（与各端同版精确锁） | 测试框架 | — | **已定稿**（`tests/package.json` 精确锁版；与各端同版本线） |
+| `ajv` + OpenAPI 3.0→JSON Schema 转换层 | ajv **8.17.1**（TS 生态最成熟） | 响应体按契约 schema 校验 | 3.0.3 的 `nullable: true` 非标准关键字——`helpers/contract-schema.ts` 的转换层把 `nullable` 展开为 `type: [T, "null"]`（enum 追加 null）、剥离 `format` / `example`、实体对象补 `additionalProperties: false`、`allOf` 成员不各自封闭；递归 `$ref`（MenuNode.children）可解 | **已定稿**（真实契约原型验证通过后入库，非候选） |
+| `yaml` | **2.7.1** | 解析 `openapi.yaml`（契约真源），供 schema 校验与覆盖收尾共用 | — | **已定稿**（`tests/package.json` 精确锁版；契约是 YAML，无现成替代） |
 
-> 无现成替代的结论不变（仓库无任何 Schema 校验能力）；最终选型随 A2 断言阶段的首次实测定稿并在此登记。
+> 无现成替代的结论不变（仓库无任何 Schema 校验能力）。三项均为开发依赖，装在独立的 `tests/` 项目里，不进任何 `apps/*`（AGENTS §15 锁版本约定）。Dependabot 已覆盖 `/tests` 仅做安全更新（`.github/dependabot.yml`）。
 
 ## 7. 勘误与最终执行口径（2026-12-13，与上文冲突处以本节为准）
 

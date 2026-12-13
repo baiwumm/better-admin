@@ -148,6 +148,56 @@ describe.each(TARGETS)('[$name] Notices + Notifications + Stats（主实例）',
     void REMIND_WINDOW_MS;
   }, 130_000);
 
+  it('noticesList 排序：置顶恒在前；sort/order 生效（契约 v1.14.10 说明）', async () => {
+    const fx = await fixture(target);
+    const page = { page: '1', pageSize: '50' };
+
+    const create = async (title: string, isTop: boolean): Promise<string> =>
+      expectEnvelope(
+        await request<{ data: { id: string } }>(main, 'POST', '/notices', {
+          token: fx.adminToken,
+          body: {
+            title,
+            content: '<p>排序用例</p>',
+            isTop,
+            scopeTargets: [{ scopeType: 'user', targetId: fx.viewerUserId, targetName: null }],
+          },
+        }),
+      ).data.id;
+
+    const listBy = async (keyword: string, query: Record<string, string>): Promise<Array<{ id: string; title: string }>> => {
+      const res = await request<{ data: Array<{ id: string; title: string }> }>(main, 'GET', '/notices', {
+        token: fx.adminToken,
+        query: { ...page, keyword, ...query },
+      });
+      const { items } = expectList(res);
+      for (const n of items) expectSchema('Notice', n);
+      return items;
+    };
+
+    // 置顶在前：同一关键字下只有两条命中，置顶的恒在普通公告之前（与创建时间无关）
+    const topPrefix = `契约置顶_${stamp()}`;
+    const topId = await create(`${topPrefix}_置顶`, true);
+    const plainId = await create(`${topPrefix}_普通`, false);
+    const byTop = await listBy(topPrefix, {});
+    hit(target, 'noticesList');
+    expect(byTop.map((n) => n.id)).toEqual([topId, plainId]);
+
+    // sort/order：两条普通公告在标题 asc / desc 下恰为逆序（置顶组为空，排除其干扰）
+    const sortPrefix = `契约排序_${stamp()}`;
+    const aId = await create(`${sortPrefix}_A`, false);
+    const bId = await create(`${sortPrefix}_B`, false);
+    const asc = (await listBy(sortPrefix, { sort: 'title', order: 'asc' })).map((n) => n.id);
+    const desc = (await listBy(sortPrefix, { sort: 'title', order: 'desc' })).map((n) => n.id);
+    expect([...asc].sort()).toEqual([aId, bId].sort());
+    expect(desc).toEqual([...asc].reverse());
+
+    // 清理（发布态可直接删除，见状态机用例）
+    for (const id of [topId, plainId, aId, bId]) {
+      await expectEnvelope(await request(main, 'DELETE', `/notices/${id}`, { token: fx.adminToken }));
+    }
+  });
+
   it('notifications：列表 + 全部已读 + 单条已读', async () => {
     const fx = await fixture(target);
     // 兜底：先给受限用户发一条公告，确保站内信列表非空（MarkRead 才有对象）

@@ -1,6 +1,7 @@
 # 契约测试用例清单（阶段一 A2 前半交付物）
 
 > **状态：已确认并执行（2026-12-13）**——断言套件按本清单落地于 `tests/contract/*.spec.ts`；契约补强随 v1.14.8 执行（见 GAP-REPORT §7）。本清单按 77 个操作列出黑盒场景。
+> **阶段一验收后的补强（2026-12-13，契约 v1.14.10）**：① X4 由「宽松豁免」收紧为「确实没有实现」的判据（见 §2）；② 列表排序由「不逐一断言值序」改为实断言（见 §0 第 7 条与 §4 usersList / deptsList / postsList / directoryList / noticesList 行）；③ 共享 404 组件改为五条命名示例，`MENU_NOT_FOUND` / `DICT_ITEM_NOT_FOUND` / `LOG_NOT_FOUND` 现在可从契约机器读取。
 > 硬性规则源：`docs/plan-java-svelte.md` §4 A2；本文不重复规则，只落场景。
 > 场景来源标注：〔e2e〕= 自 Nest e2e 的 HTTP 用例改写（文件名见括号）；〔新增〕= 契约 / 实现对账得出、e2e 未覆盖。
 
@@ -12,6 +13,7 @@
 4. **易变字段只断言键存在**：`createdAt` / `updatedAt` / `lastLoginAt` / `publishTime` / `readAt` / `ip` / `userAgent` / `entryDate`（沿用 `contract-diff` 的 VOLATILE_KEYS 8 项）。
 5. **位掩码字段**：断言为十进制正数字符串；唯一例外 `GET /permissions` 的 `bits` 是数字类型。super_admin 全量位断言 `9223372036854775807`。
 6. **数据为空时信封是 `{ data: null }`**，不是缺字段。
+7. **列表排序断言「参数真的生效」而不猜排序规则**：同一唯一列取 `order=asc` 与 `order=desc`，断言后者恰为前者逆序（唯一列下全序确定，与数据库 collation 无关）；非白名单 `sort` 值断言与「不带 sort」结果完全一致（契约 v1.14.10：静默回落默认列，不返回 400）。断言前要求 `pagination.total <= pageSize`，保证单页覆盖全量，避免分页下逆序判据失真。
 
 ## 1. 实例矩阵
 
@@ -30,7 +32,7 @@
 | X1 | `GET /permissions` 的 `EXPORT` label：Nest 中文「导出」，Next / Nuxt 英文键名 | Next、Nuxt | 已登记既有差异 |
 | X2 | `GET /users` 的 `tags`：Nest 可能 `null`，Next / Nuxt 归一为 `[]` | Next、Nuxt | 已登记；契约 v1.14.7 以 Nest 口径为准（nullable） |
 | X3 | `PUT /account/profile` 的 `phone` 空串：Nest 400，Next / Nuxt 归一为 `null` 后正常 | Next、Nuxt | 已登记 |
-| X4 | `GET /health` 只有 Nest 有 | Next、Nuxt | 契约明示（Nest 保活专用） |
+| X4 | `GET /health` 只有 Nest 有 | Next、Nuxt | 契约明示（Nest 保活专用）。判据（v1.14.10 收紧）：响应**不能**是契约的 JSON 信封（出现即说明两端也实现了，应撤销豁免），状态码断言 404 |
 | X5 | 接口限流只有 Nest 有 | Next、Nuxt | R1 用例只对 Nest 主……守卫实例跑 |
 | X6 | API 访问日志只有 Nest 有 | 三端（测试不校验日志落库） | 白盒范畴，留在 Nest e2e |
 | X7 | 公告定时发布触发方式：Nest 每分钟定时任务，Next / Nuxt 访问列表时补触发 | 断言口径统一为「轮询等结果」 | 三端最终状态一致 |
@@ -117,7 +119,7 @@
 | usersList | S1 分页成功 | 信封 + `Pagination`；`User` 结构（`tags` 可为 null——X2 对 Next / Nuxt 豁免）；roles / posts 元素结构 | 〔新增 + e2e users-projection〕 |
 | | S2 viewer SEARCH 位放行 | 受限角色可查列表 | 〔e2e rbac〕 |
 | | P1 无 ADD/EDIT 位写操作 403 | `FORBIDDEN` | 〔e2e rbac〕 |
-| | S3 search / sort 参数 | 排序口径不逐一断言值序，断言 200 + 结构 | 〔新增〕 |
+| | S3 search / sort 参数 | `search` 断言 200 + 结构；`sort` / `order` 按 §0 第 7 条实断言（username 唯一列 asc 逆序 = desc；非白名单值回落默认列） | 〔新增 + v1.14.10〕 |
 | usersCreate | S1 成功 | 201 信封 `User`（缺省 status=active） | 〔新增〕 |
 | | S2 username 冲突 409 | `USERNAME_EXISTS` | 〔新增〕 |
 | | S3 email 冲突 409 | `EMAIL_EXISTS` | 〔新增〕 |
@@ -214,6 +216,7 @@
 | --- | --- | --- | --- |
 | deptsTree | S1 全量树 | `DeptTreeNode[]`（leaderId / leaderAvatar 字段） | 〔新增〕 |
 | deptsList | S1 分页 | `Dept[]` | 〔新增〕 |
+| | S2 sort / order | 按 §0 第 7 条实断言（name 唯一列 asc 逆序 = desc；非白名单值回落默认列 sort） | 〔v1.14.10〕 |
 | deptsCreate | S1 成功 | 201 | 〔新增〕 |
 | | S2 name / code 冲突 409 | `DEPT_NAME_EXISTS` / `DEPT_CODE_EXISTS` | 〔新增〕 |
 | | S3 code / parentId 空串 400 | `VALIDATION_ERROR`（null 仍进业务校验） | 〔e2e m1-validation〕 |
@@ -230,6 +233,7 @@
 | 操作 | 场景 | 断言要点 | 来源 |
 | --- | --- | --- | --- |
 | postsList | S1 分页 | `Post[]`（deptPath） | 〔新增〕 |
+| | S2 sort / order | 按 §0 第 7 条实断言（name 唯一列 asc 逆序 = desc） | 〔v1.14.10〕 |
 | postsCreate | S1 成功 / S2 name 冲突 409 | `POST_NAME_EXISTS`；deptId 校验 `DEPT_NOT_FOUND` | 〔新增〕 |
 | postsGet | S1 200 / S2 404 | `POST_NOT_FOUND` | 〔新增〕 |
 | postsUpdate | S1 成功 / S2 冲突 | 同 create | 〔新增〕 |
@@ -241,12 +245,14 @@
 | 操作 | 场景 | 断言要点 | 来源 |
 | --- | --- | --- | --- |
 | directoryList | S1 分页 | `DirectoryEntry[]`；employmentStatus 缺省 employed、离职默认不展示；deptId 递归含下级 | 〔新增〕 |
+| | S2 sort / order | 按 §0 第 7 条实断言（username 唯一列 asc 逆序 = desc） | 〔v1.14.10〕 |
 
 ### Notices（9 操作）
 
 | 操作 | 场景 | 断言要点 | 来源 |
 | --- | --- | --- | --- |
 | noticesList | S1 管理列表 | `Notice[]`：scopes / readers 回填、readRate | 〔新增〕 |
+| | S2 置顶与排序 | 置顶恒排在普通公告之前（即使 createdAt 更晚）；title asc 逆序 = desc（无置顶干扰的样本） | 〔v1.14.10〕 |
 | noticesCreate | S1 立即发布 | 201；status=published | 〔新增〕 |
 | | S2 定时发布 | publishTime 未来 → status=draft；**轮询等结果**（X7：三端触发方式不同，最终状态一致） | 〔新增；X7〕 |
 | | S3 校验 | content 非空 / scopeTargets 结构 | 〔新增〕 |

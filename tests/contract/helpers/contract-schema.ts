@@ -90,15 +90,11 @@ export function expectSchema(name: string, data: unknown): void {
 }
 
 /**
- * 忽略指定的顶层键后按契约校验（仅用于**已登记的实现/契约缺口**，见 GAP-REPORT §8）：
- * - User：Nest 写操作响应泄漏 passwordHash（实现缺陷，待裁决）
- * - Dept：契约 Dept schema 缺 leaderAvatar（实现恒返回，文档缺口）
- * 修复后删除调用点的 ignore 参数，恢复严格校验。
+ * 忽略指定顶层键后按契约校验？
+ * —— 已删除（2026-12-13 阶段一验收）：它只为 GAP-REPORT §8 的两处已登记缺口
+ * （Nest 写操作泄漏 passwordHash、Dept 缺 leaderAvatar）临时放宽，两处均已修好，
+ * 套件全量恢复严格 expectSchema。若将来再次需要放宽，先登记缺口再引入，
+ * 不要直接复用本函数的旧写法（它会让「响应多出键」这类漂移静默通过）。
  */
-export function expectSchemaIgnoring(name: string, data: unknown, ignoreTopLevelKeys: string[]): void {
-  const clone = { ...(data as Record<string, unknown>) };
-  for (const key of ignoreTopLevelKeys) delete clone[key];
-  expectSchema(name, clone);
-}
 
 export const CONTRACT_VERSION = contract.info.version;

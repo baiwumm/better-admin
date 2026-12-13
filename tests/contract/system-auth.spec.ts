@@ -21,8 +21,14 @@ describe.each(TARGETS)('[$name] System + Auth（主实例）', ({ name, main }) 
       expect(Object.keys(env.data as object)).toEqual(expect.arrayContaining(['status', 'uptimeSeconds', 'timestamp']));
       expect((env.data as { status: string }).status).toBe('ok');
     } else {
-      // X4：契约明示 Next / Nuxt 不实现 /health——非 JSON 或 404 均属预期豁免
-      expect(res.status === 404 || res.json === undefined || res.status === 200).toBe(true);
+      // X4：契约明示 Next / Nuxt 不做 /health 对等实现（Nest 保活专用）。
+      // 判据是「确实没有实现」：响应不能是契约的成功信封（出现即等于两端也实现了
+      // /health，应撤销本豁免并补断言）；状态码断言 404（未匹配到路由）。
+      // 404 的响应体形态不强求（Next 是 HTML 页、Nuxt 可能回 JSON 错误），
+      // 只要不是 { data: {...} } 信封即可。
+      const body = res.json as { data?: unknown } | undefined;
+      expect(body && typeof body === 'object' && 'data' in body, `X4：${name} 似乎实现了 /health，应撤销豁免：${res.raw.slice(0, 200)}`).toBe(false);
+      expect(res.status, `X4：未实现 /health 时预期 404，实际 ${res.status}`).toBe(404);
       hit(target, 'getHealth'); // 显式标记为已按豁免处理
     }
   });

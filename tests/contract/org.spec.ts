@@ -38,6 +38,41 @@ describe.each(TARGETS)('[$name] 组织中心（主实例）', ({ name, main }) =
     expect(items.some((d) => d.id === fx.deptId)).toBe(true);
   });
 
+  it('列表排序：sort/order 生效（同一列 asc 与 desc 恰为逆序），非白名单值静默回落默认列（契约 v1.14.10 说明）', async () => {
+    const fx = await fixture(target);
+    const page = { page: '1', pageSize: '50' };
+
+    const namesBy = async (path: string, query: Record<string, string>, key: string): Promise<string[]> => {
+      const res = await request<{ data: Array<Record<string, string>> }>(main, 'GET', path, { token: fx.adminToken, query });
+      const { items, pagination } = expectList(res);
+      expect(pagination.total, `${path} 的记录数超出单页，逆序判据在分页下不成立`).toBeLessThanOrEqual(50);
+      return items.map((item) => item[key]);
+    };
+
+    // 组织：名称在未删除记录间唯一 → 「asc 的逆序 = desc」精确成立，与数据库 collation 无关
+    const deptAsc = await namesBy('/org/depts', { ...page, sort: 'name', order: 'asc' }, 'name');
+    hit(target, 'deptsList');
+    expect(new Set(deptAsc).size).toBe(deptAsc.length);
+    expect(await namesBy('/org/depts', { ...page, sort: 'name', order: 'desc' }, 'name')).toEqual([...deptAsc].reverse());
+
+    // 岗位：名称唯一
+    const postAsc = await namesBy('/org/posts', { ...page, sort: 'name', order: 'asc' }, 'name');
+    hit(target, 'postsList');
+    expect(new Set(postAsc).size).toBe(postAsc.length);
+    expect(await namesBy('/org/posts', { ...page, sort: 'name', order: 'desc' }, 'name')).toEqual([...postAsc].reverse());
+
+    // 通讯录：登录名唯一
+    const dirAsc = await namesBy('/org/directory', { ...page, sort: 'username', order: 'asc' }, 'username');
+    hit(target, 'directoryList');
+    expect(new Set(dirAsc).size).toBe(dirAsc.length);
+    expect(await namesBy('/org/directory', { ...page, sort: 'username', order: 'desc' }, 'username')).toEqual([...dirAsc].reverse());
+
+    // 非白名单 sort：静默回落默认列（不返回 400），结果与不带 sort 完全一致
+    expect(await namesBy('/org/depts', { ...page, sort: 'not_a_column' }, 'name')).toEqual(
+      await namesBy('/org/depts', page, 'name'),
+    );
+  });
+
   it('deptsCreate 成功 + name/code 冲突 + 空串 400', async () => {
     const fx = await fixture(target);
     const name1 = `契约组织_${stamp()}`;

@@ -57,6 +57,27 @@ describe.each(TARGETS)('[$name] Permissions + Users（主实例）', ({ name, ma
     expectError(denied, 403, 'FORBIDDEN');
   });
 
+  it('usersList 排序：sort/order 生效、非白名单值静默回落默认列（契约 v1.14.10 说明）', async () => {
+    const fx = await fixture(target);
+    const page = { page: '1', pageSize: '50' };
+
+    const usernamesBy = async (query: Record<string, string>): Promise<string[]> => {
+      const res = await request<{ data: Array<{ username: string }> }>(main, 'GET', '/users', { token: fx.adminToken, query });
+      const { items, pagination } = expectList(res);
+      expect(pagination.total, '用户数超出单页，逆序判据在分页下不成立').toBeLessThanOrEqual(50);
+      return items.map((u) => u.username);
+    };
+
+    // 登录名唯一 → 「asc 的逆序 = desc」精确成立，与数据库 collation 无关
+    const asc = await usernamesBy({ ...page, sort: 'username', order: 'asc' });
+    hit(target, 'usersList');
+    expect(new Set(asc).size).toBe(asc.length);
+    expect(await usernamesBy({ ...page, sort: 'username', order: 'desc' })).toEqual([...asc].reverse());
+
+    // 非白名单 sort：回落默认列 createdAt 降序，与不带 sort 完全一致
+    expect(await usernamesBy({ ...page, sort: 'not_a_column' })).toEqual(await usernamesBy(page));
+  });
+
   it('S1-S5 usersCreate（成功 / 冲突 / 校验 / roleIds 超 5）', async () => {
     const fx = await fixture(target);
     const username = `ctr_new_${Date.now().toString(36)}`;
