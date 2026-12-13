@@ -2,6 +2,14 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### 契约基建 A2 前半：测试骨架与两份待确认清单（2026-12-13）
+
+- **做了什么**：新建顶层 `tests/`（独立 pnpm 项目、自带 lockfile，Vitest 4.1.12 与各端同版精确锁；`contract/` + `e2e/` 两目录，e2e 为 A3 预留占位），骨架占位用例可运行；AGENTS §3 目录树同步（§10.2 第 14 项）。产出两份待确认清单：[`tests/contract/CASE-PLAN.md`](../tests/contract/CASE-PLAN.md)（77 操作逐个列黑盒场景：断言口径 6 条、实例矩阵主/守卫双实例、豁免清单 X1–X8、按模块的场景表，场景来源标注「e2e 改写 / 新增」）与 [`tests/contract/GAP-REPORT.md`](../tests/contract/GAP-REPORT.md)（契约缺口：20 个缺 required 的 schema——11 个响应实体建议补、7 个已有 required 但键不全、10 个更新类请求为有意空 required；7 个全局未登记错误码——比计划文档记的 6 个多 `UNAUTHORIZED`；按操作的错误响应声明缺口表（38 条路由有实际抛出未声明项，含系统性结论）；`DeptCreateRequest` / `DeptUpdateRequest` 的 `code` 缺 nullable（A1 发现）；补强方案 6 步骤 → 契约 v1.14.8）。**断言与契约补强等用户确认两份清单后再写**（全计划唯一中途确认点）。
+- **分析方法**：缺口清单基于脚本化对账——全量扫描契约 `required` / 错误码文本；解析 Nest「controller 路由 → service 方法（含调用闭包）→ 抛错码」的源码映射（49 条路由），与契约操作文本交叉比对得出按操作缺口表。错误码全集：实现三端各 58 个集合一致，契约登记 53 个。
+- **依赖评审（A2 断言阶段定稿）**：`vitest` 4.1.12 已装；Schema 校验库候选 ajv 8 + OpenAPI 3.0→JSON Schema 转换层（3.0.3 的 `nullable` 非标准关键字，132 处需转换层展开；`MenuNode.children` 循环 `$ref` 需可解）——先用真实契约原型验证再入库，不提前装。
+- **验证**：`tests/` `pnpm install` + `pnpm test`（占位用例）通过；清单中全部场景有源码 / YAML 依据。本机无数据库，断言在 CI 迭代。
+- **状态**：A2 前半自检点达成，**本次运行到此结束**——等用户确认两份清单后进 A2 后半（写断言、契约补强 v1.14.8）与 A3。
+
 ### 契约基建 A1：四端接口类型切换为契约生成物别名层（2026-12-13）
 
 - **做了什么**：扩栈阶段一第二个子阶段（计划 §4 A1）。四端各装开发依赖 `openapi-typescript` **7.13.0 精确锁版**，各加 `gen:api-types`（读 `../nest/openapi/openapi.yaml`，生成 `src/lib/api-types.generated.ts`，nuxt 在 `app/lib/`；带 `--default-non-nullable false`——该工具默认把带 `default` 的属性视为必填，与契约 yaml 的 `required` 语义不符，故关掉）与 `check:api-types`（重新生成后 `git diff --exit-code` 校验无漂移）；生成物经各端 Prettier 格式化后**提交入库**，并加入四端 ESLint `globalIgnores`（生成物不进 lint）。`api-types.ts` 保留文件名与全部导出名改为别名层：57 个导出全部指向契约 schema 或其派生（枚举类如 `UserStatus` / `LogType` / `DeptStatus` / `PostCategory` / `EmploymentStatus` / `NoticeScopeType` / `NoticeStatus` / `DemoLoginKind` 从 schema 属性派生），业务代码 import 零改动。CI `app` 矩阵新增 4 个 `check:api-types` 组合（26 个组合）做防漂移。

@@ -1,0 +1,12 @@
+{
+  "name": "better-admin-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "test:contract": "vitest run --project contract"
+  },
+  "devDependencies": {
+    "vitest": "4.1.12"
+  }
+}

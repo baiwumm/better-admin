@@ -22,6 +22,7 @@ better-admin/
 ├── docs/       # 项目文档（§13）
 ├── assets/     # 跨端品牌资产真源 assets/logo/（ui-spec §19）
 ├── scripts/    # 仓库级脚本（sync-versions 等）
+├── tests/      # 跨端测试资产（contract/ 契约测试 + e2e/ GUI 冒烟；独立 pnpm 项目自带 lockfile）
 └── package.json  # 仅元数据；version 是全产品版本唯一真源（§15）
 ```
 
