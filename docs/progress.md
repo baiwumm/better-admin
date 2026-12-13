@@ -2,6 +2,14 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### 契约基建 A0：契约对账与元数据补全（2026-12-13）
+
+- **做了什么**：扩栈阶段一第一个子阶段（[`docs/plan-java-svelte.md`](plan-java-svelte.md) §4 A0，分支 `feat/contract-foundation` 草稿 PR #37）。契约 **v1.14.6 → v1.14.7**（纯元数据与文档修正，路径 / 请求响应结构 / 错误码零变化）：① 补全 76 个 `operationId`（与 tag 一致的「资源+动作」命名，77 个操作全量唯一），机器消费契约的前置；② 外提 4 个命名 schema——`RefreshResponse`（POST /auth/refresh 的 data）、`UserRoleSummary` / `UserPostSummary`（User.roles / User.posts 的内联 items）、`DeptSortItem`（DeptSortRequest.items 的内联项）；列表信封的数据部分全部已是命名 `$ref`，无需外提（计划预估 5–8 个，实际 4 个）；③ 8 处对账全部落定（见下）。对账脚本化核验：新旧契约结构化 diff 恰好为预期项（内联叶子删除、`info.version` / `info.description` / `User.tags` 三处变更、76 个 operationId 新增），断言全绿。
+- **对账结论**（8 处，按计划 §4 A0 第 3 条处理表）：#1 `User.tokenVersion` 确认为幽灵字段——Nest `UserView` 显式排除、契约 schema 本就没有，四端手写类型的该字段在 A1 别名层自然消失；#2 `UserPostSummary` 以契约与 Nest 实际响应为准（`UserPostView = {id, name, category, isMain}`，users.service.ts 实证）——react 手写正确，vue / nuxt 手写偏离（`deptPath` 字段系误挂，该字段真实载体是 `Post` / `DirectoryEntry`；vue/nuxt 业务代码对 `user.posts` 只用 `id` / `isMain`，对齐安全），A1 别名层收敛；`PostCategory` 枚举契约为准；#3 `DeptCreateInput` / `DeptUpdateInput` / `DeptSortItem` 可选性以契约 `required` 为准（react 手写正确，vue / nuxt 把可选字段写成了必填），A1 收敛；#4 `User.tags` 契约补 `nullable`（Nest `UserView.tags: string[] | null`，文档修正）；#5 `POST /account/avatar` 改 Nest 返回 200（`account.controller.ts` 加 `@HttpCode(200)`，`@Post` 默认 201；契约与 Next / Nuxt 本就是 200；四端 grep 无 `status === 201` 依赖）。
+- **版本号出处同步**（8 处）：`main.ts` `setVersion('1.14.7')`、AGENTS §19、`apps/nest` README、requirements §9、`launch-runbook.md` 契约冒烟说明（v1.14.0 → v1.14.7）、`openapi-design.md` 变更记录表追加 v1.6 行（历史行零改写）、文档站 `api.mdx` / `roadmap.mdx`。
+- **验证**：契约 YAML 解析通过、77 操作 operationId 全量唯一；Nest `build` 通过、改动两文件 eslint 0 error；`contract-diff` 为 GET-only 硬编码步骤且不读 yaml，结构上不受影响（本机无服务无法实测，口径同计划 §10 第 12 项）；`git diff --check` 干净。
+- **状态**：A0 自检点达成，直接进 A1（契约类型生成）。合入后 Nest 将重新部署一次（`@HttpCode(200)` 与版本号两处运行时改动）。
+
 ### 扩栈第二轮确认与开发计划立项（2026-12-13）
 
 - **做了什么**：用户就扩栈补充四项确认，本轮**只做文档、未动代码**。① Svelte 端**默认连接 NestJS API**（与 React / Vue 同列），不写第四个服务端实现，线上域名定为 `svelte.better-admin.cc`（规划中，未上线）。② Java 端**只交付代码**：不部署、不提供线上地址，只在本地与 CI 中运行；功能与 NestJS 对齐，完成标准是契约一致性验证全绿。③ 首轮建议的三项契约基建（框架无关契约测试套件 / 契约类型从 openapi.yaml 生成 / Playwright 跨端 GUI 冒烟）获准，排在 Java 之前完成。④ 新建 [`docs/plan-java-svelte.md`](plan-java-svelte.md) 作为扩栈执行计划（阶段、验收、风险、待确认事项），执行顺序为契约基建 → Java → Svelte；`AGENTS.md` §13 文档表与 §19 当前待办登记指针。

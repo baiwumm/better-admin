@@ -71,8 +71,10 @@ export class AccountController {
    * multer 默认内存存储，limits.fileSize 在读入内存前拦截超大请求
    * （业务侧 2MB 白名单/大小校验由 AvatarStorageService 兜底），
    * buffer 直接交由 AvatarStorageService 中转上传 Supabase Storage。
+   * @HttpCode(200)：Nest @Post 默认 201，契约与 Next / Nuxt 均为 200（v1.14.7 收敛）。
    */
   @Post('avatar')
+  @HttpCode(200)
   @UseFilters(AvatarUploadExceptionFilter)
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 2 * 1024 * 1024 } }))
   updateAvatar(
