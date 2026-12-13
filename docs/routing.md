@@ -121,9 +121,9 @@ src/pages/
 | --- | --- | --- | --- | --- |
 | `/` | `_authenticated/index.tsx` | 控制台（占位） | 登录可达（白名单） | — |
 | `/sign-in` | `(auth)/sign-in.tsx` | 登录 | 公开 | 已登录自动回首页 |
-| `/403` | `403.tsx` | 禁止访问（全屏） | 公开 | — |
-| `/404` | `404.tsx` | 页面不存在（全屏） | 公开 | — |
-| `/500` | `500.tsx` | 服务器错误（全屏） | 公开 | — |
+| `/403` | `403.tsx` | 禁止访问（全屏） | 需登录（未登录跳登录页） | — |
+| `/404` | `404.tsx` | 页面不存在（全屏） | 需登录（未登录跳登录页） | — |
+| `/500` | `500.tsx` | 服务器错误（全屏） | 需登录（未登录跳登录页） | — |
 | `/account` | `_authenticated/account.tsx` | 我的账户 | 登录可达（白名单） | — |
 | `/my-notices` | `_authenticated/my-notices.tsx` | 我的公告（支持 `?noticeId=`） | 登录可达（白名单） | — |
 | `/org/notices/:noticeId` | `_authenticated/org/notices_.$noticeId.tsx` | 公告详情（消费端） | 登录可达（动态前缀 `/org/notices/`） | 详情接口服务端校验可见性 |

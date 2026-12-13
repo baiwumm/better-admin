@@ -330,7 +330,7 @@ Vercel Instant Rollback。
 | 平台 | 腾讯云 EdgeOne Makers（静态托管，Git 集成构建） |
 | 域名 | `https://www.better-admin.cc`（裸域 `better-admin.cc` 301 到 www；`better-admin.cc` zone 托管在腾讯云 DNSPod） |
 | Root Directory | `apps/website` |
-| 构建 | 配置在 `apps/website/edgeone.json`：Node `22.11.0`、`pnpm install --frozen-lockfile`、`pnpm build` → `out/`（`next.config.mjs` 已配 `output:'export'` 静态导出）；裸域 → www 的 301 规则也在该文件 |
+| 构建 | 配置在 `apps/website/edgeone.json`：Node `22.21.1`、`pnpm install --frozen-lockfile`、`pnpm build` → `out/`（`next.config.mjs` 已配 `output:'export'` 静态导出）；裸域 → www 的 301 规则也在该文件 |
 | 生产分支 | `website-release`（构建按目录触发，见 §0.5） |
 | 部署 | 构建产物目录 `out/`；域名绑定、回滚等具体操作以 EdgeOne Makers 控制台项目配置为准。Cloudflare Workers 时期的 `apps/website/wrangler.jsonc` 已于 2026-11-04 删除（可从 git 历史找回） |
 | 环境变量 | **无服务端密钥变量**。构建期可选：`NEXT_PUBLIC_SITE_URL`（站点根地址，缺省 `https://www.better-admin.cc`）、`NEXT_PUBLIC_ICP` / `NEXT_PUBLIC_POLICE`（备案号，缺省用代码内默认值：ICP 为 `粤ICP备2023007649号-6`，公安备案号批复前为空、页脚隐藏对应条目）。⚠️ 控制台若显式配置过这些变量会覆盖代码默认值，换值时两处都要看。改值后需重新构建 |
