@@ -12,6 +12,12 @@ export interface ApiResponse<T = unknown> {
   raw: string;
 }
 
+/** 失败诊断：把响应体（截断）带进断言消息，CI 一轮即可定位 */
+function describeRes(res: ApiResponse): string {
+  const body = res.raw.length > 600 ? `${res.raw.slice(0, 600)}…` : res.raw;
+  return `status=${res.status} body=${body}`;
+}
+
 export function isJsonResponse(res: Response): boolean {
   return (res.headers.get('content-type') ?? '').includes('application/json');
 }
@@ -48,33 +54,33 @@ export interface Envelope<T = unknown> {
 
 /** 断言响应是 JSON 且状态码正确，返回信封（CASE-PLAN §0 第 1 条） */
 export function expectEnvelope<T>(res: ApiResponse<Envelope<T>>, expectedStatus = 200): Envelope<T> {
-  expect(res.headers.get('content-type')).toContain('application/json');
-  expect(res.status).toBe(expectedStatus);
-  expect(res.json).toBeDefined();
-  expect(res.json).toHaveProperty('data');
+  expect(res.headers.get('content-type'), `content-type 非 JSON：${describeRes(res)}`).toContain('application/json');
+  expect(res.status, describeRes(res)).toBe(expectedStatus);
+  expect(res.json, describeRes(res)).toBeDefined();
+  expect(res.json, describeRes(res)).toHaveProperty('data');
   return res.json as Envelope<T>;
 }
 
 /** 断言 204 无内容 */
 export function expectNoContent(res: ApiResponse): void {
-  expect(res.status).toBe(204);
+  expect(res.status, describeRes(res)).toBe(204);
 }
 
 /** 断言错误响应的状态码与 code（CASE-PLAN §0 第 3 条：不断言 message 文案） */
 export function expectError(res: ApiResponse<Envelope>, expectedStatus: number, expectedCode?: string): void {
-  expect(res.headers.get('content-type')).toContain('application/json');
-  expect(res.status).toBe(expectedStatus);
-  expect(res.json).toBeDefined();
+  expect(res.headers.get('content-type'), `content-type 非 JSON：${describeRes(res)}`).toContain('application/json');
+  expect(res.status, describeRes(res)).toBe(expectedStatus);
+  expect(res.json, describeRes(res)).toBeDefined();
   if (expectedCode) {
-    expect((res.json as Envelope)?.code).toBe(expectedCode);
+    expect((res.json as Envelope)?.code, describeRes(res)).toBe(expectedCode);
   }
 }
 
 /** 断言信封是分页列表形状 */
 export function expectList<T>(res: ApiResponse<Envelope<T[]>>): { items: T[]; pagination: NonNullable<Envelope<T[]>['pagination']> } {
   const env = expectEnvelope(res);
-  expect(Array.isArray(env.data)).toBe(true);
-  expect(env.pagination).toBeDefined();
+  expect(Array.isArray(env.data), describeRes(res)).toBe(true);
+  expect(env.pagination, `pagination 缺失：${describeRes(res)}`).toBeDefined();
   expect(typeof env.pagination?.page).toBe('number');
   expect(typeof env.pagination?.pageSize).toBe('number');
   expect(typeof env.pagination?.total).toBe('number');

@@ -46,29 +46,13 @@ describe.each(TARGETS)('[$name] Dict（主实例）', ({ name, main }) => {
     const missingType = await request(main, 'GET', '/dict/types/nonexistent_contract_code', { token: fx.adminToken });
     expectError(missingType, 404, 'DICT_TYPE_NOT_FOUND');
 
-    // 类型更新 + 409（改名为既有 code）
+    // 类型更新：name/description 可改，code 为路径参数不可改（无 code 冲突路径）
     const updated = await request<{ data: { name: string } }>(main, 'PUT', `/dict/types/${code}`, {
       token: fx.adminToken,
-      body: { name: '契约字典·改' },
+      body: { name: `契约字典改_${stamp()}` },
     });
     hit(target, 'dictTypesUpdate');
     expectSchema('DictType', expectEnvelope(updated).data);
-    const updateDup = await request(main, 'PUT', `/dict/types/${code}`, {
-      token: fx.adminToken,
-      body: { code: 'contract_conflict_code' },
-    });
-    // 目标 code 不存在 → 不冲突；构造真冲突：先建第二个类型
-    const second = await request(main, 'POST', '/dict/types', {
-      token: fx.adminToken,
-      body: { code: `ctr_dict2_${stamp()}`, name: `契约字典二_${stamp()}`, description: null },
-    });
-    expectEnvelope(second);
-    const realDup = await request(main, 'PUT', `/dict/types/${code}`, {
-      token: fx.adminToken,
-      body: { name: `契约字典_${stamp()}`, description: null },
-    });
-    void updateDup;
-    void realDup;
 
     // items：创建 + value/label 冲突 + 列表 + 更新 + 删除
     const item = await request<{ data: { id: string } }>(main, 'POST', `/dict/types/${code}/items`, {

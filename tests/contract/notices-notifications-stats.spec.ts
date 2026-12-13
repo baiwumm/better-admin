@@ -46,7 +46,7 @@ describe.each(TARGETS)('[$name] Notices + Notifications + Stats（主实例）',
     }
     expect(publishedSeen).toBe(true); // 定时发布最终一致（三端触发方式不同，X7）
 
-    // 立即发布公告：范围 = 受限用户
+    // 立即发布公告：范围 = 受限用户（契约与实现成功态均为 200）
     const noticeId = expectEnvelope(
       await request<{ data: { id: string } }>(main, 'POST', '/notices', {
         token: fx.adminToken,
@@ -56,7 +56,6 @@ describe.each(TARGETS)('[$name] Notices + Notifications + Stats（主实例）',
           scopeTargets: [{ scopeType: 'user', targetId: fx.viewerUserId, targetName: null }],
         },
       }),
-      201,
     ).data.id;
 
     // 管理列表：Notice 结构 + 回填字段

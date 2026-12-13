@@ -27,9 +27,11 @@ describe.each(TARGETS)('[$name] Roles + Menus（主实例）', ({ name, main }) 
   it('rolesCreate 成功 + name/code 冲突 409', async () => {
     const fx = await fixture(target);
     const code = `ctr_rl_${stamp()}`;
+    // 冲突断言必须复用同一个值：name 重复 → ROLE_NAME_EXISTS，code 重复 → ROLE_CODE_EXISTS
+    const roleName = `契约角色${stamp()}`;
     const created = await request<{ data: { id: string; code: string } }>(main, 'POST', '/roles', {
       token: fx.adminToken,
-      body: { name: `契约角色_${stamp()}`, code, description: null, enabled: true, sort: 50 },
+      body: { name: roleName, code, description: null, enabled: true, sort: 50 },
     });
     hit(target, 'rolesCreate');
     const env = expectEnvelope(created);
@@ -37,12 +39,12 @@ describe.each(TARGETS)('[$name] Roles + Menus（主实例）', ({ name, main }) 
 
     const nameDup = await request(main, 'POST', '/roles', {
       token: fx.adminToken,
-      body: { name: `契约角色_${stamp()}`, code: `ctr_rl2_${stamp()}`, enabled: true, sort: 50 },
+      body: { name: roleName, code: `ctr_rl2_${stamp()}`, enabled: true, sort: 50 },
     });
     expectError(nameDup, 409, 'ROLE_NAME_EXISTS');
     const codeDup = await request(main, 'POST', '/roles', {
       token: fx.adminToken,
-      body: { name: `契约角色二_${stamp()}`, code, enabled: true, sort: 50 },
+      body: { name: `契约角色二${stamp()}`, code, enabled: true, sort: 50 },
     });
     expectError(codeDup, 409, 'ROLE_CODE_EXISTS');
   });
