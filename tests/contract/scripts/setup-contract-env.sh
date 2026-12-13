@@ -10,11 +10,12 @@
 # 与 nest e2e demo spec 的种子级直写口径一致）。
 set -euo pipefail
 
-PG="PGPASSWORD=postgres psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1"
+export PGPASSWORD=postgres
+run_psql() { psql -h localhost -U postgres "$@"; }
 
 echo "[setup] 创建目标库..."
 for db in contract_nest contract_next contract_nuxt; do
-  $PG -tc "SELECT 1 FROM pg_database WHERE datname = '$db'" | grep -q 1 || $PG -c "CREATE DATABASE $db"
+  run_psql -d postgres -tc "SELECT 1 FROM pg_database WHERE datname = '$db'" | grep -q 1 || run_psql -d postgres -c "CREATE DATABASE $db"
 done
 
 for db in contract_nest contract_next contract_nuxt; do
@@ -23,7 +24,7 @@ for db in contract_nest contract_next contract_nuxt; do
   (cd apps/nest && DATABASE_URL="postgresql://postgres:postgres@localhost:5432/$db" pnpm db:seed >/dev/null)
 
   echo "[setup] 演示池种子：$db"
-  $PG -d "$db" <<'SQL'
+  run_psql -d "$db" <<'SQL'
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 INSERT INTO roles (id, name, code, enabled, sort)
 VALUES ('contract_demo_role_sys', '契约演示管理员角色', 'sys_admin', true, 900),
