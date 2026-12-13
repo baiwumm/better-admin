@@ -1298,3 +1298,10 @@ beUI（<https://beui.dev>）是 shadcn registry，取用的是**逐字源码**�
 - **实现的保护检查有顺序**：users 模块 SELF 检查（400 SELF_OPERATION_FORBIDDEN）先于 ADMIN / SUPER_ADMIN 保护（403）。套件操作者恒为 admin 本人时，对 admin id 的操作断言 400 而非 403——403 形态需要第二个管理员账号，属白盒范畴留在 nest e2e。
 - **CI bash 默认 `-e`**：就绪探测循环里的 curl 连接拒绝（exit 7）会直接中止步骤，探测必须加 `|| true`；同理后台服务用 `( ... &)` 子 shell 包裹避免信号传导。
 - **GitHub Actions 就绪探测**：Nest 有 `/health` 可 200 探测；Next / Nuxt 没有——用无效请求体的 `/auth/login` 探测（预期 400 JSON，服务可达即固定回 400），000 = 未就绪。
+
+## 56. 跨端 GUI 冒烟的四条取证结论（阶段一验收补强，2026-12-13）
+
+- **命令面板是四端唯一一致的「主题切换入口」，快捷键是 Ctrl/⌘+K**：React / Next 在页头 `keydown` 监听（`app-header.tsx`），Vue / Nuxt 由 Nuxt UI 的 `UDashboardSearch` 内置 `defineShortcuts`。**入口按钮的可访问名称并不统一**：React / Next 用应用文案 `layout.search.label`（中文「搜索」），Vue / Nuxt 用 `UDashboardSearchButton` 的内置文案（中文「搜索…」）。因此跨端冒烟不能点按钮，只能发快捷键；主题项在两端都是 `role=option`（HeroUI `ListBox` 与 reka-ui `ListboxItem` 一致），文案取 `layout.prefs.themeMode.dark`（「深色」）。选中后面板自行关闭，`dark` 类由主题 store 在 View Transition 回调里异步写入 `<html>`，断言必须轮询。
+- **快捷登录的 admin 池是「随机一人」**：`/auth/demo-login kind=admin` 从 `sys_admin` 演示角色下随机取一个 active 用户（`auth.service.pickDemoUser`），显示名不固定。任何「按显示名定位用户菜单」的冒烟都不能写死名字——用例在点击「管理员」时截获该请求的响应、取 `data.user.displayName`，这是 CI 本地全栈与线上演示站能共用同一份用例的前提（线上没有 CI 专用账号 `契约演示管理员`）。
+- **「排序参数真的生效」要用「逆序判据」，不要用 JS 的 `sort()` 直接比对**：PostgreSQL 的排序走数据库 collation，JS 的 `Array#sort` 按 UTF-16 code unit，含标点（`_`）或非 ASCII 字符串时两者可能不一致。唯一列下 `order=asc` 结果取逆序应恰等于 `order=desc`——这个判据与 collation 无关，也不依赖具体值序；断言前要求 `pagination.total <= pageSize`，否则分页会破坏逆序关系。
+- **`openapi-typescript` 7 会为 query 参数生成 JSDoc**：契约里给参数补 `description` 会改变四端 `api-types.generated.ts`（纯注释，类型不变），必须重跑 `gen:api-types` 并提交，否则 CI 的 `check:api-types` 必红；另外 OpenAPI 3.0 的 `example` 与 `examples` 互斥——把单值 `example` 改成命名 `examples` 后，生成物里原有的 `@example` JSDoc 会消失（换来的是多个错误码可被机器读取）。

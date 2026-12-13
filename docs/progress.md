@@ -2,7 +2,17 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### 契约基建验收补强：阶段一达「可合入」标准（2026-12-13）
+
+- **背景**：用户验收 PR #37 时要求「全部修完、达到合入前标准再等指令」。按验收结论逐项修复，涉及契约、测试资产、CI 与文档四块；**不合入**，等用户指令。
+- **契约 v1.14.9 → v1.14.10（纯文档与示例补录，无运行时行为变化）**：① 共享 `NotFound` 组件的单值 `example` 改为五条命名 `examples`（user / menu / dictType / dictItem / log）——`MENU_NOT_FOUND` / `DICT_ITEM_NOT_FOUND` / `LOG_NOT_FOUND` 此前只写在描述文字里，机器读不到；② 六个列表接口的 `sort` / `order` 参数补说明与默认值（`/users`、`/org/depts`、`/org/posts`、`/org/directory`、`/notices` 的 `sort` + `order`，`/menus/tree` 的 `order`）：白名单、非白名单值静默回落默认列、`order` 仅 `asc` 生效，默认列写进 `schema.default`。版本出处 9 处同步（`setVersion`、AGENTS §19、nest README、requirements、runbook、openapi-design 变更表 v1.9、文档站 api.mdx / roadmap.mdx、文档站图表 `diagrams.tsx` 的 v1.14.6 漏更），四端重新生成类型（生成物仅多参数注释，类型零变化）。
+- **GUI 冒烟的两处硬伤修复**：① 主题切换原先用 `/搜索菜单|命令/` 找入口按钮，与四端实际可访问名称都不匹配，**四端一直在静默跳过**；改为 Ctrl+K 打开命令面板（React / Next 页头监听、Vue / Nuxt 为 Nuxt UI 内置快捷键）、点 `role=option` 的「深色」、轮询断言 `<html>` 带 `dark` 类，**改为硬断言**；② 登出步骤原依赖写死的「契约演示管理员」，线上演示库没有该账号（admin 池是随机一人）；改为截获 `/auth/demo-login` 响应、取 `data.user.displayName` 定位用户菜单——CI 与线上因此共用同一份用例。顺带用谓词断言 URL（不再拼接 `RegExp`），消除 CodeQL `js/incomplete-sanitization` 告警。
+- **契约套件**：补齐列表排序用例（users / depts / posts / directory / notices）：唯一列下「asc 的逆序 = desc」+ 非白名单值回落默认列，判据与数据库 collation 无关；公告另断言「置顶恒在前」。X4（`/health` 仅 Nest）由「404 / 非 JSON / 200 任一即过」收紧为「不得出现契约成功信封 + 状态 404」。删除死代码 `expectSchemaIgnoring`。**统计日界仍不做黑盒断言**（黑盒无法控时，零点附近必偶发；由 Nest e2e 白盒保证），已在 README 与 CASE-PLAN 写明。
+- **CI 与仓库卫生**：`contract` / `e2e-smoke` / 线上冒烟失败时上传现场产物（服务日志、覆盖报告、Playwright HTML 报告；产物名带 `run_id` + `run_attempt`，重跑不冲突）；Dependabot 覆盖 `/tests`；`coverage-report.json` 停止入库（本为陈旧占位且被 .gitignore 忽略）；**移除根 `package.json` 里误加的 `@playwright/test` 开发依赖**（无引用，违反 AGENTS §3「仅元数据」），并清掉根目录误装留下的 `node_modules` / `pnpm-lock.yaml`。
+- **未改动的判断**：`apps/nest` 仅 `main.ts` 版本号一行（无业务代码改动）；三处已修缺口的运行行为变化（头像 200、写操作不再泄漏内部字段、`AVATAR_UPLOAD_FAILED`）随本次合入生效。
+
 ### 契约基建 A2 收尾：GAP-REPORT §8 三处缺口全部修复（2026-12-13）
+
 
 - **背景**：用户验收 PR #37 时要求「合入前任务全部闭环」，授权修复契约套件实测发现的三处缺口（原先只登记未改）。
 - **§8.1 安全面（实现缺陷）**：Nest `users.service.ts` 三处写操作（`POST /users`、`PUT /users/{id}`、`PUT /users/{id}/status`）此前用事务 `returning()` 整行经 `toView(...row)` 展开，响应泄漏 `passwordHash` / `tokenVersion` / `deletedAt`。改为**统一走读路径组装**（`return this.findOne(id)`，读路径用 `.select(USER_COLUMNS)` 显式投影）；`toView` 仍服务读路径，事务返回值不再进入响应。套件恢复严格 `expectSchema('User', ...)`。
