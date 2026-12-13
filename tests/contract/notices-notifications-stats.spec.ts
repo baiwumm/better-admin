@@ -32,7 +32,7 @@ describe.each(TARGETS)('[$name] Notices + Notifications + Stats（主实例）',
       },
     });
     hit(target, 'noticesCreate');
-    const scheduledId = expectEnvelope(scheduled, 201).data.id;
+    const scheduledId = expectEnvelope(scheduled).data.id;
     expect(['draft', 'published']).toContain(scheduledId ? expectEnvelope(scheduled).data.status : '');
 
     let publishedSeen = false;

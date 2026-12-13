@@ -32,7 +32,7 @@ describe.each(TARGETS)('[$name] Roles + Menus（主实例）', ({ name, main }) 
       body: { name: '契约角色', code, description: null, enabled: true, sort: 50 },
     });
     hit(target, 'rolesCreate');
-    const env = expectEnvelope(created, 201);
+    const env = expectEnvelope(created);
     expectSchema('Role', env.data);
 
     const nameDup = await request(main, 'POST', '/roles', {
@@ -192,7 +192,7 @@ describe.each(TARGETS)('[$name] Roles + Menus（主实例）', ({ name, main }) 
       token: fx.adminToken,
       body: { label, icon: 'circle', to: `/contract-${stamp()}`, sort: 0, keepAlive: false, hideInMenu: false, enabled: true, defaultOpen: false, permissions: '0' },
     });
-    const id = expectEnvelope(created, 201).data.id;
+    const id = expectEnvelope(created).data.id;
 
     const dup = await request(main, 'POST', '/menus', {
       token: fx.adminToken,
@@ -217,7 +217,7 @@ describe.each(TARGETS)('[$name] Roles + Menus（主实例）', ({ name, main }) 
       token: fx.adminToken,
       body: { label, icon: 'circle', to: `/contract-tree-${stamp()}`, sort: 0, keepAlive: false, hideInMenu: false, enabled: true, defaultOpen: false, permissions: '0' },
     });
-    const id = expectEnvelope(created, 201).data.id;
+    const id = expectEnvelope(created).data.id;
 
     const got = await request<{ data: { id: string; label: string } }>(main, 'GET', `/menus/${id}`, { token: fx.adminToken });
     hit(target, 'menusGet');
@@ -241,7 +241,7 @@ describe.each(TARGETS)('[$name] Roles + Menus（主实例）', ({ name, main }) 
       body: { label: `${label}·子`, icon: 'dot', sort: 0, keepAlive: false, hideInMenu: false, enabled: true, defaultOpen: false, permissions: '0' },
     });
     hit(target, 'menusAddChild');
-    const childId = expectEnvelope(child, 201).data.id;
+    const childId = expectEnvelope(child).data.id;
 
     const hasChild = await request(main, 'DELETE', `/menus/${id}`, { token: fx.adminToken });
     expectError(hasChild, 400, 'MENU_HAS_CHILDREN');

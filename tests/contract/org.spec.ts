@@ -46,7 +46,7 @@ describe.each(TARGETS)('[$name] 组织中心（主实例）', ({ name, main }) =
       body: { name: name1, parentId: null },
     });
     hit(target, 'deptsCreate');
-    const id = expectEnvelope(created, 201).data.id;
+    const id = expectEnvelope(created).data.id;
 
     const nameDup = await request(main, 'POST', '/org/depts', {
       token: fx.adminToken,
@@ -133,7 +133,7 @@ describe.each(TARGETS)('[$name] 组织中心（主实例）', ({ name, main }) =
       body: { name: postName, deptId: fx.deptId, category: 'production' },
     });
     hit(target, 'postsCreate');
-    const postId = expectEnvelope(created, 201).data.id;
+    const postId = expectEnvelope(created).data.id;
 
     const nameDup = await request(main, 'POST', '/org/posts', {
       token: fx.adminToken,

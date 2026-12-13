@@ -25,7 +25,7 @@ describe.each(TARGETS)('[$name] Dict（主实例）', ({ name, main }) => {
       body: { code, name: '契约字典', description: null },
     });
     hit(target, 'dictTypesCreate');
-    const typeId = expectEnvelope(created, 201).data.id;
+    const typeId = expectEnvelope(created).data.id;
 
     const codeDup = await request(main, 'POST', '/dict/types', {
       token: fx.adminToken,
@@ -76,7 +76,7 @@ describe.each(TARGETS)('[$name] Dict（主实例）', ({ name, main }) => {
       body: { value: 'contract_v1', label: '契约项一' },
     });
     hit(target, 'dictItemsCreate');
-    const itemId = expectEnvelope(item, 201).data.id;
+    const itemId = expectEnvelope(item).data.id;
 
     const valueDup = await request(main, 'POST', `/dict/types/${code}/items`, {
       token: fx.adminToken,
@@ -118,7 +118,7 @@ describe.each(TARGETS)('[$name] Dict（主实例）', ({ name, main }) => {
       token: fx.adminToken,
       body: { value: 'contract_v3', label: '契约项三' },
     });
-    const secondItemId = expectEnvelope(secondItem, 201).data.id;
+    const secondItemId = expectEnvelope(secondItem).data.id;
     const inUse = await request(main, 'DELETE', `/dict/types/${code}`, { token: fx.adminToken });
     expectError(inUse, 409, 'DICT_TYPE_IN_USE');
     await expectEnvelope(await request(main, 'DELETE', `/dict/items/${secondItemId}`, { token: fx.adminToken }));

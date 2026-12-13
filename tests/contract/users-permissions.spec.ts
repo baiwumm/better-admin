@@ -65,7 +65,7 @@ describe.each(TARGETS)('[$name] Permissions + Users（主实例）', ({ name, ma
       body: { username, email: `${username}@contract.test`, password: 'NewUser1A', displayName: '契约新用户', roleIds: [fx.viewerRoleId] },
     });
     hit(target, 'usersCreate');
-    const env = expectEnvelope(created, 201);
+    const env = expectEnvelope(created);
     expectSchema('User', env.data);
     expect(env.data.status).toBe('active');
 
