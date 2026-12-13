@@ -2,6 +2,14 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### 契约基建 A2 后半（一）：契约补强 v1.14.8 与别名层兑现（2026-12-13）
+
+- **做了什么**：用户确认两份清单后，按 `tests/contract/GAP-REPORT.md` §5 执行契约补强，契约 **v1.14.7 → v1.14.8**（纯声明补齐，无路径 / 结构 / 运行时行为变化）：① **23 个响应实体 schema 补 / 增补 `required`**（11+2 个从无到有：User / Role / MenuNode / PermissionItem / UserRoleSummary / UserPostSummary / DictType / DictItem / Log / RoleMenusResponse / Notification / Dept / DeptTreeNode；10 个键增补：AccountProfile / Notice / DirectoryEntry / NoticeReadStatEntry / NoticeScope / RoleReader / NoticeReader / StatsNoticeItem / StatsLogItem / AuthUser；可空列保留 nullable、键恒在，依据为各服务 `toView` 字面量构造；AuthUser.tags 经 `?? []` 归一为 required 非 nullable，与管理端 User.tags 的 required+nullable 形成有意的口径差异）；② **5 个实现已有但未登记的错误码补录**（REFRESH_TOKEN_INVALID / MENU_NOT_FOUND / DICT_TYPE_NOT_FOUND / DICT_ITEM_NOT_FOUND / LOG_NOT_FOUND）：refresh 401 内联化并声明该码、共享 NotFound 组件描述枚举各资源 404 码、字典项路由补 404 与字典类型更新补 409；③ `PUT /users/{id}` 补 409（USERNAME_EXISTS / EMAIL_EXISTS）；④ `DeptCreateRequest.code` / `DeptUpdateRequest.code` 补 `nullable`（A1 发现的契约缺口，正式落定）。版本号同步 8 处出处（main.ts setVersion、AGENTS §19、nest README、requirements、runbook、openapi-design 变更表 v1.7 行、文档站两处）。
+- **勘误（初版 GAP-REPORT 的两处分析错误，已回写 §7 勘误节）**：①「7 个未登记错误码」实为 **5 个**——初版扫描脚本的 `includes('_')` 过滤器把不含下划线的 UNAUTHORIZED / FORBIDDEN 误判为契约零提及（两者在共享组件 example 里早有 16 处）；②「38 条路由按操作声明缺口」实为 **4 处状态级缺口**——初版把经共享组件隐式声明的也算缺，且闭包分析把不可达路径误归因（`POST /menus` / `POST /org/depts` / `POST /org/posts` 的 404 逐一源码核验：create 类路由末尾对刚插入行调 `findOne` 恒命中、`createMenu` 的 `parentMissing='not-found'` 仅 add-child 路径可达，均未加）。方法论沉淀：码→状态必须逐抛出点判定（USER_NOT_FOUND 在 account 域 401 / org 域 400 / users 域 404）。
+- **别名层兑现**：四端 `api-types.ts` 的 RequiredFields 过渡收窄与嵌套 `$ref` 重指向**全部简化为直接别名**（契约 required 已覆盖），DeptCreateInput / DeptUpdateInput 的 code 过渡放宽覆盖删除；文件从约 330 行降到约 240 行，手写仅剩基建类型（信封 / 查询参数）与 8 个枚举派生。
+- **验证**：契约结构化断言全绿（required 清单逐项核对、更新类请求保持空 required、nullable、内联 401、未误加的 404 逐一断言）；四端重新生成后 `tsc` / `vue-tsc` / `typecheck` 全部 0 error（vue/nuxt 曾因 DeptTreeNode.leaderAvatar 回归可选报错——正是初版 GAP-REPORT 漏登记 DeptTreeNode 的暴露，补上后归零）；测试 133/134/182/178 全过；四端改动文件 eslint 0 error；Nest build / lint 0 error。
+- **状态**：契约补强完成，继续 A2 断言套件与 CI `contract` job。
+
 ### 契约基建 A2 前半：测试骨架与两份待确认清单（2026-12-13）
 
 - **做了什么**：新建顶层 `tests/`（独立 pnpm 项目、自带 lockfile，Vitest 4.1.12 与各端同版精确锁；`contract/` + `e2e/` 两目录，e2e 为 A3 预留占位），骨架占位用例可运行；AGENTS §3 目录树同步（§10.2 第 14 项）。产出两份待确认清单：[`tests/contract/CASE-PLAN.md`](../tests/contract/CASE-PLAN.md)（77 操作逐个列黑盒场景：断言口径 6 条、实例矩阵主/守卫双实例、豁免清单 X1–X8、按模块的场景表，场景来源标注「e2e 改写 / 新增」）与 [`tests/contract/GAP-REPORT.md`](../tests/contract/GAP-REPORT.md)（契约缺口：20 个缺 required 的 schema——11 个响应实体建议补、7 个已有 required 但键不全、10 个更新类请求为有意空 required；7 个全局未登记错误码——比计划文档记的 6 个多 `UNAUTHORIZED`；按操作的错误响应声明缺口表（38 条路由有实际抛出未声明项，含系统性结论）；`DeptCreateRequest` / `DeptUpdateRequest` 的 `code` 缺 nullable（A1 发现）；补强方案 6 步骤 → 契约 v1.14.8）。**断言与契约补强等用户确认两份清单后再写**（全计划唯一中途确认点）。

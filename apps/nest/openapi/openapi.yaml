@@ -232,7 +232,19 @@ info:
      User.tags 补 nullable（对齐 Nest 实际行为：未设置标签时返回 null）；
      POST /account/avatar 成功状态码实现侧由 201 收敛为 200（Nest 加 @HttpCode(200)，
      与契约及 Next / Nuxt 对齐；前端无 201 依赖，grep 实证）。
-  version: 1.14.7
+     v1.14.8 契约补强（扩栈契约基建 A2，GAP-REPORT 确认后执行）——纯声明补齐，无路径 /
+     结构 / 运行时行为变化：① 21 个响应实体 schema 补 / 增补 required（User / Role / MenuNode /
+     PermissionItem / UserRoleSummary / UserPostSummary / DictType / DictItem / Log /
+     RoleMenusResponse / Notification 十一个从无到有；AccountProfile / Notice / DirectoryEntry /
+     NoticeReadStatEntry / NoticeScope / RoleReader / NoticeReader / StatsNoticeItem /
+     StatsLogItem / AuthUser 十个键增补；可空列保留 nullable、键恒在）；② 五个实现已有但未登记的
+     错误码补录（REFRESH_TOKEN_INVALID / MENU_NOT_FOUND / DICT_TYPE_NOT_FOUND /
+     DICT_ITEM_NOT_FOUND / LOG_NOT_FOUND）：refresh 的 401 内联化并声明
+     REFRESH_TOKEN_INVALID，共享 NotFound 组件描述枚举各资源 404 码，字典项路由与字典类型
+     更新补 404 / 409 声明；③ PUT /users/{id} 补 409（USERNAME_EXISTS / EMAIL_EXISTS）；
+     ④ DeptCreateRequest.code / DeptUpdateRequest.code 补 nullable: true
+     （实现一直接受并区分 null：创建 = 不设置编码 / 更新 = 清空，四端业务代码均以 null 提交）。
+  version: 1.14.8
 
 servers:
   - url: https://api.better-admin.cc/api
@@ -371,7 +383,7 @@ components:
     # 供 LoginResponse.user 与 GET /auth/me 的 data 共用）
     AuthUser:
       type: object
-      required: [id, username, displayName, email, roles, permissions]
+      required: [id, username, displayName, email, avatar, phone, tags, website, githubUsername, xUsername, roles, permissions]
       properties:
         id:
           type: string
@@ -430,6 +442,7 @@ components:
     # ---------- Permissions ----------
     PermissionItem:
       type: object
+      required: [value, label, bits, icon]
       properties:
         value:
           type: string
@@ -447,6 +460,7 @@ components:
     # ---------- Users ----------
     User:
       type: object
+      required: [id, username, email, displayName, avatar, phone, tags, status, website, githubUsername, xUsername, deptId, deptName, employeeNo, entryDate, employmentStatus, gender, roles, posts, createdAt, updatedAt, lastLoginAt]
       properties:
         id:
           type: string
@@ -536,6 +550,7 @@ components:
     # 排序口径见 v1.7.2：sort 降序、name 字母序兜底）
     UserRoleSummary:
       type: object
+      required: [id, name, code]
       properties:
         id:
           type: string
@@ -547,6 +562,7 @@ components:
     # 用户岗位摘要（v1.14.7 由 User.posts 的内联 items 外提，供前端别名层引用）
     UserPostSummary:
       type: object
+      required: [id, name, category, isMain]
       properties:
         id:
           type: string
@@ -719,7 +735,7 @@ components:
     # ---------- Account（v1.5.0 我的账户自助接口） ----------
     AccountProfile:
       type: object
-      required: [id, username, email, displayName, status, roles, createdAt, updatedAt]
+      required: [id, username, email, displayName, avatar, phone, tags, status, website, githubUsername, xUsername, roles, createdAt, updatedAt, lastLoginAt]
       properties:
         id:
           type: string
@@ -866,7 +882,7 @@ components:
     RoleReader:
       type: object
       description: 角色关联用户摘要（管理列表回填；按分配时间倒序最多 3 个，仅在职且未删除用户）
-      required: [id, name]
+      required: [id, name, avatar]
       properties:
         id:
           type: string
@@ -881,6 +897,7 @@ components:
 
     Role:
       type: object
+      required: [id, name, code, description, enabled, sort, createdAt, updatedAt]
       properties:
         id:
           type: string
@@ -962,6 +979,7 @@ components:
 
     RoleMenusResponse:
       type: object
+      required: [roleId, menus]
       properties:
         roleId:
           type: string
@@ -982,6 +1000,7 @@ components:
     # ---------- Menus ----------
     MenuNode:
       type: object
+      required: [id, label, icon, sort, keepAlive, hideInMenu, enabled, defaultOpen, permissions]
       properties:
         id:
           type: string
@@ -1151,6 +1170,7 @@ components:
     # ---------- Dict ----------
     DictType:
       type: object
+      required: [id, code, name, description, createdAt, updatedAt]
       properties:
         id:
           type: string
@@ -1201,6 +1221,7 @@ components:
 
     DictItem:
       type: object
+      required: [id, typeCode, value, label, i18nKey, sort, enabled]
       properties:
         id:
           type: string
@@ -1275,6 +1296,7 @@ components:
     # ---------- Logs ----------
     Log:
       type: object
+      required: [id, type, userId, username, displayName, email, avatar, action, ip, userAgent, detail, createdAt]
       properties:
         id:
           type: string
@@ -1314,7 +1336,7 @@ components:
     # ---------- 组织中心（v1.6.0 阶段 1/2） ----------
     Dept:
       type: object
-      required: [id, name, sort, status, createdAt, updatedAt]
+      required: [id, parentId, name, code, leaderId, leaderName, sort, status, childCount, postCount, userCount, createdAt, updatedAt]
       properties:
         id:
           type: string
@@ -1363,7 +1385,7 @@ components:
 
     DeptTreeNode:
       type: object
-      required: [id, name, sort, status, children]
+      required: [id, parentId, name, code, leaderId, leaderName, leaderAvatar, sort, status, children]
       properties:
         id:
           type: string
@@ -1409,9 +1431,10 @@ components:
           description: 组织名称（未删除记录间唯一）
         code:
           type: string
+          nullable: true
           minLength: 1
           maxLength: 50
-          description: 组织编码（未删除记录间唯一）；显式空串返回 400
+          description: 组织编码（未删除记录间唯一）；null = 不设置编码（v1.14.8 补 nullable，对齐实现），显式空串返回 400
         parentId:
           type: string
           minLength: 1
@@ -1438,9 +1461,10 @@ components:
           maxLength: 100
         code:
           type: string
+          nullable: true
           minLength: 1
           maxLength: 50
-          description: 组织编码；null 清空，显式空串返回 400
+          description: 组织编码；null 清空（v1.14.8 补 nullable，对齐实现），显式空串返回 400
         parentId:
           type: string
           minLength: 1
@@ -1562,7 +1586,7 @@ components:
 
     DirectoryEntry:
       type: object
-      required: [id, username, displayName, employmentStatus]
+      required: [id, username, displayName, avatar, employeeNo, deptId, deptPath, mainPostId, mainPostName, phone, email, entryDate, employmentStatus]
       properties:
         id:
           type: string
@@ -1621,7 +1645,7 @@ components:
 
     NoticeScope:
       type: object
-      required: [scopeType, targetId]
+      required: [scopeType, targetId, targetName]
       properties:
         scopeType:
           $ref: '#/components/schemas/NoticeScopeType'
@@ -1636,7 +1660,7 @@ components:
     NoticeReader:
       type: object
       description: 已读人员摘要（管理列表回填；按已读时间倒序最多 3 个）
-      required: [id, name]
+      required: [id, name, avatar]
       properties:
         id:
           type: string
@@ -1651,7 +1675,7 @@ components:
 
     Notice:
       type: object
-      required: [id, title, status, isTop, publishTime, readCount, totalCount, createdAt, updatedAt]
+      required: [id, title, status, isTop, publishTime, publisherId, publisherName, publisherEmail, publisherAvatar, readCount, totalCount, readRate, createdAt, updatedAt]
       properties:
         id:
           type: string
@@ -1797,7 +1821,7 @@ components:
 
     NoticeReadStatEntry:
       type: object
-      required: [userId, displayName, employmentStatus]
+      required: [userId, displayName, username, avatar, deptPath, mainPostName, employmentStatus, readAt]
       properties:
         userId:
           type: string
@@ -1825,7 +1849,7 @@ components:
 
     Notification:
       type: object
-      required: [id, type, title, createdAt]
+      required: [id, type, title, content, link, readAt, createdAt]
       properties:
         id:
           type: string
@@ -1942,7 +1966,7 @@ components:
 
     StatsNoticeItem:
       type: object
-      required: [id, title, publishTime]
+      required: [id, title, publishTime, publisherName, publisherAvatar]
       properties:
         id:
           type: string
@@ -1962,7 +1986,7 @@ components:
 
     StatsLogItem:
       type: object
-      required: [id, action, createdAt]
+      required: [id, action, username, displayName, avatar, createdAt]
       properties:
         id:
           type: string
@@ -2016,7 +2040,9 @@ components:
 
   responses:
     Unauthorized:
-      description: 未登录或 token 无效
+      description: >
+        未登录或 token 无效。会话用户已被删除/停用的残留请求同样 401：
+        account 模块的会话用户缺失校验为 USER_NOT_FOUND（v1.14.8 补录说明）。
       content:
         application/json:
           schema:
@@ -2068,7 +2094,13 @@ components:
             code: TOO_MANY_REQUESTS
             message: 请求过于频繁，请稍后再试
     NotFound:
-      description: 资源不存在
+      description: >
+        资源不存在。示例为用户；各资源的具体 code 为：
+        USER_NOT_FOUND（用户）/ ROLE_NOT_FOUND（角色）/ MENU_NOT_FOUND（菜单）/
+        DICT_TYPE_NOT_FOUND 与 DICT_ITEM_NOT_FOUND（字典，v1.14.8 补录）/
+        LOG_NOT_FOUND（日志，v1.14.8 补录）/ DEPT_NOT_FOUND（组织）/
+        POST_NOT_FOUND（岗位）/ NOTICE_NOT_FOUND（公告）/ NOT_FOUND（通用，
+        demo-login 演示池为空等）。各操作的 404 语义见其响应声明与描述。
       content:
         application/json:
           schema:
@@ -2220,7 +2252,22 @@ paths:
                   data:
                     $ref: '#/components/schemas/RefreshResponse'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          description: >
+            refreshToken 无效 / 已过期 / 已被轮换作废 / 已登出撤销（REFRESH_TOKEN_INVALID，v1.14.8 补录）。
+            令牌缺失或格式非法为 UNAUTHORIZED。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                refreshTokenInvalid:
+                  value:
+                    code: REFRESH_TOKEN_INVALID
+                    message: 刷新令牌无效或已过期
+                unauthorized:
+                  value:
+                    code: UNAUTHORIZED
+                    message: 未登录或 token 无效
         '429':
           $ref: '#/components/responses/TooManyRequests'
 
@@ -2820,6 +2867,21 @@ paths:
                   value:
                     code: SUPER_ADMIN_LAST_PROTECTED
                     message: 系统至少保留一个启用中的超级管理员绑定
+        '409':
+          description: username 或 email 与现有未删除用户冲突（v1.14.8 补录声明）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                usernameExists:
+                  value:
+                    code: USERNAME_EXISTS
+                    message: 用户名已存在
+                emailExists:
+                  value:
+                    code: EMAIL_EXISTS
+                    message: 邮箱已被使用
         '404':
           $ref: '#/components/responses/NotFound'
     delete:
@@ -3397,7 +3459,7 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
         '409':
-          description: 路由路径已存在（MENU_TO_EXISTS，to 非空时全局唯一）
+          description: 路由路径已存在（MENU_TO_EXISTS，to 非空时全局唯一；父菜单不存在于 menus 表时为 404 MENU_NOT_FOUND，仅 add-child 路径可达，v1.14.8 补录）
           content:
             application/json:
               schema:
@@ -3710,6 +3772,15 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '409':
+          description: code 与现有未删除字典类型冲突（DICT_TYPE_CODE_EXISTS，v1.14.8 补录声明）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: DICT_TYPE_CODE_EXISTS
+                message: 字典类型 code 已存在
         '404':
           $ref: '#/components/responses/NotFound'
     delete:
@@ -3771,6 +3842,15 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '404':
+          description: 路径的字典类型 code 不存在（DICT_TYPE_NOT_FOUND，v1.14.8 补录声明）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: DICT_TYPE_NOT_FOUND
+                message: 字典类型不存在
     post:
       operationId: dictItemsCreate
       tags: [Dict]
@@ -3804,6 +3884,15 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '404':
+          description: 路径的字典类型 code 不存在（DICT_TYPE_NOT_FOUND，v1.14.8 补录声明）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: DICT_TYPE_NOT_FOUND
+                message: 字典类型不存在
         '409':
           description: 同类型下 value / label 已存在（DICT_ITEM_VALUE_EXISTS / DICT_ITEM_LABEL_EXISTS，v0.9 起 label 亦唯一）
           content:

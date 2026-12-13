@@ -1028,17 +1028,17 @@ export interface components {
       /** @description 用户邮箱（v1.4.8 新增，前端统一用户信息展示使用） */
       email: string
       /** @description 头像 URL（v1.5.0 新增；自助上传后指向 Supabase Storage 公开地址） */
-      avatar?: string | null
+      avatar: string | null
       /** @description 电话（v1.5.0 新增） */
-      phone?: string | null
+      phone: string | null
       /** @description 个人标签（v1.5.0 新增，用户在「我的账户」自助维护，最多 10 个、每个 ≤20 字符） */
-      tags?: string[]
+      tags: string[]
       /** @description 个人网站裸域名（v1.5.3 新增只读；展示时前端拼 https:// 前缀） */
-      website?: string | null
+      website: string | null
       /** @description GitHub 用户名裸值（v1.5.3 新增只读；展示时前端拼 https://github.com/ 前缀） */
-      githubUsername?: string | null
+      githubUsername: string | null
       /** @description X（Twitter）用户名裸值（v1.5.3 新增只读；展示时前端拼 https://x.com/ 前缀） */
-      xUsername?: string | null
+      xUsername: string | null
       roles: string[]
       /**
        * @description 用户全部权限位聚合，十进制整数字符串（bigint 精度安全传输；超级管理员为全 1 掩码 "9223372036854775807"，普通角色为实际位聚合值）
@@ -1053,79 +1053,79 @@ export interface components {
     }
     PermissionItem: {
       /** @example ADD */
-      value?: string
+      value: string
       /** @example add */
-      label?: string
+      label: string
       /** @example 2 */
-      bits?: number
+      bits: number
       /** @example lucide:plus */
-      icon?: string
+      icon: string
     }
     User: {
-      id?: string
-      username?: string
-      email?: string
-      displayName?: string
-      avatar?: string | null
+      id: string
+      username: string
+      email: string
+      displayName: string
+      avatar: string | null
       /** @description 电话（v1.5.0 新增，管理端只读展示；自助修改走 PUT /account/profile） */
-      phone?: string | null
+      phone: string | null
       /** @description 个人标签（v1.5.0 新增，管理端只读展示；自助维护走 PUT /account/profile；v1.14.7 补 nullable——未设置标签时实现返回 null） */
-      tags?: string[] | null
+      tags: string[] | null
       /** @description 个人网站裸域名（v1.5.2 新增，管理端只读展示；自助修改走 PUT /account/profile） */
-      website?: string | null
+      website: string | null
       /** @description GitHub 用户名裸值（v1.5.2 新增，管理端只读展示；自助修改走 PUT /account/profile） */
-      githubUsername?: string | null
+      githubUsername: string | null
       /** @description X（Twitter）用户名裸值（v1.5.2 新增，管理端只读展示；自助修改走 PUT /account/profile） */
-      xUsername?: string | null
+      xUsername: string | null
       /** @enum {string} */
-      status?: 'active' | 'disabled'
+      status: 'active' | 'disabled'
       /** @description 所属组织 ID（v1.6.0 组织中心，可空；用户管理编辑维护） */
-      deptId?: string | null
+      deptId: string | null
       /** @description 所属组织名称（left join depts，组织已删除/未关联时为 null；管理端只读展示） */
-      deptName?: string | null
+      deptName: string | null
       /** @description 工号（v1.6.0，可空；人员通讯录展示 / 搜索用） */
-      employeeNo?: string | null
+      employeeNo: string | null
       /**
        * Format: date
        * @description 入职日期（v1.6.0，可空）
        */
-      entryDate?: string | null
+      entryDate: string | null
       /**
        * @description 在职状态（v1.6.0；存量 employment_status 为 NULL 的按 employed 输出，与账号启停 status 正交）
        * @enum {string}
        */
-      employmentStatus?: 'employed' | 'resigned'
+      employmentStatus: 'employed' | 'resigned'
       /**
        * @description 性别（v1.6.0 阶段 2 补充；male 男 / female 女，null = 未设置）
        * @enum {string|null}
        */
-      gender?: 'male' | 'female' | null
+      gender: 'male' | 'female' | null
       /** @description 用户关联的角色（user_roles → roles 联查） */
-      roles?: components['schemas']['UserRoleSummary'][]
+      roles: components['schemas']['UserRoleSummary'][]
       /** @description 用户关联的岗位（user_posts → posts 联查，主岗在前；v1.6.0 组织中心） */
-      posts?: components['schemas']['UserPostSummary'][]
+      posts: components['schemas']['UserPostSummary'][]
       /** Format: date-time */
-      createdAt?: string
+      createdAt: string
       /** Format: date-time */
-      updatedAt?: string
+      updatedAt: string
       /**
        * Format: date-time
        * @description 最近一次登录成功时间（v1.7.1 补录只读字段，toView 一直返回；从未登录过为 null）
        */
-      lastLoginAt?: string | null
+      lastLoginAt: string | null
     }
     UserRoleSummary: {
-      id?: string
-      name?: string
-      code?: string
+      id: string
+      name: string
+      code: string
     }
     UserPostSummary: {
-      id?: string
-      name?: string
+      id: string
+      name: string
       /** @enum {string} */
-      category?: 'management' | 'professional' | 'production'
+      category: 'management' | 'professional' | 'production'
       /** @description 是否主岗（至多一条；通讯录主岗展示与公告推送范围用） */
-      isMain?: boolean
+      isMain: boolean
     }
     UserCreateRequest: {
       /** @description 登录账号（1-50 字符，trim 后入库，创建后不可变更） */
@@ -1216,16 +1216,16 @@ export interface components {
       username: string
       email: string
       displayName: string
-      avatar?: string | null
-      phone?: string | null
+      avatar: string | null
+      phone: string | null
       /** @description 个人标签（自助维护，最多 10 个、每个去首尾空格后 1-20 字符、自动去重） */
-      tags?: string[]
+      tags: string[]
       /** @description 个人网站裸域名（v1.5.2，如 baidu.com，可带路径；展示时前端拼 https:// 前缀） */
-      website?: string | null
+      website: string | null
       /** @description GitHub 用户名裸值（v1.5.2，如 baiwumm；展示时前端拼 https://github.com/ 前缀） */
-      githubUsername?: string | null
+      githubUsername: string | null
       /** @description X（Twitter）用户名裸值（v1.5.2，如 baiwumm；展示时前端拼 https://x.com/ 前缀） */
-      xUsername?: string | null
+      xUsername: string | null
       /**
        * @description 账号状态（只读）
        * @enum {string}
@@ -1245,7 +1245,7 @@ export interface components {
        * Format: date-time
        * @description 最近一次登录成功时间（v1.5.0 新增列，登录成功时写入；从未登录过为 null）
        */
-      lastLoginAt?: string | null
+      lastLoginAt: string | null
     }
     AccountProfileUpdateRequest: {
       displayName?: string
@@ -1282,23 +1282,23 @@ export interface components {
       /** @description 用户姓名（display_name） */
       name: string
       /** @description 用户头像 URL（未设置时为 null） */
-      avatar?: string | null
+      avatar: string | null
     }
     Role: {
-      id?: string
-      name?: string
-      code?: string
-      description?: string | null
-      enabled?: boolean
-      sort?: number
+      id: string
+      name: string
+      code: string
+      description: string | null
+      enabled: boolean
+      sort: number
       /** @description 关联用户总数（仅在职且未删除；管理列表接口回填，详情接口不带；总数含 readers 已展示的 3 个） */
       userCount?: number
       /** @description 最近关联用户（按 user_roles.created_at 倒序最多 3 个；管理列表接口回填，总数用 userCount） */
       readers?: components['schemas']['RoleReader'][]
       /** Format: date-time */
-      createdAt?: string
+      createdAt: string
       /** Format: date-time */
-      updatedAt?: string
+      updatedAt: string
     }
     RoleCreateRequest: {
       /** @description 角色名称（未删除记录间唯一，冲突 409 ROLE_NAME_EXISTS） */
@@ -1325,26 +1325,26 @@ export interface components {
       permissions: string
     }
     RoleMenusResponse: {
-      roleId?: string
-      menus?: components['schemas']['RoleMenuPermission'][]
+      roleId: string
+      menus: components['schemas']['RoleMenuPermission'][]
     }
     RoleMenusUpdateRequest: {
       menus: components['schemas']['RoleMenuPermission'][]
     }
     MenuNode: {
-      id?: string
-      label?: string
+      id: string
+      label: string
       i18nKey?: string | null
-      icon?: string
+      icon: string
       to?: string | null
       parentId?: string | null
-      sort?: number
-      keepAlive?: boolean
-      hideInMenu?: boolean
-      enabled?: boolean
-      defaultOpen?: boolean
+      sort: number
+      keepAlive: boolean
+      hideInMenu: boolean
+      enabled: boolean
+      defaultOpen: boolean
       /** @description 该菜单声明的可用按钮位（全量），十进制整数字符串 */
-      permissions?: string
+      permissions: string
       /** @description 当前登录用户在此菜单的实际授权位（登录态返回），十进制整数字符串 */
       userPermissions?: string | null
       children?: components['schemas']['MenuNode'][]
@@ -1413,14 +1413,14 @@ export interface components {
       permissions?: string
     }
     DictType: {
-      id?: string
-      code?: string
-      name?: string
-      description?: string | null
+      id: string
+      code: string
+      name: string
+      description: string | null
       /** Format: date-time */
-      createdAt?: string
+      createdAt: string
       /** Format: date-time */
-      updatedAt?: string
+      updatedAt: string
     }
     DictTypeCreateRequest: {
       /** @description 字典类型编码（全局唯一，冲突 409 DICT_TYPE_CODE_EXISTS；须以字母开头，仅含字母、数字、下划线、中划线） */
@@ -1433,13 +1433,13 @@ export interface components {
       description?: string | null
     }
     DictItem: {
-      id?: string
-      typeCode?: string
-      value?: string
-      label?: string
-      i18nKey?: string | null
-      sort?: number
-      enabled?: boolean
+      id: string
+      typeCode: string
+      value: string
+      label: string
+      i18nKey: string | null
+      sort: number
+      enabled: boolean
     }
     /** @description 字典项挂在路径参数 code 指定的字典类型下（POST /dict/types/{code}/items）， 请求体不含 typeCode（v1.7.1 移除历史冗余字段，实现从未读取）。 */
     DictItemCreateRequest: {
@@ -1465,34 +1465,34 @@ export interface components {
       enabled?: boolean
     }
     Log: {
-      id?: string
+      id: string
       /** @enum {string} */
-      type?: 'operation' | 'login' | 'api' | 'error'
-      userId?: string | null
-      username?: string | null
-      displayName?: string | null
-      email?: string | null
-      avatar?: string | null
-      action?: string
-      ip?: string | null
-      userAgent?: string | null
-      detail?: unknown
+      type: 'operation' | 'login' | 'api' | 'error'
+      userId: string | null
+      username: string | null
+      displayName: string | null
+      email: string | null
+      avatar: string | null
+      action: string
+      ip: string | null
+      userAgent: string | null
+      detail: unknown
       /** Format: date-time */
-      createdAt?: string
+      createdAt: string
     }
     Dept: {
       /** @description 组织 ID（nanoid） */
       id: string
       /** @description 父级组织 ID，顶级（集团）为 null */
-      parentId?: string | null
+      parentId: string | null
       /** @description 组织名称（未删除记录间唯一） */
       name: string
       /** @description 组织编码（未删除记录间唯一，如 DEPT-001） */
-      code?: string | null
+      code: string | null
       /** @description 负责人用户 ID */
-      leaderId?: string | null
+      leaderId: string | null
       /** @description 负责人姓名（left join users.display_name，用户已删除时为 null） */
-      leaderName?: string | null
+      leaderName: string | null
       /** @description 同级排序号，数字越大越靠前 */
       sort: number
       /**
@@ -1501,11 +1501,11 @@ export interface components {
        */
       status: 'enabled' | 'disabled'
       /** @description 直接下级组织数量（未删除） */
-      childCount?: number
+      childCount: number
       /** @description 该组织直接关联的岗位数量（未删除） */
-      postCount?: number
+      postCount: number
       /** @description 该组织直接关联的在职人员数量（删除校验第 3 步口径；因第 1 步已阻断存在下级组织的删除，直接计数与「含下级」语义等价） */
-      userCount?: number
+      userCount: number
       /** Format: date-time */
       createdAt: string
       /** Format: date-time */
@@ -1513,15 +1513,15 @@ export interface components {
     }
     DeptTreeNode: {
       id: string
-      parentId?: string | null
+      parentId: string | null
       name: string
-      code?: string | null
+      code: string | null
       /** @description 负责人用户 ID（v1.6.0 补充；编辑组织弹窗回显负责人需要） */
-      leaderId?: string | null
+      leaderId: string | null
       /** @description 负责人姓名（节点浮窗 / 图谱展示用） */
-      leaderName?: string | null
+      leaderName: string | null
       /** @description 负责人头像 URL（图谱卡片展示用；契约 v1.7.0 补充） */
-      leaderAvatar?: string | null
+      leaderAvatar: string | null
       sort: number
       /**
        * @description 含停用组织（前端可置灰展示），不做停用过滤
@@ -1534,8 +1534,8 @@ export interface components {
     DeptCreateRequest: {
       /** @description 组织名称（未删除记录间唯一） */
       name: string
-      /** @description 组织编码（未删除记录间唯一）；显式空串返回 400 */
-      code?: string
+      /** @description 组织编码（未删除记录间唯一）；null = 不设置编码（v1.14.8 补 nullable，对齐实现），显式空串返回 400 */
+      code?: string | null
       /** @description 父级组织 ID；null 表示创建顶级组织，显式空串返回 400 */
       parentId?: string | null
       /** @description 负责人用户 ID */
@@ -1553,8 +1553,8 @@ export interface components {
     }
     DeptUpdateRequest: {
       name?: string
-      /** @description 组织编码；null 清空，显式空串返回 400 */
-      code?: string
+      /** @description 组织编码；null 清空（v1.14.8 补 nullable，对齐实现），显式空串返回 400 */
+      code?: string | null
       /** @description 变更父级（支持拖拽跨级移动）；null 移动为顶级，显式空串返回 400；不允许移动到自身或自身后代组织下（400 DEPT_PARENT_INVALID） */
       parentId?: string | null
       leaderId?: string | null
@@ -1631,24 +1631,24 @@ export interface components {
       /** @description 姓名 */
       displayName: string
       /** @description 头像 URL */
-      avatar?: string | null
+      avatar: string | null
       /** @description 工号（users.employee_no，v1.6.0 迁移新增字段） */
-      employeeNo?: string | null
+      employeeNo: string | null
       /** @description 所属组织 ID（users.dept_id，未分配组织时为 null） */
-      deptId?: string | null
+      deptId: string | null
       /** @description 所属组织完整路径，如「集团/技术部/前端组」 */
-      deptPath?: string | null
+      deptPath: string | null
       /** @description 主岗 ID（user_post.is_main=1 的岗位；无主岗时为 null） */
-      mainPostId?: string | null
+      mainPostId: string | null
       /** @description 主岗名称 */
-      mainPostName?: string | null
-      phone?: string | null
-      email?: string | null
+      mainPostName: string | null
+      phone: string | null
+      email: string | null
       /**
        * Format: date
        * @description 入职日期（users.entry_date，v1.6.0 迁移新增字段）
        */
-      entryDate?: string | null
+      entryDate: string | null
       /**
        * @description 在职状态（users.employment_status，v1.6.0 迁移新增字段；与账号启停 status 正交，存量 null 值按 employed 输出）
        * @enum {string}
@@ -1665,7 +1665,7 @@ export interface components {
       /** @description 目标 ID（组织 / 岗位 / 用户） */
       targetId: string
       /** @description 目标展示名（列表与详情接口均回填；目标已删除时为 null） */
-      targetName?: string | null
+      targetName: string | null
     }
     /** @description 已读人员摘要（管理列表回填；按已读时间倒序最多 3 个） */
     NoticeReader: {
@@ -1674,20 +1674,20 @@ export interface components {
       /** @description 用户姓名（display_name） */
       name: string
       /** @description 用户头像 URL（未设置时为 null） */
-      avatar?: string | null
+      avatar: string | null
     }
     Notice: {
       id: string
       title: string
       /** @description 富文本内容（Tiptap HTML；渲染端须消毒防 XSS） */
       content?: string
-      publisherId?: string | null
+      publisherId: string | null
       /** @description 发布人姓名（left join users.display_name） */
-      publisherName?: string | null
+      publisherName: string | null
       /** @description 发布人邮箱（发布人被删除时为 null） */
-      publisherEmail?: string | null
+      publisherEmail: string | null
       /** @description 发布人头像（发布人被删除时为 null） */
-      publisherAvatar?: string | null
+      publisherAvatar: string | null
       isTop: boolean
       /**
        * @description draft（含定时未到）/ published / withdrawn（撤回）
@@ -1713,7 +1713,7 @@ export interface components {
        * Format: float
        * @description 已读率（0-100；totalCount 为 0 时为 null）
        */
-      readRate?: number | null
+      readRate: number | null
       /**
        * Format: date-time
        * @description 当前用户首次阅读时间（我的公告列表返回；其它列表场景可能为 null）
@@ -1764,17 +1764,17 @@ export interface components {
     NoticeReadStatEntry: {
       userId: string
       displayName: string
-      username?: string
-      avatar?: string | null
-      deptPath?: string | null
-      mainPostName?: string | null
+      username: string
+      avatar: string | null
+      deptPath: string | null
+      mainPostName: string | null
       /** @enum {string} */
       employmentStatus: 'employed' | 'resigned'
       /**
        * Format: date-time
        * @description 首次阅读时间（未读 Tab 为 null）
        */
-      readAt?: string | null
+      readAt: string | null
     }
     Notification: {
       id: string
@@ -1784,14 +1784,14 @@ export interface components {
        */
       type: 'notice_publish' | 'notice_remind' | 'system'
       title: string
-      content?: string | null
+      content: string | null
       /** @description 点击跳转的前端路由（如公告详情页） */
-      link?: string | null
+      link: string | null
       /**
        * Format: date-time
        * @description 已读时间；null = 未读
        */
-      readAt?: string | null
+      readAt: string | null
       /** Format: date-time */
       createdAt: string
     }
@@ -1845,20 +1845,20 @@ export interface components {
       /** Format: date-time */
       publishTime: string
       /** @description 发布人显示名（发布人已删除或无发布人时为 null） */
-      publisherName?: string | null
+      publisherName: string | null
       /** @description 发布人头像 URL（公开信息，对齐 v1.4.8 日志口径；发布人已删除或未设置头像时为 null） */
-      publisherAvatar?: string | null
+      publisherAvatar: string | null
     }
     StatsLogItem: {
       id: string
       /** @description 操作标识（如 user.create） */
       action: string
       /** @description 操作人用户名（用户已删除时为 null） */
-      username?: string | null
+      username: string | null
       /** @description 操作人显示名 */
-      displayName?: string | null
+      displayName: string | null
       /** @description 操作人头像 URL（公开信息；用户已删除或未设置头像时为 null） */
-      avatar?: string | null
+      avatar: string | null
       /** Format: date-time */
       createdAt: string
     }
@@ -1875,7 +1875,7 @@ export interface components {
     }
   }
   responses: {
-    /** @description 未登录或 token 无效 */
+    /** @description 未登录或 token 无效。会话用户已被删除/停用的残留请求同样 401： account 模块的会话用户缺失校验为 USER_NOT_FOUND（v1.14.8 补录说明）。 */
     Unauthorized: {
       headers: {
         [name: string]: unknown
@@ -1950,7 +1950,7 @@ export interface components {
         'application/json': components['schemas']['Error']
       }
     }
-    /** @description 资源不存在 */
+    /** @description 资源不存在。示例为用户；各资源的具体 code 为： USER_NOT_FOUND（用户）/ ROLE_NOT_FOUND（角色）/ MENU_NOT_FOUND（菜单）/ DICT_TYPE_NOT_FOUND 与 DICT_ITEM_NOT_FOUND（字典，v1.14.8 补录）/ LOG_NOT_FOUND（日志，v1.14.8 补录）/ DEPT_NOT_FOUND（组织）/ POST_NOT_FOUND（岗位）/ NOTICE_NOT_FOUND（公告）/ NOT_FOUND（通用， demo-login 演示池为空等）。各操作的 404 语义见其响应声明与描述。 */
     NotFound: {
       headers: {
         [name: string]: unknown
@@ -2095,7 +2095,15 @@ export interface operations {
           }
         }
       }
-      401: components['responses']['Unauthorized']
+      /** @description refreshToken 无效 / 已过期 / 已被轮换作废 / 已登出撤销（REFRESH_TOKEN_INVALID，v1.14.8 补录）。 令牌缺失或格式非法为 UNAUTHORIZED。 */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
       429: components['responses']['TooManyRequests']
     }
   }
@@ -2621,6 +2629,15 @@ export interface operations {
         }
       }
       404: components['responses']['NotFound']
+      /** @description username 或 email 与现有未删除用户冲突（v1.14.8 补录声明） */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Error']
+        }
+      }
     }
   }
   usersDelete: {
@@ -3168,7 +3185,7 @@ export interface operations {
       }
       401: components['responses']['Unauthorized']
       403: components['responses']['Forbidden']
-      /** @description 路由路径已存在（MENU_TO_EXISTS，to 非空时全局唯一） */
+      /** @description 路由路径已存在（MENU_TO_EXISTS，to 非空时全局唯一；父菜单不存在于 menus 表时为 404 MENU_NOT_FOUND，仅 add-child 路径可达，v1.14.8 补录） */
       409: {
         headers: {
           [name: string]: unknown
@@ -3507,6 +3524,21 @@ export interface operations {
       400: components['responses']['ValidationError']
       401: components['responses']['Unauthorized']
       404: components['responses']['NotFound']
+      /** @description code 与现有未删除字典类型冲突（DICT_TYPE_CODE_EXISTS，v1.14.8 补录声明） */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "code": "DICT_TYPE_CODE_EXISTS",
+           *       "message": "字典类型 code 已存在"
+           *     }
+           */
+          'application/json': components['schemas']['Error']
+        }
+      }
     }
   }
   dictTypesDelete: {
@@ -3574,6 +3606,21 @@ export interface operations {
       }
       401: components['responses']['Unauthorized']
       403: components['responses']['Forbidden']
+      /** @description 路径的字典类型 code 不存在（DICT_TYPE_NOT_FOUND，v1.14.8 补录声明） */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "code": "DICT_TYPE_NOT_FOUND",
+           *       "message": "字典类型不存在"
+           *     }
+           */
+          'application/json': components['schemas']['Error']
+        }
+      }
     }
   }
   dictItemsCreate: {
@@ -3605,6 +3652,21 @@ export interface operations {
       400: components['responses']['ValidationError']
       401: components['responses']['Unauthorized']
       403: components['responses']['Forbidden']
+      /** @description 路径的字典类型 code 不存在（DICT_TYPE_NOT_FOUND，v1.14.8 补录声明） */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          /**
+           * @example {
+           *       "code": "DICT_TYPE_NOT_FOUND",
+           *       "message": "字典类型不存在"
+           *     }
+           */
+          'application/json': components['schemas']['Error']
+        }
+      }
       /** @description 同类型下 value / label 已存在（DICT_ITEM_VALUE_EXISTS / DICT_ITEM_LABEL_EXISTS，v0.9 起 label 亦唯一） */
       409: {
         headers: {
