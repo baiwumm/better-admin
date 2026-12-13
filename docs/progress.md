@@ -2,6 +2,12 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### 契约基建 A3：Playwright 跨端 GUI 冒烟（2026-12-13）
+
+- **做了什么**：`tests/e2e/` Playwright **1.66.0** 精确锁版，Chromium only；四端各一条冒烟（用例保持很小：登录页可达 → demo-login 管理员 → 侧边栏核心菜单 → 用户 / 角色模块页表格骨架 → 命令面板切深色 → 登出回登录页）。**定位全用角色 + 可访问名称**（中文语言包：`用户登录` 标题、「管理员」演示按钮、`搜索菜单` 命令面板入口、「深色」主题项、`退出登录` → `确认退出`），**第一版不新增 data-testid**（§10.2 第 16 项）。目标环境：CI `e2e-smoke` job 本地全栈——React / Vue 经 `VITE_API_BASE_URL` 构建期内联指向本地 Nest 并 `vite preview` 托管，Next / Nuxt 自起服务端，均连演示模式开启的 Nest（冒烟全只读或走演示会话，不产脏数据）；重试 1 次、失败附 trace 与截图、workers=1 用例间不共享状态。另落 `e2e-prod-smoke` 手动触发 workflow（线上四演示站只读冒烟，`playwright.prod.config.ts` 仅换 baseURL，不默认开定时）。
+- **CI**：`e2e-smoke` job（复用 contract 的库准备脚本与 TLS postgres 容器段）+ gate 接线。
+- **验证**：完整验证在 CI 迭代（本机无库无浏览器依赖）；本地 `pnpm exec playwright install` 未跑（Chromium 下载到 CI 首跑时进行）。
+
 ### 契约基建 A2 后半（二）：断言套件落地与 CI contract job（2026-12-13）
 
 - **做了什么**：按已确认的 CASE-PLAN 落地框架无关断言套件（`tests/contract/`）。**依赖定稿**（GAP-REPORT §6 登记）：`ajv` 8.17.1 + 自研 OpenAPI 3.0→JSON Schema 最小转换层（`nullable` 展开为 `type: [T,'null']`、enum 补 null、`additionalProperties: false`、内部 `$ref` 重挂 `$id` 根 schema——真实契约原型验证：62 个 schema 全编译，含 `MenuNode` 递归与 `NoticeDetail` allOf；`gender` 的 nullable+type+enum 组合是原型抓出的转换层缺口，已修正）+ `yaml` 2.7.1（解析契约真源）。**套件结构**：helpers（http 黑盒请求 / contract-schema 校验 / fixtures 按 API 构造夹具并按目标缓存 / coverage 操作覆盖追踪）+ 7 个 spec（system-auth 含限流 R1/R2 与演示池 D2/D3、account 含头像四态、users-permissions 含保护码族与令牌版本联动、roles-menus 含 super_admin 三处保护、dict-logs、org、notices-notifications-stats 含定时发布轮询 X7 与催办频控）+ `zz-coverage` 收尾（77 操作逐目标核对，未覆盖且无豁免即失败，产出 coverage-report.json）。豁免 X1–X8 按清单显式登记在断言里（如 EXPORT label 仅对 Nest 断言中文、`/health` 对 Next/Nuxt 按契约豁免）。
