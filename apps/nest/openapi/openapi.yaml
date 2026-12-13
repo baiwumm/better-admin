@@ -247,7 +247,15 @@ info:
      v1.14.9 文档补录（纯声明补齐）：Dept schema 补 leaderAvatar（可为 null）；
      实现三端 toView 一直返回该字段、DeptTreeNode 早已声明，Dept 此前漏声明导致
      契约测试的 additionalProperties 严格校验失败（GAP-REPORT §8.2）。
-  version: 1.14.9
+     v1.14.10 纯文档与示例补录（无路径 / 结构 / 运行时行为变化）：① 共享 NotFound
+     组件的单值 example 改为五条命名 examples（user / menu / dictType / dictItem / log）——
+     这三组码此前只写在组件描述文字里，机器读不到（契约测试的码扫描与 Java 端的错误码
+     枚举都只能取到 USER_NOT_FOUND）；② 六个列表接口的 sort 参数补说明与默认值
+     （/users、/org/depts、/org/posts、/org/directory、/notices 的 sort + order，以及
+     /menus/tree 的 order）：非白名单值静默回落默认排序列（不报错），order 仅 asc 生效、
+     其余一律降序。白名单与默认列以三端实现核对一致为准，缺省值写进 schema.default。
+     参数名与枚举未变，客户端行为无变化。
+  version: 1.14.10
 
 servers:
   - url: https://api.better-admin.cc/api
@@ -2102,19 +2110,44 @@ components:
             message: 请求过于频繁，请稍后再试
     NotFound:
       description: >
-        资源不存在。示例为用户；各资源的具体 code 为：
+        资源不存在。各资源的具体 code 为：
         USER_NOT_FOUND（用户）/ ROLE_NOT_FOUND（角色）/ MENU_NOT_FOUND（菜单）/
         DICT_TYPE_NOT_FOUND 与 DICT_ITEM_NOT_FOUND（字典，v1.14.8 补录）/
         LOG_NOT_FOUND（日志，v1.14.8 补录）/ DEPT_NOT_FOUND（组织）/
         POST_NOT_FOUND（岗位）/ NOTICE_NOT_FOUND（公告）/ NOT_FOUND（通用，
         demo-login 演示池为空等）。各操作的 404 语义见其响应声明与描述。
+        机器可读示例覆盖用户、菜单、字典类型、字典项、日志五个（v1.14.10 补），
+        其余资源的 code / message 以本节枚举为准。
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
-          example:
-            code: USER_NOT_FOUND
-            message: 用户不存在
+          examples:
+            user:
+              summary: 用户不存在
+              value:
+                code: USER_NOT_FOUND
+                message: 用户不存在
+            menu:
+              summary: 菜单不存在
+              value:
+                code: MENU_NOT_FOUND
+                message: 菜单不存在
+            dictType:
+              summary: 字典类型不存在
+              value:
+                code: DICT_TYPE_NOT_FOUND
+                message: 字典类型不存在
+            dictItem:
+              summary: 字典项不存在
+              value:
+                code: DICT_ITEM_NOT_FOUND
+                message: 字典项不存在
+            log:
+              summary: 日志不存在
+              value:
+                code: LOG_NOT_FOUND
+                message: 日志不存在
 
 paths:
   # ===================== System =====================
@@ -2637,10 +2670,16 @@ paths:
           schema: { type: string, enum: [active, disabled] }
         - name: sort
           in: query
-          schema: { type: string }
+          description: >
+            排序列（v1.14.10 补说明）。白名单：id / username / email / displayName /
+            employeeNo / entryDate / employmentStatus / status / createdAt / updatedAt。
+            非白名单值静默回落默认列 createdAt（不返回 400）；次级按 createdAt 降序、
+            id 降序兜底，保证分页稳定。
+          schema: { type: string, default: createdAt }
         - name: order
           in: query
-          schema: { type: string, enum: [asc, desc] }
+          description: 排序方向（v1.14.10 补说明）。仅 asc 生效，其余值（含缺省）一律降序。
+          schema: { type: string, enum: [asc, desc], default: desc }
       responses:
         '200':
           description: 成功
@@ -3491,6 +3530,9 @@ paths:
           schema: { type: string }
         - name: order
           in: query
+          description: >
+            同级排序方向（v1.14.10 补说明）。树按 sort 排序，asc（缺省）= 排序号升序，
+            desc = 降序。
           schema: { type: string, enum: [asc, desc], default: asc }
       responses:
         '200':
@@ -4171,10 +4213,15 @@ paths:
           schema: { type: string, enum: [enabled, disabled] }
         - name: sort
           in: query
-          schema: { type: string }
+          description: >
+            排序列（v1.14.10 补说明）。白名单：name / code / sort / status / createdAt /
+            updatedAt。非白名单值静默回落默认列 sort（不返回 400）；次级按 createdAt 降序、
+            id 降序兜底，保证分页稳定。
+          schema: { type: string, default: sort }
         - name: order
           in: query
-          schema: { type: string, enum: [asc, desc] }
+          description: 排序方向（v1.14.10 补说明）。仅 asc 生效，其余值（含缺省）一律降序。
+          schema: { type: string, enum: [asc, desc], default: desc }
       responses:
         '200':
           description: 成功
@@ -4481,10 +4528,15 @@ paths:
           schema: { type: string, enum: [enabled, disabled] }
         - name: sort
           in: query
-          schema: { type: string }
+          description: >
+            排序列（v1.14.10 补说明）。白名单：name / category / rank / status / createdAt /
+            updatedAt。非白名单值静默回落默认列 createdAt（不返回 400）；次级按 createdAt
+            降序、id 降序兜底，保证分页稳定。
+          schema: { type: string, default: createdAt }
         - name: order
           in: query
-          schema: { type: string, enum: [asc, desc] }
+          description: 排序方向（v1.14.10 补说明）。仅 asc 生效，其余值（含缺省）一律降序。
+          schema: { type: string, enum: [asc, desc], default: desc }
       responses:
         '200':
           description: 成功
@@ -4759,10 +4811,15 @@ paths:
           schema: { type: string, enum: [employed, resigned, all], default: employed }
         - name: sort
           in: query
-          schema: { type: string }
+          description: >
+            排序列（v1.14.10 补说明）。白名单：username / displayName / employeeNo /
+            entryDate / employmentStatus / createdAt。非白名单值静默回落默认列 createdAt
+            （不返回 400）；次级按 createdAt 降序、id 降序兜底，保证分页稳定。
+          schema: { type: string, default: createdAt }
         - name: order
           in: query
-          schema: { type: string, enum: [asc, desc] }
+          description: 排序方向（v1.14.10 补说明）。仅 asc 生效，其余值（含缺省）一律降序。
+          schema: { type: string, enum: [asc, desc], default: desc }
       responses:
         '200':
           description: 成功
@@ -4807,10 +4864,15 @@ paths:
           schema: { type: string, enum: [draft, published, withdrawn] }
         - name: sort
           in: query
-          schema: { type: string }
+          description: >
+            排序列（v1.14.10 补说明）。白名单：title / status / publishTime / createdAt /
+            updatedAt。非白名单值静默回落默认列 createdAt（不返回 400）。置顶公告恒在前，
+            其次按排序列；次级按 createdAt 降序、id 降序兜底，保证分页稳定。
+          schema: { type: string, default: createdAt }
         - name: order
           in: query
-          schema: { type: string, enum: [asc, desc] }
+          description: 排序方向（v1.14.10 补说明）。仅 asc 生效，其余值（含缺省）一律降序。
+          schema: { type: string, enum: [asc, desc], default: desc }
       responses:
         '200':
           description: 成功

@@ -364,7 +364,7 @@ CONTRACT_USER=admin CONTRACT_PASSWORD="$(grep -m1 '^CONTRACT_PASSWORD=' ../nest/
   node scripts/contract-diff.mjs https://nuxt.better-admin.cc/api https://api.better-admin.cc/api
 ```
 
-- 即台账既定的「双端契约冒烟上线后全量跑」：openapi v1.14.9 全部只读 GET（31 步）对**线上地址**做结构 diff。
+- 即台账既定的「双端契约冒烟上线后全量跑」：openapi v1.14.10 全部只读 GET（31 步）对**线上地址**做结构 diff。
 - 退出码 0 = 一致（`/permissions` label 中英文为已登记既有差异，自动放行）。
 - 结果记入下表：
 

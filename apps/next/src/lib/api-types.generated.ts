@@ -1952,18 +1952,12 @@ export interface components {
         "application/json": components["schemas"]["Error"];
       };
     };
-    /** @description 资源不存在。示例为用户；各资源的具体 code 为： USER_NOT_FOUND（用户）/ ROLE_NOT_FOUND（角色）/ MENU_NOT_FOUND（菜单）/ DICT_TYPE_NOT_FOUND 与 DICT_ITEM_NOT_FOUND（字典，v1.14.8 补录）/ LOG_NOT_FOUND（日志，v1.14.8 补录）/ DEPT_NOT_FOUND（组织）/ POST_NOT_FOUND（岗位）/ NOTICE_NOT_FOUND（公告）/ NOT_FOUND（通用， demo-login 演示池为空等）。各操作的 404 语义见其响应声明与描述。 */
+    /** @description 资源不存在。各资源的具体 code 为： USER_NOT_FOUND（用户）/ ROLE_NOT_FOUND（角色）/ MENU_NOT_FOUND（菜单）/ DICT_TYPE_NOT_FOUND 与 DICT_ITEM_NOT_FOUND（字典，v1.14.8 补录）/ LOG_NOT_FOUND（日志，v1.14.8 补录）/ DEPT_NOT_FOUND（组织）/ POST_NOT_FOUND（岗位）/ NOTICE_NOT_FOUND（公告）/ NOT_FOUND（通用， demo-login 演示池为空等）。各操作的 404 语义见其响应声明与描述。 机器可读示例覆盖用户、菜单、字典类型、字典项、日志五个（v1.14.10 补）， 其余资源的 code / message 以本节枚举为准。 */
     NotFound: {
       headers: {
         [name: string]: unknown;
       };
       content: {
-        /**
-         * @example {
-         *       "code": "USER_NOT_FOUND",
-         *       "message": "用户不存在"
-         *     }
-         */
         "application/json": components["schemas"]["Error"];
       };
     };
@@ -2428,7 +2422,9 @@ export interface operations {
         pageSize?: 10 | 20 | 30 | 40 | 50;
         search?: string;
         status?: "active" | "disabled";
+        /** @description 排序列（v1.14.10 补说明）。白名单：id / username / email / displayName / employeeNo / entryDate / employmentStatus / status / createdAt / updatedAt。 非白名单值静默回落默认列 createdAt（不返回 400）；次级按 createdAt 降序、 id 降序兜底，保证分页稳定。 */
         sort?: string;
+        /** @description 排序方向（v1.14.10 补说明）。仅 asc 生效，其余值（含缺省）一律降序。 */
         order?: "asc" | "desc";
       };
       header?: never;
@@ -3208,6 +3204,7 @@ export interface operations {
     parameters: {
       query?: {
         search?: string;
+        /** @description 同级排序方向（v1.14.10 补说明）。树按 sort 排序，asc（缺省）= 排序号升序， desc = 降序。 */
         order?: "asc" | "desc";
       };
       header?: never;
@@ -3900,7 +3897,9 @@ export interface operations {
         /** @description 组织名称 / 编码模糊搜索 */
         keyword?: string;
         status?: "enabled" | "disabled";
+        /** @description 排序列（v1.14.10 补说明）。白名单：name / code / sort / status / createdAt / updatedAt。非白名单值静默回落默认列 sort（不返回 400）；次级按 createdAt 降序、 id 降序兜底，保证分页稳定。 */
         sort?: string;
+        /** @description 排序方向（v1.14.10 补说明）。仅 asc 生效，其余值（含缺省）一律降序。 */
         order?: "asc" | "desc";
       };
       header?: never;
@@ -4172,7 +4171,9 @@ export interface operations {
         keyword?: string;
         category?: "management" | "professional" | "production";
         status?: "enabled" | "disabled";
+        /** @description 排序列（v1.14.10 补说明）。白名单：name / category / rank / status / createdAt / updatedAt。非白名单值静默回落默认列 createdAt（不返回 400）；次级按 createdAt 降序、id 降序兜底，保证分页稳定。 */
         sort?: string;
+        /** @description 排序方向（v1.14.10 补说明）。仅 asc 生效，其余值（含缺省）一律降序。 */
         order?: "asc" | "desc";
       };
       header?: never;
@@ -4482,7 +4483,9 @@ export interface operations {
         keyword?: string;
         /** @description 在职状态筛选；缺省 employed（离职人员默认不展示） */
         employmentStatus?: "employed" | "resigned" | "all";
+        /** @description 排序列（v1.14.10 补说明）。白名单：username / displayName / employeeNo / entryDate / employmentStatus / createdAt。非白名单值静默回落默认列 createdAt （不返回 400）；次级按 createdAt 降序、id 降序兜底，保证分页稳定。 */
         sort?: string;
+        /** @description 排序方向（v1.14.10 补说明）。仅 asc 生效，其余值（含缺省）一律降序。 */
         order?: "asc" | "desc";
       };
       header?: never;
@@ -4515,7 +4518,9 @@ export interface operations {
         /** @description 标题模糊搜索 */
         keyword?: string;
         status?: "draft" | "published" | "withdrawn";
+        /** @description 排序列（v1.14.10 补说明）。白名单：title / status / publishTime / createdAt / updatedAt。非白名单值静默回落默认列 createdAt（不返回 400）。置顶公告恒在前， 其次按排序列；次级按 createdAt 降序、id 降序兜底，保证分页稳定。 */
         sort?: string;
+        /** @description 排序方向（v1.14.10 补说明）。仅 asc 生效，其余值（含缺省）一律降序。 */
         order?: "asc" | "desc";
       };
       header?: never;
