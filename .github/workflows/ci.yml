@@ -487,7 +487,7 @@ jobs:
 
       - name: Run GUI smoke
         working-directory: tests
-        run: pnpm exec playwright test --config playwright.config.ts --project=react --project=vue --project=next --project=nuxt
+        run: pnpm exec playwright test --config e2e/playwright.config.ts --project=react --project=vue --project=next --project=nuxt
 
       - name: Dump server logs on failure
         if: failure()

@@ -38,4 +38,4 @@ jobs:
 
       - name: Run prod smoke
         working-directory: tests
-        run: pnpm exec playwright test --config playwright.prod.config.ts --project=react --project=vue --project=next --project=nuxt
+        run: pnpm exec playwright test --config e2e/playwright.prod.config.ts --project=react --project=vue --project=next --project=nuxt
