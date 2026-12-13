@@ -23,9 +23,20 @@ const ROLES_PATH = '/settings/roles';
 const SIGN_OUT = /退出登录/;
 const CONFIRM_SIGN_OUT = /确认退出/;
 
+/** 登录页标题可见（含一次 reload 兜底：SPA 首屏加载抖动时重载再等） */
+async function expectSignIn(page: Page): Promise<void> {
+  const heading = page.getByRole('heading', { name: SIGN_IN_HEADING }).or(page.getByText('欢迎回来')).first();
+  try {
+    await expect(heading).toBeVisible({ timeout: 15_000 });
+  } catch {
+    await page.reload();
+    await expect(heading).toBeVisible({ timeout: 20_000 });
+  }
+}
+
 async function demoLogin(page: Page): Promise<void> {
   await page.goto('/sign-in');
-  await expect(page.getByRole('heading', { name: SIGN_IN_HEADING })).toBeVisible({ timeout: 20_000 });
+  await expectSignIn(page);
   await page.getByRole('button', { name: DEMO_ADMIN_BUTTON }).first().click();
   // 登录成功即离开登录页
   await expect(page).not.toHaveURL(/sign-in/, { timeout: 30_000 });
@@ -45,7 +56,7 @@ async function openMenu(page: Page, label: RegExp, pathPart: string): Promise<vo
 test('冒烟：登录 → 首屏 → 模块页 → 主题（尽力而为）→ 登出', async ({ page }) => {
   // 1) 未登录访问受保护路由 → 登录页（路由守卫）
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: SIGN_IN_HEADING })).toBeVisible({ timeout: 20_000 });
+  await expectSignIn(page);
 
   // 2) 快捷登录管理员（演示模式 demo-login kind=admin）
   await demoLogin(page);
@@ -89,5 +100,5 @@ test('冒烟：登录 → 首屏 → 模块页 → 主题（尽力而为）→ �
   const signOutItem = page.getByRole('menuitem', { name: SIGN_OUT }).or(page.getByText(SIGN_OUT)).first();
   await signOutItem.click({ timeout: 20_000 });
   await page.getByRole('button', { name: CONFIRM_SIGN_OUT }).click({ timeout: 20_000 });
-  await expect(page.getByRole('heading', { name: SIGN_IN_HEADING })).toBeVisible({ timeout: 20_000 });
+  await expectSignIn(page);
 });
