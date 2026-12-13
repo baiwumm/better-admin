@@ -48,7 +48,8 @@ test('冒烟：登录 → 首屏 → 模块页 → 主题（尽力而为）→ �
   // 2) 快捷登录管理员（演示模式 demo-login kind=admin）
   await demoLogin(page);
 
-  // 3) 侧边栏核心菜单
+  // 3) 侧边栏核心菜单：先展开「系统管理」父级（子项未展开时不渲染）
+  await page.getByText(MENU_SYSTEM).first().click();
   await expect(page.getByText(MENU_USERS).first()).toBeVisible({ timeout: 20_000 });
 
   // 4) 模块页一：用户管理

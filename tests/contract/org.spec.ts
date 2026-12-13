@@ -69,6 +69,7 @@ describe.each(TARGETS)('[$name] 组织中心（主实例）', ({ name, main }) =
 
     // 清理
     const del = await request(main, 'DELETE', `/org/depts/${id}`, { token: fx.adminToken });
+    hit(target, 'deptsDelete');
     expectEnvelope(del);
   });
 
@@ -102,6 +103,7 @@ describe.each(TARGETS)('[$name] 组织中心（主实例）', ({ name, main }) =
     expectError(cycle, 400, 'DEPT_PARENT_INVALID');
 
     await expectEnvelope(await request(main, 'DELETE', `/org/depts/${childId}`, { token: fx.adminToken }));
+    hit(target, 'deptsDelete');
     await expectEnvelope(await request(main, 'DELETE', `/org/depts/${otherId}`, { token: fx.adminToken }));
   });
 

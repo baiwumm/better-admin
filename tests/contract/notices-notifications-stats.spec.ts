@@ -150,6 +150,17 @@ describe.each(TARGETS)('[$name] Notices + Notifications + Stats（主实例）',
 
   it('notifications：列表 + 全部已读 + 单条已读', async () => {
     const fx = await fixture(target);
+    // 兜底：先给受限用户发一条公告，确保站内信列表非空（MarkRead 才有对象）
+    expectEnvelope(
+      await request(main, 'POST', '/notices', {
+        token: fx.adminToken,
+        body: {
+          title: `契约通知_${stamp()}`,
+          content: '<p>站内信兜底</p>',
+          scopeTargets: [{ scopeType: 'user', targetId: fx.viewerUserId, targetName: null }],
+        },
+      }),
+    );
     const list = await request(main, 'GET', '/notifications', {
       token: fx.viewerToken,
       query: { page: '1', pageSize: '20' },
