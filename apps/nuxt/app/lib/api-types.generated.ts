@@ -1493,6 +1493,8 @@ export interface components {
       leaderId: string | null
       /** @description 负责人姓名（left join users.display_name，用户已删除时为 null） */
       leaderName: string | null
+      /** @description 负责人头像 URL（v1.14.9 补录：实现 toView 一直返回，DeptTreeNode 早有该字段而 Dept 漏声明） */
+      leaderAvatar: string | null
       /** @description 同级排序号，数字越大越靠前 */
       sort: number
       /**

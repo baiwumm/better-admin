@@ -2,6 +2,15 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### 契约基建 A2 收尾：GAP-REPORT §8 三处缺口全部修复（2026-12-13）
+
+- **背景**：用户验收 PR #37 时要求「合入前任务全部闭环」，授权修复契约套件实测发现的三处缺口（原先只登记未改）。
+- **§8.1 安全面（实现缺陷）**：Nest `users.service.ts` 三处写操作（`POST /users`、`PUT /users/{id}`、`PUT /users/{id}/status`）此前用事务 `returning()` 整行经 `toView(...row)` 展开，响应泄漏 `passwordHash` / `tokenVersion` / `deletedAt`。改为**统一走读路径组装**（`return this.findOne(id)`，读路径用 `.select(USER_COLUMNS)` 显式投影）；`toView` 仍服务读路径，事务返回值不再进入响应。套件恢复严格 `expectSchema('User', ...)`。
+- **§8.2 契约文档缺口**：`Dept` schema 补 `leaderAvatar`（`string` / `nullable`，进 `required`）——三端 `toView` 一直返回、`DeptTreeNode` 早已声明而 `Dept` 漏声明。契约 **v1.14.8 → v1.14.9**（纯声明补齐），版本出处 8 处同步（`setVersion`、AGENTS §19、nest README、requirements、runbook、openapi-design 变更表 v1.8、文档站两处），四端重新生成类型。套件恢复严格 `expectSchema('Dept', ...)`。
+- **§8.3 失败码口径**：三端（Nest / Next / Nuxt）头像存储**缺凭据**分支原先抛通用 `Error` → 响应退化为 `500 INTERNAL_ERROR`；统一改为契约声明的 `500 AVATAR_UPLOAD_FAILED`（Nest `InternalServerErrorException`、Next / Nuxt `ServerApiError`）。套件恢复 `expectError(upload, 500, 'AVATAR_UPLOAD_FAILED')`。
+- **验证（本地）**：Nest `build` / 改动文件 eslint 0 error；四端重新生成类型后 `tsc` / `vue-tsc` / `typecheck` 0 error、测试全过、改动文件 eslint 0 error；`GAP-REPORT §8` 标记三项全部修复，`expectSchemaIgnoring` 登记全部撤销。
+- **状态**：三项缺口闭环，随 PR #37 推送后由 CI（contract / e2e-smoke / app 矩阵）复验。
+
 ### 契约基建 A3：Playwright 跨端 GUI 冒烟（2026-12-13）
 
 - **做了什么**：`tests/e2e/` Playwright **1.66.0** 精确锁版，Chromium only；四端同跑一条主干冒烟（登录页可达 → demo-login 管理员 → 侧边栏「系统管理」展开 → 用户 / 角色模块页 → 登出回登录页）。定位全部用角色 + 可访问名称（中文语言包；标题文案是 `auth.signIn.welcome`「欢迎回来」而非「用户登录」，四端一致），**不新增 data-testid**（§10.2 第 16 项）。**表格断言兼容双角色**：HeroUI Table 经 react-aria 渲染 `role=grid`、Vue / Nuxt 的 UTable 是原生 `table`，用 `.or()` 同时接受。**主题切换为「尽力而为」**：四端主题控件形态不同（React / Next 在头部抽屉、Vue / Nuxt 在偏好抽屉的选项网格），失败只记 `test.info().annotations`（`theme-toggle`）不判失败，已知限制见 `tests/e2e/README.md`。CI `e2e-smoke` job：TLS postgres + 三库迁移 / seed / 演示池 → Nest（演示模式）+ React / Vue（`VITE_API_BASE_URL` 构建期内联 + `vite preview`）+ Next / Nuxt 自起服务端；重试 1 次、失败附 trace 与截图、workers=1。另落 `e2e-prod-smoke` 手动触发 workflow（线上四演示站只读冒烟，仅换 baseURL）。

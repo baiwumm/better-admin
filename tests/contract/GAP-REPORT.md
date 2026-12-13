@@ -124,9 +124,9 @@
 4. **required 最终清单**：初版 §1.1 的 `User` 建议中 tags 曾标注「不进 required」，执行时修正为进（键恒在、值可 null，`nullable: true`）；`Notice.readers` 保持可选（初版正确）。
 5. 方法论沉淀（防复发）：码→状态必须**逐抛出点**判定，不能取全仓首个命中（`USER_NOT_FOUND` 在 account 域是 401、org 域是 400、users 域是 404）；「service 方法闭包抛错」对 create 类路由会经由末尾的 `findOne(row.id)` 与共享 helper 产生不可达归因，逐一可达性核验后才写入契约。
 
-## 8. 套件运行发现的新缺口（2026-12-13，待裁决）
+## 8. 套件运行发现的新缺口（2026-12-13 发现，同日全部修复）
 
-> 以下两项由契约测试套件在 CI 实测抓出，**均未自行修改**（实现侧改动属 apps/nest、会触发线上部署；契约侧改动需评估五端）。套件已用 `expectSchemaIgnoring` 显式登记并注释，修复后删除该参数即可恢复严格校验。
+> 以下三项由契约测试套件在 CI 实测抓出，**均先登记、经用户授权后修复**（2026-12-13）：§8.1 改 Nest 三处写操作走读路径组装；§8.2 契约升 v1.14.9 补 `Dept.leaderAvatar`；§8.3 三端缺凭据分支统一抛 `AVATAR_UPLOAD_FAILED`。套件的 `expectSchemaIgnoring` 登记已全部撤销，恢复严格 `expectSchema`。
 
 ### 8.1 Nest 写操作响应泄漏 `passwordHash`（实现缺陷，建议尽快修）
 

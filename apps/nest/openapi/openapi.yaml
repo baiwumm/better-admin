@@ -244,7 +244,10 @@ info:
      更新补 404 / 409 声明；③ PUT /users/{id} 补 409（USERNAME_EXISTS / EMAIL_EXISTS）；
      ④ DeptCreateRequest.code / DeptUpdateRequest.code 补 nullable: true
      （实现一直接受并区分 null：创建 = 不设置编码 / 更新 = 清空，四端业务代码均以 null 提交）。
-  version: 1.14.8
+     v1.14.9 文档补录（纯声明补齐）：Dept schema 补 leaderAvatar（可为 null）；
+     实现三端 toView 一直返回该字段、DeptTreeNode 早已声明，Dept 此前漏声明导致
+     契约测试的 additionalProperties 严格校验失败（GAP-REPORT §8.2）。
+  version: 1.14.9
 
 servers:
   - url: https://api.better-admin.cc/api
@@ -1336,7 +1339,7 @@ components:
     # ---------- 组织中心（v1.6.0 阶段 1/2） ----------
     Dept:
       type: object
-      required: [id, parentId, name, code, leaderId, leaderName, sort, status, childCount, postCount, userCount, createdAt, updatedAt]
+      required: [id, parentId, name, code, leaderId, leaderName, leaderAvatar, sort, status, childCount, postCount, userCount, createdAt, updatedAt]
       properties:
         id:
           type: string
@@ -1360,6 +1363,10 @@ components:
           type: string
           nullable: true
           description: 负责人姓名（left join users.display_name，用户已删除时为 null）
+        leaderAvatar:
+          type: string
+          nullable: true
+          description: 负责人头像 URL（v1.14.9 补录：实现 toView 一直返回，DeptTreeNode 早有该字段而 Dept 漏声明）
         sort:
           type: integer
           description: 同级排序号，数字越大越靠前
