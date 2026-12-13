@@ -74,11 +74,20 @@ test('冒烟：登录 → 首屏 → 模块页 → 主题（尽力而为）→ �
       type: 'theme-toggle',
       description: '未找到跨端一致的主题切换入口，已跳过（四端控件位置不同，登记为已知限制）',
     });
+  } finally {
+    // 主题步骤可能留下命令面板 / 下拉浮层：ESC 兜底关闭，避免遮罩挡住后续点击
+    await page.keyboard.press('Escape').catch(() => {});
+    await page.keyboard.press('Escape').catch(() => {});
   }
 
   // 7) 登出：用户下拉（触发器含演示管理员姓名）→ 退出登录 → 二次确认 → 回登录页
-  await page.getByText(DEMO_ADMIN_DISPLAY_NAME).first().click();
-  await page.getByText(SIGN_OUT).first().click();
-  await page.getByRole('button', { name: CONFIRM_SIGN_OUT }).click();
+  const userTrigger = page
+    .getByRole('button', { name: DEMO_ADMIN_DISPLAY_NAME })
+    .or(page.getByText(DEMO_ADMIN_DISPLAY_NAME))
+    .first();
+  await userTrigger.click({ timeout: 20_000 });
+  const signOutItem = page.getByRole('menuitem', { name: SIGN_OUT }).or(page.getByText(SIGN_OUT)).first();
+  await signOutItem.click({ timeout: 20_000 });
+  await page.getByRole('button', { name: CONFIRM_SIGN_OUT }).click({ timeout: 20_000 });
   await expect(page.getByRole('heading', { name: SIGN_IN_HEADING })).toBeVisible({ timeout: 20_000 });
 });
