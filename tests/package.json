@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "test": "vitest run",
-    "test:contract": "vitest run --include contract/**/*.spec.ts"
+    "test:contract": "vitest run --include contract/**/*.spec.ts",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
     "ajv": "8.17.1",

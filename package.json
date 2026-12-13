@@ -33,5 +33,8 @@
   "scripts": {
     "sync-versions": "node scripts/sync-versions.mjs",
     "check:isomorphic": "node scripts/check-isomorphic-drift.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0"
   }
 }
