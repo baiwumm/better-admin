@@ -1,0 +1,51 @@
+# 线上四演示站的 GUI 只读冒烟（手动触发，不默认开定时——§10.2 第 16 项：
+# 对线上跑会反复登录演示账号产生会话与日志记录，由人按需触发）。
+# 用例与 CI 本地冒烟共用 tests/e2e/smoke.spec.ts；仅 baseURL 换成线上演示站。
+name: e2e-prod-smoke
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: e2e-prod-smoke
+  cancel-in-progress: false
+
+jobs:
+  prod-smoke:
+    name: prod smoke（四演示站只读）
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 11
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: tests/pnpm-lock.yaml
+
+      - name: Install
+        working-directory: tests
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Chromium
+        working-directory: tests
+        run: pnpm exec playwright install chromium --with-deps
+
+      - name: Run prod smoke
+        working-directory: tests
+        run: pnpm exec playwright test --config e2e/playwright.prod.config.ts --project=react --project=vue --project=next --project=nuxt
+
+      # 失败时附 HTML 报告（含 trace 与截图）。产物名带运行序号，避免重跑时同名冲突。
+      - name: Upload failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: prod-smoke-failure-${{ github.run_id }}-${{ github.run_attempt }}
+          path: tests/playwright-report-prod/
+          if-no-files-found: ignore
+          retention-days: 14

@@ -65,8 +65,11 @@ function getClient(): SupabaseClient {
   const key = process.env.SUPABASE_SECRET_KEY;
 
   if (!url || !key) {
-    throw new Error(
-      "[avatar-storage] SUPABASE_URL / SUPABASE_SECRET_KEY 未设置，无法上传头像",
+    // 与 Storage 写入失败同码：契约该端点 500 声明 AVATAR_UPLOAD_FAILED（GAP-REPORT §8.3）
+    throw new ServerApiError(
+      500,
+      "AVATAR_UPLOAD_FAILED",
+      "头像上传失败，请稍后重试",
     );
   }
 

@@ -53,9 +53,12 @@ export class AvatarStorageService {
     const url = process.env.SUPABASE_URL;
     const key = process.env.SUPABASE_SECRET_KEY;
     if (!url || !key) {
-      throw new Error(
-        '[avatar-storage] SUPABASE_URL / SUPABASE_SECRET_KEY 未设置，无法上传头像',
-      );
+      // 与 Storage 写入失败同码：契约该端点 500 声明 AVATAR_UPLOAD_FAILED（GAP-REPORT §8.3），
+      // 缺凭据属同一失败语义，不应退化为通用 INTERNAL_ERROR
+      throw new InternalServerErrorException({
+        code: 'AVATAR_UPLOAD_FAILED',
+        message: '头像上传失败，请稍后重试',
+      });
     }
     this.client = createClient(url, key, { auth: { persistSession: false } });
     return this.client;

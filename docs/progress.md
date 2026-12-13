@@ -2,6 +2,103 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### 契约基建验收补强：验证结果与达标状态（2026-12-14）
+
+- **CI（提交 8838946，41 提交）**：**31/31 job 全绿**。`contract`：三目标 **77/77 操作覆盖**、**158 个用例通过**（新增排序用例与 X4 收紧后）；`e2e-smoke`：**4 passed（24.5s）、无重试**，主题切换改为硬断言后不再有跳过标注；四端 `check:api-types` 全绿（生成物与契约一致）；**CodeQL 转绿**（动态 RegExp 拼接已消除）。
+- **稳定性**：同一提交连续 5 次运行（首跑 + rerun 4 次）**5/5 全绿**，contract 与 e2e-smoke 均稳定复现。
+- **线上只读冒烟**：本机用线上配置（`playwright.prod.config.ts`，复用已装的 Chromium）对四个演示站实跑 **4 passed（28.8s）**——证明 Ctrl+K 主题步骤与「显示名取自 `/auth/demo-login` 响应」的定位在生产环境成立。workflow 自身要等合入默认分支后才能 `workflow_dispatch`。
+- **GitGuardian**：仍报 7 处（41 提交内），与验收时一致——全部是 CI 容器口令 `postgres`（`POSTGRES_PASSWORD` / `PGPASSWORD` / 连接串）与一处类型定义，**误报**；非必需检查，需在 GitGuardian 面板标记忽略（或知悉即可）。
+- **状态**：阶段一达合入前标准，**分支 `feat/contract-foundation` 停在最新提交全绿状态，等用户「合入」**。
+
+### 契约基建验收补强：阶段一达「可合入」标准（2026-12-13）
+
+- **背景**：用户验收 PR #37 时要求「全部修完、达到合入前标准再等指令」。按验收结论逐项修复，涉及契约、测试资产、CI 与文档四块；**不合入**，等用户指令。
+- **契约 v1.14.9 → v1.14.10（纯文档与示例补录，无运行时行为变化）**：① 共享 `NotFound` 组件的单值 `example` 改为五条命名 `examples`（user / menu / dictType / dictItem / log）——`MENU_NOT_FOUND` / `DICT_ITEM_NOT_FOUND` / `LOG_NOT_FOUND` 此前只写在描述文字里，机器读不到；② 六个列表接口的 `sort` / `order` 参数补说明与默认值（`/users`、`/org/depts`、`/org/posts`、`/org/directory`、`/notices` 的 `sort` + `order`，`/menus/tree` 的 `order`）：白名单、非白名单值静默回落默认列、`order` 仅 `asc` 生效，默认列写进 `schema.default`。版本出处 9 处同步（`setVersion`、AGENTS §19、nest README、requirements、runbook、openapi-design 变更表 v1.9、文档站 api.mdx / roadmap.mdx、文档站图表 `diagrams.tsx` 的 v1.14.6 漏更），四端重新生成类型（生成物仅多参数注释，类型零变化）。
+- **GUI 冒烟的两处硬伤修复**：① 主题切换原先用 `/搜索菜单|命令/` 找入口按钮，与四端实际可访问名称都不匹配，**四端一直在静默跳过**；改为 Ctrl+K 打开命令面板（React / Next 页头监听、Vue / Nuxt 为 Nuxt UI 内置快捷键）、点 `role=option` 的「深色」、轮询断言 `<html>` 带 `dark` 类，**改为硬断言**；② 登出步骤原依赖写死的「契约演示管理员」，线上演示库没有该账号（admin 池是随机一人）；改为截获 `/auth/demo-login` 响应、取 `data.user.displayName` 定位用户菜单——CI 与线上因此共用同一份用例。顺带用谓词断言 URL（不再拼接 `RegExp`），消除 CodeQL `js/incomplete-sanitization` 告警。
+- **契约套件**：补齐列表排序用例（users / depts / posts / directory / notices）：唯一列下「asc 的逆序 = desc」+ 非白名单值回落默认列，判据与数据库 collation 无关；公告另断言「置顶恒在前」。X4（`/health` 仅 Nest）由「404 / 非 JSON / 200 任一即过」收紧为「不得出现契约成功信封 + 状态 404」。删除死代码 `expectSchemaIgnoring`。**统计日界仍不做黑盒断言**（黑盒无法控时，零点附近必偶发；由 Nest e2e 白盒保证），已在 README 与 CASE-PLAN 写明。
+- **CI 与仓库卫生**：`contract` / `e2e-smoke` / 线上冒烟失败时上传现场产物（服务日志、覆盖报告、Playwright HTML 报告；产物名带 `run_id` + `run_attempt`，重跑不冲突）；Dependabot 覆盖 `/tests`；`coverage-report.json` 停止入库（本为陈旧占位且被 .gitignore 忽略）；**移除根 `package.json` 里误加的 `@playwright/test` 开发依赖**（无引用，违反 AGENTS §3「仅元数据」），并清掉根目录误装留下的 `node_modules` / `pnpm-lock.yaml`。
+- **未改动的判断**：`apps/nest` 仅 `main.ts` 版本号一行（无业务代码改动）；三处已修缺口的运行行为变化（头像 200、写操作不再泄漏内部字段、`AVATAR_UPLOAD_FAILED`）随本次合入生效。
+
+### 契约基建 A2 收尾：GAP-REPORT §8 三处缺口全部修复（2026-12-13）
+
+
+- **背景**：用户验收 PR #37 时要求「合入前任务全部闭环」，授权修复契约套件实测发现的三处缺口（原先只登记未改）。
+- **§8.1 安全面（实现缺陷）**：Nest `users.service.ts` 三处写操作（`POST /users`、`PUT /users/{id}`、`PUT /users/{id}/status`）此前用事务 `returning()` 整行经 `toView(...row)` 展开，响应泄漏 `passwordHash` / `tokenVersion` / `deletedAt`。改为**统一走读路径组装**（`return this.findOne(id)`，读路径用 `.select(USER_COLUMNS)` 显式投影）；`toView` 仍服务读路径，事务返回值不再进入响应。套件恢复严格 `expectSchema('User', ...)`。
+- **§8.2 契约文档缺口**：`Dept` schema 补 `leaderAvatar`（`string` / `nullable`，进 `required`）——三端 `toView` 一直返回、`DeptTreeNode` 早已声明而 `Dept` 漏声明。契约 **v1.14.8 → v1.14.9**（纯声明补齐），版本出处 8 处同步（`setVersion`、AGENTS §19、nest README、requirements、runbook、openapi-design 变更表 v1.8、文档站两处），四端重新生成类型。套件恢复严格 `expectSchema('Dept', ...)`。
+- **§8.3 失败码口径**：三端（Nest / Next / Nuxt）头像存储**缺凭据**分支原先抛通用 `Error` → 响应退化为 `500 INTERNAL_ERROR`；统一改为契约声明的 `500 AVATAR_UPLOAD_FAILED`（Nest `InternalServerErrorException`、Next / Nuxt `ServerApiError`）。套件恢复 `expectError(upload, 500, 'AVATAR_UPLOAD_FAILED')`。
+- **验证（本地）**：Nest `build` / 改动文件 eslint 0 error；四端重新生成类型后 `tsc` / `vue-tsc` / `typecheck` 0 error、测试全过、改动文件 eslint 0 error；`GAP-REPORT §8` 标记三项全部修复，`expectSchemaIgnoring` 登记全部撤销。
+- **状态**：三项缺口闭环。CI 复验：缺口修复轮（run 49115367844）**31/31 job 全绿**；随后对该 run rerun 4 次做 A3 的「连续 5 次 PR 运行无偶发失败」验收，结果 **5/5 全绿**（contract 三目标与 e2e-smoke 四端稳定复现）。
+
+### 契约基建 A3：Playwright 跨端 GUI 冒烟（2026-12-13）
+
+- **做了什么**：`tests/e2e/` Playwright **1.66.0** 精确锁版，Chromium only；四端同跑一条主干冒烟（登录页可达 → demo-login 管理员 → 侧边栏「系统管理」展开 → 用户 / 角色模块页 → 登出回登录页）。定位全部用角色 + 可访问名称（中文语言包；标题文案是 `auth.signIn.welcome`「欢迎回来」而非「用户登录」，四端一致），**不新增 data-testid**（§10.2 第 16 项）。**表格断言兼容双角色**：HeroUI Table 经 react-aria 渲染 `role=grid`、Vue / Nuxt 的 UTable 是原生 `table`，用 `.or()` 同时接受。**主题切换为「尽力而为」**：四端主题控件形态不同（React / Next 在头部抽屉、Vue / Nuxt 在偏好抽屉的选项网格），失败只记 `test.info().annotations`（`theme-toggle`）不判失败，已知限制见 `tests/e2e/README.md`。CI `e2e-smoke` job：TLS postgres + 三库迁移 / seed / 演示池 → Nest（演示模式）+ React / Vue（`VITE_API_BASE_URL` 构建期内联 + `vite preview`）+ Next / Nuxt 自起服务端；重试 1 次、失败附 trace 与截图、workers=1。另落 `e2e-prod-smoke` 手动触发 workflow（线上四演示站只读冒烟，仅换 baseURL）。
+- **演示池补充**：`setup-contract-env.sh` 给演示管理员角色（`sys_admin`）按菜单声明位补 `role_menus` 全量授权——否则 demo-login 登录后侧边栏为空（GUI 冒烟「系统管理」不可见的根因）。
+- **验证**：CI `e2e-smoke` 与 `contract` 同轮全绿。
+
+### 契约基建 A2 后半（二）：断言套件落地与 CI contract job（2026-12-13）
+
+- **做了什么**：按已确认的 CASE-PLAN 落地框架无关断言套件（`tests/contract/`）。**依赖定稿**（GAP-REPORT §6 登记）：`ajv` 8.17.1 + 自研 OpenAPI 3.0→JSON Schema 最小转换层（`nullable` 展开为 `type: [T,'null']`、enum 补 null、`additionalProperties: false`、内部 `$ref` 重挂 `$id` 根 schema——真实契约原型验证：62 个 schema 全编译，含 `MenuNode` 递归与 `NoticeDetail` allOf；`gender` 的 nullable+type+enum 组合是原型抓出的转换层缺口，已修正）+ `yaml` 2.7.1（解析契约真源）。**套件结构**：helpers（http 黑盒请求 / contract-schema 校验 / fixtures 按 API 构造夹具并按目标缓存 / coverage 操作覆盖追踪）+ 7 个 spec（system-auth 含限流 R1/R2 与演示池 D2/D3、account 含头像四态、users-permissions 含保护码族与令牌版本联动、roles-menus 含 super_admin 三处保护、dict-logs、org、notices-notifications-stats 含定时发布轮询 X7 与催办频控）+ `zz-coverage` 收尾（77 操作逐目标核对，未覆盖且无豁免即失败，产出 coverage-report.json）。豁免 X1–X8 按清单显式登记在断言里（如 EXPORT label 仅对 Nest 断言中文、`/health` 对 Next/Nuxt 按契约豁免）。
+- **CI `contract` job**（ci.yml 新增，gate 接线）：TLS postgres 容器（复用 nest-e2e 段）→ `setup-contract-env.sh` 建三库并各应用 Nest 迁移 + seed（admin/admin123）+ 演示池种子（pgcrypto bcrypt 写入 sys_admin/普通角色各一用户——演示角色属种子级数据，API 无法构造，与 nest e2e demo spec 直写口径一致）→ Nest / Next / Nuxt 各起主 + 守卫两实例（共 6 进程，端口 3010–3031；主实例 DEMO_MODE/THROTTLE 关，守卫开）→ `CONTRACT_TARGETS` 注入跑套件。job 超时 40 分钟；失败时转储服务日志。
+- **方法论沉淀（进 GAP-REPORT §7 / mechanisms §55）**：夹具规则唯一例外是演示池种子；限流桶按「处理方法 + IP」隔离，login 429 用例不影响 refresh 断言。
+- **CI 迭代（八轮，共 42 个提交中的修复批）**：首轮 48 个失败逐轮收敛到 0，主要坑与修法——① **连锁根因**：account 密码用例误把「不同新密码」当「同旧密码」断言，实际改密触发 `tokenVersion+1`，后续所有文件的夹具登录 401（约 30 个失败），改为全拒绝路径 + 末尾断言 admin 口令仍可用兜底；② vitest **文件间模块隔离**：夹具缓存与覆盖记录都不跨文件——夹具名一律时间戳唯一化，覆盖记录改**落盘聚合**（`.coverage-tmp/<target>.json`）；③ **实现的检查顺序**：users 的 SELF 保护只在「停用受保护用户」路径触发（编辑资料不受限），403 保护码形态需第二个管理员，属白盒范畴；④ 契约口径细节：全部 POST 成功态为 200（非 201）、`GET /dict/types` 与 items 列表**无 pagination**、`read-stats` 的 `status` 必填、`MENU_HAS_CHILDREN` 为 409、`pageSize` 仅 10/20/30/40/50、notices 催办需存在未读人员（已读公告催办为 409 `NOTICE_NO_UNREAD`）、random 池「先随机角色再取用户」在稀疏库会 404（轮询至命中）；⑤ allOf 组合 schema 的成员不能各自 `additionalProperties:false`（`NoticeDetail` 会互相拒绝属性）。
+- **套件实测发现的三处缺口（已登记 GAP-REPORT §8，均未擅自修）**：§8.1 Nest 写操作（`POST /users`、`PUT /users/{id}`、`PUT /users/{id}/status`）经 `toView(...row)` 展开 `.returning()` 整行，响应泄漏 `passwordHash` / `tokenVersion` / `deletedAt` 三个内部键（**实现缺陷、安全面**，读路径用显式投影故无泄漏）；§8.2 契约 `Dept` schema 缺 `leaderAvatar`（实现恒返回，文档缺口）；§8.3 无 Supabase 凭据时头像上传失败返回通用 `INTERNAL_ERROR` 而非契约声明的 `AVATAR_UPLOAD_FAILED`。套件以 `expectSchemaIgnoring` + 注释显式登记，修复后删除参数即恢复严格校验。
+- **验证**：CI `contract` job **全绿**——Nest / Next / Nuxt 三目标，**77/77 操作覆盖**（`zz-coverage` 逐目标核对，豁免清单 X4 之外无未说明未覆盖），报告 `coverage-report.json` 产出；本机无库时的本地验证只覆盖 helpers 加载与契约解析。
+- **状态**：A2 完成，进 A3（Playwright GUI 冒烟，见上一条）。
+
+### 契约基建 A2 后半（一）：契约补强 v1.14.8 与别名层兑现（2026-12-13）
+
+- **做了什么**：用户确认两份清单后，按 `tests/contract/GAP-REPORT.md` §5 执行契约补强，契约 **v1.14.7 → v1.14.8**（纯声明补齐，无路径 / 结构 / 运行时行为变化）：① **23 个响应实体 schema 补 / 增补 `required`**（11+2 个从无到有：User / Role / MenuNode / PermissionItem / UserRoleSummary / UserPostSummary / DictType / DictItem / Log / RoleMenusResponse / Notification / Dept / DeptTreeNode；10 个键增补：AccountProfile / Notice / DirectoryEntry / NoticeReadStatEntry / NoticeScope / RoleReader / NoticeReader / StatsNoticeItem / StatsLogItem / AuthUser；可空列保留 nullable、键恒在，依据为各服务 `toView` 字面量构造；AuthUser.tags 经 `?? []` 归一为 required 非 nullable，与管理端 User.tags 的 required+nullable 形成有意的口径差异）；② **5 个实现已有但未登记的错误码补录**（REFRESH_TOKEN_INVALID / MENU_NOT_FOUND / DICT_TYPE_NOT_FOUND / DICT_ITEM_NOT_FOUND / LOG_NOT_FOUND）：refresh 401 内联化并声明该码、共享 NotFound 组件描述枚举各资源 404 码、字典项路由补 404 与字典类型更新补 409；③ `PUT /users/{id}` 补 409（USERNAME_EXISTS / EMAIL_EXISTS）；④ `DeptCreateRequest.code` / `DeptUpdateRequest.code` 补 `nullable`（A1 发现的契约缺口，正式落定）。版本号同步 8 处出处（main.ts setVersion、AGENTS §19、nest README、requirements、runbook、openapi-design 变更表 v1.7 行、文档站两处）。
+- **勘误（初版 GAP-REPORT 的两处分析错误，已回写 §7 勘误节）**：①「7 个未登记错误码」实为 **5 个**——初版扫描脚本的 `includes('_')` 过滤器把不含下划线的 UNAUTHORIZED / FORBIDDEN 误判为契约零提及（两者在共享组件 example 里早有 16 处）；②「38 条路由按操作声明缺口」实为 **4 处状态级缺口**——初版把经共享组件隐式声明的也算缺，且闭包分析把不可达路径误归因（`POST /menus` / `POST /org/depts` / `POST /org/posts` 的 404 逐一源码核验：create 类路由末尾对刚插入行调 `findOne` 恒命中、`createMenu` 的 `parentMissing='not-found'` 仅 add-child 路径可达，均未加）。方法论沉淀：码→状态必须逐抛出点判定（USER_NOT_FOUND 在 account 域 401 / org 域 400 / users 域 404）。
+- **别名层兑现**：四端 `api-types.ts` 的 RequiredFields 过渡收窄与嵌套 `$ref` 重指向**全部简化为直接别名**（契约 required 已覆盖），DeptCreateInput / DeptUpdateInput 的 code 过渡放宽覆盖删除；文件从约 330 行降到约 240 行，手写仅剩基建类型（信封 / 查询参数）与 8 个枚举派生。
+- **验证**：契约结构化断言全绿（required 清单逐项核对、更新类请求保持空 required、nullable、内联 401、未误加的 404 逐一断言）；四端重新生成后 `tsc` / `vue-tsc` / `typecheck` 全部 0 error（vue/nuxt 曾因 DeptTreeNode.leaderAvatar 回归可选报错——正是初版 GAP-REPORT 漏登记 DeptTreeNode 的暴露，补上后归零）；测试 133/134/182/178 全过；四端改动文件 eslint 0 error；Nest build / lint 0 error。
+- **状态**：契约补强完成，继续 A2 断言套件与 CI `contract` job。
+
+### 契约基建 A2 前半：测试骨架与两份待确认清单（2026-12-13）
+
+- **做了什么**：新建顶层 `tests/`（独立 pnpm 项目、自带 lockfile，Vitest 4.1.12 与各端同版精确锁；`contract/` + `e2e/` 两目录，e2e 为 A3 预留占位），骨架占位用例可运行；AGENTS §3 目录树同步（§10.2 第 14 项）。产出两份待确认清单：[`tests/contract/CASE-PLAN.md`](../tests/contract/CASE-PLAN.md)（77 操作逐个列黑盒场景：断言口径 6 条、实例矩阵主/守卫双实例、豁免清单 X1–X8、按模块的场景表，场景来源标注「e2e 改写 / 新增」）与 [`tests/contract/GAP-REPORT.md`](../tests/contract/GAP-REPORT.md)（契约缺口：20 个缺 required 的 schema——11 个响应实体建议补、7 个已有 required 但键不全、10 个更新类请求为有意空 required；7 个全局未登记错误码——比计划文档记的 6 个多 `UNAUTHORIZED`；按操作的错误响应声明缺口表（38 条路由有实际抛出未声明项，含系统性结论）；`DeptCreateRequest` / `DeptUpdateRequest` 的 `code` 缺 nullable（A1 发现）；补强方案 6 步骤 → 契约 v1.14.8）。**断言与契约补强等用户确认两份清单后再写**（全计划唯一中途确认点）。
+- **分析方法**：缺口清单基于脚本化对账——全量扫描契约 `required` / 错误码文本；解析 Nest「controller 路由 → service 方法（含调用闭包）→ 抛错码」的源码映射（49 条路由），与契约操作文本交叉比对得出按操作缺口表。错误码全集：实现三端各 58 个集合一致，契约登记 53 个。
+- **依赖评审（A2 断言阶段定稿）**：`vitest` 4.1.12 已装；Schema 校验库候选 ajv 8 + OpenAPI 3.0→JSON Schema 转换层（3.0.3 的 `nullable` 非标准关键字，132 处需转换层展开；`MenuNode.children` 循环 `$ref` 需可解）——先用真实契约原型验证再入库，不提前装。
+- **验证**：`tests/` `pnpm install` + `pnpm test`（占位用例）通过；清单中全部场景有源码 / YAML 依据。本机无数据库，断言在 CI 迭代。
+- **状态**：A2 前半自检点达成，**本次运行到此结束**——等用户确认两份清单后进 A2 后半（写断言、契约补强 v1.14.8）与 A3。
+
+### 契约基建 A1：四端接口类型切换为契约生成物别名层（2026-12-13）
+
+- **做了什么**：扩栈阶段一第二个子阶段（计划 §4 A1）。四端各装开发依赖 `openapi-typescript` **7.13.0 精确锁版**，各加 `gen:api-types`（读 `../nest/openapi/openapi.yaml`，生成 `src/lib/api-types.generated.ts`，nuxt 在 `app/lib/`；带 `--default-non-nullable false`——该工具默认把带 `default` 的属性视为必填，与契约 yaml 的 `required` 语义不符，故关掉）与 `check:api-types`（重新生成后 `git diff --exit-code` 校验无漂移）；生成物经各端 Prettier 格式化后**提交入库**，并加入四端 ESLint `globalIgnores`（生成物不进 lint）。`api-types.ts` 保留文件名与全部导出名改为别名层：57 个导出全部指向契约 schema 或其派生（枚举类如 `UserStatus` / `LogType` / `DeptStatus` / `PostCategory` / `EmploymentStatus` / `NoticeScopeType` / `NoticeStatus` / `DemoLoginKind` 从 schema 属性派生），业务代码 import 零改动。CI `app` 矩阵新增 4 个 `check:api-types` 组合（26 个组合）做防漂移。
+- **别名层的两处过渡期设计**（A2 契约补强后简化为直接别名，均有注释锚点）：① `RequiredFields` 工具——契约 19 个实体 schema 未声明 `required`（`User` / `Role` / `MenuNode` / `Log` 等），直接别名会让全字段可选、与实现实际返回不符；按手写时代必填口径做**纯类型层**收窄（`-?` 只去 undefined、保留 nullable）。② 嵌套引用收窄——顶层别名不会传播进 schema 内部 `$ref`（`LoginResponse.user` / `MenuNode.children` / `User.roles` / `Notice.scopes` 等），涉及实体的嵌套引用用 `interface extends Omit` 重新指向收窄别名，保证整棵类型树口径一致。四端别名层映射完全相同（格式差异由各端 Prettier 承担；实测 vue 与 react 同为分号+双引号风格，仅 nuxt 无分号——计划文档「vue/nuxt 无分号」的表述与实际不符，以各端 `.prettierrc` 为准）。
+- **⚠️ 新发现的契约缺口（A0 八处之外，未改契约、待裁决）**：`DeptCreateRequest.code` / `DeptUpdateRequest.code` 未声明 `nullable`，而 Nest 实际接受并区分 null（创建 = 不设置编码 `depts.service.ts:389` `dto.code ?? null`；更新 = 清空 `:434` `dto.code === undefined ? existing.code : dto.code`），四端手写类型均为 `string | null` 且业务代码以 null 提交（`values.code || null`）。与 A0 #4（`User.tags` 补 nullable）同类属文档修正，但不在 A0 批准清单内，按规则**不改契约、停下报告**。A1 处置：别名层 `DeptCreateInput` / `DeptUpdateInput` 的 `code` 过渡放宽为 `string | null`（`interface extends Omit` 覆盖 + 注释锚点，纯类型层、零运行时改动），待用户确认后随 A2 契约补强落定并删除覆盖。
+- **返工量远小于预期**：类型返工仅 react 端 2 处收窄口径差异（`roles-page.tsx` 的 `RoleUpdateInput` 因 generator default→必填惯例暴露；由 `--default-non-nullable false` 根治，调用点零改动）+ dept `code` 上述契约缺口；vue / next / nuxt **零业务代码改动**一次通过（对 A0 对账 #2 / #3 结论的实证：偏离的一端确实是 vue / nuxt 的手写类型，业务代码从未依赖偏离字段）。
+- **验证**：react `tsc` 0 error + `vitest` 133 用例 + `vite build` ✓ + 全量 lint 0 error；vue `vue-tsc` 0 error + 133 用例 + build ✓ + lint 0 error；next `tsc` 0 error + 182 用例 + lint 0 error（build 本地因缺 `DATABASE_URL` 在 page data 收集阶段失败，stash 实证与 A1 无关、属本地环境限制，CI 有占位 env 会正常构建）；nuxt `typecheck` 0 error + 182 用例 + lint 0 error（build 同 next 口径交 CI）；`check:api-types` 四端可复现生成、退出码 0。feature-matrix 无对应行（基建类改动，不动功能矩阵）。
+- **状态**：A1 自检点达成，直接进 A2（契约测试套件）。合入后四前端各重新部署一次（构建期类型变化，运行时零改动）。
+
+### 契约基建 A0：契约对账与元数据补全（2026-12-13）
+
+- **做了什么**：扩栈阶段一第一个子阶段（[`docs/plan-java-svelte.md`](plan-java-svelte.md) §4 A0，分支 `feat/contract-foundation` 草稿 PR #37）。契约 **v1.14.6 → v1.14.7**（纯元数据与文档修正，路径 / 请求响应结构 / 错误码零变化）：① 补全 76 个 `operationId`（与 tag 一致的「资源+动作」命名，77 个操作全量唯一），机器消费契约的前置；② 外提 4 个命名 schema——`RefreshResponse`（POST /auth/refresh 的 data）、`UserRoleSummary` / `UserPostSummary`（User.roles / User.posts 的内联 items）、`DeptSortItem`（DeptSortRequest.items 的内联项）；列表信封的数据部分全部已是命名 `$ref`，无需外提（计划预估 5–8 个，实际 4 个）；③ 8 处对账全部落定（见下）。对账脚本化核验：新旧契约结构化 diff 恰好为预期项（内联叶子删除、`info.version` / `info.description` / `User.tags` 三处变更、76 个 operationId 新增），断言全绿。
+- **对账结论**（8 处，按计划 §4 A0 第 3 条处理表）：#1 `User.tokenVersion` 确认为幽灵字段——Nest `UserView` 显式排除、契约 schema 本就没有，四端手写类型的该字段在 A1 别名层自然消失；#2 `UserPostSummary` 以契约与 Nest 实际响应为准（`UserPostView = {id, name, category, isMain}`，users.service.ts 实证）——react 手写正确，vue / nuxt 手写偏离（`deptPath` 字段系误挂，该字段真实载体是 `Post` / `DirectoryEntry`；vue/nuxt 业务代码对 `user.posts` 只用 `id` / `isMain`，对齐安全），A1 别名层收敛；`PostCategory` 枚举契约为准；#3 `DeptCreateInput` / `DeptUpdateInput` / `DeptSortItem` 可选性以契约 `required` 为准（react 手写正确，vue / nuxt 把可选字段写成了必填），A1 收敛；#4 `User.tags` 契约补 `nullable`（Nest `UserView.tags: string[] | null`，文档修正）；#5 `POST /account/avatar` 改 Nest 返回 200（`account.controller.ts` 加 `@HttpCode(200)`，`@Post` 默认 201；契约与 Next / Nuxt 本就是 200；四端 grep 无 `status === 201` 依赖）。
+- **版本号出处同步**（8 处）：`main.ts` `setVersion('1.14.7')`、AGENTS §19、`apps/nest` README、requirements §9、`launch-runbook.md` 契约冒烟说明（v1.14.0 → v1.14.7）、`openapi-design.md` 变更记录表追加 v1.6 行（历史行零改写）、文档站 `api.mdx` / `roadmap.mdx`。
+- **验证**：契约 YAML 解析通过、77 操作 operationId 全量唯一；Nest `build` 通过、改动两文件 eslint 0 error；`contract-diff` 为 GET-only 硬编码步骤且不读 yaml，结构上不受影响（本机无服务无法实测，口径同计划 §10 第 12 项）；`git diff --check` 干净。
+- **状态**：A0 自检点达成，直接进 A1（契约类型生成）。合入后 Nest 将重新部署一次（`@HttpCode(200)` 与版本号两处运行时改动）。
+
+### 扩栈第二轮确认与开发计划立项（2026-12-13）
+
+- **做了什么**：用户就扩栈补充四项确认，本轮**只做文档、未动代码**。① Svelte 端**默认连接 NestJS API**（与 React / Vue 同列），不写第四个服务端实现，线上域名定为 `svelte.better-admin.cc`（规划中，未上线）。② Java 端**只交付代码**：不部署、不提供线上地址，只在本地与 CI 中运行；功能与 NestJS 对齐，完成标准是契约一致性验证全绿。③ 首轮建议的三项契约基建（框架无关契约测试套件 / 契约类型从 openapi.yaml 生成 / Playwright 跨端 GUI 冒烟）获准，排在 Java 之前完成。④ 新建 [`docs/plan-java-svelte.md`](plan-java-svelte.md) 作为扩栈执行计划（阶段、验收、风险、待确认事项），执行顺序为契约基建 → Java → Svelte；`AGENTS.md` §13 文档表与 §19 当前待办登记指针。
+- **口径同步**：`AGENTS.md` §4 / §17 / §22、ADR 0006、requirements §2 / §4.6 / §4.7 / §12.2 / §13 / §15 / §18、GLOSSARY（Svelte 端、Java 端，新增「契约基建」）、`docs/shadcn-svelte-guide.md` §1 与 feature-matrix 头部说明同步上述确认。feature-matrix 里 Java API 列的完成标准改为「由框架无关的契约测试套件判定」——原写法「现有 Nest e2e 业务用例与 `contract-diff`」并不成立，两者都跑不到 Java 上。
+- **事实更正**：契约 `components.schemas` 实际为 62 个（此前口头说的 163 不准确）；`docs/shadcn-svelte-guide.md` §6 的 `@tanstack/svelte-query` 版本更正为 5.x 线——registry `latest` 已是 6.4.10，而其余前端用的都是 TanStack Query 5.x，不跨大版本。
+- **SvelteKit 3 写法更正**：用 Svelte 官方文档工具（`npx @sveltejs/mcp`）取回原文核实后，更正上一轮写进指引与 `AGENTS.md` §22 的两处过时写法——库目录别名是 `#lib`（`$lib` 为旧别名），环境变量用 `src/env.ts` 的 `defineEnvVars`（`$env/*` 系列已废弃、SvelteKit 4 移除）；§22 新增「SvelteKit 3 已变更的写法（易错）」一条；路由过渡的官方入口 `onNavigate` 补入指引的 M0 清单（指引 v0.3）。
+- **计划依据**：四路只读调研（契约与后端测试现状、前端契约类型、Nest 实现画像、新端接入清单）的结论并入计划文档 §2 与各阶段。要点：契约的约束强度不足（61 个对象 schema 里 19 个没有 `required`，错误码比实现少登记 6 个）；三个后端之间现存 4 条已登记差异与 4 项只有 Nest 具备的能力；`POST /account/avatar` 契约写 200 而 Nest 实际返回 201（Next / Nuxt 是 200）。
+- **顺带修正**：`docs/routing.md` 路由表里 `/403` `/404` `/500` 的访问层级由「公开」更正为「需登录」（源码三页都有登录守卫）；`docs/launch-runbook.md` §6 的 website Node 版本由 22.11.0 更正为 22.21.1（与 `edgeone.json` 一致）。其余发现的存量不一致列在计划文档 §10.5，未处理。
+- **推进流程（用户确认）**：不在 `main` 上开发；三个阶段各在一个分支上完成，用户验收通过后合入 `main`，再从新的 `main` 拉下一阶段的分支。Svelte 阶段分两次合入（M0 + M1 上线、M2–M4）。阶段内部按子阶段连续推进，不再逐段停下，只保留契约测试套件的用例清单与契约缺口清单一处中途确认。两轮文档改动不单独合入，作为阶段一分支 `feat/contract-foundation` 的第一批提交。分支、合入点与各合入点触发的部署见计划文档 §3.1。
+- **状态**：计划文档 v0.3，计划与推进流程已确认；阶段一的分支 `feat/contract-foundation` 已从 `main` 建好，两轮文档改动按计划文档 §10.1 第 2 项拆成四个提交放在该分支上（用户 2026-12-13 要求提交并推送，以便换机器接着做）。两端代码与三项基建的代码均未开始，等用户开工指令。仍需用户决定或操作的事项见计划文档 §10。
+
+### 扩栈决策落地：Java 后端 + Svelte 前端的规则先行（2026-12-13）
+
+- **做了什么**：用户拍板新增两端并确认四件配套决策，本轮**只落规则、未写两端代码**。① ORM 例外：`AGENTS.md` §5 由「ORM 一律 Drizzle」改为「TypeScript 技术栈 ORM 一律 Drizzle」，非 TypeScript 技术栈可用生态等价物，但表结构映射必须由生成器从迁移或数据库推导、不手写；Schema 真源与迁移仍只在 NestJS 端（新增 ADR 0007，ADR 0001 加修订注）。② Java ORM 定为 jOOQ 开源版 + `spring-boot-starter-jooq`：Nest 数据层以查询构建器为主（按行粗略计数约 350 处，原生 SQL 片段约 40 处），同范式可做逐行对照；MyBatis-Plus / MyBatis-Flex 的逻辑删除与字段填充约定会和既有软删、审计字段规则重叠，落选。③ Svelte 端组件库定为 shadcn-svelte：`AGENTS.md` 追加 §22 与 `docs/shadcn-svelte-guide.md`，运行形态定为 SvelteKit SPA 模式（`adapter-static` + `ssr = false`，不写第四个后端）；ui-spec §18.3 的 Shadcn 禁令标注为仅约束 React / Next.js。④ 功能矩阵沿用里程碑代号分层：新增 Svelte M0–M4 与 Svelte / Java API 两列（均未开始），M1 完成为可上线演示门槛，终态全量、仅演示场可长期 ⬜，Java 端不分层。两端定位记 ADR 0006；requirements §2 / §4.6 / §4.7 / §6 / §7.3 / §14 / §15（Phase 8 / 9）/ §16 与 GLOSSARY 同步。
+- **术语**：GLOSSARY「四端」改为首批前端的专名（React / Vue / Next.js / Nuxt），新增「前端实现」「Svelte 端」「Java 端」，「项目级自定义组件」由 React 专用扩展为各前端通用；历史文档里的「四端 / 五端 / 六端」按首批口径解读、不回改。
+- **连带口径对齐**：功能矩阵 2026-12-04 已是 30 项，但中英文 README、`apps/nuxt` README、文档站首页（Hero / 规格表 / 技术栈卡 / FAQ / 图示）与功能矩阵页仍写 29/29；连同过时的契约版本号，共 24 处一次性对齐（文档站功能矩阵页「基础设施 11」改 12；requirements §9 与 `apps/nest` README 的 v1.14.0 改 v1.14.6，文档站交付现状图的 v1.14.1 同步）。文档站「统一 Drizzle ORM」的四处表述加「TypeScript 各端」限定。
+- **Skill**：按 §18 第 6 条装入 `svelte-core-bestpractices`、`svelte-code-writer`（Svelte 官方 `sveltejs/ai-tools`）与 `shadcn-svelte`（`huntabyte/shadcn-svelte`），`skills-lock.json` 记录固定 commit；CLI 产生的 `.claude/skills`、`.zcode/skills` 符号链接已清理。
+- **验证**：website `lint` / `typecheck` / `test`（9 用例）/ `build`（19 个静态页面）在文案定稿后复跑全部通过；`git diff --check` 通过；功能矩阵加列经 git 原版本比对，既有 52 个表格行去掉新列后逐字一致；改动文件均为 UTF-8 无 BOM，相对链接无断链。除文档站外无代码改动，其余各端未重跑。
+- **已知限制**：`docs/shadcn-svelte-guide.md` 只写了官方文档与 registry 已核实的事实，表单库、暗色模式切换器、命令面板中文搜索、页面保活、路由过渡等 11 项列入该文 §8 的 M0 待实测清单。
+- **待同步项**（§18 第 13 条）：文档站对两端的介绍页随 Svelte M1 上线回写；全仓「四端」现状表述待两端建立后统一处理；`docs/launch-runbook.md` 的契约冒烟说明仍写 openapi v1.14.0（未核实 `contract-diff` 当前步数，未改）。
+
 ### better-admin.cc 域名迁移收官：六端换域 + React / Vue 迁 EdgeOne Makers（2026-12-13）
 
 - **做了什么**：六端域名由 `*.baiwumm.com` 迁至 `better-admin.cc`（`www.` 文档站、`react.` / `vue.` / `next.` / `nuxt.` 四端、`api.` 为 NestJS）；React / Vue 由 Vercel 迁至腾讯云 EdgeOne Makers（三端各新增 `edgeone.json`：nodeVersion 22.21.1 + `npx --yes pnpm@11.24.0` 固定版本 + SPA 回退 rewrites，website 另有裸域 → www 301 redirects），react / vue 移除 `vercel.json` 与 `@vercel/analytics`；部署按目录触发——新增 `deploy-react` / `deploy-vue` / `deploy-website` 三个 workflow 把 main 镜像到 `react-release` / `vue-release` / `website-release`，EdgeOne 生产环境只跟随该分支；契约 `servers` 生产地址改 `api.better-admin.cc/api` 并升级 **v1.14.6**（纯元数据变更）；文档站换域名与备案号（粤ICP备2023007649号-6，公安号批复前页脚隐藏）；AGENTS §17、runbook、requirements、README、模板、文档站 MDX 同步。执行手册见 `docs/archive/domain-migration.md`（归档）。

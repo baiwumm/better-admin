@@ -32,7 +32,9 @@
     "dev": "vite",
     "lint": "eslint --fix",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "gen:api-types": "openapi-typescript ../nest/openapi/openapi.yaml --default-non-nullable false -o src/lib/api-types.generated.ts && prettier --write src/lib/api-types.generated.ts",
+    "check:api-types": "pnpm run gen:api-types && git diff --exit-code -- src/lib/api-types.generated.ts"
   },
   "dependencies": {
     "@bprogress/react": "^1.2.7",
@@ -93,6 +95,7 @@
     "eslint-plugin-unused-imports": "4.1.4",
     "globals": "16.0.0",
     "jsdom": "30.0.1",
+    "openapi-typescript": "7.13.0",
     "postcss": "8.5.33",
     "prettier": "3.10.1",
     "tailwindcss": "4.3.5",

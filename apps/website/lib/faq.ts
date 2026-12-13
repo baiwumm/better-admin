@@ -21,7 +21,7 @@ export const FAQ_ITEMS = [
     value: "shared-database",
     title: "五个版本共用数据库吗？",
     content:
-      "是。全部版本共用同一个 Supabase 托管的 PostgreSQL 数据库，ORM 统一为 Drizzle，Schema、数据模型、业务规则、数据类型与 API Contract 五项跨栈保持一致。迁移只在 NestJS 端发起。",
+      "是。全部版本共用同一个 Supabase 托管的 PostgreSQL 数据库，TypeScript 各端 ORM 统一为 Drizzle，Schema、数据模型、业务规则、数据类型与 API Contract 五项跨栈保持一致。迁移只在 NestJS 端发起。",
   },
   {
     value: "ui-consistency",
@@ -45,7 +45,7 @@ export const FAQ_ITEMS = [
     value: "function-parity",
     title: "四个前端的功能对齐到什么程度了？",
     content:
-      "共 29 项功能，四个前端均为 29 / 29，功能已全部对齐。差异只剩两处有意保留的架构选择：Next.js 无页面保活原语、认证载体用 httpOnly Cookie 而非 Bearer——契约与功能完全一致。",
+      "共 30 项功能，四个前端均为 30 / 30，功能已全部对齐。差异只剩两处有意保留的架构选择：Next.js 无页面保活原语、认证载体用 httpOnly Cookie 而非 Bearer——契约与功能完全一致。",
   },
   {
     value: "open-source",

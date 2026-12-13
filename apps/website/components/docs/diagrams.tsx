@@ -872,9 +872,9 @@ export function FrontendFlow({
 /* =================== 11. 功能对齐状态图 =================== */
 
 const MATRIX_ROWS = ["React", "Vue", "Next.js", "Nuxt"];
-/** 功能矩阵计数（真源：docs/feature-matrix.md 按行实测 29 项，四端均已对齐） */
-const MATRIX_TOTAL = 29;
-const MATRIX_DONE = 29;
+/** 功能矩阵计数（真源：docs/feature-matrix.md 按行实测 30 项，四端均已对齐） */
+const MATRIX_TOTAL = 30;
+const MATRIX_DONE = 30;
 
 export function FeatureMatrixDiagram() {
   const barX = 110;
@@ -948,14 +948,14 @@ const ROADMAP = [
   {
     x: 110,
     phase: "四端对齐",
-    status: "29 / 29",
+    status: "30 / 30",
     done: true,
     desc: ["功能矩阵全绿", "Playground 10 页"],
   },
   {
     x: 280,
     phase: "契约统一",
-    status: "v1.14.1",
+    status: "v1.14.10",
     done: true,
     desc: ["48 条路径", "77 个操作"],
   },
@@ -978,7 +978,7 @@ const ROADMAP = [
 export function RoadmapDiagram() {
   return (
     <Frame
-      title="交付现状：四端功能对齐 29 / 29、契约 48 条路径 / 77 个操作、六端已全部上线"
+      title="交付现状：四端功能对齐 30 / 30、契约 48 条路径 / 77 个操作、六端已全部上线"
       viewBox="0 0 720 214"
     >
       <line

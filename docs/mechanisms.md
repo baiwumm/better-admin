@@ -1283,3 +1283,26 @@ beUI（<https://beui.dev>）是 shadcn registry，取用的是**逐字源码**�
 - **`redirects` 支持 `$host` / `$wwwhost` 变量**（仅自定义域名），可实现裸域 → www 的 301，路径与查询串保留；`rewrites` 只支持站内路径，静态资源优先匹配、未命中才回退（SPA 回退与 website 的 404 页由此区分）。
 - **`*.edgeone.run` 平台域名有访问保护**：必须用控制台「预览」链接（`eo_time` + 签名 token，3 小时有效）访问，直连 401；绑定自定义域名后无此限制——自动化验证一律走自定义域名。
 - **workflow 绿勾 ≠ 平台构建成功**：镜像 workflow 不校验 EdgeOne 构建结果；token-usage 曾因 `nodeVersion` 不在预装列表线上静默冻结两天而 CI 全绿。改配置后必须看控制台部署记录。
+
+## 54. openapi-typescript 7 的 default→required 惯例与别名层的嵌套收窄（契约基建 A1，2026-12-13）
+
+- **带 `default` 的属性在生成类型里是必填**，与契约 YAML 的 `required` 语义不符（OpenAPI 中 default 只表示服务端缺省值、客户端可省略）。解法是生成命令加 `--default-non-nullable false`，使生成物回到「以 YAML required 为准」。实例：`RoleCreateRequest.sort`（default 0）不加工具时生成 `sort: number`，导致 `Omit<SaveRoleInput, "code">` 派生的更新类型在「只传 name/enabled」的调用点报错；加开关后归位。
+- **别名层收窄只作用于顶层属性，schema 内部 `$ref` 不传播**：`components["schemas"]["User"]` 收窄后，其 `roles` 的元素仍是生成物里的未收窄形态（契约实体缺 required 期间全字段可选）。整棵类型树口径一致需要把涉及实体的嵌套引用重新指向别名（`interface extends Omit<X, "roles"> { roles: UserRoleSummary[] }`，递归结构如 `MenuNode.children` 同法）。A2 契约补上 required 后这些收窄整体简化为直接别名。
+- **`-?` 映射修饰只去 undefined、保留 nullable**：`{ [P in K]-?: T[P] }` 把 `tags?: string[] | null` 收窄为 `tags: string[] | null`（不引入 NonNullable，nullable 语义不丢）。
+- **生成物 + Prettier 的漂移检查必须把格式化并进生成管线**：`check:api-types` = 重新生成（含 `prettier --write`）后 `git diff --exit-code`；只跑 openapi-typescript 的 `--check` 会因生成物已按各端 Prettier 风格格式化而误报差异。
+- **契约为 3.0.3 时 Schema 校验库的坑**：`nullable: true` 不是标准 JSON Schema 关键字（132 处），ajv 等校验器需要 3.0→JSON Schema 转换层把它展开为 `type: [T, "null"]`；`MenuNode.children` 等循环 `$ref` 要求校验器支持递归注册。
+
+## 55. 契约测试套件在 CI 的三处磨合（2026-12-13）
+
+- **vitest 文件间模块图隔离**：每个 spec 文件是独立模块实例，模块级缓存（夹具按目标缓存 Map）跨文件不生效——依赖「同目标只建一次」的夹具逻辑在文件边界会重复执行。套件内一切落库资源的名字必须文件内自唯一（时间戳 + 序号后缀），不能依赖跨文件缓存。
+- **实现的保护检查有顺序**：users 模块 SELF 检查（400 SELF_OPERATION_FORBIDDEN）先于 ADMIN / SUPER_ADMIN 保护（403）。套件操作者恒为 admin 本人时，对 admin id 的操作断言 400 而非 403——403 形态需要第二个管理员账号，属白盒范畴留在 nest e2e。
+- **CI bash 默认 `-e`**：就绪探测循环里的 curl 连接拒绝（exit 7）会直接中止步骤，探测必须加 `|| true`；同理后台服务用 `( ... &)` 子 shell 包裹避免信号传导。
+- **GitHub Actions 就绪探测**：Nest 有 `/health` 可 200 探测；Next / Nuxt 没有——用无效请求体的 `/auth/login` 探测（预期 400 JSON，服务可达即固定回 400），000 = 未就绪。
+
+## 56. 跨端 GUI 冒烟的四条取证结论（阶段一验收补强，2026-12-13）
+
+- **命令面板是四端唯一一致的「主题切换入口」，快捷键是 Ctrl/⌘+K**：React / Next 在页头 `keydown` 监听（`app-header.tsx`），Vue / Nuxt 由 Nuxt UI 的 `UDashboardSearch` 内置 `defineShortcuts`。**入口按钮的可访问名称并不统一**：React / Next 用应用文案 `layout.search.label`（中文「搜索」），Vue / Nuxt 用 `UDashboardSearchButton` 的内置文案（中文「搜索…」）。因此跨端冒烟不能点按钮，只能发快捷键；主题项在两端都是 `role=option`（HeroUI `ListBox` 与 reka-ui `ListboxItem` 一致），文案取 `layout.prefs.themeMode.dark`（「深色」）。选中后面板自行关闭，`dark` 类由主题 store 在 View Transition 回调里异步写入 `<html>`，断言必须轮询。
+- **快捷登录的 admin 池是「随机一人」**：`/auth/demo-login kind=admin` 从 `sys_admin` 演示角色下随机取一个 active 用户（`auth.service.pickDemoUser`），显示名不固定。任何「按显示名定位用户菜单」的冒烟都不能写死名字——用例在点击「管理员」时截获该请求的响应、取 `data.user.displayName`，这是 CI 本地全栈与线上演示站能共用同一份用例的前提（线上没有 CI 专用账号 `契约演示管理员`）。
+- **「排序参数真的生效」要用「逆序判据」，不要用 JS 的 `sort()` 直接比对**：PostgreSQL 的排序走数据库 collation，JS 的 `Array#sort` 按 UTF-16 code unit，含标点（`_`）或非 ASCII 字符串时两者可能不一致。唯一列下 `order=asc` 结果取逆序应恰等于 `order=desc`——这个判据与 collation 无关，也不依赖具体值序；断言前要求 `pagination.total <= pageSize`，否则分页会破坏逆序关系。
+- **未实现路径的平台响应形态不同（X4 的判据依据）**：Next 对未知 `/api/health` 返回 404 HTML；**Nuxt 的 SPA 兜底返回 200 + 应用外壳 HTML**（不是 404）。因此「两端没有实现 /health」的判据不能写状态码 404，只能写「响应不是 JSON」（实现了必返回 `application/json` + `{ data }`），状态码接受 200 / 404 两种实测形态。2026-12-13 由契约套件实测确认。
+- **`openapi-typescript` 7 会为 query 参数生成 JSDoc**：契约里给参数补 `description` 会改变四端 `api-types.generated.ts`（纯注释，类型不变），必须重跑 `gen:api-types` 并提交，否则 CI 的 `check:api-types` 必红；另外 OpenAPI 3.0 的 `example` 与 `examples` 互斥——把单值 `example` 改成命名 `examples` 后，生成物里原有的 `@example` JSDoc 会消失（换来的是多个错误码可被机器读取）。

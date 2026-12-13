@@ -638,7 +638,7 @@ HeroUI v3.2.6 派生的令牌（取证：`node_modules/@heroui/styles/dist/herou
 
 ## 18.3 UI 组件库策略（React / Next.js：Hero UI + 项目级自定义组件）
 
-> 本小节为项目级 UI 组件库核心规则的**细则单源**（策略级见 `AGENTS.md` §7.2；`requirements.md` §7.3 与本文一致），React / Next.js 必须遵循；Vue / Nuxt 采用 **Nuxt UI v4**（规则见 `AGENTS.md` §21 与 `nuxt-ui-guide.md`）。
+> 本小节为项目级 UI 组件库核心规则的**细则单源**（策略级见 `AGENTS.md` §7.2；`requirements.md` §7.3 与本文一致），React / Next.js 必须遵循；Vue / Nuxt 采用 **Nuxt UI v4**（规则见 `AGENTS.md` §21 与 `nuxt-ui-guide.md`）；Svelte（规划中）采用 **shadcn-svelte**（规则见 `AGENTS.md` §22 与 `shadcn-svelte-guide.md`）。
 >
 > ⚠️ **Shadcn UI 已从本策略中移除（2026-09-22 用户拍板作废，见 `docs/launch-audit.md` #18）**：历史上本文与 `AGENTS.md` §7.2 / `requirements.md` 都写着「Hero UI 为主 + **Shadcn UI 补充**」并给出三级优先级，但两端**从未引入过 Shadcn**——`apps/react` 与 `apps/next` 的 `package.json` 里没有任何 shadcn / radix / cmdk / sonner 依赖，也不存在 `src/components/ui/` 目录（Hero UI 模板初始即无）。原「补充」列里点名的 Command / Sidebar / Form / Dialog / Toast 实为**项目自建组件或 Hero UI 组件**（见下表）。保留该层级只会持续误导选型，故正式作废：React / Next.js 只有两级。
 
@@ -658,7 +658,7 @@ Hero UI 内置组件
 
 **禁止事项**：
 
-- 禁止引入 Shadcn UI / radix / cmdk / sonner 等作为「补充层」组件库（2026-09-22 起为硬性规则）；确有需要引入第三方 UI 能力时，先按 `AGENTS` §15 做依赖评审并同步修订本节。
+- 禁止引入 Shadcn UI / radix / cmdk / sonner 等作为「补充层」组件库（2026-09-22 起为硬性规则；**仅约束 React / Next.js**，Svelte 端的 shadcn-svelte 见 `AGENTS.md` §22）；确有需要引入第三方 UI 能力时，先按 `AGENTS` §15 做依赖评审并同步修订本节。
 - 禁止同一种基础组件在不同页面既用 Hero UI 又用另建的一套（视觉必须同源）。
 - 禁止未经确认进行大规模 UI 重构 / 一次性迁移；业务能力优先于组件库替换。
 - 浮层开合状态的 `useOverlayState` 硬规则见 `AGENTS.md` §7.2（编码级规则，单点维护在 AGENTS）。
@@ -805,3 +805,4 @@ C:\Users\Administrator\.workbuddy\binaries\python\envs\default\Scripts\python.ex
 | 2026-09-14 | v1.5 | 补齐 Next 端文件约定图标：`apps/next/src/app/{favicon.ico,icon0.svg,icon1.png,apple-icon.png}` 纳入脚本生成与 §19.3 登记（该组优先级高于 `metadata.icons`，此前只换 `public/` 会残留旧品牌图标）；§19.4 / §19.6 同步 |
 | 2026-09-17 | v1.6 | 架构图谱去虚拟根 + 默认折叠（§1.3 交互）：移除顶部「Better Admin」虚拟根节点（顶级组织直接作为根层），初始仅展开前两级、更深层级默认收起，四端同步；语言包删除 rootBadge / rootSubtitle 键 |
 | 2026-09-22 | v1.2 | **Shadcn UI 层级作废（用户拍板，`docs/launch-audit.md` #18）**：§18.3 由三级（Hero UI → Shadcn → 自定义）改为**两级（Hero UI → 项目级自定义组件）**，选型对照表按实际实现重写（原文标注为 Shadcn 的 Command / Sidebar / Form / Dialog / Toast 实为项目自建或 Hero UI 组件，两端从无 shadcn / radix / cmdk / sonner 依赖，也无 `src/components/ui/`）；§10.1 表单「现状」按实现重写（真实形态是 `useForm` + `Controller` 包 Hero UI 字段件，原文列的 `FormProvider` / `FormItem` / `FormMessage` / `h-9` / `text-destructive` 在代码里一个都不存在）；§8 圆角同步改为 HeroUI 派生刻度；文首、§17 技术栈表、组件优先级与 import 白名单一并校正。`AGENTS.md` §2/§7.1-7.3/§18、`requirements.md` §2/§4/§7.3/§9/§12/§14 与架构图、`README.md`、`docs/react.md` 同步。 |
+| 2026-12-13 | v1.7 | §18.3 补 Svelte 端组件库策略指引（shadcn-svelte，规划中；规则见 `AGENTS.md` §22 与 `shadcn-svelte-guide.md`），并把「禁止引入 Shadcn UI」标注为仅约束 React / Next.js。不涉及现有两端代码 |

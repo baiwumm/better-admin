@@ -225,7 +225,37 @@ info:
      Nest / Next / Nuxt 同批对齐。
      v1.14.6 生产 servers 地址由 nest.baiwumm.com/api 改为 api.better-admin.cc/api（域名迁移）；
      纯元数据变更：路径 / 请求响应结构 / 错误码零变化。
-  version: 1.14.6
+     v1.14.7 纯元数据与文档修正（路径 / 请求响应结构 / 错误码零变化），扩栈契约基建 A0：
+     补全 76 个 operationId（与 tag 一致的「资源+动作」命名，机器消费契约用）；
+     POST /auth/refresh 的 data、User.roles / User.posts 的内联 items、DeptSortRequest.items
+     的内联项外提为命名 schema（RefreshResponse / UserRoleSummary / UserPostSummary / DeptSortItem）；
+     User.tags 补 nullable（对齐 Nest 实际行为：未设置标签时返回 null）；
+     POST /account/avatar 成功状态码实现侧由 201 收敛为 200（Nest 加 @HttpCode(200)，
+     与契约及 Next / Nuxt 对齐；前端无 201 依赖，grep 实证）。
+     v1.14.8 契约补强（扩栈契约基建 A2，GAP-REPORT 确认后执行）——纯声明补齐，无路径 /
+     结构 / 运行时行为变化：① 21 个响应实体 schema 补 / 增补 required（User / Role / MenuNode /
+     PermissionItem / UserRoleSummary / UserPostSummary / DictType / DictItem / Log /
+     RoleMenusResponse / Notification 十一个从无到有；AccountProfile / Notice / DirectoryEntry /
+     NoticeReadStatEntry / NoticeScope / RoleReader / NoticeReader / StatsNoticeItem /
+     StatsLogItem / AuthUser 十个键增补；可空列保留 nullable、键恒在）；② 五个实现已有但未登记的
+     错误码补录（REFRESH_TOKEN_INVALID / MENU_NOT_FOUND / DICT_TYPE_NOT_FOUND /
+     DICT_ITEM_NOT_FOUND / LOG_NOT_FOUND）：refresh 的 401 内联化并声明
+     REFRESH_TOKEN_INVALID，共享 NotFound 组件描述枚举各资源 404 码，字典项路由与字典类型
+     更新补 404 / 409 声明；③ PUT /users/{id} 补 409（USERNAME_EXISTS / EMAIL_EXISTS）；
+     ④ DeptCreateRequest.code / DeptUpdateRequest.code 补 nullable: true
+     （实现一直接受并区分 null：创建 = 不设置编码 / 更新 = 清空，四端业务代码均以 null 提交）。
+     v1.14.9 文档补录（纯声明补齐）：Dept schema 补 leaderAvatar（可为 null）；
+     实现三端 toView 一直返回该字段、DeptTreeNode 早已声明，Dept 此前漏声明导致
+     契约测试的 additionalProperties 严格校验失败（GAP-REPORT §8.2）。
+     v1.14.10 纯文档与示例补录（无路径 / 结构 / 运行时行为变化）：① 共享 NotFound
+     组件的单值 example 改为五条命名 examples（user / menu / dictType / dictItem / log）——
+     这三组码此前只写在组件描述文字里，机器读不到（契约测试的码扫描与 Java 端的错误码
+     枚举都只能取到 USER_NOT_FOUND）；② 六个列表接口的 sort 参数补说明与默认值
+     （/users、/org/depts、/org/posts、/org/directory、/notices 的 sort + order，以及
+     /menus/tree 的 order）：非白名单值静默回落默认排序列（不报错），order 仅 asc 生效、
+     其余一律降序。白名单与默认列以三端实现核对一致为准，缺省值写进 schema.default。
+     参数名与枚举未变，客户端行为无变化。
+  version: 1.14.10
 
 servers:
   - url: https://api.better-admin.cc/api
@@ -328,6 +358,17 @@ components:
         refreshToken:
           type: string
 
+    # 刷新响应数据（v1.14.7 由 POST /auth/refresh 的 data 内联结构外提，
+    # 供前端别名层引用；refreshToken 轮换语义见该端点描述）
+    RefreshResponse:
+      type: object
+      required: [accessToken, refreshToken]
+      properties:
+        accessToken:
+          type: string
+        refreshToken:
+          type: string
+
     LogoutRequest:
       type: object
       properties:
@@ -353,7 +394,7 @@ components:
     # 供 LoginResponse.user 与 GET /auth/me 的 data 共用）
     AuthUser:
       type: object
-      required: [id, username, displayName, email, roles, permissions]
+      required: [id, username, displayName, email, avatar, phone, tags, website, githubUsername, xUsername, roles, permissions]
       properties:
         id:
           type: string
@@ -412,6 +453,7 @@ components:
     # ---------- Permissions ----------
     PermissionItem:
       type: object
+      required: [value, label, bits, icon]
       properties:
         value:
           type: string
@@ -429,6 +471,7 @@ components:
     # ---------- Users ----------
     User:
       type: object
+      required: [id, username, email, displayName, avatar, phone, tags, status, website, githubUsername, xUsername, deptId, deptName, employeeNo, entryDate, employmentStatus, gender, roles, posts, createdAt, updatedAt, lastLoginAt]
       properties:
         id:
           type: string
@@ -447,7 +490,8 @@ components:
           description: 电话（v1.5.0 新增，管理端只读展示；自助修改走 PUT /account/profile）
         tags:
           type: array
-          description: 个人标签（v1.5.0 新增，管理端只读展示；自助维护走 PUT /account/profile）
+          nullable: true
+          description: 个人标签（v1.5.0 新增，管理端只读展示；自助维护走 PUT /account/profile；v1.14.7 补 nullable——未设置标签时实现返回 null）
           items:
             type: string
         website:
@@ -495,30 +539,12 @@ components:
           type: array
           description: 用户关联的角色（user_roles → roles 联查）
           items:
-            type: object
-            properties:
-              id:
-                type: string
-              name:
-                type: string
-              code:
-                type: string
+            $ref: '#/components/schemas/UserRoleSummary'
         posts:
           type: array
           description: 用户关联的岗位（user_posts → posts 联查，主岗在前；v1.6.0 组织中心）
           items:
-            type: object
-            properties:
-              id:
-                type: string
-              name:
-                type: string
-              category:
-                type: string
-                enum: [management, professional, production]
-              isMain:
-                type: boolean
-                description: 是否主岗（至多一条；通讯录主岗展示与公告推送范围用）
+            $ref: '#/components/schemas/UserPostSummary'
         createdAt:
           type: string
           format: date-time
@@ -530,6 +556,35 @@ components:
           format: date-time
           nullable: true
           description: 最近一次登录成功时间（v1.7.1 补录只读字段，toView 一直返回；从未登录过为 null）
+
+    # 用户角色摘要（v1.14.7 由 User.roles 的内联 items 外提，供前端别名层引用；
+    # 排序口径见 v1.7.2：sort 降序、name 字母序兜底）
+    UserRoleSummary:
+      type: object
+      required: [id, name, code]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        code:
+          type: string
+
+    # 用户岗位摘要（v1.14.7 由 User.posts 的内联 items 外提，供前端别名层引用）
+    UserPostSummary:
+      type: object
+      required: [id, name, category, isMain]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        category:
+          type: string
+          enum: [management, professional, production]
+        isMain:
+          type: boolean
+          description: 是否主岗（至多一条；通讯录主岗展示与公告推送范围用）
 
     UserCreateRequest:
       type: object
@@ -691,7 +746,7 @@ components:
     # ---------- Account（v1.5.0 我的账户自助接口） ----------
     AccountProfile:
       type: object
-      required: [id, username, email, displayName, status, roles, createdAt, updatedAt]
+      required: [id, username, email, displayName, avatar, phone, tags, status, website, githubUsername, xUsername, roles, createdAt, updatedAt, lastLoginAt]
       properties:
         id:
           type: string
@@ -838,7 +893,7 @@ components:
     RoleReader:
       type: object
       description: 角色关联用户摘要（管理列表回填；按分配时间倒序最多 3 个，仅在职且未删除用户）
-      required: [id, name]
+      required: [id, name, avatar]
       properties:
         id:
           type: string
@@ -853,6 +908,7 @@ components:
 
     Role:
       type: object
+      required: [id, name, code, description, enabled, sort, createdAt, updatedAt]
       properties:
         id:
           type: string
@@ -934,6 +990,7 @@ components:
 
     RoleMenusResponse:
       type: object
+      required: [roleId, menus]
       properties:
         roleId:
           type: string
@@ -954,6 +1011,7 @@ components:
     # ---------- Menus ----------
     MenuNode:
       type: object
+      required: [id, label, icon, sort, keepAlive, hideInMenu, enabled, defaultOpen, permissions]
       properties:
         id:
           type: string
@@ -1123,6 +1181,7 @@ components:
     # ---------- Dict ----------
     DictType:
       type: object
+      required: [id, code, name, description, createdAt, updatedAt]
       properties:
         id:
           type: string
@@ -1173,6 +1232,7 @@ components:
 
     DictItem:
       type: object
+      required: [id, typeCode, value, label, i18nKey, sort, enabled]
       properties:
         id:
           type: string
@@ -1247,6 +1307,7 @@ components:
     # ---------- Logs ----------
     Log:
       type: object
+      required: [id, type, userId, username, displayName, email, avatar, action, ip, userAgent, detail, createdAt]
       properties:
         id:
           type: string
@@ -1286,7 +1347,7 @@ components:
     # ---------- 组织中心（v1.6.0 阶段 1/2） ----------
     Dept:
       type: object
-      required: [id, name, sort, status, createdAt, updatedAt]
+      required: [id, parentId, name, code, leaderId, leaderName, leaderAvatar, sort, status, childCount, postCount, userCount, createdAt, updatedAt]
       properties:
         id:
           type: string
@@ -1310,6 +1371,10 @@ components:
           type: string
           nullable: true
           description: 负责人姓名（left join users.display_name，用户已删除时为 null）
+        leaderAvatar:
+          type: string
+          nullable: true
+          description: 负责人头像 URL（v1.14.9 补录：实现 toView 一直返回，DeptTreeNode 早有该字段而 Dept 漏声明）
         sort:
           type: integer
           description: 同级排序号，数字越大越靠前
@@ -1335,7 +1400,7 @@ components:
 
     DeptTreeNode:
       type: object
-      required: [id, name, sort, status, children]
+      required: [id, parentId, name, code, leaderId, leaderName, leaderAvatar, sort, status, children]
       properties:
         id:
           type: string
@@ -1381,9 +1446,10 @@ components:
           description: 组织名称（未删除记录间唯一）
         code:
           type: string
+          nullable: true
           minLength: 1
           maxLength: 50
-          description: 组织编码（未删除记录间唯一）；显式空串返回 400
+          description: 组织编码（未删除记录间唯一）；null = 不设置编码（v1.14.8 补 nullable，对齐实现），显式空串返回 400
         parentId:
           type: string
           minLength: 1
@@ -1410,9 +1476,10 @@ components:
           maxLength: 100
         code:
           type: string
+          nullable: true
           minLength: 1
           maxLength: 50
-          description: 组织编码；null 清空，显式空串返回 400
+          description: 组织编码；null 清空（v1.14.8 补 nullable，对齐实现），显式空串返回 400
         parentId:
           type: string
           minLength: 1
@@ -1437,19 +1504,23 @@ components:
           minItems: 1
           maxItems: 200
           items:
-            type: object
-            required: [id]
-            properties:
-              id:
-                type: string
-                description: 组织 ID
-              parentId:
-                type: string
-                nullable: true
-                description: 移动后的父级组织 ID；null 表示顶级
-              sort:
-                type: integer
-                description: 移动后的同级排序号
+            $ref: '#/components/schemas/DeptSortItem'
+
+    # 组织排序项（v1.14.7 由 DeptSortRequest.items 的内联 items 外提，供前端别名层引用）
+    DeptSortItem:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: string
+          description: 组织 ID
+        parentId:
+          type: string
+          nullable: true
+          description: 移动后的父级组织 ID；null 表示顶级
+        sort:
+          type: integer
+          description: 移动后的同级排序号
 
     Post:
       type: object
@@ -1530,7 +1601,7 @@ components:
 
     DirectoryEntry:
       type: object
-      required: [id, username, displayName, employmentStatus]
+      required: [id, username, displayName, avatar, employeeNo, deptId, deptPath, mainPostId, mainPostName, phone, email, entryDate, employmentStatus]
       properties:
         id:
           type: string
@@ -1589,7 +1660,7 @@ components:
 
     NoticeScope:
       type: object
-      required: [scopeType, targetId]
+      required: [scopeType, targetId, targetName]
       properties:
         scopeType:
           $ref: '#/components/schemas/NoticeScopeType'
@@ -1604,7 +1675,7 @@ components:
     NoticeReader:
       type: object
       description: 已读人员摘要（管理列表回填；按已读时间倒序最多 3 个）
-      required: [id, name]
+      required: [id, name, avatar]
       properties:
         id:
           type: string
@@ -1619,7 +1690,7 @@ components:
 
     Notice:
       type: object
-      required: [id, title, status, isTop, publishTime, readCount, totalCount, createdAt, updatedAt]
+      required: [id, title, status, isTop, publishTime, publisherId, publisherName, publisherEmail, publisherAvatar, readCount, totalCount, readRate, createdAt, updatedAt]
       properties:
         id:
           type: string
@@ -1765,7 +1836,7 @@ components:
 
     NoticeReadStatEntry:
       type: object
-      required: [userId, displayName, employmentStatus]
+      required: [userId, displayName, username, avatar, deptPath, mainPostName, employmentStatus, readAt]
       properties:
         userId:
           type: string
@@ -1793,7 +1864,7 @@ components:
 
     Notification:
       type: object
-      required: [id, type, title, createdAt]
+      required: [id, type, title, content, link, readAt, createdAt]
       properties:
         id:
           type: string
@@ -1910,7 +1981,7 @@ components:
 
     StatsNoticeItem:
       type: object
-      required: [id, title, publishTime]
+      required: [id, title, publishTime, publisherName, publisherAvatar]
       properties:
         id:
           type: string
@@ -1930,7 +2001,7 @@ components:
 
     StatsLogItem:
       type: object
-      required: [id, action, createdAt]
+      required: [id, action, username, displayName, avatar, createdAt]
       properties:
         id:
           type: string
@@ -1984,7 +2055,9 @@ components:
 
   responses:
     Unauthorized:
-      description: 未登录或 token 无效
+      description: >
+        未登录或 token 无效。会话用户已被删除/停用的残留请求同样 401：
+        account 模块的会话用户缺失校验为 USER_NOT_FOUND（v1.14.8 补录说明）。
       content:
         application/json:
           schema:
@@ -2036,14 +2109,45 @@ components:
             code: TOO_MANY_REQUESTS
             message: 请求过于频繁，请稍后再试
     NotFound:
-      description: 资源不存在
+      description: >
+        资源不存在。各资源的具体 code 为：
+        USER_NOT_FOUND（用户）/ ROLE_NOT_FOUND（角色）/ MENU_NOT_FOUND（菜单）/
+        DICT_TYPE_NOT_FOUND 与 DICT_ITEM_NOT_FOUND（字典，v1.14.8 补录）/
+        LOG_NOT_FOUND（日志，v1.14.8 补录）/ DEPT_NOT_FOUND（组织）/
+        POST_NOT_FOUND（岗位）/ NOTICE_NOT_FOUND（公告）/ NOT_FOUND（通用，
+        demo-login 演示池为空等）。各操作的 404 语义见其响应声明与描述。
+        机器可读示例覆盖用户、菜单、字典类型、字典项、日志五个（v1.14.10 补），
+        其余资源的 code / message 以本节枚举为准。
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
-          example:
-            code: USER_NOT_FOUND
-            message: 用户不存在
+          examples:
+            user:
+              summary: 用户不存在
+              value:
+                code: USER_NOT_FOUND
+                message: 用户不存在
+            menu:
+              summary: 菜单不存在
+              value:
+                code: MENU_NOT_FOUND
+                message: 菜单不存在
+            dictType:
+              summary: 字典类型不存在
+              value:
+                code: DICT_TYPE_NOT_FOUND
+                message: 字典类型不存在
+            dictItem:
+              summary: 字典项不存在
+              value:
+                code: DICT_ITEM_NOT_FOUND
+                message: 字典项不存在
+            log:
+              summary: 日志不存在
+              value:
+                code: LOG_NOT_FOUND
+                message: 日志不存在
 
 paths:
   # ===================== System =====================
@@ -2090,6 +2194,7 @@ paths:
   # ===================== Auth =====================
   /auth/login:
     post:
+      operationId: authLogin
       tags: [Auth]
       summary: 登录
       description: >
@@ -2138,6 +2243,7 @@ paths:
 
   /auth/logout:
     post:
+      operationId: authLogout
       tags: [Auth]
       summary: 登出
       description: >
@@ -2163,6 +2269,7 @@ paths:
 
   /auth/refresh:
     post:
+      operationId: authRefresh
       tags: [Auth]
       summary: 刷新 accessToken
       security: []
@@ -2183,20 +2290,30 @@ paths:
                 required: [data]
                 properties:
                   data:
-                    type: object
-                    required: [accessToken, refreshToken]
-                    properties:
-                      accessToken:
-                        type: string
-                      refreshToken:
-                        type: string
+                    $ref: '#/components/schemas/RefreshResponse'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          description: >
+            refreshToken 无效 / 已过期 / 已被轮换作废 / 已登出撤销（REFRESH_TOKEN_INVALID，v1.14.8 补录）。
+            令牌缺失或格式非法为 UNAUTHORIZED。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                refreshTokenInvalid:
+                  value:
+                    code: REFRESH_TOKEN_INVALID
+                    message: 刷新令牌无效或已过期
+                unauthorized:
+                  value:
+                    code: UNAUTHORIZED
+                    message: 未登录或 token 无效
         '429':
           $ref: '#/components/responses/TooManyRequests'
 
   /auth/demo-login:
     post:
+      operationId: authDemoLogin
       tags: [Auth]
       summary: 演示快捷登录（v1.10.0）
       description: >
@@ -2247,6 +2364,7 @@ paths:
 
   /auth/me:
     get:
+      operationId: authMe
       tags: [Auth]
       summary: 当前用户信息
       x-permission: NONE
@@ -2267,6 +2385,7 @@ paths:
   # ===================== Account =====================
   /account/profile:
     get:
+      operationId: accountGetProfile
       tags: [Account]
       summary: 我的账户详情
       security:
@@ -2286,6 +2405,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
     put:
+      operationId: accountUpdateProfile
       tags: [Account]
       summary: 修改基本信息（displayName / phone / tags）
       security:
@@ -2315,6 +2435,7 @@ paths:
 
   /account/email:
     put:
+      operationId: accountUpdateEmail
       tags: [Account]
       summary: 修改邮箱（需当前密码确认）
       security:
@@ -2363,6 +2484,7 @@ paths:
 
   /account/password:
     put:
+      operationId: accountUpdatePassword
       tags: [Account]
       summary: 修改密码（需当前密码确认；成功后全端强制下线）
       description: >
@@ -2415,6 +2537,7 @@ paths:
 
   /account/avatar:
     post:
+      operationId: accountUploadAvatar
       tags: [Account]
       summary: 上传/更新头像（multipart，服务端中转写入 Supabase Storage）
       description: >
@@ -2481,6 +2604,7 @@ paths:
                 code: AVATAR_UPLOAD_FAILED
                 message: 头像上传失败，请稍后重试
     delete:
+      operationId: accountDeleteAvatar
       tags: [Account]
       summary: 删除头像（置空并尽力清理 Storage 对象）
       description: >
@@ -2506,6 +2630,7 @@ paths:
   # ===================== Permissions =====================
   /permissions:
     get:
+      operationId: permissionsList
       tags: [Permissions]
       summary: 权限点全量字典
       x-permission: NONE
@@ -2526,6 +2651,7 @@ paths:
   # ===================== Users =====================
   /users:
     get:
+      operationId: usersList
       tags: [Users]
       summary: 用户列表
       x-permission: SEARCH
@@ -2544,10 +2670,16 @@ paths:
           schema: { type: string, enum: [active, disabled] }
         - name: sort
           in: query
-          schema: { type: string }
+          description: >
+            排序列（v1.14.10 补说明）。白名单：id / username / email / displayName /
+            employeeNo / entryDate / employmentStatus / status / createdAt / updatedAt。
+            非白名单值静默回落默认列 createdAt（不返回 400）；次级按 createdAt 降序、
+            id 降序兜底，保证分页稳定。
+          schema: { type: string, default: createdAt }
         - name: order
           in: query
-          schema: { type: string, enum: [asc, desc] }
+          description: 排序方向（v1.14.10 补说明）。仅 asc 生效，其余值（含缺省）一律降序。
+          schema: { type: string, enum: [asc, desc], default: desc }
       responses:
         '200':
           description: 成功
@@ -2568,6 +2700,7 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
     post:
+      operationId: usersCreate
       tags: [Users]
       summary: 创建用户
       x-permission: ADD
@@ -2634,6 +2767,7 @@ paths:
                 code: USERNAME_EXISTS
                 message: 用户名已存在
     delete:
+      operationId: usersBatchDelete
       tags: [Users]
       summary: 批量删除用户（逗号分隔 ID 列表）
       description: >
@@ -2705,6 +2839,7 @@ paths:
         required: true
         schema: { type: string }
     get:
+      operationId: usersGet
       tags: [Users]
       summary: 用户详情
       x-permission: SEARCH
@@ -2724,6 +2859,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
     put:
+      operationId: usersUpdate
       tags: [Users]
       summary: 编辑用户
       x-permission: EDIT
@@ -2777,9 +2913,25 @@ paths:
                   value:
                     code: SUPER_ADMIN_LAST_PROTECTED
                     message: 系统至少保留一个启用中的超级管理员绑定
+        '409':
+          description: username 或 email 与现有未删除用户冲突（v1.14.8 补录声明）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                usernameExists:
+                  value:
+                    code: USERNAME_EXISTS
+                    message: 用户名已存在
+                emailExists:
+                  value:
+                    code: EMAIL_EXISTS
+                    message: 邮箱已被使用
         '404':
           $ref: '#/components/responses/NotFound'
     delete:
+      operationId: usersDelete
       tags: [Users]
       summary: 删除用户（软删）
       x-permission: DELETE
@@ -2826,6 +2978,7 @@ paths:
 
   /users/{id}/reset-password:
     post:
+      operationId: usersResetPassword
       tags: [Users]
       summary: 重置用户密码
       x-permission: RESET_PASSWORD
@@ -2900,6 +3053,7 @@ paths:
 
   /users/{id}/status:
     put:
+      operationId: usersUpdateStatus
       tags: [Users]
       summary: 启用/停用用户
       x-permission: EDIT
@@ -2957,6 +3111,7 @@ paths:
   # ===================== Roles =====================
   /roles:
     get:
+      operationId: rolesList
       tags: [Roles]
       summary: 角色列表
       x-permission: SEARCH
@@ -2994,6 +3149,7 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
     post:
+      operationId: rolesCreate
       tags: [Roles]
       summary: 创建角色
       x-permission: ADD
@@ -3043,6 +3199,7 @@ paths:
         required: true
         schema: { type: string }
     get:
+      operationId: rolesGet
       tags: [Roles]
       summary: 角色详情
       x-permission: SEARCH
@@ -3062,6 +3219,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
     put:
+      operationId: rolesUpdate
       tags: [Roles]
       summary: 编辑角色
       x-permission: EDIT
@@ -3113,6 +3271,7 @@ paths:
                     code: ROLE_NAME_EXISTS
                     message: 角色名称已存在
     delete:
+      operationId: rolesDelete
       tags: [Roles]
       summary: 删除角色
       x-permission: DELETE
@@ -3158,6 +3317,7 @@ paths:
         required: true
         schema: { type: string }
     get:
+      operationId: rolesListUsers
       tags: [Roles]
       summary: 角色关联用户名单（关联用户穿透，v1.13.0）
       description: 仅返回在职（employment_status≠resigned）且未删除的用户；点击角色列表「关联用户」+N 时调用。
@@ -3205,6 +3365,7 @@ paths:
         required: true
         schema: { type: string }
     get:
+      operationId: rolesGetMenus
       tags: [Roles]
       summary: 角色菜单授权
       x-permission: SEARCH
@@ -3224,6 +3385,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
     put:
+      operationId: rolesUpdateMenus
       tags: [Roles]
       summary: 更新角色菜单授权（v1.4.4 起要求 GRANT 位，原为 EDIT）
       x-permission: GRANT
@@ -3278,6 +3440,7 @@ paths:
   # ===================== Menus =====================
   /menus:
     get:
+      operationId: menusTree
       tags: [Menus]
       summary: 菜单树（登录态含 userPermissions；可见性按当前用户角色关联过滤）
       x-permission: NONE
@@ -3299,6 +3462,7 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
     post:
+      operationId: menusCreate
       tags: [Menus]
       summary: 创建菜单
       x-permission: ADD
@@ -3341,7 +3505,7 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
         '409':
-          description: 路由路径已存在（MENU_TO_EXISTS，to 非空时全局唯一）
+          description: 路由路径已存在（MENU_TO_EXISTS，to 非空时全局唯一；父菜单不存在于 menus 表时为 404 MENU_NOT_FOUND，仅 add-child 路径可达，v1.14.8 补录）
           content:
             application/json:
               schema:
@@ -3352,6 +3516,7 @@ paths:
 
   /menus/tree:
     get:
+      operationId: menusManageTree
       tags: [Menus]
       summary: 管理用全量菜单树（不做角色可见性过滤，含停用/隐藏节点；v1.3 新增）
       description: >-
@@ -3365,6 +3530,9 @@ paths:
           schema: { type: string }
         - name: order
           in: query
+          description: >
+            同级排序方向（v1.14.10 补说明）。树按 sort 排序，asc（缺省）= 排序号升序，
+            desc = 降序。
           schema: { type: string, enum: [asc, desc], default: asc }
       responses:
         '200':
@@ -3390,6 +3558,7 @@ paths:
         required: true
         schema: { type: string }
     get:
+      operationId: menusGet
       tags: [Menus]
       summary: 菜单详情
       x-permission: SEARCH
@@ -3409,6 +3578,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
     put:
+      operationId: menusUpdate
       tags: [Menus]
       summary: 编辑菜单
       x-permission: EDIT
@@ -3461,6 +3631,7 @@ paths:
                 code: MENU_TO_EXISTS
                 message: 路由路径已存在
     delete:
+      operationId: menusDelete
       tags: [Menus]
       summary: 删除菜单
       x-permission: DELETE
@@ -3492,6 +3663,7 @@ paths:
 
   /menus/{id}/add-child:
     post:
+      operationId: menusAddChild
       tags: [Menus]
       summary: 新增子级菜单
       x-permission: ADD_CHILD
@@ -3538,6 +3710,7 @@ paths:
   # ===================== Dict =====================
   /dict/types:
     get:
+      operationId: dictTypesList
       tags: [Dict]
       summary: 字典类型列表
       x-permission: SEARCH
@@ -3559,6 +3732,7 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
     post:
+      operationId: dictTypesCreate
       tags: [Dict]
       summary: 创建字典类型
       x-permission: ADD
@@ -3602,6 +3776,7 @@ paths:
         required: true
         schema: { type: string }
     get:
+      operationId: dictTypesGet
       tags: [Dict]
       summary: 字典类型详情
       x-permission: SEARCH
@@ -3621,6 +3796,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
     put:
+      operationId: dictTypesUpdate
       tags: [Dict]
       summary: 编辑字典类型
       x-permission: EDIT
@@ -3645,9 +3821,19 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '409':
+          description: code 与现有未删除字典类型冲突（DICT_TYPE_CODE_EXISTS，v1.14.8 补录声明）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: DICT_TYPE_CODE_EXISTS
+                message: 字典类型 code 已存在
         '404':
           $ref: '#/components/responses/NotFound'
     delete:
+      operationId: dictTypesDelete
       tags: [Dict]
       summary: 删除字典类型
       x-permission: DELETE
@@ -3684,6 +3870,7 @@ paths:
         required: true
         schema: { type: string }
     get:
+      operationId: dictItemsList
       tags: [Dict]
       summary: 字典项列表
       x-permission: SEARCH
@@ -3704,7 +3891,17 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '404':
+          description: 路径的字典类型 code 不存在（DICT_TYPE_NOT_FOUND，v1.14.8 补录声明）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: DICT_TYPE_NOT_FOUND
+                message: 字典类型不存在
     post:
+      operationId: dictItemsCreate
       tags: [Dict]
       summary: 新增字典项
       x-permission: ADD
@@ -3736,6 +3933,15 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '404':
+          description: 路径的字典类型 code 不存在（DICT_TYPE_NOT_FOUND，v1.14.8 补录声明）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: DICT_TYPE_NOT_FOUND
+                message: 字典类型不存在
         '409':
           description: 同类型下 value / label 已存在（DICT_ITEM_VALUE_EXISTS / DICT_ITEM_LABEL_EXISTS，v0.9 起 label 亦唯一）
           content:
@@ -3759,6 +3965,7 @@ paths:
         required: true
         schema: { type: string }
     put:
+      operationId: dictItemsUpdate
       tags: [Dict]
       summary: 编辑字典项
       x-permission: EDIT
@@ -3792,6 +3999,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
     delete:
+      operationId: dictItemsDelete
       tags: [Dict]
       summary: 删除字典项
       x-permission: DELETE
@@ -3815,6 +4023,7 @@ paths:
   # ===================== Logs =====================
   /logs:
     get:
+      operationId: logsList
       tags: [Logs]
       summary: 日志列表
       x-permission: SEARCH
@@ -3852,6 +4061,7 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
     delete:
+      operationId: logsBatchDelete
       tags: [Logs]
       summary: 批量删除日志（逗号分隔 ID 列表，v1.4.8）
       description: >
@@ -3905,6 +4115,7 @@ paths:
         required: true
         schema: { type: string }
     get:
+      operationId: logsGet
       tags: [Logs]
       summary: 日志详情
       x-permission: SEARCH
@@ -3924,6 +4135,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
     delete:
+      operationId: logsDelete
       tags: [Logs]
       summary: 删除日志
       x-permission: DELETE
@@ -3947,6 +4159,7 @@ paths:
   # ===================== 组织中心（v1.6.0 阶段 1/2） =====================
   /org/depts/tree:
     get:
+      operationId: deptsTree
       tags: [Depts]
       summary: 组织树（全量）
       description: >
@@ -3975,6 +4188,7 @@ paths:
 
   /org/depts:
     get:
+      operationId: deptsList
       tags: [Depts]
       summary: 组织列表（分页）
       description: 组织管理页右侧子组织列表与关键词搜索用；传 parentId 时返回其直接下级组织。
@@ -3999,10 +4213,15 @@ paths:
           schema: { type: string, enum: [enabled, disabled] }
         - name: sort
           in: query
-          schema: { type: string }
+          description: >
+            排序列（v1.14.10 补说明）。白名单：name / code / sort / status / createdAt /
+            updatedAt。非白名单值静默回落默认列 sort（不返回 400）；次级按 createdAt 降序、
+            id 降序兜底，保证分页稳定。
+          schema: { type: string, default: sort }
         - name: order
           in: query
-          schema: { type: string, enum: [asc, desc] }
+          description: 排序方向（v1.14.10 补说明）。仅 asc 生效，其余值（含缺省）一律降序。
+          schema: { type: string, enum: [asc, desc], default: desc }
       responses:
         '200':
           description: 成功
@@ -4023,6 +4242,7 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
     post:
+      operationId: deptsCreate
       tags: [Depts]
       summary: 新增组织
       x-permission: ADD
@@ -4080,6 +4300,7 @@ paths:
 
   /org/depts/sort:
     patch:
+      operationId: deptsSort
       tags: [Depts]
       summary: 组织拖拽排序（同级调序 / 跨级移动）
       description: >
@@ -4131,6 +4352,7 @@ paths:
         required: true
         schema: { type: string }
     get:
+      operationId: deptsGet
       tags: [Depts]
       summary: 组织详情
       x-permission: SEARCH
@@ -4157,6 +4379,7 @@ paths:
                 code: DEPT_NOT_FOUND
                 message: 组织不存在
     put:
+      operationId: deptsUpdate
       tags: [Depts]
       summary: 编辑组织
       x-permission: EDIT
@@ -4221,6 +4444,7 @@ paths:
                     code: DEPT_CODE_EXISTS
                     message: 组织编码已存在
     delete:
+      operationId: deptsDelete
       tags: [Depts]
       summary: 删除组织（软删）
       description: >
@@ -4277,6 +4501,7 @@ paths:
 
   /org/posts:
     get:
+      operationId: postsList
       tags: [Posts]
       summary: 岗位列表（分页）
       x-permission: SEARCH
@@ -4303,10 +4528,15 @@ paths:
           schema: { type: string, enum: [enabled, disabled] }
         - name: sort
           in: query
-          schema: { type: string }
+          description: >
+            排序列（v1.14.10 补说明）。白名单：name / category / rank / status / createdAt /
+            updatedAt。非白名单值静默回落默认列 createdAt（不返回 400）；次级按 createdAt
+            降序、id 降序兜底，保证分页稳定。
+          schema: { type: string, default: createdAt }
         - name: order
           in: query
-          schema: { type: string, enum: [asc, desc] }
+          description: 排序方向（v1.14.10 补说明）。仅 asc 生效，其余值（含缺省）一律降序。
+          schema: { type: string, enum: [asc, desc], default: desc }
       responses:
         '200':
           description: 成功
@@ -4327,6 +4557,7 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
     post:
+      operationId: postsCreate
       tags: [Posts]
       summary: 新增岗位
       x-permission: ADD
@@ -4377,6 +4608,7 @@ paths:
         required: true
         schema: { type: string }
     get:
+      operationId: postsGet
       tags: [Posts]
       summary: 岗位详情
       x-permission: SEARCH
@@ -4403,6 +4635,7 @@ paths:
                 code: POST_NOT_FOUND
                 message: 岗位不存在
     put:
+      operationId: postsUpdate
       tags: [Posts]
       summary: 编辑岗位
       x-permission: EDIT
@@ -4455,6 +4688,7 @@ paths:
                 code: POST_NAME_EXISTS
                 message: 该组织下岗位名称已存在
     delete:
+      operationId: postsDelete
       tags: [Posts]
       summary: 删除岗位（软删）
       description: >
@@ -4504,6 +4738,7 @@ paths:
         required: true
         schema: { type: string }
     get:
+      operationId: postsListMembers
       tags: [Posts]
       summary: 岗位在职人员名单（在职人数穿透）
       description: 仅返回在职（employment_status=employed）且未删除的用户；点击岗位列表「在职人数」时调用。
@@ -4546,6 +4781,7 @@ paths:
 
   /org/directory:
     get:
+      operationId: directoryList
       tags: [Directory]
       summary: 人员通讯录（分页）
       description: >
@@ -4575,10 +4811,15 @@ paths:
           schema: { type: string, enum: [employed, resigned, all], default: employed }
         - name: sort
           in: query
-          schema: { type: string }
+          description: >
+            排序列（v1.14.10 补说明）。白名单：username / displayName / employeeNo /
+            entryDate / employmentStatus / createdAt。非白名单值静默回落默认列 createdAt
+            （不返回 400）；次级按 createdAt 降序、id 降序兜底，保证分页稳定。
+          schema: { type: string, default: createdAt }
         - name: order
           in: query
-          schema: { type: string, enum: [asc, desc] }
+          description: 排序方向（v1.14.10 补说明）。仅 asc 生效，其余值（含缺省）一律降序。
+          schema: { type: string, enum: [asc, desc], default: desc }
       responses:
         '200':
           description: 成功
@@ -4602,6 +4843,7 @@ paths:
   # ===================== 公告 + 站内信（v1.7.0 阶段 3） =====================
   /notices:
     get:
+      operationId: noticesList
       tags: [Notices]
       summary: 公告管理列表（分页）
       description: 管理侧全量公告（含草稿/撤回），含范围人数与已读率实时统计。
@@ -4622,10 +4864,15 @@ paths:
           schema: { type: string, enum: [draft, published, withdrawn] }
         - name: sort
           in: query
-          schema: { type: string }
+          description: >
+            排序列（v1.14.10 补说明）。白名单：title / status / publishTime / createdAt /
+            updatedAt。非白名单值静默回落默认列 createdAt（不返回 400）。置顶公告恒在前，
+            其次按排序列；次级按 createdAt 降序、id 降序兜底，保证分页稳定。
+          schema: { type: string, default: createdAt }
         - name: order
           in: query
-          schema: { type: string, enum: [asc, desc] }
+          description: 排序方向（v1.14.10 补说明）。仅 asc 生效，其余值（含缺省）一律降序。
+          schema: { type: string, enum: [asc, desc], default: desc }
       responses:
         '200':
           description: 成功
@@ -4646,6 +4893,7 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
     post:
+      operationId: noticesCreate
       tags: [Notices]
       summary: 发布公告
       description: >
@@ -4686,6 +4934,7 @@ paths:
 
   /notices/mine:
     get:
+      operationId: noticesMine
       tags: [Notices]
       summary: 我的公告（全员消费端）
       description: >
@@ -4731,6 +4980,7 @@ paths:
         required: true
         schema: { type: string }
     get:
+      operationId: noticesGet
       tags: [Notices]
       summary: 公告详情（进详情自动记已读）
       description: >
@@ -4773,6 +5023,7 @@ paths:
                 code: NOTICE_NOT_FOUND
                 message: 公告不存在
     put:
+      operationId: noticesUpdate
       tags: [Notices]
       summary: 编辑公告
       description: >
@@ -4827,6 +5078,7 @@ paths:
                 code: NOTICE_NOT_PUBLISHED
                 message: 已撤回的公告不可编辑
     delete:
+      operationId: noticesDelete
       tags: [Notices]
       summary: 删除公告（软删）
       description: 要求 DELETE 位 + 发布人本人或 super_admin（403 NOTICE_NOT_PUBLISHER）。敏感操作，记录操作日志。
@@ -4871,6 +5123,7 @@ paths:
         required: true
         schema: { type: string }
     post:
+      operationId: noticesWithdraw
       tags: [Notices]
       summary: 撤回公告（仅限已发布）
       description: >
@@ -4926,6 +5179,7 @@ paths:
         required: true
         schema: { type: string }
     get:
+      operationId: noticesReadStats
       tags: [Notices]
       summary: 已读/未读人员名单（分页）
       description: 按 status 过滤（read 已读 / unread 未读），未读不含离职人员；已读含离职（历史保留）。
@@ -4977,6 +5231,7 @@ paths:
         required: true
         schema: { type: string }
     post:
+      operationId: noticesRemind
       tags: [Notices]
       summary: 一键催办（站内信提醒未读人员）
       description: >
@@ -5044,6 +5299,7 @@ paths:
 
   /notifications:
     get:
+      operationId: notificationsList
       tags: [Notifications]
       summary: 当前用户通知列表（分页，铃铛面板）
       parameters:
@@ -5076,6 +5332,7 @@ paths:
 
   /notifications/unread-count:
     get:
+      operationId: notificationsUnreadCount
       tags: [Notifications]
       summary: 未读通知数（铃铛红点轮询）
       responses:
@@ -5094,6 +5351,7 @@ paths:
 
   /notifications/read-all:
     post:
+      operationId: notificationsReadAll
       tags: [Notifications]
       summary: 全部已读
       responses:
@@ -5118,6 +5376,7 @@ paths:
         required: true
         schema: { type: string }
     post:
+      operationId: notificationsMarkRead
       tags: [Notifications]
       summary: 单条通知已读
       responses:
@@ -5138,6 +5397,7 @@ paths:
   # ===================== Stats（v1.11.0 Dashboard 概览；v1.12.0 去 days 参数） =====================
   /stats/overview:
     get:
+      operationId: statsOverview
       tags: [Stats]
       summary: Dashboard 概览统计（只读聚合）
       description: >

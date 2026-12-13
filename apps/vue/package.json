@@ -35,7 +35,9 @@
     "type-check": "vue-tsc --noEmit -p tsconfig.json",
     "lint": "eslint --fix .",
     "test": "vitest run",
-    "sync-locales": "node scripts/sync-locales.mjs"
+    "sync-locales": "node scripts/sync-locales.mjs",
+    "gen:api-types": "openapi-typescript ../nest/openapi/openapi.yaml --default-non-nullable false -o src/lib/api-types.generated.ts && prettier --write src/lib/api-types.generated.ts",
+    "check:api-types": "pnpm run gen:api-types && git diff --exit-code -- src/lib/api-types.generated.ts"
   },
   "dependencies": {
     "@bprogress/vue": "^1.1.5",
@@ -94,6 +96,7 @@
     "eslint-plugin-vue": "^10.10.0",
     "globals": "^16.0.0",
     "jsdom": "^30.0.1",
+    "openapi-typescript": "7.13.0",
     "prettier": "^3.10.1",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.6.3",

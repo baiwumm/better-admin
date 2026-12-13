@@ -52,7 +52,7 @@ export function SpecSheet() {
 
       <div className="border-t border-border px-4 py-2.5">
         <Typography className="font-mono" color="muted" type="body-xs">
-          1 PostgreSQL · 1 OpenAPI contract · 29/29 features
+          1 PostgreSQL · 1 OpenAPI contract · 30/30 features
         </Typography>
       </div>
     </section>

@@ -593,12 +593,10 @@ export class UsersService {
         postIds,
       });
 
-      const rolesMap = await this.loadRoles([created.id]);
-      const extras = await this.loadOrgExtras([created.id]);
-      return {
-        ...toView(created, extras.get(created.id)),
-        roles: rolesMap.get(created.id) ?? [],
-      };
+      // 统一走读路径组装：事务返回的是 insert ... returning() 的整行（含
+      // password_hash / token_version / deleted_at 等内部列），直接 toView(...row)
+      // 展开会把内部字段带进响应（A2 契约套件实测抓出的泄漏，见 GAP-REPORT §8.1）
+      return this.findOne(created.id);
     } catch (err) {
       this.handleWriteError(err);
     }
@@ -639,7 +637,7 @@ export class UsersService {
 
     try {
       // 用户更新与角色/岗位关联全量替换必须原子：db.transaction
-      const row = await db.transaction(async (tx) => {
+      await db.transaction(async (tx) => {
         // v1.9.0 super_admin 绑定不变量：移除绑定前锁定 super_admin 角色行
         // （串行化并发摘绑，关断校验 TOCTOU），校验除目标外仍有启用中的超管
         // 绑定——超管归零后所有加绑请求均被权限守卫拒绝、无自助恢复手段。
@@ -746,12 +744,8 @@ export class UsersService {
         postIds: dto.postIds,
       });
 
-      const rolesMap = await this.loadRoles([id]);
-      const extras = await this.loadOrgExtras([id]);
-      return {
-        ...toView(row, extras.get(id)),
-        roles: rolesMap.get(id) ?? [],
-      };
+      // 同上：事务 returning() 整行含内部列，统一走读路径组装（GAP-REPORT §8.1）
+      return this.findOne(id);
     } catch (err) {
       this.handleWriteError(err);
     }
@@ -869,7 +863,7 @@ export class UsersService {
     }
     // 封禁时 bump tokenVersion 并清空托管会话：已登录设备即刻全端下线；
     // 解封不 bump（恢复账号无需追加撤销）。
-    const [row] = await db.transaction(async (tx) => {
+    await db.transaction(async (tx) => {
       const [updated] = await tx
         .update(users)
         .set({
@@ -887,11 +881,7 @@ export class UsersService {
       return [updated];
     });
     await this.writeLog('user.status_update', operatorId, { id, status });
-    const rolesMap = await this.loadRoles([id]);
-    const extras = await this.loadOrgExtras([id]);
-    return {
-      ...toView(row, extras.get(id)),
-      roles: rolesMap.get(id) ?? [],
-    };
+    // 同上：统一走读路径组装（GAP-REPORT §8.1）
+    return this.findOne(id);
   }
 }
