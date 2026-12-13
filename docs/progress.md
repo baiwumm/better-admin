@@ -2,6 +2,27 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### 扩栈第二轮确认与开发计划立项（2026-12-13）
+
+- **做了什么**：用户就扩栈补充四项确认，本轮**只做文档、未动代码**。① Svelte 端**默认连接 NestJS API**（与 React / Vue 同列），不写第四个服务端实现，线上域名定为 `svelte.better-admin.cc`（规划中，未上线）。② Java 端**只交付代码**：不部署、不提供线上地址，只在本地与 CI 中运行；功能与 NestJS 对齐，完成标准是契约一致性验证全绿。③ 首轮建议的三项契约基建（框架无关契约测试套件 / 契约类型从 openapi.yaml 生成 / Playwright 跨端 GUI 冒烟）获准，排在 Java 之前完成。④ 新建 [`docs/plan-java-svelte.md`](plan-java-svelte.md) 作为扩栈执行计划（阶段、验收、风险、待确认事项），执行顺序为契约基建 → Java → Svelte；`AGENTS.md` §13 文档表与 §19 当前待办登记指针。
+- **口径同步**：`AGENTS.md` §4 / §17 / §22、ADR 0006、requirements §2 / §4.6 / §4.7 / §12.2 / §13 / §15 / §18、GLOSSARY（Svelte 端、Java 端，新增「契约基建」）、`docs/shadcn-svelte-guide.md` §1 与 feature-matrix 头部说明同步上述确认。feature-matrix 里 Java API 列的完成标准改为「由框架无关的契约测试套件判定」——原写法「现有 Nest e2e 业务用例与 `contract-diff`」并不成立，两者都跑不到 Java 上。
+- **事实更正**：契约 `components.schemas` 实际为 62 个（此前口头说的 163 不准确）；`docs/shadcn-svelte-guide.md` §6 的 `@tanstack/svelte-query` 版本更正为 5.x 线——registry `latest` 已是 6.4.10，而其余前端用的都是 TanStack Query 5.x，不跨大版本。
+- **SvelteKit 3 写法更正**：用 Svelte 官方文档工具（`npx @sveltejs/mcp`）取回原文核实后，更正上一轮写进指引与 `AGENTS.md` §22 的两处过时写法——库目录别名是 `#lib`（`$lib` 为旧别名），环境变量用 `src/env.ts` 的 `defineEnvVars`（`$env/*` 系列已废弃、SvelteKit 4 移除）；§22 新增「SvelteKit 3 已变更的写法（易错）」一条；路由过渡的官方入口 `onNavigate` 补入指引的 M0 清单（指引 v0.3）。
+- **计划依据**：四路只读调研（契约与后端测试现状、前端契约类型、Nest 实现画像、新端接入清单）的结论并入计划文档 §2 与各阶段。要点：契约的约束强度不足（61 个对象 schema 里 19 个没有 `required`，错误码比实现少登记 6 个）；三个后端之间现存 4 条已登记差异与 4 项只有 Nest 具备的能力；`POST /account/avatar` 契约写 200 而 Nest 实际返回 201（Next / Nuxt 是 200）。
+- **顺带修正**：`docs/routing.md` 路由表里 `/403` `/404` `/500` 的访问层级由「公开」更正为「需登录」（源码三页都有登录守卫）；`docs/launch-runbook.md` §6 的 website Node 版本由 22.11.0 更正为 22.21.1（与 `edgeone.json` 一致）。其余发现的存量不一致列在计划文档 §10.5，未处理。
+- **推进流程（用户确认）**：不在 `main` 上开发；三个阶段各在一个分支上完成，用户验收通过后合入 `main`，再从新的 `main` 拉下一阶段的分支。Svelte 阶段分两次合入（M0 + M1 上线、M2–M4）。阶段内部按子阶段连续推进，不再逐段停下，只保留契约测试套件的用例清单与契约缺口清单一处中途确认。两轮文档改动不单独合入，作为阶段一分支 `feat/contract-foundation` 的第一批提交。分支、合入点与各合入点触发的部署见计划文档 §3.1。
+- **状态**：计划文档 v0.3，计划与推进流程已确认；阶段一的分支 `feat/contract-foundation` 已从 `main` 建好，两轮文档改动按计划文档 §10.1 第 2 项拆成四个提交放在该分支上（用户 2026-12-13 要求提交并推送，以便换机器接着做）。两端代码与三项基建的代码均未开始，等用户开工指令。仍需用户决定或操作的事项见计划文档 §10。
+
+### 扩栈决策落地：Java 后端 + Svelte 前端的规则先行（2026-12-13）
+
+- **做了什么**：用户拍板新增两端并确认四件配套决策，本轮**只落规则、未写两端代码**。① ORM 例外：`AGENTS.md` §5 由「ORM 一律 Drizzle」改为「TypeScript 技术栈 ORM 一律 Drizzle」，非 TypeScript 技术栈可用生态等价物，但表结构映射必须由生成器从迁移或数据库推导、不手写；Schema 真源与迁移仍只在 NestJS 端（新增 ADR 0007，ADR 0001 加修订注）。② Java ORM 定为 jOOQ 开源版 + `spring-boot-starter-jooq`：Nest 数据层以查询构建器为主（按行粗略计数约 350 处，原生 SQL 片段约 40 处），同范式可做逐行对照；MyBatis-Plus / MyBatis-Flex 的逻辑删除与字段填充约定会和既有软删、审计字段规则重叠，落选。③ Svelte 端组件库定为 shadcn-svelte：`AGENTS.md` 追加 §22 与 `docs/shadcn-svelte-guide.md`，运行形态定为 SvelteKit SPA 模式（`adapter-static` + `ssr = false`，不写第四个后端）；ui-spec §18.3 的 Shadcn 禁令标注为仅约束 React / Next.js。④ 功能矩阵沿用里程碑代号分层：新增 Svelte M0–M4 与 Svelte / Java API 两列（均未开始），M1 完成为可上线演示门槛，终态全量、仅演示场可长期 ⬜，Java 端不分层。两端定位记 ADR 0006；requirements §2 / §4.6 / §4.7 / §6 / §7.3 / §14 / §15（Phase 8 / 9）/ §16 与 GLOSSARY 同步。
+- **术语**：GLOSSARY「四端」改为首批前端的专名（React / Vue / Next.js / Nuxt），新增「前端实现」「Svelte 端」「Java 端」，「项目级自定义组件」由 React 专用扩展为各前端通用；历史文档里的「四端 / 五端 / 六端」按首批口径解读、不回改。
+- **连带口径对齐**：功能矩阵 2026-12-04 已是 30 项，但中英文 README、`apps/nuxt` README、文档站首页（Hero / 规格表 / 技术栈卡 / FAQ / 图示）与功能矩阵页仍写 29/29；连同过时的契约版本号，共 24 处一次性对齐（文档站功能矩阵页「基础设施 11」改 12；requirements §9 与 `apps/nest` README 的 v1.14.0 改 v1.14.6，文档站交付现状图的 v1.14.1 同步）。文档站「统一 Drizzle ORM」的四处表述加「TypeScript 各端」限定。
+- **Skill**：按 §18 第 6 条装入 `svelte-core-bestpractices`、`svelte-code-writer`（Svelte 官方 `sveltejs/ai-tools`）与 `shadcn-svelte`（`huntabyte/shadcn-svelte`），`skills-lock.json` 记录固定 commit；CLI 产生的 `.claude/skills`、`.zcode/skills` 符号链接已清理。
+- **验证**：website `lint` / `typecheck` / `test`（9 用例）/ `build`（19 个静态页面）在文案定稿后复跑全部通过；`git diff --check` 通过；功能矩阵加列经 git 原版本比对，既有 52 个表格行去掉新列后逐字一致；改动文件均为 UTF-8 无 BOM，相对链接无断链。除文档站外无代码改动，其余各端未重跑。
+- **已知限制**：`docs/shadcn-svelte-guide.md` 只写了官方文档与 registry 已核实的事实，表单库、暗色模式切换器、命令面板中文搜索、页面保活、路由过渡等 11 项列入该文 §8 的 M0 待实测清单。
+- **待同步项**（§18 第 13 条）：文档站对两端的介绍页随 Svelte M1 上线回写；全仓「四端」现状表述待两端建立后统一处理；`docs/launch-runbook.md` 的契约冒烟说明仍写 openapi v1.14.0（未核实 `contract-diff` 当前步数，未改）。
+
 ### better-admin.cc 域名迁移收官：六端换域 + React / Vue 迁 EdgeOne Makers（2026-12-13）
 
 - **做了什么**：六端域名由 `*.baiwumm.com` 迁至 `better-admin.cc`（`www.` 文档站、`react.` / `vue.` / `next.` / `nuxt.` 四端、`api.` 为 NestJS）；React / Vue 由 Vercel 迁至腾讯云 EdgeOne Makers（三端各新增 `edgeone.json`：nodeVersion 22.21.1 + `npx --yes pnpm@11.24.0` 固定版本 + SPA 回退 rewrites，website 另有裸域 → www 301 redirects），react / vue 移除 `vercel.json` 与 `@vercel/analytics`；部署按目录触发——新增 `deploy-react` / `deploy-vue` / `deploy-website` 三个 workflow 把 main 镜像到 `react-release` / `vue-release` / `website-release`，EdgeOne 生产环境只跟随该分支；契约 `servers` 生产地址改 `api.better-admin.cc/api` 并升级 **v1.14.6**（纯元数据变更）；文档站换域名与备案号（粤ICP备2023007649号-6，公安号批复前页脚隐藏）；AGENTS §17、runbook、requirements、README、模板、文档站 MDX 同步。执行手册见 `docs/archive/domain-migration.md`（归档）。
