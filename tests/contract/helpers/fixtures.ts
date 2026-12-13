@@ -35,7 +35,7 @@ function uniqueUsername(prefix: string): string {
   return `${prefix}_c${stampSuffix()}`;
 }
 
-const VIEWER_PASSWORD = 'Viewer123';
+export const VIEWER_PASSWORD = 'Viewer123';
 
 export async function fixture(target: ContractTarget): Promise<TargetFixture> {
   const existing = cache.get(target.name);

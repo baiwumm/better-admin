@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { ADMIN_PASSWORD, ADMIN_USER, TARGETS } from './helpers/env';
 import { expectEnvelope, expectError, request } from './helpers/http';
 import { expectSchema } from './helpers/contract-schema';
-import { fixture } from './helpers/fixtures';
+import { fixture, VIEWER_PASSWORD } from './helpers/fixtures';
 import { hit } from './helpers/coverage';
 
 function pngBlob(): Blob {
@@ -94,14 +94,14 @@ describe.each(TARGETS)('[$name] Account（主实例）', ({ name, main }) => {
     expectEnvelope(restore);
   });
 
-  it('accountUpdatePassword 策略四态（不实际改密）', async () => {
+  it('accountUpdatePassword 策略（全部为拒绝路径，绝不真改密）', async () => {
     const fx = await fixture(target);
+    // ⚠️ 本用例所有请求都必须被拒（400）：admin 密码一旦被改会触发 tokenVersion+1，
+    // 后续文件的夹具登录全部 401（第一轮 CI 曾因此连锁失败）。「与当前密码相同」
+    // 这条规则对 admin 不可达——admin123 必先命中「密码包含用户名」，故改用
+    // 受限用户（用户名 ctr_viewer_*，密码 Viewer123 不含用户名）验证。
     const cases: Array<{ body: { currentPassword: string; newPassword: string }; status: number; code?: string }> = [
-      // 包含用户名的密码：admin123 含 admin，实现先查包含再查同旧——
-      // 两条规则都在「相同密码」用例上先命中包含，故相同密码用例改用不含
-      // 用户名的对照值（仅验证「与当前相同」这一条规则）
       { body: { currentPassword: ADMIN_PASSWORD, newPassword: `xx${ADMIN_PASSWORD}yy` }, status: 400, code: 'PASSWORD_CONTAINS_USERNAME' },
-      { body: { currentPassword: ADMIN_PASSWORD, newPassword: 'GoodPass9Z' }, status: 400, code: 'PASSWORD_SAME_AS_OLD' },
       { body: { currentPassword: ADMIN_PASSWORD, newPassword: 'short' }, status: 400, code: 'VALIDATION_ERROR' },
       { body: { currentPassword: 'WrongPass1A', newPassword: 'GoodPass1A' }, status: 400, code: 'CURRENT_PASSWORD_INCORRECT' },
     ];
@@ -110,6 +110,19 @@ describe.each(TARGETS)('[$name] Account（主实例）', ({ name, main }) => {
       hit(target, 'accountUpdatePassword');
       expectError(res, c.status, c.code);
     }
+
+    // 同旧密码规则：受限用户 Viewer123（不含用户名），新密码 = 当前密码 → 400
+    const sameAsOld = await request(main, 'PUT', '/account/password', {
+      token: fx.viewerToken,
+      body: { currentPassword: VIEWER_PASSWORD, newPassword: VIEWER_PASSWORD },
+    });
+    expectError(sameAsOld, 400, 'PASSWORD_SAME_AS_OLD');
+
+    // 安全兜底：admin 口令必须仍然可用（防止上面的用例意外改密）
+    const stillWorks = await request(main, 'POST', '/auth/login', {
+      body: { username: ADMIN_USER, password: ADMIN_PASSWORD },
+    });
+    expectEnvelope(stillWorks);
   });
 
   it('S1 accountUploadAvatar 200（A0 对账 #5 收敛态）+ S2 缺文件 + S4 超限 + accountDeleteAvatar 200', async () => {

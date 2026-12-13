@@ -184,20 +184,29 @@ describe.each(TARGETS)('[$name] 演示模式（守卫实例）', ({ name, guard 
     expect(env.data.user.permissions).not.toBe('9223372036854775807');
   });
 
-  it('D3 kind=random 命中池内用户且永不命中超管', async () => {
-    const res = await request<{ data: { user: { username: string; roles: string[]; permissions: string } } }>(
-      guard,
-      'POST',
-      '/auth/demo-login',
-      { body: { kind: 'random' } },
-    );
-    hit(target, 'authDemoLogin');
-    const env = expectEnvelope(res);
-    expectSchema('LoginResponse', env.data);
-    // random 池 = 启用角色（除 super_admin / sys_admin）下的全部活跃用户——
-    // 除契约种子外还可能含实现自身 seed 的演示用户，故只断言「非超管」与池语义，
-    // 不把用户名集合钉死为契约种子两户（CASE-PLAN D3 的「永不命中超管」是硬口径）
-    expect(env.data.user.roles).not.toContain('super_admin');
-    expect(env.data.user.permissions).not.toBe('9223372036854775807');
+  it('D3 kind=random 永不命中超管（稀疏库下轮询至命中一次）', async () => {
+    // random 池语义 = 先随机一个启用角色（排除 super_admin / sys_admin），再取该角色下
+    // 的活跃用户——测试库里大量角色无用户，单次调用可能 404 DEMO_USER_NOT_AVAILABLE。
+    // 轮询最多 20 次直到命中 200，再断言池语义；始终未命中视为环境不足直接失败
+    //（不允许静默跳过，「永不命中超管」是硬口径）。
+    let success: { user: { username: string; roles: string[]; permissions: string } } | null = null;
+    for (let i = 0; i < 20 && !success; i += 1) {
+      const res = await request<{ data: { user: { username: string; roles: string[]; permissions: string } } }>(
+        guard,
+        'POST',
+        '/auth/demo-login',
+        { body: { kind: 'random' } },
+      );
+      hit(target, 'authDemoLogin');
+      if (res.status === 200 && res.json) {
+        success = (res.json as { data: { user: { username: string; roles: string[]; permissions: string } } }).data;
+      } else {
+        expectError(res, 404, 'DEMO_USER_NOT_AVAILABLE');
+      }
+    }
+    expect(success, 'random 池在 20 次尝试内始终为空（检查演示池种子）').not.toBeNull();
+    expectSchema('LoginResponse', success!);
+    expect(success!.user.roles).not.toContain('super_admin');
+    expect(success!.user.permissions).not.toBe('9223372036854775807');
   });
 });

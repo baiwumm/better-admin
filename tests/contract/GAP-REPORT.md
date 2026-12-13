@@ -130,7 +130,7 @@
 
 ### 8.1 Nest 写操作响应泄漏 `passwordHash`（实现缺陷，建议尽快修）
 
-- **现象**：`POST /users`、`PUT /users/{id}`、`PUT /users/{id}/status` 的响应 data 含 `passwordHash` 键，契约 `User` schema 不含该键（`additionalProperties: false` 校验抓出）。
+- **现象**：`POST /users`、`PUT /users/{id}`、`PUT /users/{id}/status` 的响应 data 含 `passwordHash` / `tokenVersion` / `deletedAt` 三个内部键（`.returning()` 整行全量泄漏），契约 `User` schema 均不含（`additionalProperties: false` 校验抓出）。
 - **根因**：三处写操作在事务里用 `.returning()` 取整行（`users.service.ts:557` 附近 `tx.insert(...).returning()`、update 的 `const [updated] = await tx.update(...).returning()`、status 同理），随后 `toView(row, ...)` 以 `...row` 展开——`UserRow` 类型虽声明为 `USER_COLUMNS` 的 Pick，但 TS 断言掩盖了运行时整行对象。读路径（`findAll` / `findOne`）用 `.select(USER_COLUMNS)` 显式投影，无泄漏。
 - **影响**：BCrypt 哈希（成本 10）下发到客户端，属信息泄漏；三端中 Nest 独有（Next / Nuxt 未观察到）。
 - **建议修法**（一行级）：三处改 `toView(pickPublicUserColumns(row))` 或用 `.returning()` 指定列；修复后套件恢复严格 `expectSchema('User', ...)`。

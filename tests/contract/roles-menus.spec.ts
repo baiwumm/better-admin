@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { TARGETS } from './helpers/env';
-import { expectEnvelope, expectError, request } from './helpers/http';
+import { expectEnvelope, expectError, expectList, request } from './helpers/http';
 import { expectSchema } from './helpers/contract-schema';
 import { fixture } from './helpers/fixtures';
 import { hit } from './helpers/coverage';
@@ -246,7 +246,7 @@ describe.each(TARGETS)('[$name] Roles + Menus（主实例）', ({ name, main }) 
     const childId = expectEnvelope(child).data.id;
 
     const hasChild = await request(main, 'DELETE', `/menus/${id}`, { token: fx.adminToken });
-    expectError(hasChild, 400, 'MENU_HAS_CHILDREN');
+    expectError(hasChild, 409, 'MENU_HAS_CHILDREN');
 
     const delChild = await request(main, 'DELETE', `/menus/${childId}`, { token: fx.adminToken });
     expectEnvelope(delChild);

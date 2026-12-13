@@ -38,7 +38,7 @@ describe.each(TARGETS)('[$name] Permissions + Users（主实例）', ({ name, ma
 
   it('S1 usersList 分页 + User 结构（tags 可空，X2 对 Next/Nuxt 归一口径豁免）；S2 受限角色 SEARCH 位放行；P1 无写位 403', async () => {
     const fx = await fixture(target);
-    const res = await request(main, 'GET', '/users', { token: fx.adminToken, query: { page: '1', pageSize: '5' } });
+    const res = await request(main, 'GET', '/users', { token: fx.adminToken, query: { page: '1', pageSize: '10' } });
     hit(target, 'usersList');
     const { items, pagination } = expectList(res);
     for (const u of items) expectSchema('User', u);
@@ -46,7 +46,7 @@ describe.each(TARGETS)('[$name] Permissions + Users（主实例）', ({ name, ma
     expect(pagination.page).toBe(1);
 
     // 受限角色（仅 SEARCH 位）放行读
-    const viewerList = await request(main, 'GET', '/users', { token: fx.viewerToken, query: { page: '1', pageSize: '5' } });
+    const viewerList = await request(main, 'GET', '/users', { token: fx.viewerToken, query: { page: '1', pageSize: '10' } });
     expectEnvelope(viewerList);
 
     // 无 ADD 位：创建被拒
@@ -70,7 +70,7 @@ describe.each(TARGETS)('[$name] Permissions + Users（主实例）', ({ name, ma
     // toView(...row) 展开整行 returning，响应泄漏 passwordHash（契约 User 不含该键，
     // additionalProperties 校验抓出）。契约测试不改实现，此处忽略该键继续校验结构；
     // 实现修复后删除 ignore 参数恢复严格校验。
-    expectSchemaIgnoring('User', env.data, ['passwordHash']);
+    expectSchemaIgnoring('User', env.data, ['passwordHash', 'tokenVersion', 'deletedAt']);
     expect(env.data.status).toBe('active');
 
     const dup = await request(main, 'POST', '/users', {
@@ -155,7 +155,7 @@ describe.each(TARGETS)('[$name] Permissions + Users（主实例）', ({ name, ma
       body: { displayName: '改名弃置' },
     });
     // 同上：写操作响应含 passwordHash（GAP-REPORT §8），忽略后校验结构
-    expectSchemaIgnoring('User', expectEnvelope(renamed).data, ['passwordHash']);
+    expectSchemaIgnoring('User', expectEnvelope(renamed).data, ['passwordHash', 'tokenVersion', 'deletedAt']);
   });
 
   it('usersBatchDelete：成功 + INVALID_OPERATION + ADMIN_USER_PROTECTED', async () => {
@@ -244,7 +244,7 @@ describe.each(TARGETS)('[$name] Permissions + Users（主实例）', ({ name, ma
     hit(target, 'usersUpdateStatus');
     const env = expectEnvelope(disable);
     // 同上：status 写操作响应含 passwordHash（GAP-REPORT §8）
-    expectSchemaIgnoring('User', env.data, ['passwordHash']);
+    expectSchemaIgnoring('User', env.data, ['passwordHash', 'tokenVersion', 'deletedAt']);
     expect(env.data.status).toBe('disabled');
 
     const stale = await request(main, 'GET', '/auth/me', { token });

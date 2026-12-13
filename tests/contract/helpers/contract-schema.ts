@@ -25,7 +25,7 @@ export const contract = parse(readFileSync(CONTRACT_PATH, 'utf8')) as {
   components: { schemas: Record<string, unknown> };
 };
 
-function convert(schema: any): any {
+function convert(schema: any, insideAllOf = false): any {
   if (schema == null) return schema;
   if (schema.$ref) {
     return { $ref: schema.$ref.replace('#/components/schemas/', '#/definitions/') };
@@ -42,12 +42,14 @@ function convert(schema: any): any {
   }
   if (out.type === 'object' && out.properties) {
     out.properties = Object.fromEntries(Object.entries(out.properties).map(([k, v]) => [k, convert(v)]));
-    out.additionalProperties = false;
+    // 组合 schema（allOf）的成员不能各自封闭：NoticeDetail = Notice & {scopes} 这类
+    // 写法下，成员若都 additionalProperties:false 会互相拒绝对方的属性
+    if (!insideAllOf) out.additionalProperties = false;
   }
   if (out.type === 'array' && out.items) out.items = convert(out.items);
-  if (out.allOf) out.allOf = out.allOf.map(convert);
-  if (out.oneOf) out.oneOf = out.oneOf.map(convert);
-  if (out.anyOf) out.anyOf = out.anyOf.map(convert);
+  if (out.allOf) out.allOf = out.allOf.map((member: unknown) => convert(member, true));
+  if (out.oneOf) out.oneOf = out.oneOf.map((member: unknown) => convert(member, insideAllOf));
+  if (out.anyOf) out.anyOf = out.anyOf.map((member: unknown) => convert(member, insideAllOf));
   return out;
 }
 

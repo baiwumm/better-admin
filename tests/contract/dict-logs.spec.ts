@@ -138,7 +138,7 @@ describe.each(TARGETS)('[$name] Logs（主实例）', ({ name, main }) => {
     const fx = await fixture(target);
     const list = await request<{ data: Array<{ id: string }> }>(main, 'GET', '/logs', {
       token: fx.adminToken,
-      query: { page: '1', pageSize: '5' },
+      query: { page: '1', pageSize: '10' },
     });
     const ids = expectEnvelope(list).data.map((l) => l.id);
     expect(ids.length).toBeGreaterThan(0);
@@ -160,7 +160,7 @@ describe.each(TARGETS)('[$name] Logs（主实例）', ({ name, main }) => {
     const fx = await fixture(target);
     const list = await request<{ data: Array<{ id: string }> }>(main, 'GET', '/logs', {
       token: fx.adminToken,
-      query: { page: '1', pageSize: '3' },
+      query: { page: '1', pageSize: '10' },
     });
     const id = expectEnvelope(list).data[0]?.id;
     expect(id).toBeDefined();
