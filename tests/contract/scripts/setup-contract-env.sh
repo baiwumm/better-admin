@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# 契约测试环境准备（CI contract job 专用；本机无 PostgreSQL 不执行）。
+#
+# 输入：
+#   - 已就绪的 PostgreSQL 16 (TLS) 容器（复用 nest-e2e 的容器段：localhost:5432，
+#     postgres/postgres，sslmode=require）
+#   - 仓库根为工作目录
+# 行为：创建三个目标库（每目标一库），对每库应用 Nest 迁移（Schema 真源）+ seed
+#（管理员 admin/admin123）+ 演示池种子（pgcrypto bcrypt；API 无法构造演示角色，
+# 与 nest e2e demo spec 的种子级直写口径一致）。
+set -euo pipefail
+
+PG="PGPASSWORD=postgres psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1"
+
+echo "[setup] 创建目标库..."
+for db in contract_nest contract_next contract_nuxt; do
+  $PG -tc "SELECT 1 FROM pg_database WHERE datname = '$db'" | grep -q 1 || $PG -c "CREATE DATABASE $db"
+done
+
+for db in contract_nest contract_next contract_nuxt; do
+  echo "[setup] 迁移 + seed：$db"
+  (cd apps/nest && DATABASE_URL="postgresql://postgres:postgres@localhost:5432/$db" pnpm db:migrate >/dev/null)
+  (cd apps/nest && DATABASE_URL="postgresql://postgres:postgres@localhost:5432/$db" pnpm db:seed >/dev/null)
+
+  echo "[setup] 演示池种子：$db"
+  $PG -d "$db" <<'SQL'
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+INSERT INTO roles (id, name, code, enabled, sort)
+VALUES ('contract_demo_role_sys', '契约演示管理员角色', 'sys_admin', true, 900),
+       ('contract_demo_role_other', '契约演示普通角色', 'contract_demo_other', true, 901)
+ON CONFLICT DO NOTHING;
+INSERT INTO users (id, username, email, password_hash, display_name, status, employment_status)
+VALUES ('contract_demo_admin_user', 'contract_demo_admin', 'contract_demo_admin@contract.test',
+        crypt('DemoPass123', gen_salt('bf', 10)), '契约演示管理员', 'active', 'employed'),
+       ('contract_demo_other_user', 'contract_demo_other', 'contract_demo_other@contract.test',
+        crypt('DemoPass123', gen_salt('bf', 10)), '契约演示普通用户', 'active', 'employed')
+ON CONFLICT DO NOTHING;
+INSERT INTO user_roles (user_id, role_id)
+VALUES ('contract_demo_admin_user', 'contract_demo_role_sys'),
+       ('contract_demo_other_user', 'contract_demo_role_other')
+ON CONFLICT DO NOTHING;
+SQL
+done
+
+echo "[setup] 完成"

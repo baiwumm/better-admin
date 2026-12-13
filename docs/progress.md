@@ -2,6 +2,14 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### 契约基建 A2 后半（二）：断言套件落地与 CI contract job（2026-12-13）
+
+- **做了什么**：按已确认的 CASE-PLAN 落地框架无关断言套件（`tests/contract/`）。**依赖定稿**（GAP-REPORT §6 登记）：`ajv` 8.17.1 + 自研 OpenAPI 3.0→JSON Schema 最小转换层（`nullable` 展开为 `type: [T,'null']`、enum 补 null、`additionalProperties: false`、内部 `$ref` 重挂 `$id` 根 schema——真实契约原型验证：62 个 schema 全编译，含 `MenuNode` 递归与 `NoticeDetail` allOf；`gender` 的 nullable+type+enum 组合是原型抓出的转换层缺口，已修正）+ `yaml` 2.7.1（解析契约真源）。**套件结构**：helpers（http 黑盒请求 / contract-schema 校验 / fixtures 按 API 构造夹具并按目标缓存 / coverage 操作覆盖追踪）+ 7 个 spec（system-auth 含限流 R1/R2 与演示池 D2/D3、account 含头像四态、users-permissions 含保护码族与令牌版本联动、roles-menus 含 super_admin 三处保护、dict-logs、org、notices-notifications-stats 含定时发布轮询 X7 与催办频控）+ `zz-coverage` 收尾（77 操作逐目标核对，未覆盖且无豁免即失败，产出 coverage-report.json）。豁免 X1–X8 按清单显式登记在断言里（如 EXPORT label 仅对 Nest 断言中文、`/health` 对 Next/Nuxt 按契约豁免）。
+- **CI `contract` job**（ci.yml 新增，gate 接线）：TLS postgres 容器（复用 nest-e2e 段）→ `setup-contract-env.sh` 建三库并各应用 Nest 迁移 + seed（admin/admin123）+ 演示池种子（pgcrypto bcrypt 写入 sys_admin/普通角色各一用户——演示角色属种子级数据，API 无法构造，与 nest e2e demo spec 直写口径一致）→ Nest / Next / Nuxt 各起主 + 守卫两实例（共 6 进程，端口 3010–3031；主实例 DEMO_MODE/THROTTLE 关，守卫开）→ `CONTRACT_TARGETS` 注入跑套件。job 超时 40 分钟；失败时转储服务日志。
+- **方法论沉淀（进 GAP-REPORT §7）**：夹具规则唯一例外是演示池种子；限流桶按「处理方法 + IP」隔离，login 429 用例不影响 refresh 断言。
+- **验证**：本地无库，套件的完整验证在 CI 迭代（第一次推送即跑 contract job）；本地以 `vitest run` 验证 helpers 加载、契约解析、ajv 编译路径可用（覆盖收尾对空目标按新加的守卫会失败——预期行为，防止套件空转假绿）。
+- **状态**：A2 断言与 CI 就绪，等 CI 三目标全绿后进 A3（Playwright GUI 冒烟）。
+
 ### 契约基建 A2 后半（一）：契约补强 v1.14.8 与别名层兑现（2026-12-13）
 
 - **做了什么**：用户确认两份清单后，按 `tests/contract/GAP-REPORT.md` §5 执行契约补强，契约 **v1.14.7 → v1.14.8**（纯声明补齐，无路径 / 结构 / 运行时行为变化）：① **23 个响应实体 schema 补 / 增补 `required`**（11+2 个从无到有：User / Role / MenuNode / PermissionItem / UserRoleSummary / UserPostSummary / DictType / DictItem / Log / RoleMenusResponse / Notification / Dept / DeptTreeNode；10 个键增补：AccountProfile / Notice / DirectoryEntry / NoticeReadStatEntry / NoticeScope / RoleReader / NoticeReader / StatsNoticeItem / StatsLogItem / AuthUser；可空列保留 nullable、键恒在，依据为各服务 `toView` 字面量构造；AuthUser.tags 经 `?? []` 归一为 required 非 nullable，与管理端 User.tags 的 required+nullable 形成有意的口径差异）；② **5 个实现已有但未登记的错误码补录**（REFRESH_TOKEN_INVALID / MENU_NOT_FOUND / DICT_TYPE_NOT_FOUND / DICT_ITEM_NOT_FOUND / LOG_NOT_FOUND）：refresh 401 内联化并声明该码、共享 NotFound 组件描述枚举各资源 404 码、字典项路由补 404 与字典类型更新补 409；③ `PUT /users/{id}` 补 409（USERNAME_EXISTS / EMAIL_EXISTS）；④ `DeptCreateRequest.code` / `DeptUpdateRequest.code` 补 `nullable`（A1 发现的契约缺口，正式落定）。版本号同步 8 处出处（main.ts setVersion、AGENTS §19、nest README、requirements、runbook、openapi-design 变更表 v1.7 行、文档站两处）。

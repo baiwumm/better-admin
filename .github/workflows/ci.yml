@@ -246,12 +246,143 @@ jobs:
         working-directory: apps/next
         run: node ../../scripts/check-isomorphic-drift.mjs
 
-  # 分支保护的必需检查只认固定名字：矩阵 job 名带 app/step 变量（21 个组合），
-  # 逐个登记会在每次增删组合时漏配。用聚合 job 把「矩阵全绿 + e2e 全绿」收成
-  # 单个必需状态（ruleset 只要求名为 gate 的这一项检查）。
+  # 框架无关契约测试（扩栈阶段一 A2，docs/plan-java-svelte.md §4）：一套黑盒 HTTP
+  # 用例对 Nest / Next / Nuxt 三个目标各起「主实例 + 守卫实例」（演示模式与限流是
+  # 进程级开关，黑盒只能靠怎么启动实例控制），证明实现与契约一致——同时是 Java 端
+  # （阶段二）的验收工具。数据库用同一 TLS postgres 容器、每目标一库
+  # （migration 真源只在 Nest，由 tests/contract/scripts/setup-contract-env.sh 应用）。
+  contract:
+    name: contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      DATABASE_URL_CONTRACT: postgresql://postgres:postgres@localhost:5432/contract_nest
+      CONTRACT_ADMIN_PASSWORD: admin123
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # 与 nest-e2e 相同的 TLS postgres 容器（应用内 db/client.ts 统一
+      # ssl: { rejectUnauthorized: false }，容器必须启用 TLS）
+      - name: Start PostgreSQL 16 (TLS)
+        run: |
+          mkdir certs
+          openssl req -new -x509 -days 1 -nodes -subj "/CN=postgres" \
+            -keyout certs/server.key -out certs/server.crt
+          chmod 600 certs/server.key
+          docker run --rm -v "$PWD/certs:/certs" alpine chown 70:70 /certs/server.key
+          docker run -d --name contract-pg -p 5432:5432 \
+            -e POSTGRES_PASSWORD=postgres \
+            -v "$PWD/certs:/certs" \
+            postgres:16-alpine \
+            postgres -c ssl=on -c ssl_cert_file=/certs/server.crt -c ssl_key_file=/certs/server.key
+          for i in $(seq 1 30); do
+            PGPASSWORD=postgres psql "host=localhost user=postgres dbname=postgres sslmode=require" \
+              -c 'select 1' >/dev/null 2>&1 && exit 0
+            sleep 1
+          done
+          echo "::error::postgres 30s 内未就绪"
+          docker logs --tail 50 contract-pg
+          exit 1
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 11
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: |
+            apps/nest/pnpm-lock.yaml
+            apps/next/pnpm-lock.yaml
+            apps/nuxt/pnpm-lock.yaml
+            tests/pnpm-lock.yaml
+
+      # 四个 pnpm 项目各自安装（nest 供迁移/seed 与服务运行；next / nuxt 供服务运行）
+      - name: Install
+        run: |
+          for d in apps/nest apps/next apps/nuxt tests; do
+            (cd "$d" && pnpm install --frozen-lockfile)
+          done
+
+      - name: Prepare databases (migrate + seed + demo pool)
+        run: bash tests/contract/scripts/setup-contract-env.sh
+
+      - name: Build services
+        working-directory: apps/nest
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/contract_nest
+        run: |
+          pnpm build
+          cd ../next && pnpm build
+          cd ../nuxt && pnpm build
+
+      - name: Start services (main + guard per target)
+        run: |
+          mkdir -p /tmp/contract-logs
+          # 公共 env：JWT 密钥（同库不同进程，令牌天然互认）
+          COMMON_ENV="JWT_SECRET=contract-suite-secret JWT_REFRESH_SECRET= CORS_ORIGINS=http://localhost:5173"
+          # Nest 主实例：演示模式与限流关
+          env $COMMON_ENV DATABASE_URL="postgresql://postgres:postgres@localhost:5432/contract_nest" \
+            DEMO_MODE=false THROTTLE_ENABLED=false LOG_API_ENABLED=false LOG_ERROR_ENABLED=false PORT=3010 \
+            node apps/nest/dist/main.js > /tmp/contract-logs/nest-main.log 2>&1 &
+          # Nest 守卫实例：演示模式与限流开
+          env $COMMON_ENV DATABASE_URL="postgresql://postgres:postgres@localhost:5432/contract_nest" \
+            DEMO_MODE=true THROTTLE_ENABLED=true LOG_API_ENABLED=false LOG_ERROR_ENABLED=false PORT=3011 \
+            node apps/nest/dist/main.js > /tmp/contract-logs/nest-guard.log 2>&1 &
+          # Next 主 / 守卫（无限流能力，X5 豁免）
+          (cd apps/next && env $COMMON_ENV DATABASE_URL="postgresql://postgres:postgres@localhost:5432/contract_next" \
+            DEMO_MODE=false npx next start -p 3020 > /tmp/contract-logs/next-main.log 2>&1 &)
+          (cd apps/next && env $COMMON_ENV DATABASE_URL="postgresql://postgres:postgres@localhost:5432/contract_next" \
+            DEMO_MODE=true npx next start -p 3021 > /tmp/contract-logs/next-guard.log 2>&1 &)
+          # Nuxt 主 / 守卫
+          (cd apps/nuxt && env $COMMON_ENV DATABASE_URL="postgresql://postgres:postgres@localhost:5432/contract_nuxt" \
+            DEMO_MODE=false PORT=3030 node .output/server/index.mjs > /tmp/contract-logs/nuxt-main.log 2>&1 &)
+          (cd apps/nuxt && env $COMMON_ENV DATABASE_URL="postgresql://postgres:postgres@localhost:5432/contract_nuxt" \
+            DEMO_MODE=true PORT=3031 node .output/server/index.mjs > /tmp/contract-logs/nuxt-guard.log 2>&1 &)
+
+          # 等待六个实例就绪（/health 仅 Nest 有；其余用 401 JSON 探测）
+          ok=0
+          for i in $(seq 1 60); do
+            nest_main=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3010/api/health)
+            nest_guard=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3011/api/health)
+            next_main=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:3020/api/auth/login -H 'Content-Type: application/json' -d '{}')
+            next_guard=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:3021/api/auth/login -H 'Content-Type: application/json' -d '{}')
+            nuxt_main=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:3030/api/auth/login -H 'Content-Type: application/json' -d '{}')
+            nuxt_guard=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:3031/api/auth/login -H 'Content-Type: application/json' -d '{}')
+            echo "try $i: nest=$nest_main/$nest_guard next=$next_main/$next_guard nuxt=$nuxt_main/$nuxt_guard"
+            if [ "$nest_main" = 200 ] && [ "$nest_guard" = 200 ] \
+              && [ "$next_main" = 400 ] && [ "$next_guard" = 400 ] \
+              && [ "$nuxt_main" = 400 ] && [ "$nuxt_guard" = 400 ]; then
+              ok=1; break
+            fi
+            sleep 2
+          done
+          if [ "$ok" != 1 ]; then
+            echo "::error::六个实例 120s 内未全部就绪"
+            tail -n 50 /tmp/contract-logs/*.log
+            exit 1
+          fi
+
+      - name: Run contract suite
+        working-directory: tests
+        env:
+          CONTRACT_TARGETS: >-
+            [{"name":"nest","main":"http://localhost:3010/api","guard":"http://localhost:3011/api"},
+             {"name":"next","main":"http://localhost:3020/api","guard":"http://localhost:3021/api"},
+             {"name":"nuxt","main":"http://localhost:3030/api","guard":"http://localhost:3031/api"}]
+        run: pnpm test
+
+      - name: Dump service logs on failure
+        if: failure()
+        run: tail -n 100 /tmp/contract-logs/*.log
+
+  # 分支保护的必需检查只认固定名字：矩阵 job 名带 app/step 变量（26 个组合），
+  # 逐个登记会在每次增删组合时漏配。用聚合 job 把「矩阵全绿 + e2e 全绿 +
+  # 契约测试全绿」收成单个必需状态（ruleset 只要求名为 gate 的这一项检查）。
   gate:
     name: gate
-    needs: [app, nest-e2e, isomorphic-drift]
+    needs: [app, nest-e2e, isomorphic-drift, contract]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

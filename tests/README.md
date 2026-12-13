@@ -21,5 +21,7 @@ tests/
 
 ## 当前状态
 
-- A2 前半（2026-12-13）：骨架与两份待确认清单——`contract/CASE-PLAN.md`（用例清单）、`contract/GAP-REPORT.md`（契约缺口清单）。**断言与契约补强等用户确认清单后再写**。
-- 本机无 PostgreSQL / Docker，契约测试与 GUI 冒烟一律靠 CI 迭代。
+- 契约 v1.14.8（A2 补强已执行）：`contract/` 断言套件已落地——helpers（http / contract-schema(ajv 8 + 3.0 转换层) / fixtures / coverage）+ 7 个 spec 文件 + 覆盖收尾（`zz-coverage`，未覆盖且无豁免即失败，产出 coverage-report.json）。
+- CI `contract` job：TLS postgres 容器 → 每目标一库（Nest 迁移 + seed + 演示池种子）→ 三目标各起主/守卫两实例（共 6 个进程）→ 跑套件；gate 已接线。
+- 本机无 PostgreSQL / Docker，契约测试与 GUI 冒烟一律靠 CI 迭代（每次推送等 CI）。
+- A3 的 `e2e/` 目录为 Playwright 预留占位。

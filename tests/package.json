@@ -4,9 +4,11 @@
   "type": "module",
   "scripts": {
     "test": "vitest run",
-    "test:contract": "vitest run --project contract"
+    "test:contract": "vitest run --include contract/**/*.spec.ts"
   },
   "devDependencies": {
+    "ajv": "8.17.1",
+    "yaml": "2.7.1",
     "vitest": "4.1.12"
   }
 }
