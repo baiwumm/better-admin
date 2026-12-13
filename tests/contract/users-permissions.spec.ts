@@ -129,26 +129,20 @@ describe.each(TARGETS)('[$name] Permissions + Users（主实例）', ({ name, ma
 
     const selfByAdmin = await request(main, 'PUT', `/users/${fx.viewerUserId}`, {
       token: fx.adminToken,
-      body: { displayName: '改名契约受限用户' },
+      body: { displayName: `改名受限用户${Date.now().toString(36)}` },
     });
     hit(target, 'usersUpdate');
-    expectEnvelope(selfByAdmin);
+    expectSchemaIgnoring('User', expectEnvelope(selfByAdmin).data, ['passwordHash', 'tokenVersion', 'deletedAt']);
 
-    const adminProtected = await request(main, 'PUT', `/users/${fx.viewerUserId}`, {
-      token: fx.adminToken,
-      body: { displayName: 'x' },
-    });
-    // admin 本人 id：实现先查 SELF（400）再查 ADMIN 保护——本套件操作者恒为 admin，
-    // 对 admin id 的操作命中 SELF_OPERATION_FORBIDDEN（400）；ADMIN_USER_PROTECTED
-    // 的 403 形态需要第二个管理员，属白盒范畴不在此覆盖
+    // SELF 保护：实现只在「停用受保护用户」路径调用 assertTargetOperable（编辑资料
+    // 不受限）——对本人请求停用命中 400 SELF_OPERATION_FORBIDDEN
     const me = await request<{ data: { id: string } }>(main, 'GET', '/auth/me', { token: fx.adminToken });
     const adminId = expectEnvelope(me).data.id;
-    const protect = await request(main, 'PUT', `/users/${adminId}`, {
+    const selfDisable = await request(main, 'PUT', `/users/${adminId}`, {
       token: fx.adminToken,
-      body: { displayName: 'x' },
+      body: { status: 'disabled' },
     });
-    expectError(protect, 400, 'SELF_OPERATION_FORBIDDEN');
-    void adminProtected;
+    expectError(selfDisable, 400, 'SELF_OPERATION_FORBIDDEN');
 
     const renamed = await request(main, 'PUT', `/users/${user.id}`, {
       token: fx.adminToken,

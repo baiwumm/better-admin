@@ -88,7 +88,7 @@ describe.each(TARGETS)('[$name] Notices + Notifications + Stats（主实例）',
     // 范围外 403：管理员不在范围内时读 consumer 详情——管理员是发布者，走 read-stats 校验代替
     const stats = await request(main, 'GET', `/notices/${noticeId}/read-stats`, {
       token: fx.adminToken,
-      query: { page: '1', pageSize: '10' },
+      query: { page: '1', pageSize: '10', status: 'read' },
     });
     hit(target, 'noticesReadStats');
     const { items: statItems } = expectList(stats);

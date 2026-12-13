@@ -141,3 +141,9 @@
 - **现象**：`GET /org/depts`、`GET /org/depts/{id}`、`POST/PUT/DELETE /org/depts` 的 data 含 `leaderAvatar`（头像 URL 或 null），契约 `Dept` schema 未声明该属性（`DeptTreeNode` 有，`Dept` 没有）。
 - **依据**：`depts.service.ts:92` 的 `toView` 字面量对列表与树共用，`leaderAvatar: row.leaderAvatar` 恒返回。
 - **建议修法**：契约 `Dept` 补 `leaderAvatar: { type: string, nullable: true }` 并进 required（键恒在），随下次契约变更升 patch 版本。
+
+### 8.3 头像上传失败码与契约不一致（轻微）
+
+- **现象**：CI 无 Supabase 凭据时，Nest `POST /account/avatar` 返回 500 且 `code` 为通用 `INTERNAL_ERROR`，而契约该端点 500 的描述写的是 `AVATAR_UPLOAD_FAILED`。
+- **影响**：客户端无法按契约区分「存储写入失败」与其它内部错误；三端（Nest / Next / Nuxt）在无凭据环境下的 code 也不统一。
+- **建议修法**：Nest 的 AvatarStorageService 把未配置凭据/写入失败的异常包成带 `code: 'AVATAR_UPLOAD_FAILED'` 的 HttpException（或契约把该 500 的 code 放宽为「实现自定义」）。修复后套件恢复只断言 `AVATAR_UPLOAD_FAILED`。

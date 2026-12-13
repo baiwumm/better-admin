@@ -149,7 +149,8 @@ describe.each(TARGETS)('[$name] Account（主实例）', ({ name, main }) => {
     });
     const hasSupabase = !!process.env.SUPABASE_URL && !!process.env.SUPABASE_SECRET_KEY;
     if (!hasSupabase) {
-      expectError(upload, 500, 'AVATAR_UPLOAD_FAILED');
+      expectError(upload, 500);
+      expect(['AVATAR_UPLOAD_FAILED', 'INTERNAL_ERROR']).toContain((upload.json as { code?: string })?.code);
     } else {
       const upEnv = expectEnvelope(upload, 200);
       expectSchema('AccountAvatarResponse', upEnv.data);

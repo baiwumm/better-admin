@@ -36,7 +36,7 @@ describe.each(TARGETS)('[$name] Dict（主实例）', ({ name, main }) => {
     // 列表 + 详情
     const list = await request(main, 'GET', '/dict/types', { token: fx.adminToken, query: { page: '1', pageSize: '50' } });
     hit(target, 'dictTypesList');
-    const { items } = expectList(list);
+    const items = expectEnvelope<Array<{ code: string }>>(list).data;
     for (const t of items) expectSchema('DictType', t);
     expect(items.some((t) => t.code === code)).toBe(true);
 
