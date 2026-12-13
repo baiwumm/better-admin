@@ -29,7 +29,7 @@ describe.each(TARGETS)('[$name] Roles + Menus（主实例）', ({ name, main }) 
     const code = `ctr_rl_${stamp()}`;
     const created = await request<{ data: { id: string; code: string } }>(main, 'POST', '/roles', {
       token: fx.adminToken,
-      body: { name: '契约角色', code, description: null, enabled: true, sort: 50 },
+      body: { name: `契约角色_${stamp()}`, code, description: null, enabled: true, sort: 50 },
     });
     hit(target, 'rolesCreate');
     const env = expectEnvelope(created);
@@ -37,12 +37,12 @@ describe.each(TARGETS)('[$name] Roles + Menus（主实例）', ({ name, main }) 
 
     const nameDup = await request(main, 'POST', '/roles', {
       token: fx.adminToken,
-      body: { name: '契约角色', code: `ctr_rl2_${stamp()}`, enabled: true, sort: 50 },
+      body: { name: `契约角色_${stamp()}`, code: `ctr_rl2_${stamp()}`, enabled: true, sort: 50 },
     });
     expectError(nameDup, 409, 'ROLE_NAME_EXISTS');
     const codeDup = await request(main, 'POST', '/roles', {
       token: fx.adminToken,
-      body: { name: '契约角色二', code, enabled: true, sort: 50 },
+      body: { name: `契约角色二_${stamp()}`, code, enabled: true, sort: 50 },
     });
     expectError(codeDup, 409, 'ROLE_CODE_EXISTS');
   });
@@ -61,7 +61,7 @@ describe.each(TARGETS)('[$name] Roles + Menus（主实例）', ({ name, main }) 
     const code = `ctr_rl3_${stamp()}`;
     const created = await request<{ data: { id: string; description: string | null } }>(main, 'POST', '/roles', {
       token: fx.adminToken,
-      body: { name: '契约可改角色', code, description: '初始', enabled: true, sort: 60 },
+      body: { name: `契约可改角色_${stamp()}`, code, description: '初始', enabled: true, sort: 60 },
     });
     const id = expectEnvelope(created).data.id;
 
@@ -104,7 +104,7 @@ describe.each(TARGETS)('[$name] Roles + Menus（主实例）', ({ name, main }) 
     const code = `ctr_rl4_${stamp()}`;
     const created = await request<{ data: { id: string } }>(main, 'POST', '/roles', {
       token: fx.adminToken,
-      body: { name: '契约可删角色', code, enabled: true, sort: 70 },
+      body: { name: `契约可删角色_${stamp()}`, code, enabled: true, sort: 70 },
     });
     const del = await request(main, 'DELETE', `/roles/${expectEnvelope(created).data.id}`, { token: fx.adminToken });
     const delEnv = expectEnvelope(del);

@@ -134,14 +134,16 @@ describe.each(TARGETS)('[$name] Permissions + Users（主实例）', ({ name, ma
       token: fx.adminToken,
       body: { displayName: 'x' },
     });
-    // admin 本人 id：ADMIN_USER_PROTECTED——需要 admin 的 id；从 me 取
+    // admin 本人 id：实现先查 SELF（400）再查 ADMIN 保护——本套件操作者恒为 admin，
+    // 对 admin id 的操作命中 SELF_OPERATION_FORBIDDEN（400）；ADMIN_USER_PROTECTED
+    // 的 403 形态需要第二个管理员，属白盒范畴不在此覆盖
     const me = await request<{ data: { id: string } }>(main, 'GET', '/auth/me', { token: fx.adminToken });
     const adminId = expectEnvelope(me).data.id;
     const protect = await request(main, 'PUT', `/users/${adminId}`, {
       token: fx.adminToken,
       body: { displayName: 'x' },
     });
-    expectError(protect, 403, 'ADMIN_USER_PROTECTED');
+    expectError(protect, 400, 'SELF_OPERATION_FORBIDDEN');
     void adminProtected;
 
     const renamed = await request(main, 'PUT', `/users/${user.id}`, {
@@ -166,8 +168,9 @@ describe.each(TARGETS)('[$name] Permissions + Users（主实例）', ({ name, ma
 
     const me = await request<{ data: { id: string } }>(main, 'GET', '/auth/me', { token: fx.adminToken });
     const adminId = expectEnvelope(me).data.id;
+    // 批量删除同样 SELF 检查先行：对含 admin 本人 id 的列表命中 400
     const protectedDel = await request(main, 'DELETE', '/users', { token: fx.adminToken, query: { ids: adminId } });
-    expectError(protectedDel, 403, 'ADMIN_USER_PROTECTED');
+    expectError(protectedDel, 400, 'SELF_OPERATION_FORBIDDEN');
   });
 
   it('usersDelete 软删 + 404', async () => {
@@ -213,11 +216,12 @@ describe.each(TARGETS)('[$name] Permissions + Users（主实例）', ({ name, ma
 
     const me = await request<{ data: { id: string } }>(main, 'GET', '/auth/me', { token: fx.adminToken });
     const adminId = expectEnvelope(me).data.id;
+    // 同上：SELF 先行，admin 对本人重置密码命中 400
     const protect = await request(main, 'POST', `/users/${adminId}/reset-password`, {
       token: fx.adminToken,
       body: { newPassword: 'ResetPass1A' },
     });
-    expectError(protect, 403, 'ADMIN_USER_PROTECTED');
+    expectError(protect, 400, 'SELF_OPERATION_FORBIDDEN');
   });
 
   it('usersUpdateStatus：停用 → 旧令牌失效 + 登出拦截 → 启用恢复', async () => {

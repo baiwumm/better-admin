@@ -27,10 +27,12 @@ export interface TargetFixture {
 const cache = new Map<string, TargetFixture>();
 
 let userSeq = 0;
-function uniqueUsername(prefix: string): string {
+function stampSuffix(): string {
   userSeq += 1;
-  const stamp = Date.now().toString(36);
-  return `${prefix}_c${stamp}${userSeq}`;
+  return `${Date.now().toString(36)}${userSeq}`;
+}
+function uniqueUsername(prefix: string): string {
+  return `${prefix}_c${stampSuffix()}`;
 }
 
 const VIEWER_PASSWORD = 'Viewer123';
@@ -53,7 +55,7 @@ export async function fixture(target: ContractTarget): Promise<TargetFixture> {
   // 2) 受限角色：仅 SEARCH 位授到「用户管理」菜单（rolesCreate + rolesUpdateMenus）
   const roleRes = await request<{ data: { id: string } }>(target.main, 'POST', '/roles', {
     token: adminToken,
-    body: { name: '契约受限角色', code: uniqueUsername('ctr_role'), description: null, enabled: true, sort: 0 },
+    body: { name: `契约受限角色_${stampSuffix()}`, code: uniqueUsername('ctr_role'), description: null, enabled: true, sort: 0 },
   });
   const roleId = expectEnvelope(roleRes).data.id;
   hit(target, 'rolesCreate');

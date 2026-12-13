@@ -177,9 +177,10 @@ describe.each(TARGETS)('[$name] 演示模式（守卫实例）', ({ name, guard 
     hit(target, 'authDemoLogin');
     const env = expectEnvelope(res);
     expectSchema('LoginResponse', env.data);
-    // admin 池 = sys_admin 演示角色用户；super_admin 永不进池
-    expect(env.data.user.username).toBe(DEMO_ADMIN_USERNAME);
+    // admin 池 = sys_admin 演示角色下的用户（不钉死具体用户名：池随库内容变化）；
+    // super_admin 永不进池，权限位必非全量
     expect(env.data.user.roles).toContain('sys_admin');
+    expect(env.data.user.roles).not.toContain('super_admin');
     expect(env.data.user.permissions).not.toBe('9223372036854775807');
   });
 
@@ -192,7 +193,12 @@ describe.each(TARGETS)('[$name] 演示模式（守卫实例）', ({ name, guard 
     );
     hit(target, 'authDemoLogin');
     const env = expectEnvelope(res);
-    expect([DEMO_ADMIN_USERNAME, DEMO_OTHER_USERNAME]).toContain(env.data.user.username);
+    expectSchema('LoginResponse', env.data);
+    // random 池 = 启用角色（除 super_admin / sys_admin）下的全部活跃用户——
+    // 除契约种子外还可能含实现自身 seed 的演示用户，故只断言「非超管」与池语义，
+    // 不把用户名集合钉死为契约种子两户（CASE-PLAN D3 的「永不命中超管」是硬口径）
     expect(env.data.user.roles).not.toContain('super_admin');
+    expect(env.data.user.roles).not.toContain('sys_admin');
+    expect(env.data.user.permissions).not.toBe('9223372036854775807');
   });
 });

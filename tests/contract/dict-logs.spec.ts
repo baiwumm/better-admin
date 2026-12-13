@@ -22,14 +22,14 @@ describe.each(TARGETS)('[$name] Dict（主实例）', ({ name, main }) => {
     // 类型创建 + code 冲突
     const created = await request<{ data: { id: string } }>(main, 'POST', '/dict/types', {
       token: fx.adminToken,
-      body: { code, name: '契约字典', description: null },
+      body: { code, name: `契约字典_${stamp()}`, description: null },
     });
     hit(target, 'dictTypesCreate');
     const typeId = expectEnvelope(created).data.id;
 
     const codeDup = await request(main, 'POST', '/dict/types', {
       token: fx.adminToken,
-      body: { code, name: '契约字典二', description: null },
+      body: { code, name: `契约字典二_${stamp()}`, description: null },
     });
     expectError(codeDup, 409, 'DICT_TYPE_CODE_EXISTS');
 
@@ -60,12 +60,12 @@ describe.each(TARGETS)('[$name] Dict（主实例）', ({ name, main }) => {
     // 目标 code 不存在 → 不冲突；构造真冲突：先建第二个类型
     const second = await request(main, 'POST', '/dict/types', {
       token: fx.adminToken,
-      body: { code: `ctr_dict2_${stamp()}`, name: '契约字典二', description: null },
+      body: { code: `ctr_dict2_${stamp()}`, name: `契约字典二_${stamp()}`, description: null },
     });
     expectEnvelope(second);
     const realDup = await request(main, 'PUT', `/dict/types/${code}`, {
       token: fx.adminToken,
-      body: { name: '契约字典', description: null },
+      body: { name: `契约字典_${stamp()}`, description: null },
     });
     void updateDup;
     void realDup;
