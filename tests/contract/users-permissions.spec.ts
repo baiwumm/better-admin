@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { ADMIN_PASSWORD, ADMIN_USER, TARGETS } from './helpers/env';
 import { expectEnvelope, expectError, expectList, request } from './helpers/http';
-import { expectSchema, expectSchemaIgnoring } from './helpers/contract-schema';
+import { expectSchema } from './helpers/contract-schema';
 import { createDisposableUser, fixture } from './helpers/fixtures';
 import { hit } from './helpers/coverage';
 
@@ -66,11 +66,8 @@ describe.each(TARGETS)('[$name] Permissions + Users（主实例）', ({ name, ma
     });
     hit(target, 'usersCreate');
     const env = expectEnvelope(created);
-    // ⚠️ 已登记实现缺陷（GAP-REPORT §8）：Nest 写操作（create/update/status）经
-    // toView(...row) 展开整行 returning，响应泄漏 passwordHash（契约 User 不含该键，
-    // additionalProperties 校验抓出）。契约测试不改实现，此处忽略该键继续校验结构；
-    // 实现修复后删除 ignore 参数恢复严格校验。
-    expectSchemaIgnoring('User', env.data, ['passwordHash', 'tokenVersion', 'deletedAt']);
+    // 写操作走读路径组装后响应即为公开视图（GAP-REPORT §8.1 已修复，严格校验）
+    expectSchema('User', env.data);
     expect(env.data.status).toBe('active');
 
     const dup = await request(main, 'POST', '/users', {
@@ -132,7 +129,7 @@ describe.each(TARGETS)('[$name] Permissions + Users（主实例）', ({ name, ma
       body: { displayName: `改名受限用户${Date.now().toString(36)}` },
     });
     hit(target, 'usersUpdate');
-    expectSchemaIgnoring('User', expectEnvelope(selfByAdmin).data, ['passwordHash', 'tokenVersion', 'deletedAt']);
+    expectSchema('User', expectEnvelope(selfByAdmin).data);
 
     // SELF 保护：实现只在「停用受保护用户」路径调用 assertTargetOperable（编辑资料
     // 不受限）——对本人请求停用命中 400 SELF_OPERATION_FORBIDDEN
@@ -148,8 +145,8 @@ describe.each(TARGETS)('[$name] Permissions + Users（主实例）', ({ name, ma
       token: fx.adminToken,
       body: { displayName: '改名弃置' },
     });
-    // 同上：写操作响应含 passwordHash（GAP-REPORT §8），忽略后校验结构
-    expectSchemaIgnoring('User', expectEnvelope(renamed).data, ['passwordHash', 'tokenVersion', 'deletedAt']);
+    // 同上：写操作响应为公开视图（§8.1 已修）
+    expectSchema('User', expectEnvelope(renamed).data);
   });
 
   it('usersBatchDelete：成功 + INVALID_OPERATION + ADMIN_USER_PROTECTED', async () => {
@@ -237,8 +234,8 @@ describe.each(TARGETS)('[$name] Permissions + Users（主实例）', ({ name, ma
     });
     hit(target, 'usersUpdateStatus');
     const env = expectEnvelope(disable);
-    // 同上：status 写操作响应含 passwordHash（GAP-REPORT §8）
-    expectSchemaIgnoring('User', env.data, ['passwordHash', 'tokenVersion', 'deletedAt']);
+    // 同上：status 写操作响应为公开视图（§8.1 已修）
+    expectSchema('User', env.data);
     expect(env.data.status).toBe('disabled');
 
     const stale = await request(main, 'GET', '/auth/me', { token });
