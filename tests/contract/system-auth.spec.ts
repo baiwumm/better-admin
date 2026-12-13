@@ -27,7 +27,8 @@ describe.each(TARGETS)('[$name] System + Auth（主实例）', ({ name, main }) 
       // 404 的响应体形态不强求（Next 是 HTML 页、Nuxt 可能回 JSON 错误），
       // 只要不是 { data: {...} } 信封即可。
       const body = res.json as { data?: unknown } | undefined;
-      expect(body && typeof body === 'object' && 'data' in body, `X4：${name} 似乎实现了 /health，应撤销豁免：${res.raw.slice(0, 200)}`).toBe(false);
+      const looksImplemented = Boolean(body && typeof body === 'object' && 'data' in body);
+      expect(looksImplemented, `X4：${name} 似乎实现了 /health，应撤销豁免：${res.raw.slice(0, 200)}`).toBe(false);
       expect(res.status, `X4：未实现 /health 时预期 404，实际 ${res.status}`).toBe(404);
       hit(target, 'getHealth'); // 显式标记为已按豁免处理
     }
