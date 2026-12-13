@@ -123,3 +123,21 @@
 3. **§1.2 初版漏了三个同类 schema**，执行时一并补上：`AuthUser`、`Dept`、`DeptTreeNode`（键恒在依据：各服务 `toView` 字面量构造；AuthUser.tags 经 `?? []` 归一为恒非 null——因此 AuthUser 的 tags 是 required 且**无** nullable，与管理端 `User.tags` 的 nullable 形成有意的口径差异）。
 4. **required 最终清单**：初版 §1.1 的 `User` 建议中 tags 曾标注「不进 required」，执行时修正为进（键恒在、值可 null，`nullable: true`）；`Notice.readers` 保持可选（初版正确）。
 5. 方法论沉淀（防复发）：码→状态必须**逐抛出点**判定，不能取全仓首个命中（`USER_NOT_FOUND` 在 account 域是 401、org 域是 400、users 域是 404）；「service 方法闭包抛错」对 create 类路由会经由末尾的 `findOne(row.id)` 与共享 helper 产生不可达归因，逐一可达性核验后才写入契约。
+
+## 8. 套件运行发现的新缺口（2026-12-13，待裁决）
+
+> 以下两项由契约测试套件在 CI 实测抓出，**均未自行修改**（实现侧改动属 apps/nest、会触发线上部署；契约侧改动需评估五端）。套件已用 `expectSchemaIgnoring` 显式登记并注释，修复后删除该参数即可恢复严格校验。
+
+### 8.1 Nest 写操作响应泄漏 `passwordHash`（实现缺陷，建议尽快修）
+
+- **现象**：`POST /users`、`PUT /users/{id}`、`PUT /users/{id}/status` 的响应 data 含 `passwordHash` 键，契约 `User` schema 不含该键（`additionalProperties: false` 校验抓出）。
+- **根因**：三处写操作在事务里用 `.returning()` 取整行（`users.service.ts:557` 附近 `tx.insert(...).returning()`、update 的 `const [updated] = await tx.update(...).returning()`、status 同理），随后 `toView(row, ...)` 以 `...row` 展开——`UserRow` 类型虽声明为 `USER_COLUMNS` 的 Pick，但 TS 断言掩盖了运行时整行对象。读路径（`findAll` / `findOne`）用 `.select(USER_COLUMNS)` 显式投影，无泄漏。
+- **影响**：BCrypt 哈希（成本 10）下发到客户端，属信息泄漏；三端中 Nest 独有（Next / Nuxt 未观察到）。
+- **建议修法**（一行级）：三处改 `toView(pickPublicUserColumns(row))` 或用 `.returning()` 指定列；修复后套件恢复严格 `expectSchema('User', ...)`。
+- **验证**：本地无库无法复现，以 CI contract job 为验证环境。
+
+### 8.2 契约 `Dept` schema 缺 `leaderAvatar`（文档缺口）
+
+- **现象**：`GET /org/depts`、`GET /org/depts/{id}`、`POST/PUT/DELETE /org/depts` 的 data 含 `leaderAvatar`（头像 URL 或 null），契约 `Dept` schema 未声明该属性（`DeptTreeNode` 有，`Dept` 没有）。
+- **依据**：`depts.service.ts:92` 的 `toView` 字面量对列表与树共用，`leaderAvatar: row.leaderAvatar` 恒返回。
+- **建议修法**：契约 `Dept` 补 `leaderAvatar: { type: string, nullable: true }` 并进 required（键恒在），随下次契约变更升 patch 版本。
