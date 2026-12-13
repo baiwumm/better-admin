@@ -373,13 +373,26 @@ jobs:
              {"name":"nuxt","main":"http://localhost:3030/api","guard":"http://localhost:3031/api"}]
         run: pnpm test
 
+      # 失败现场要能事后查看：服务日志的 tail 100 行常常不够定位，覆盖报告则直接
+      # 指出哪些操作没跑到。产物名带运行序号——重跑时同名产物会与上一次冲突。
+      - name: Upload failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: contract-failure-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            /tmp/contract-logs/
+            tests/coverage-report.json
+          if-no-files-found: ignore
+          retention-days: 14
+
       - name: Dump service logs on failure
         if: failure()
         run: tail -n 100 /tmp/contract-logs/*.log
 
   # Playwright 跨端 GUI 冒烟（扩栈阶段一 A3）：四前端各一条「登录 → 首屏 →
-  # 模块页 → 登出」主干，Chromium only。React / Vue 构建期内联指向本地 Nest
-  #（演示模式开，冒烟全只读）；Next / Nuxt 自带服务端。只读冒烟不产脏数据，
+  # 模块页 → 切深色 → 登出」主干，Chromium only。React / Vue 构建期内联指向本地
+  # Nest（演示模式开，冒烟全只读）；Next / Nuxt 自带服务端。只读冒烟不产脏数据，
   # 演示池与库准备复用 contract 的环境脚本。
   e2e-smoke:
     name: e2e-smoke
@@ -488,6 +501,19 @@ jobs:
       - name: Run GUI smoke
         working-directory: tests
         run: pnpm exec playwright test --config e2e/playwright.config.ts --project=react --project=vue --project=next --project=nuxt
+
+      # 失败现场：Playwright HTML 报告内含失败用例的 trace 与截图（可下载后本地打开
+      # 排查），外加五个服务的完整日志。产物名带运行序号，避免重跑时同名冲突。
+      - name: Upload failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-smoke-failure-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            /tmp/e2e-logs/
+            tests/playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Dump server logs on failure
         if: failure()

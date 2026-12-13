@@ -2,8 +2,9 @@ import { defineConfig, devices } from '@playwright/test';
 
 /**
  * 线上四演示站的只读冒烟（手动触发，见 .github/workflows/e2e-prod-smoke.yml）。
- * 与本地配置的差异仅 baseURL 与收紧的重试；用例复用 smoke.spec.ts
+ * 与本地配置的差异只有 baseURL（四个演示站）和关闭的重试；用例复用 smoke.spec.ts
  * （线上均为 DEMO_MODE=true 的演示环境，冒烟步骤全只读或走演示会话）。
+ * 报告器与本地一致：失败时 HTML 报告内含 trace 与截图，由 workflow 上传。
  */
 export default defineConfig({
   testDir: '.',
@@ -12,7 +13,7 @@ export default defineConfig({
   retries: 0,
   timeout: 60_000,
   outputDir: 'test-results-prod',
-  reporter: [['list']],
+  reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report-prod' }]],
   use: {
     locale: 'zh-CN',
     trace: 'retain-on-failure',
