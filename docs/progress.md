@@ -2,6 +2,14 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### 阶段一合入 main 与上线验证（2026-12-13）
+
+- **合入**：PR #37 squash 合入 `main`（**`b1687468`**，2026-12-13T16:27Z），squash 说明按 §10 手动补了 AI trailer；分支 `feat/contract-foundation` 已由仓库设置自动删除。
+- **`main` 上 CI**：**31/31 job 全绿**——`contract` 与 `e2e-smoke` 首次作为 `main` 的必需检查运行。
+- **线上冒烟**：合入后 `e2e-prod-smoke` 首次以 `workflow_dispatch` 触发（run 49134674889）**四端全绿**；该 workflow 在合入前只能以本机线上配置验证（GitHub 只认默认分支上的 workflow 文件）。
+- **部署验证**：Nest（Render）新容器 `/docs-json` 契约版本 **1.14.10**、`/api/health` 200；Next / Nuxt（Vercel）两项目 success；React / Vue / website 的 deploy workflow success，文档站 `docs/progress/roadmap` 与 `docs/architecture/api` 已显示 **v1.14.10**。
+- **收尾状态**：阶段一（A0–A3 + 验收补强）**全部闭环**。下一步从 `main` 拉 `feat/java-backend` 进阶段二；**B0 之前需装 JDK**（计划文档 §10.1 第 3 项）。已知未消项仅 GitGuardian 的 7 处误报（CI 容器口令 `postgres` 与一处类型定义），需在面板标记忽略。
+
 ### 契约基建验收补强：验证结果与达标状态（2026-12-14）
 
 - **CI（提交 8838946，41 提交）**：**31/31 job 全绿**。`contract`：三目标 **77/77 操作覆盖**、**158 个用例通过**（新增排序用例与 X4 收紧后）；`e2e-smoke`：**4 passed（24.5s）、无重试**，主题切换改为硬断言后不再有跳过标注；四端 `check:api-types` 全绿（生成物与契约一致）；**CodeQL 转绿**（动态 RegExp 拼接已消除）。
