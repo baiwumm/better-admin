@@ -9,7 +9,7 @@
 - **§8.2 契约文档缺口**：`Dept` schema 补 `leaderAvatar`（`string` / `nullable`，进 `required`）——三端 `toView` 一直返回、`DeptTreeNode` 早已声明而 `Dept` 漏声明。契约 **v1.14.8 → v1.14.9**（纯声明补齐），版本出处 8 处同步（`setVersion`、AGENTS §19、nest README、requirements、runbook、openapi-design 变更表 v1.8、文档站两处），四端重新生成类型。套件恢复严格 `expectSchema('Dept', ...)`。
 - **§8.3 失败码口径**：三端（Nest / Next / Nuxt）头像存储**缺凭据**分支原先抛通用 `Error` → 响应退化为 `500 INTERNAL_ERROR`；统一改为契约声明的 `500 AVATAR_UPLOAD_FAILED`（Nest `InternalServerErrorException`、Next / Nuxt `ServerApiError`）。套件恢复 `expectError(upload, 500, 'AVATAR_UPLOAD_FAILED')`。
 - **验证（本地）**：Nest `build` / 改动文件 eslint 0 error；四端重新生成类型后 `tsc` / `vue-tsc` / `typecheck` 0 error、测试全过、改动文件 eslint 0 error；`GAP-REPORT §8` 标记三项全部修复，`expectSchemaIgnoring` 登记全部撤销。
-- **状态**：三项缺口闭环，随 PR #37 推送后由 CI（contract / e2e-smoke / app 矩阵）复验。
+- **状态**：三项缺口闭环。CI 复验：缺口修复轮（run 49115367844）**31/31 job 全绿**；随后对该 run rerun 4 次做 A3 的「连续 5 次 PR 运行无偶发失败」验收，结果 **5/5 全绿**（contract 三目标与 e2e-smoke 四端稳定复现）。
 
 ### 契约基建 A3：Playwright 跨端 GUI 冒烟（2026-12-13）
 
