@@ -57,10 +57,10 @@
 			<artifactId>spring-boot-starter-jackson</artifactId>
 		</dependency>
 
+		<!-- scope=compile：PgErrors 需引用 PSQLException 做约束名 → 业务码映射 -->
 		<dependency>
 			<groupId>org.postgresql</groupId>
 			<artifactId>postgresql</artifactId>
-			<scope>runtime</scope>
 		</dependency>
 		<!-- 与 Nest 共用数据库的令牌互认（B0 第 5 项）：版本见 plan-java-svelte §2.5；BCrypt 校验用 spring-security-crypto（starter-security 已带） -->
 		<dependency>

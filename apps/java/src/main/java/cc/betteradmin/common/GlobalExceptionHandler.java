@@ -70,6 +70,17 @@ public class GlobalExceptionHandler {
 		return respond(request, 404, ApiError.NOT_FOUND, ex);
 	}
 
+	/**
+	 * 方法级权限拒绝（@PreAuthorize 抛 AuthorizationDeniedException，是
+	 * AccessDeniedException 子类）：必须 rethrow 交给 Security 的
+	 * ExceptionTranslationFilter → 403 accessDeniedHandler（{code:FORBIDDEN}），
+	 * 否则会被下方 Exception 兜底吃成 500（Nest 的 PermissionsGuard 对齐 403）。
+	 */
+	@ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+	public void accessDenied(org.springframework.security.access.AccessDeniedException ex) throws Exception {
+		throw ex;
+	}
+
 	@ExceptionHandler(Exception.class)
 	public ResponseEntity<ApiError> internal(Exception ex, HttpServletRequest request) {
 		return respond(request, 500, ApiError.INTERNAL_ERROR, ex);

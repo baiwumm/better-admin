@@ -611,14 +611,14 @@ jobs:
             exit 1
           fi
 
-      # B1 只跑 System + Auth 子集；zz-coverage 要全量跑才有效，随 B4 开启
+      # B2 起跑 Users / Roles+Menus / Dict+Logs / Org 子集；zz-coverage 要全量跑才有效，随 B4 开启
       - name: Run contract suite (java target)
         working-directory: tests
         env:
           CONTRACT_TARGETS: >-
             [{"name":"java","main":"http://localhost:3040/api","guard":"http://localhost:3041/api"}]
           CONTRACT_COVERAGE_DIR: .coverage-tmp-java
-        run: pnpm exec vitest run contract/system-auth.spec.ts
+        run: pnpm exec vitest run contract/system-auth.spec.ts contract/users-permissions.spec.ts contract/roles-menus.spec.ts contract/dict-logs.spec.ts contract/org.spec.ts
 
       - name: Upload failure artifacts
         if: failure()

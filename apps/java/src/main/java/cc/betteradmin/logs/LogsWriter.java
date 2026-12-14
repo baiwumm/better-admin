@@ -39,6 +39,14 @@ public class LogsWriter {
 		insert(type, action, userId, ip, userAgent, null);
 	}
 
+	/**
+	 * 操作日志（type=operation，users/roles/menus/dict/logs 各模块 writeLog）：
+	 * detail 为序列化后的 JSON 对象文本（jsonb 落库），无开关恒写。
+	 */
+	public void recordOperationLog(String action, String userId, String detailJson) {
+		insert("operation", action, userId, null, null, detailJson);
+	}
+
 	/** API 访问日志（logging.interceptor）：LOG_API_ENABLED 开关，429 与探针 / 日志接口不记。 */
 	public void recordApiLog(String method, String path, int status, long durationMs,
 			String userId, String ip, String userAgent) {
@@ -108,10 +116,9 @@ public class LogsWriter {
 					.set(LOGS.IP, ip)
 					.set(LOGS.USER_AGENT, userAgent)
 					.set(LOGS.CREATED_AT, java.time.OffsetDateTime.now());
+			// detail 为空时不写该列（列默认 NULL）：setNull 以 varchar 发参会被 jsonb 列拒绝
 			if (detailJson != null) {
 				step.set(LOGS.DETAIL, field("{0}::jsonb", String.class, detailJson));
-			} else {
-				step.setNull(LOGS.DETAIL);
 			}
 			step.execute();
 		} catch (Exception e) {

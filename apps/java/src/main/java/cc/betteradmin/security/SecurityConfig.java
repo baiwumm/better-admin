@@ -8,6 +8,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -39,6 +40,7 @@ import cc.betteradmin.logs.LogsWriter;
  */
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
 
 	/** 401 统一响应体：与 Nest 全局过滤器对 401 的归一口径一致（code=UNAUTHORIZED）。 */
@@ -138,13 +140,21 @@ public class SecurityConfig {
 						// 免鉴权口（Nest：login / demo-login / refresh 无守卫；health 零依赖探针）
 						.requestMatchers("/auth/login", "/auth/demo-login", "/auth/refresh", "/health").permitAll()
 						.anyRequest().authenticated())
-				.exceptionHandling(eh -> eh.authenticationEntryPoint((request, response, ex) -> {
-					response.setStatus(401);
-					response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-					response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-					response.getWriter().write("{\"code\":\"" + UNAUTHORIZED_BODY.code()
-							+ "\",\"message\":\"" + UNAUTHORIZED_BODY.message() + "\"}");
-				}))
+				.exceptionHandling(eh -> eh
+						.authenticationEntryPoint((request, response, ex) -> {
+							response.setStatus(401);
+							response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+							response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+							response.getWriter().write("{\"code\":\"" + UNAUTHORIZED_BODY.code()
+									+ "\",\"message\":\"" + UNAUTHORIZED_BODY.message() + "\"}");
+						})
+						// @PreAuthorize 拒绝（权限位不足）：403 FORBIDDEN，与 Nest 的 PermissionsGuard 一致
+						.accessDeniedHandler((request, response, ex) -> {
+							response.setStatus(403);
+							response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+							response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+							response.getWriter().write("{\"code\":\"FORBIDDEN\",\"message\":\"无权限\"}");
+						}))
 				// 演示守卫先于限流与认证：未登录的写请求同样被拦为 DEMO_READONLY 而非 401
 				.addFilterBefore(demoModeFilter(), UsernamePasswordAuthenticationFilter.class)
 				.addFilterBefore(rateLimitFilter(), DemoModeFilter.class)
