@@ -559,18 +559,22 @@ jobs:
             (cd "$d" && pnpm install --frozen-lockfile)
           done
 
-      # 与 nest-e2e / contract 相同的 TLS postgres 容器
+      # 与 nest-e2e / contract 相同的 TLS postgres 容器——必须用 alpine 镜像
+      # （postgres uid=70 与下方 chown 匹配；debian 版 uid=999 会因 key 属主
+      # 不对导致 postgres 秒退，B1 首跑即栽在此）
       - name: Start PostgreSQL 16 (TLS)
         run: |
           mkdir certs
-          openssl req -x509 -newkey rsa:4096 -keyout certs/server.key -out certs/server.crt \
-            -days 1 -nodes -subj "/CN=localhost"
-          chmod 600 certs/server.key && chmod 644 certs/server.crt
+          openssl req -new -x509 -days 1 -nodes -subj "/CN=postgres" \
+            -keyout certs/server.key -out certs/server.crt
+          chmod 600 certs/server.key
+          docker run --rm -v "$PWD/certs:/certs" alpine chown 70:70 /certs/server.key
           docker run -d --name contract-java-pg -p 5432:5432 \
             -e POSTGRES_PASSWORD=postgres \
-            -v "$PWD/certs:/certs:ro" \
-            postgres:16 \
-            postgres -c ssl=on -c ssl-cert-file=/certs/server.crt -c ssl-key-file=/certs/server.key
+            -v "$PWD/certs:/certs" \
+            postgres:16-alpine \
+            postgres -c ssl=on -c ssl_cert_file=/certs/server.crt -c ssl_key_file=/certs/server.key
+          ok=0
           for i in $(seq 1 30); do
             if docker exec contract-java-pg pg_isready -U postgres; then ok=1; break; fi
             sleep 2
