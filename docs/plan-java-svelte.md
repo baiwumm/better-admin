@@ -1,6 +1,6 @@
 # 扩栈开发计划：契约基建、Java 后端与 Svelte 前端
 
-> **状态**：计划与推进流程已确认（2026-12-13）。**阶段一（契约基建）已合入 `main`（2026-12-13，PR #37 squash 为 `b1687468`）**：A0–A3 全部达标，契约 **v1.14.10**，`main` 上 CI 31/31、线上冒烟四端全绿。**阶段二（Java 后端）待开工**：从 `main` 拉 `feat/java-backend`，B0 之前需先装 JDK（§10.1 第 3 项）。
+> **状态**：计划与推进流程已确认（2026-12-13）。**阶段一（契约基建）已合入 `main`（2026-12-13，PR #37 squash 为 `b1687468`）**：A0–A3 全部达标，契约 **v1.14.10**，`main` 上 CI 31/31、线上冒烟四端全绿。**阶段二（Java 后端）进行中**：分支 `feat/java-backend` 上 **B0 六项已全部验证通过（2026-12-14，结论见 §5 B0）**，下一步 B1；JDK 已就位（Temurin 25.0.5.1 LTS，`E:\tools\jdk-25`，§10.1 第 3 项已处理）。
 > **职责**：只存扩栈的执行计划——顺序、阶段门槛、技术验证项、待确认事项。硬性规则不在这里重复，一律指向 [`AGENTS.md`](../AGENTS.md)（§5、§6、§18、§22）与 [`requirements.md`](requirements.md) §15；两边不一致时以规则文档为准，并回来修本文。全部执行完成后按 AGENTS §13 归档。
 > **怎么用**：只看结论读 §0；推进与合入看 §3.1；开工后按 §3.2 的子阶段顺序做，每段的验收写在各自小节；仍需要你决定或操作的事项在 §10。
 
@@ -26,9 +26,9 @@
 
 **怎么推进（已确认）。** 不在 `main` 上开发。三个阶段各自在一个分支上做：契约基建、Java 后端、Svelte 前端。每个阶段做完、你验收通过后合入 `main`，再从新的 `main` 拉下一个分支。阶段内部按子阶段的顺序连续推进，每个子阶段做完只发一条进度，不停下等待；全计划只有一处需要你中途确认（见 §4 的 A2）。分支名、合入点与每个合入点会触发的部署见 §3.1。
 
-**各阶段开工前仍然需要你的。** 阶段一已完成并通过验收，只等你确认「合入」；阶段二开工前要装 JDK（§10 第 3 项）；Svelte 上线时有三项平台操作（§10.3）。
+**各阶段开工前仍然需要你的。** 阶段一已完成并合入；阶段二的 JDK 已装（2026-12-14）；Svelte 上线时有三项平台操作（§10.3）。
 
-**本机的限制要先知道**：本机只有 Node 与 pnpm，没有 JDK、Maven、Docker，也没有 PostgreSQL。因此 Java 的集成测试、完整的契约测试都只能在 CI 里跑（与现在 Nest e2e 的做法相同），本机的迭代方式是「推分支、看 CI」。这是效率问题而不是可行性问题，见 §10 第 12 项。
+**本机的限制要先知道**：本机有 Node、pnpm 与 JDK 25（2026-12-14 起免安装版落位 `E:\tools\jdk-25`），没有 Maven（Wrapper 提供）、Docker；有本地隔离 PostgreSQL 17.6（`.zcode/pg/`，2026-12-14 复跑 CI 门禁时搭建）。Java 的集成测试、完整的契约测试只能在 CI 里跑（与现在 Nest e2e 的做法相同），本机的迭代方式是「推分支、看 CI」。这是效率问题而不是可行性问题，见 §10 第 12 项。
 
 ---
 
@@ -262,16 +262,18 @@ Node v24.4.1、pnpm 11.24.0（CI 与 EdgeOne 用 Node 22.21.1）；没有 JDK、
 
 一次性验证，结论回写本文；反直觉的行为沉淀到 `mechanisms.md`。
 
-| # | 验证什么 | 通过标准 | 不通过时的回退 |
-| --- | --- | --- | --- |
-| 1 | JDK 就位 | `java -version` 可用 | — |
-| 2 | 工程骨架 | 生成的 Spring Boot 4.2.0 空项目经 Maven Wrapper 构建通过 | — |
-| 3 | jOOQ 表映射的生成输入 | 见下 | 见下 |
-| 4 | 契约生成 Java 接口与模型 | `spring` 生成器只出接口与模型，对 Spring Boot 4 适配正常，校验注解正确 | 只生成模型，接口手写 |
-| 5 | 与 Nest 的互认 | Nest 签发的访问令牌 Java 能验证，反之亦然；Nest 写入的 bcrypt 哈希 Java 能校验 | 停下来报告——这意味着共用数据库的前提不成立 |
-| 6 | CI | 新增 `java` job（`actions/setup-java` 按仓库惯例钉 SHA），并接入 `gate.needs` | — |
+**六项结论（2026-12-14，全部「可行」，零回退）**：
 
-第 3 项的做法：先试 `DDLDatabase`——它不需要数据库，本机就能生成，官方支持按语义化版本排序执行脚本。**已知风险**：迁移里有部分唯一索引、`jsonb`、`text[]` 和写死的 `"public".` 限定，经 H2 转译未必能完整解析（未实测）。不通过就回退：在 CI 的数据库里按文件名顺序执行迁移，再用 JDBC 生成，**并把生成物提交入库**、由 CI 校验不漂移——否则本机构建离不开数据库。两种做法都符合 ADR 0007。
+| # | 验证什么 | 通过标准 | 结论 |
+| --- | --- | --- | --- |
+| 1 | JDK 就位 | `java -version` 可用 | ✅ Temurin **25.0.5.1 LTS** 免安装版（清华镜像），`E:\tools\jdk-25`，不改系统 PATH |
+| 2 | 工程骨架 | 生成的 Spring Boot 4.2.0 空项目经 Maven Wrapper 构建通过 | ✅ start.spring.io 生成（groupId `cc.betteradmin` / artifact `better-admin-java` / Java 25），Wrapper 钉 3.9.16，`verify` 全绿；空项目需在测试资源排除 DataSource 自动配置（classpath 有 jooq+pg 驱动但无数据源 URL，标准现象） |
+| 3 | jOOQ 表映射的生成输入 | 见下 | ✅ **DDLDatabase 可行**，但要过 antrun 预处理转译：H2 的 `text` 即 clob（主键不可索引，本项目主键全是 text）、`"public".` 限定与 H2 大写 `PUBLIC` 不匹配、`jsonb` 不存在、且 jOOQ 3.21.9 的 DDLDatabase **没有** `translation` 属性——转译（`text[]→varchar array` 先行、`text→varchar`、`jsonb→varchar`、剥 `"public".`）由 maven-antrun-plugin 拷贝到 `target/ddl-input/` 完成，`scripts` 用相对路径（`${project.basedir}` 在嵌套 properties 里不插值且静默 0 表，坑见 mechanisms §57）。17 表全绿，类型映射正确 |
+| 4 | 契约生成 Java 接口与模型 | `spring` 生成器只出接口与模型，对 Spring Boot 4 适配正常，校验注解正确 | ✅ openapi-generator 7.28.0（interfaceOnly + useTags + useBeanValidation）：**77/77 操作**生成 15 个 Api 接口 + 104 模型 + ApiUtil + EnumConverterConfiguration；jakarta 命名空间、`@NotNull` 等校验注解正确，编译全绿。无需回退。注意 supporting files 要保留（`generateSupportingFiles=false` 会砍掉接口引用的 `ApiUtil` 导致编译错） |
+| 5 | 与 Nest 的互认 | Nest 签发的访问令牌 Java 能验证，反之亦然；Nest 写入的 bcrypt 哈希 Java 能校验 | ✅ **双向全绿**：方向 1（Nest→Java）固化为 `TokenInteropTest` 4 用例（夹具由 Nest 真实 `JwtService` + bcrypt 生成、入库）；方向 2（Java→Nest）当次实测通过。共用数据库前提成立 |
+| 6 | CI | 新增 `java` job（`actions/setup-java` 按仓库惯例钉 SHA），并接入 `gate.needs` | ✅ setup-java v6 钉 SHA、temurin 25、cache maven、`./mvnw -B verify`（jOOQ 走 DDLDatabase，无数据库需求）；契约测试对 Java 目标的断言按计划留 B1 接入 |
+
+第 3 项的做法已按原计划先试 `DDLDatabase` 并通过，但**与原预估不同**：部分唯一索引与 `USING btree` 在 jOOQ parser + H2 2.4.240 下确实能解析；真正卡住的是 H2 把 `text` 当 clob（主键不可建索引，本项目主键全是 text）、`"public".` 限定与 H2 大写 `PUBLIC` 不匹配，两者连同 `jsonb` 一起由 antrun 转译解决；两种做法都符合 ADR 0007，最终无需走「连库 JDBC 生成」的回退。
 
 第 4 项通过的话，控制器直接实现生成的接口：**缺一个操作就是编译错误**，「契约全量」由编译器保证。
 
@@ -457,7 +459,7 @@ Next 与 Nuxt 在 CI 里目前只跑不连数据库的单元测试，「起服�
 | --- | --- | --- | --- |
 | 1 | 确认本计划与推进流程 | 已确认（2026-12-13） | 三个阶段的顺序，以及「每阶段验收通过后合入 `main`、再进下一阶段」的节奏，见 §3.1 |
 | 2 | 两轮文档改动怎么提交 | 已定 | 不单独合入，作为阶段一分支 `feat/contract-foundation` 的第一批提交，拆四个：扩栈决策落地（`AGENTS.md`、GLOSSARY、requirements、ui-spec、feature-matrix、progress、`docs/adr/`、`docs/plan-java-svelte.md`、`docs/shadcn-svelte-guide.md`、`apps/nest/docs/database-design.md`）；对外文档的口径同步（中英文 README、`apps/nest` / `apps/nuxt` / `apps/website` 的 README、文档站的组件与内容，含功能矩阵 30/30、契约版本号、ORM 口径与两端规划说明）；两处存量更正（`docs/routing.md`、`docs/launch-runbook.md`）；安装 Svelte 相关 skills（`skills-lock.json` 与 `.agents/skills/` 下三个目录） |
-| 3 | **装 JDK** | 未处理，阶段二之前 | 只有 B0 之前需要。Spring Boot 4.2.0 要求 Java 17 以上、兼容到 27；推荐 Temurin 25 LTS。两种做法：你自己安装；或者授权我把免安装版解压到仓库之外的目录，用 `JAVA_HOME` 指过去，不改系统 PATH。Maven 不用装，Wrapper 会随仓库提交 |
+| 3 | **装 JDK** | 已处理（2026-12-14） | Temurin 25.0.5.1 LTS 免安装版（清华镜像下载）解压至 `E:\tools\jdk-25`，使用时显式设 `JAVA_HOME`，不改系统 PATH；Maven 未装，Wrapper 钉 3.9.16；本机镜像在用户级 `~/.m2/settings.xml`（不入仓库，CI 不受影响） |
 
 合入 `main` 由谁操作，每次合入前确认：合入前我会把验收清单发给你并等确认，合并由你在 GitHub 上操作，或你明确授权我用 `gh` 合并。
 
@@ -521,3 +523,4 @@ Next 与 Nuxt 在 CI 里目前只跑不连数据库的单元测试，「起服�
 | 2026-12-13 | v0.3 | 用户确认推进流程并写入：不在 `main` 上开发，三个阶段各在一个分支上完成、验收后合入 `main` 再进下一阶段（新增 §3.1，子阶段顺序改为 §3.2）；Svelte 分两次合入；两轮文档改动并入阶段一分支；阶段内部不再逐段停下，只保留 A2 清单一处中途确认。§10.2 的选型确认按推荐值执行；§10.1 由「开工前必须处理」改为「开工与合入」并记录各项状态 |
 | 2026-12-13 | v0.4 | 阶段一（契约基建）完成并通过验收：文首状态与 §0 的开工/待确认表述改为「已完成、等合入」；契约补到 **v1.14.10**（验收补强：共享 404 组件的五条命名示例、六个列表接口的 `sort`/`order` 说明与默认值）；A3 的 GUI 冒烟把主题切换从「尽力而为」改为硬断言（Ctrl+K 命令面板，跨四端一致），用例不再依赖写死的演示管理员显示名，线上只读冒烟 2026-12-13 首次实跑四端全绿 |
 | 2026-12-13 | v0.5 | 阶段一已合入 `main`（`b1687468`）：文首状态改为「阶段一已合入、阶段二待开工」；`main` 上 CI 31/31、`e2e-prod-smoke` 以 `workflow_dispatch` 触发四端全绿、Nest / 四前端 / 文档站部署验证通过（细节见 progress.md 置顶条目） |
+| 2026-12-14 | v0.6 | **B0 六项验证完成（`feat/java-backend` 分支，全绿零回退）**：JDK 25.0.5.1 就位；Spring Boot 4.2.0 骨架构建通过；jOOQ 走 DDLDatabase + antrun 转译（H2 把 text 当 clob、`"public".` 与 `PUBLIC` 大小写、无 jsonb 是真正的坑，部分唯一索引反而不是；坑见 mechanisms §57）；openapi-generator 7.28.0 适配 Boot 4 正常（77/77 接口）；与 Nest 令牌 / bcrypt 双向互认全绿（方向 1 固化为 `TokenInteropTest`）；CI 加 `java` job 接入 `gate.needs`（契约断言留 B1）。§0 / §2.6 / §10.1 第 3 项同步现状 |

@@ -2,6 +2,14 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### Java 端 B0：环境与技术验证六项全绿（2026-12-14）
+
+- **环境**：Temurin JDK **25.0.5.1 LTS** 免安装版落位 `E:\tools\jdk-25`（用户授权安装，不改系统 PATH，使用时显式设 `JAVA_HOME`）；Maven 不安装，Wrapper 钉 **3.9.16**；本机镜像配置在用户级 `~/.m2/settings.xml`（阿里云，不入仓库，CI 走 Maven Central 不受影响）。本机现状补充：`.zcode/pg/` 已有本地隔离 PG 17.6（2026-12-14 复跑门禁时搭建），计划 §2.6「无 PostgreSQL」的表述已过时。
+- **工程**：`apps/java` Spring Boot **4.2.0** 骨架（groupId `cc.betteradmin`、artifact `better-admin-java`、包名 `cc.betteradmin`、Java 25，依赖 jooq / security / validation / webmvc / postgresql），Maven Wrapper `verify` 全绿。jOOQ codegen 走 **DDLDatabase + antrun 预处理转译**（四条坑与方案见 mechanisms §57）：17 张表全部解析，`users.tags` → `String[]`、jsonb → `String`、主键 `text` → `String`，类型映射正确。openapi-generator **7.28.0** spring 生成器（interfaceOnly、useTags、useBeanValidation）：**77/77 操作生成接口**（15 个 Api 接口 + 104 个模型 + ApiUtil + EnumConverterConfiguration），jakarta 命名空间与 Bean Validation 注解对 Spring Boot 4 适配正常——**无回退需要**。
+- **互认（B0 第 5 项，通过标准最严）**：双向全绿——方向 1：Nest 真实 `JwtService`（HS256）签发的 access / refresh 令牌 + bcrypt(cost 10) 哈希，Java 侧 jjwt 0.13.0 / BCryptPasswordEncoder 验证逐字段通过，**固化为 `TokenInteropTest` 4 用例**（夹具入库 `src/test/resources/interop/nest-issued.json`，成为长期回归资产）；方向 2：Java（jjwt）签发 → Nest（`JwtService.verify` + `bcrypt.compare`）验证当次实测通过。**共用数据库的前提成立**，无需停工报告。
+- **CI**：`ci.yml` 新增 `java` job（setup-java v6 钉 SHA、temurin 25、cache maven、`./mvnw -B verify`；jOOQ 走 DDLDatabase 本 job 无数据库需求），`gate.needs` 加 `java`；契约测试对 Java 目标的断言按计划留 **B1 接入**（B0 时 Java 无操作实现，黑盒用例必然全红，不硬跑）。
+- **结论**：B0 六项全部「可行」，零回退。分支 `feat/java-backend` 开草稿 PR 随推送跑 CI；下一步 **B1**（横切设施、骨架与认证闭环：System 1 + Auth 5，令牌互认已有测试资产铺垫）。
+
 ### 阶段一合入 main 与上线验证（2026-12-13）
 
 - **合入**：PR #37 squash 合入 `main`（**`b1687468`**，2026-12-13T16:27Z），squash 说明按 §10 手动补了 AI trailer；分支 `feat/contract-foundation` 已由仓库设置自动删除。
