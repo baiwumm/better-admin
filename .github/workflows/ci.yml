@@ -519,12 +519,31 @@ jobs:
         if: failure()
         run: tail -n 100 /tmp/e2e-logs/*.log
 
+  # Java 后端构建与测试（扩栈阶段二 B0，docs/plan-java-svelte.md §5）：Maven Wrapper
+  # 构建 + 单元测试（含 Nest 令牌 / bcrypt 互认的固化用例）。契约测试对 Java 目标的
+  # 断言 B1 接入（B0 时 Java 尚无操作实现，黑盒用例必然全红，不在此硬跑）。
+  # jOOQ 表映射走 DDLDatabase（Nest 迁移经 antrun 转译），本 job 不需要数据库。
+  java:
+    name: java
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+      - name: Build & test
+        working-directory: apps/java
+        run: ./mvnw -B verify
+
   # 分支保护的必需检查只认固定名字：矩阵 job 名带 app/step 变量（26 个组合），
   # 逐个登记会在每次增删组合时漏配。用聚合 job 把「矩阵全绿 + e2e 全绿 +
-  # 契约测试全绿」收成单个必需状态（ruleset 只要求名为 gate 的这一项检查）。
+  # 契约测试全绿 + Java 构建测试全绿」收成单个必需状态（ruleset 只要求名为 gate 的这一项检查）。
   gate:
     name: gate
-    needs: [app, nest-e2e, isomorphic-drift, contract, e2e-smoke]
+    needs: [app, nest-e2e, isomorphic-drift, contract, e2e-smoke, java]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
