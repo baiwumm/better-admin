@@ -1,0 +1,222 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+	<parent>
+		<groupId>org.springframework.boot</groupId>
+		<artifactId>spring-boot-starter-parent</artifactId>
+		<version>4.2.0</version>
+		<relativePath/> <!-- lookup parent from repository -->
+	</parent>
+	<groupId>cc.betteradmin</groupId>
+	<artifactId>better-admin-java</artifactId>
+	<version>0.0.1-SNAPSHOT</version>
+	<name>better-admin-java</name>
+	<description>Better Admin Java backend</description>
+	<url/>
+	<licenses>
+		<license/>
+	</licenses>
+	<developers>
+		<developer/>
+	</developers>
+	<scm>
+		<connection/>
+		<developerConnection/>
+		<tag/>
+		<url/>
+	</scm>
+	<properties>
+		<java.version>25</java.version>
+		<!-- jOOQ codegen 配套与 Boot 托管的 jooq.version（3.21.9）对齐：jooq-meta-extensions 与 jooq-codegen-maven 不在 Boot 托管清单内，显式钉版防漂移 -->
+		<jooq-meta-extensions.version>3.21.9</jooq-meta-extensions.version>
+		<jooq-codegen-maven.version>3.21.9</jooq-codegen-maven.version>
+		<openapi-generator.version>7.28.0</openapi-generator.version>
+		<jjwt.version>0.13.0</jjwt.version>
+	</properties>
+	<dependencies>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-jooq</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-validation</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-webmvc</artifactId>
+		</dependency>
+
+		<dependency>
+			<groupId>org.postgresql</groupId>
+			<artifactId>postgresql</artifactId>
+			<scope>runtime</scope>
+		</dependency>
+		<!-- 与 Nest 共用数据库的令牌互认（B0 第 5 项）：版本见 plan-java-svelte §2.5；BCrypt 校验用 spring-security-crypto（starter-security 已带） -->
+		<dependency>
+			<groupId>io.jsonwebtoken</groupId>
+			<artifactId>jjwt-api</artifactId>
+			<version>${jjwt.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>io.jsonwebtoken</groupId>
+			<artifactId>jjwt-impl</artifactId>
+			<version>${jjwt.version}</version>
+			<scope>runtime</scope>
+		</dependency>
+		<dependency>
+			<groupId>io.jsonwebtoken</groupId>
+			<artifactId>jjwt-jackson</artifactId>
+			<version>${jjwt.version}</version>
+			<scope>runtime</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-jooq-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-validation-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-webmvc-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+	</dependencies>
+
+	<build>
+		<plugins>
+			<plugin>
+				<groupId>org.springframework.boot</groupId>
+				<artifactId>spring-boot-maven-plugin</artifactId>
+			</plugin>
+			<!-- 表映射由生成器从 Nest 的 Drizzle 迁移推导（ADR 0007）：antrun 把迁移拷贝到 target/ddl-input 并做 H2 兼容转译，DDLDatabase 解析转译产物，本机零数据库依赖。
+			     转译是语法适配层、不改 Schema 语义：① text[]→varchar array 与 ② text→varchar（H2 的 text 即 clob，主键无法建索引；本项目主键全是 text）、③ jsonb→varchar（H2 无 jsonb）、④ 剥掉 "public". 限定（H2 默认 schema 是大写 PUBLIC，带引号小写限定匹配不上）。
+			     注：jOOQ 3.21.9 的 DDLDatabase 无 translation 属性（实测确认），故转译在 antrun 预处理完成。
+			     若后续 jOOQ 升级仍解析不了（如部分唯一索引），回退方案是连库 JDBC 生成并把生成物入库（plan-java-svelte §5 B0 第 3 项）。 -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-antrun-plugin</artifactId>
+				<executions>
+					<execution>
+						<id>prepare-ddl-input</id>
+						<phase>generate-sources</phase>
+						<goals>
+							<goal>run</goal>
+						</goals>
+						<configuration>
+							<target>
+								<mkdir dir="${project.build.directory}/ddl-input"/>
+								<copy todir="${project.build.directory}/ddl-input">
+									<fileset dir="${project.basedir}/../nest/drizzle" includes="*.sql"/>
+								</copy>
+								<replaceregexp match="&quot;public&quot;\." replace="" flags="g">
+									<fileset dir="${project.build.directory}/ddl-input" includes="*.sql"/>
+								</replaceregexp>
+								<replaceregexp match="text\[\]" replace="varchar array" flags="g">
+									<fileset dir="${project.build.directory}/ddl-input" includes="*.sql"/>
+								</replaceregexp>
+								<replaceregexp match="\btext\b" replace="varchar" flags="g">
+									<fileset dir="${project.build.directory}/ddl-input" includes="*.sql"/>
+								</replaceregexp>
+								<replaceregexp match="jsonb" replace="varchar" flags="g">
+									<fileset dir="${project.build.directory}/ddl-input" includes="*.sql"/>
+								</replaceregexp>
+							</target>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+			<!-- 契约生成 Java 接口与模型（plan-java-svelte §5 B0 第 4 项）：openapi.yaml 是 API Contract 唯一真源（AGENTS §6），
+			     spring 生成器 interfaceOnly 只出接口与模型，控制器实现生成的接口——缺一个操作就是编译错误，「契约全量」由编译器保证。
+			     对 Spring Boot 4 的适配若不通过，回退为只生成模型、接口手写。 -->
+			<plugin>
+				<groupId>org.openapitools</groupId>
+				<artifactId>openapi-generator-maven-plugin</artifactId>
+				<version>${openapi-generator.version}</version>
+				<executions>
+					<execution>
+						<id>generate-contract-api</id>
+						<goals>
+							<goal>generate</goal>
+						</goals>
+						<configuration>
+							<inputSpec>${project.basedir}/../nest/openapi/openapi.yaml</inputSpec>
+							<generatorName>spring</generatorName>
+							<generateSupportingFiles>true</generateSupportingFiles>
+							<configOptions>
+								<interfaceOnly>true</interfaceOnly>
+								<useTags>true</useTags>
+								<useBeanValidation>true</useBeanValidation>
+								<openApiNullable>false</openApiNullable>
+								<documentationProvider>none</documentationProvider>
+								<apiPackage>cc.betteradmin.api</apiPackage>
+								<modelPackage>cc.betteradmin.model</modelPackage>
+							</configOptions>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+			<plugin>
+				<groupId>org.jooq</groupId>
+				<artifactId>jooq-codegen-maven</artifactId>
+				<version>${jooq-codegen-maven.version}</version>
+				<executions>
+					<execution>
+						<id>jooq-codegen</id>
+						<phase>generate-sources</phase>
+						<goals>
+							<goal>generate</goal>
+						</goals>
+					</execution>
+				</executions>
+				<dependencies>
+					<dependency>
+						<groupId>org.jooq</groupId>
+						<artifactId>jooq-meta-extensions</artifactId>
+						<version>${jooq-meta-extensions.version}</version>
+					</dependency>
+				</dependencies>
+				<configuration>
+					<generator>
+						<database>
+							<name>org.jooq.meta.extensions.ddl.DDLDatabase</name>
+							<properties>
+								<property>
+									<key>scripts</key>
+									<value>target/ddl-input/*.sql</value>
+								</property>
+								<property>
+									<key>sort</key>
+									<value>semanticVersioning</value>
+								</property>
+								<property>
+									<key>unqualifiedSchema</key>
+									<value>none</value>
+								</property>
+							</properties>
+						</database>
+						<target>
+							<packageName>cc.betteradmin.jooq</packageName>
+							<directory>target/generated-sources/jooq</directory>
+						</target>
+					</generator>
+				</configuration>
+			</plugin>
+		</plugins>
+	</build>
+
+</project>
