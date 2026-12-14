@@ -12,24 +12,24 @@ import { hit } from './helpers/coverage';
 describe.each(TARGETS)('[$name] System + Auth（主实例）', ({ name, main }) => {
   const target = { name, main, guard: '' };
 
-  it('S1 getHealth 免鉴权 200 与信封结构（Next / Nuxt 按 X4 豁免）', async () => {
+  it('S1 getHealth 免鉴权 200 与信封结构（Next / Nuxt 按 X4 豁免，Java 按契约实现）', async () => {
     const res = await request(main, 'GET', '/health');
     hit(target, 'getHealth');
-    if (name === 'nest') {
-      const env = expectEnvelope(res);
-      // health 的 data 为内联结构（契约未外提命名 schema）：断言键与状态枚举
-      expect(Object.keys(env.data as object)).toEqual(expect.arrayContaining(['status', 'uptimeSeconds', 'timestamp']));
-      expect((env.data as { status: string }).status).toBe('ok');
-    } else {
-      // X4：契约明示 Next / Nuxt 不做 /health 对等实现（Nest 保活专用）。
+    if (name === 'next' || name === 'nuxt') {
+      // X4：契约明示 Next / Nuxt 不做 /health 对等实现（Nest 保活专用，Java 端按契约实现）。
       // 核心判据是「确实没有实现」：响应不能是 JSON（更具体地说不能是契约信封）——
-      // 两端若照契约实现了 /health，返回的一定是 application/json + { data }。
+      // 实现了 /health 的端返回的一定是 application/json + { data }。
       // 未实现时的平台行为不同（实测 2026-12-13）：Next 返回 404 HTML 页；
       // Nuxt 的 SPA 兜底对未知 /api 路径返回 200 的应用外壳 HTML（不是 404）。
       const isJson = (res.headers.get('content-type') ?? '').includes('application/json');
       expect(isJson, `X4：${name} 的 /health 返回了 JSON，疑似已实现，应撤销豁免：${res.raw.slice(0, 200)}`).toBe(false);
       expect([200, 404], `X4：未实现 /health 时预期 404 HTML 或 200 应用外壳，实际 ${res.status}`).toContain(res.status);
       hit(target, 'getHealth'); // 显式标记为已按豁免处理
+    } else {
+      const env = expectEnvelope(res);
+      // health 的 data 为内联结构（契约未外提命名 schema）：断言键与状态枚举
+      expect(Object.keys(env.data as object)).toEqual(expect.arrayContaining(['status', 'uptimeSeconds', 'timestamp']));
+      expect((env.data as { status: string }).status).toBe('ok');
     }
   });
 
@@ -138,7 +138,9 @@ describe.each(TARGETS)('[$name] System + Auth（主实例）', ({ name, main }) 
   });
 });
 
-describe.each(TARGETS.filter((t) => t.name === 'nest'))('[$name] Auth 限流（守卫实例，豁免 X5）', ({ name, guard }) => {
+describe.each(TARGETS.filter((t) => t.name === 'nest' || t.name === 'java'))(
+  '[$name] Auth 限流（守卫实例，豁免 X5）',
+  ({ name, guard }) => {
   it('R1 login 超阈值 429 TOO_MANY_REQUESTS；R2 refresh 阈值更宽（连发不触发 429）', async () => {
     const target = { name, main: '', guard };
     const attempts = Array.from({ length: 24 }, () =>

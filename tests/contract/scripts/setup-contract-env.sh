@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# 契约测试环境准备（CI contract job 专用；本机无 PostgreSQL 不执行）。
+# 契约测试环境准备（CI contract / java job 专用；本机无 PostgreSQL 不执行）。
 #
 # 输入：
 #   - 已就绪的 PostgreSQL 16 (TLS) 容器（复用 nest-e2e 的容器段：localhost:5432，
 #     postgres/postgres，sslmode=require）
 #   - 仓库根为工作目录
-# 行为：创建三个目标库（每目标一库），对每库应用 Nest 迁移（Schema 真源）+ seed
+#   - 可选位置参数：额外目标库名（如 java job 传 contract_java）
+# 行为：创建目标库（每目标一库），对每库应用 Nest 迁移（Schema 真源）+ seed
 #（管理员 admin/admin123）+ 演示池种子（pgcrypto bcrypt；API 无法构造演示角色，
 # 与 nest e2e demo spec 的种子级直写口径一致）。
 set -euo pipefail
@@ -13,12 +14,13 @@ set -euo pipefail
 export PGPASSWORD=postgres
 run_psql() { psql -h localhost -U postgres "$@"; }
 
+DATABASES="contract_nest contract_next contract_nuxt ${*:-}"
 echo "[setup] 创建目标库..."
-for db in contract_nest contract_next contract_nuxt; do
+for db in $DATABASES; do
   run_psql -d postgres -tc "SELECT 1 FROM pg_database WHERE datname = '$db'" | grep -q 1 || run_psql -d postgres -c "CREATE DATABASE $db"
 done
 
-for db in contract_nest contract_next contract_nuxt; do
+for db in $DATABASES; do
   echo "[setup] 迁移 + seed：$db"
   (cd apps/nest && DATABASE_URL="postgresql://postgres:postgres@localhost:5432/$db" pnpm db:migrate >/dev/null)
   (cd apps/nest && DATABASE_URL="postgresql://postgres:postgres@localhost:5432/$db" pnpm db:seed >/dev/null)
