@@ -2,6 +2,14 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### Svelte 端 M0：工程基建与骨架自检通过（2026-12-15）
+
+- **做了什么（分支 `feat/svelte-frontend`，M0 11/11）**：`apps/svelte` 落地 SvelteKit 3 SPA（`ssr = false` + `@sveltejs/adapter-static` fallback `200.html`、`#lib` 别名、`vite.config.ts`、dev 5175 / preview 4175 strictPort）与 shadcn-svelte 组件（`components.json` aliases 全配 `#lib`，拷入 `src/lib/components/ui/`）；`api-client`（信封解包 / 错误本地化 / Bearer / 401 单次刷新 + 并发去重）、`auth-store.svelte.ts`（runes + localStorage）、路由守卫（未登录 → `/sign-in?redirect=`）、403/404/500 全屏 + catch-all、`/exception/*` 菜单（全宽白名单）；i18next 27 响应式桥 + React 七命名空间语言包（`sync-locales` / `check-locales`）；`mode-watcher` 三态主题；`src/env.ts` `defineEnvVars` 5 个无前缀公开变量；布局骨架（Sidebar / Header / 面包屑 / 语言 / 主题 / 用户菜单 / Sonner 等）；仓库接入（CI `app` 矩阵 +6 组合至 32、Dependabot npm `/apps/svelte`、`edgeone.json`、`deploy-svelte.yml`、`build-assets.py` 扩展 svelte 并生成 `static/` 图标 / webmanifest / 字体、Nest 白名单补 `localhost:5175` 与 `https://svelte.better-admin.cc`、`.env.example` 端口注释补 5175 / 3100）。
+- **依赖评审（AGENTS §15 / §18.10）**：均为项目既定选型或必要开发工具——`svelte@5.61.0` / `@sveltejs/kit@3.5.2` / `@sveltejs/adapter-static@4.0.1` / `svelte-check@4.8.0` / `shadcn-svelte@1.8.2` / `bits-ui@2.20.0`（shadcn-svelte 底层）/ `tailwindcss@4.3.5` / `@tanstack/svelte-query@5.90.2`（5.x 线）/ `@tanstack/svelte-table@9.3.2`（v9，M1-4 用）/ `i18next@27.2.12` / `mode-watcher@1.1.0` / `svelte-sonner@1.2.3` / `@lucide/svelte@1.91.0` / `zod@4.6.7`（复用密码校验）/ `openapi-typescript@7.13.0`（契约类型）/ `vitest@4.1.12`。`sveltekit-superforms` 经实测不适用纯 SPA，**未引入**。
+- **技术验证 13 项（结论见指引 §8，反直觉项 `mechanisms.md` §59）**：CLI `#lib` 可行；SPA fallback `200.html`；表单定稿 **Zod 4 + Field**（不引 superforms）；暗色定稿 **mode-watcher**；i18next 响应式桥；命令面板中文按字符评分命中、拼音需 `keywords`；页面保活方案 **Svelte 5 `mount()` / `unmount()` 实例池**（M3 落地）；`onNavigate` + View Transition 可行；`@tanstack/svelte-table` v9；偏好九项可落 CSS 变量；演示场沿用 M4 标 ⬜；`defineEnvVars` 构建期内联；端口 / CORS 已落地。
+- **验证**：`apps/svelte` 六门禁全绿——`pnpm lint`（0 error）、`pnpm check` / `typecheck`（svelte-check 0 error 0 warning）、`pnpm check-locales`（14 文件一致）、`pnpm check:api-types`（无 diff，契约 v1.14.10）、`pnpm test`（3 文件 / 17 用例）、`pnpm build`（产物含 `build/200.html`）；`pnpm preview` 深链 `/settings/users`、`/403`、`/does-not-exist` 均 200；构建产物 chunk 确认内联 `http://localhost:3000/api`。
+- **文档与状态**：`feature-matrix.md` Svelte 列 M0 5 行置 🔧（自检通过，待 M1 首次上线转 ✅，统计仍 0/30）；`shadcn-svelte-guide.md` §6 / §8 v0.5；`mechanisms.md` §59；`requirements.md` §7.3；`svelte-dev-plan.md` v0.4（M0 11/11）；`plan-java-svelte.md` 状态同步；AGENTS §9 / §19。下一步 **M1-1**（认证全链路）；首次上线平台操作与 `svelte-release` 初始化仍在 M1-13。
+
 ### 扩栈阶段状态同步与 Svelte 两次上线安排修订（2026-12-15）
 
 - **阶段完成情况**：阶段一 A0–A3 已于 2026-12-13 合入 `main@b1687468`（PR #37）；阶段二 B0–B5 与两轮验收补修已于 2026-12-15 验收并合入 `main@cf709793`（PR #39）。Java 只交付代码、不部署。历史条目保留当时的分支与待验收描述，本条记录后续状态。

@@ -510,7 +510,7 @@ React       → Hero UI + 项目级自定义组件
 Next.js     → Hero UI + 项目级自定义组件
 Vue         → Nuxt UI v4（唯一组件库）
 Nuxt.js     → Nuxt UI v4（唯一组件库）
-Svelte      → shadcn-svelte（唯一组件库，规划中）
+Svelte      → shadcn-svelte（唯一组件库）
 ```
 
 > ⚠️ 2026-09-22：**Shadcn UI 层级作废**（用户拍板，见 `docs/launch-audit.md` #18）。本节此前把 Shadcn 写成 React / Next.js 的「补充层」并给出三级优先级，但两端从未引入过 shadcn / radix / cmdk / sonner，也无 `src/components/ui/` 目录；原「补充」列点名的 Command / Sidebar / Form / Dialog / Toast 实为项目自建组件或 Hero UI 组件（实际归属见 `ui-spec.md` §18.3 的选型对照表）。
@@ -563,7 +563,8 @@ Vue / Nuxt 表单统一 **UForm + Zod**（Nuxt UI 表单容器 + zod schema 校�
 - 组件优先级：Nuxt UI 内置组件 → 项目级自定义组件（基于 Nuxt UI 原子拼装）→ 第三方组件库（需评审）；禁止引入 Vuetify、Quasar、Element Plus、PrimeVue、shadcn-vue 等替代 UI 库。
 - 主题直接使用 Nuxt UI 默认 Design Tokens 与 Color System，暗色模式由其内置 color mode 提供；页面结构、布局骨架、交互行为与 React 基准一致，组件视觉使用 Nuxt UI 默认风格。
 - 硬性规则与操作指引见 `AGENTS.md` §21 与 [`nuxt-ui-guide.md`](nuxt-ui-guide.md)。
-- Svelte（规划中）以 **shadcn-svelte 为唯一组件库**：组件以源码拷入仓库，运行形态为 SvelteKit SPA 模式（关闭 SSR）；硬性规则与操作指引见 `AGENTS.md` §22 与 [`shadcn-svelte-guide.md`](shadcn-svelte-guide.md)。
+- Svelte 以 **shadcn-svelte 为唯一组件库**（M0 已落地）：组件以源码拷入仓库（`src/lib/components/ui/`，导入别名 `#lib`），运行形态为 SvelteKit SPA 模式（`ssr = false` + `adapter-static` fallback `200.html`）；硬性规则与操作指引见 `AGENTS.md` §22 与 [`shadcn-svelte-guide.md`](shadcn-svelte-guide.md)。
+- Svelte 表单与暗色（M0 定稿）：表单校验用 **Zod 4 + shadcn-svelte `Field`**（`data-invalid` / `aria-invalid` / `Field.Error` 校验态）——`sveltekit-superforms` 面向 SvelteKit form actions 与服务端校验，纯 SPA 无服务端承载点，不引入；暗色切换器定稿 **`mode-watcher` 1.1.0**（system / light / dark 三态，`.dark` 类）。服务端状态 `@tanstack/svelte-query` 5.90.2，表格 `@tanstack/svelte-table` 9.3.2。
 
 ---
 

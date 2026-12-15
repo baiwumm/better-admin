@@ -3,7 +3,7 @@
 > 本文档是 Svelte 端使用 **shadcn-svelte** 的操作性指引；硬性规则真源见 [`AGENTS.md`](../AGENTS.md) §22。
 > API 事实来源：shadcn-svelte 官方文档 https://shadcn-svelte.com/docs 与 Svelte / SvelteKit 官方文档 https://svelte.dev/docs 。**禁止凭记忆或猜测使用 Svelte / SvelteKit / shadcn-svelte API**，动手前必须查官方文档或已安装 Skill（见 §7）。
 > UI 对齐基准：React 端（页面结构 / 交互行为）；组件视觉直接使用 shadcn-svelte 默认风格。
-> **状态**：Svelte 端于 2026-12-13 决策新增，**尚未开始实现**。§1–§7 是已核实的选型与官方事实（版本号为当日 npm registry 查询值），§8 是 M0 要逐项实测的清单；实测结论回写本文，反直觉的行为沉淀到 `mechanisms.md`。
+> **状态**：Svelte 端于 2026-12-13 决策新增；**M0 工程基建已完成自检（2026-12-15）**，§8 的 13 项实测已回写结论，反直觉项见 `mechanisms.md` §59；M1 功能开发进行中。§1–§7 是已核实的选型与官方事实（除标注外版本号为 M0 实际安装锁定版本）。
 
 ---
 
@@ -84,15 +84,15 @@ shadcn-svelte 只覆盖基础组件，其余能力的选型如下（版本号为
 
 | 能力 | 选型 | 版本 | 依据 | 状态 |
 | --- | --- | --- | --- | --- |
-| 路由 | SvelteKit 内置 | `@sveltejs/kit` 3.5.2 | 见 §1 | 已定 |
-| 服务端状态 | `@tanstack/svelte-query` | 5.90.2（**不是** `latest`） | 其余前端用的都是 TanStack Query 5.x，这里取 5.x 线的最新版以保持同一大版本；registry 的 `latest` 已是 6.4.10，不采用 | 已定；安装时复核 5.x 最新补丁版 |
-| 表格 | `@tanstack/svelte-table` | 9.3.2 | 与 React 端 `react-table` 同为 v9 | 已定 |
-| 图表 | `@unovis/svelte` | 1.8.1 | 与 Vue 端 `@unovis/vue` 同版本同引擎，Dashboard 两图口径一致 | 已定 |
-| 图标 | `@lucide/svelte` | 1.91.0 | 官方安装文档的图标库 | 已定 |
-| i18n | `i18next` | 27.2.12 | 框架无关，语言包格式与 React / Next 一致，可复用同步脚本 | 已定；响应式封装见 §8 |
-| Toast | `svelte-sonner` | 1.2.3 | `shadcn-svelte` Skill 的约定 | 已定 |
-| 表单校验 | 候选 `sveltekit-superforms` | 3.1.0 | Svelte 生态的事实标准 | **待 M0 实测**，定稿前不引入 |
-| 暗色模式切换 | 候选 `mode-watcher` | 1.1.0 | 官方只约定 `.dark` 类（`:root` 浅色、`.dark` 深色） | **待 M0 实测** |
+| 路由 | SvelteKit 内置 | `@sveltejs/kit` 3.5.2 | 见 §1 | 已定（M0 安装） |
+| 服务端状态 | `@tanstack/svelte-query` | 5.90.2（**不是** `latest`） | 其余前端用的都是 TanStack Query 5.x，这里取 5.x 线的最新版以保持同一大版本；registry 的 `latest` 已是 6.4.10，不采用 | 已定（M0 安装） |
+| 表格 | `@tanstack/svelte-table` | 9.3.2 | 与 React 端 `react-table` 同为 v9；v9 API 为 `createTable` + `tableFeatures` + `FlexRender`（与 v8 不同，包内 `skills/` 有官方迁移文档） | 已定（M0 安装；M1-4 落地） |
+| 图表 | `@unovis/svelte` | 1.8.1 | 与 Vue 端 `@unovis/vue` 同版本同引擎，Dashboard 两图口径一致 | 已定（M2 安装） |
+| 图标 | `@lucide/svelte` | 1.91.0 | 官方安装文档的图标库 | 已定（M0 安装） |
+| i18n | `i18next` | 27.2.12 | 框架无关，语言包格式与 React / Next 一致，可复用同步脚本 | 已定（M0 安装；响应式封装 §8 #5） |
+| Toast | `svelte-sonner` | 1.2.3 | `shadcn-svelte` Skill 的约定 | 已定（M0 安装） |
+| 表单校验 | **Zod 4 + shadcn-svelte `Field`**（不引入 `sveltekit-superforms`） | `zod` 4.6.7 | `sveltekit-superforms` 面向 SvelteKit form actions / 服务端校验与渐进增强，本端纯 SPA 没有服务端承载点；Zod 4 已在 `password-validation` 使用，`Field` 自带 `data-invalid` / `aria-invalid` / `Field.Error` 校验态（登录页已用） | 已定稿（M0，§8 #3） |
+| 暗色模式切换 | `mode-watcher` | 1.1.0 | 官方只约定 `.dark` 类（`:root` 浅色、`.dark` 深色）；`ModeWatcher` 挂根布局，`userPrefersMode` / `setMode` 管 system / light / dark 三态 | 已定稿（M0，§8 #4） |
 | 图表（备选） | shadcn-svelte `Chart`（`layerchart`） | 2.16.0 | 会引入第二套图表引擎 | 不采用 |
 
 ## 7. Skill 环境
@@ -108,23 +108,23 @@ shadcn-svelte 只覆盖基础组件，其余能力的选型如下（版本号为
 - Skill 用法与官方文档冲突时以官方文档和项目安装版本为准。
 - `svelte-code-writer` 建议在 `svelte-file-editor` 子代理里执行，本项目没有这个子代理，直接在会话里跑即可。
 
-## 8. M0 待实测清单
+## 8. M0 实测清单与结论（13 项，2026-12-15 回写）
 
-| # | 事项 | 为什么要测 | 通过标准 |
+| # | 事项 | 结论 | 证据 |
 | --- | --- | --- | --- |
-| 1 | `shadcn-svelte` CLI 在 SvelteKit 3 下初始化 | 三个未对齐点：官方 SvelteKit 安装页仍写「在 `svelte.config.js` 的 `kit.alias` 配置」，而 SvelteKit 3 已不支持该文件；文档与 Skill 示例用旧别名 `$lib`，SvelteKit 3 的官方别名已是 `#lib`（§3）；官方示例配置文件是 `vite.config.js`，本项目约定 `.ts` | `init` 能跑完并生成 `components.json`；别名配成 `#lib` 后 `add` 进来的组件导入路径正确、能通过 `svelte-check`；`vite.config.ts` 形式可用 |
-| 2 | SPA 模式构建 | 静态产物要含 fallback 页，且仓库内无服务端文件 | `vite build` 通过，产物可本地预览深链 |
-| 3 | 表单校验方案 | `sveltekit-superforms` 面向 SvelteKit 设计，SPA 模式下的适用性未知 | 能复用 Zod schema 并对接 `Field` 的校验态 |
-| 4 | 暗色模式切换器 | 官方只约定 `.dark` 类 | 能与 React 端一样支持 system / light / dark 三态 |
-| 5 | `i18next` 响应式封装 | 语言切换要触发重渲染，且要接入 `sync-locales` | 切换语言即时生效；`check-locales` 可复用 |
-| 6 | 命令面板的中文搜索 | `Command` 的过滤行为对中文菜单名是否可用未知 | 中文与拼音前缀都能命中菜单 |
-| 7 | 页面保活（多标签页） | Svelte 没有 KeepAlive 原语 | 方案确定并记入 `mechanisms.md`，或登记为已知差异 |
-| 8 | 路由过渡动画 | 官方入口已核实（2026-12-13）：`onNavigate` 的回调返回 Promise 时，SvelteKit 会等它完成再结束导航，文档点名可配合 `document.startViewTransition`；回调也可返回一个函数，在 DOM 更新后调用。未核实的是偏好设置的 9 种预设、3 档速度如何落到视图过渡的 CSS 上，以及不支持的浏览器与「减少动态效果」的降级 | 能复用偏好设置里的 9 种预设与 3 档速度；不支持的浏览器与开启「减少动态效果」时无动画但导航正常 |
-| 9 | DataTable | 项目自研 DataTable 组合件要对接 `@tanstack/svelte-table` | 列显隐、排序、分页、行选择可用 |
-| 10 | 偏好设置九项 | 主题色、圆角等要落到 shadcn-svelte 的 CSS 变量上 | 九项全部生效并持久化 |
-| 11 | 演示场依赖 | `react-okr-tree` / `vue3-okr-tree` 没有 Svelte 版，`theme-switch-animation` 没有 svelte 入口 | M4 决定补包或把演示场标为 ⬜ |
-| 12 | 公开环境变量 | SvelteKit 3 用 `src/env.ts` 的 `defineEnvVars`（§1），与 React / Vue 的 `VITE_*` 机制不同；变量命名约定见计划文档 §10 第 18 项 | `vite build` 产物里内联的是构建期传入的 API 地址；未传入时回退 `http://localhost:3000/api` 并有明确提示 |
-| 13 | 本地开发端口 | Vite 默认 5173 与 React 端撞端口（React 开了 `strictPort`） | 定下固定端口并写入 Nest 跨域白名单与文档站「快速开始」的端口一览 |
+| 1 | `shadcn-svelte` CLI 在 SvelteKit 3 下初始化 | **可行** | `components.json` 的 `aliases`（components / utils / ui / hooks / lib）全部配成 `#lib` 后，CLI 拷入的组件内部统一 `#lib/utils.js` 导入，`pnpm check`（svelte-check）0 error；`vite.config.ts` 形式可用（无 `svelte.config.js`） |
+| 2 | SPA 模式构建 | **可行** | `@sveltejs/adapter-static` 配 `fallback: '200.html'`；`vite build` 产物含 `build/200.html`；`vite preview`（4175）访问 `/settings/users`、`/403`、`/does-not-exist` 均 200 返回同一 shell；`src` 下无 `+server.ts` / `*.server.*` |
+| 3 | 表单校验方案 | **回退定稿：Zod 4 + `Field`**（不引入 `sveltekit-superforms`） | `sveltekit-superforms` 面向 SvelteKit form actions 与服务端校验（渐进增强），本端 `ssr = false` 纯 SPA 没有服务端承载点；`zod@4.6.7` 已在 `password-validation` 使用，登录页用 `Field` + `data-invalid` / `aria-invalid` + `Field.Error` 手工校验已跑通；登记 `requirements.md` §7.3 |
+| 4 | 暗色模式切换器 | **可行，定稿 `mode-watcher@1.1.0`** | 根布局挂 `<ModeWatcher />`，`userPrefersMode.current` 读 system / light / dark，`setMode()` 切换 `.dark`；浏览器实测切深色后 `document.documentElement.classList` 含 `dark`，刷新后保持；登记 `requirements.md` §7.3 |
+| 5 | `i18next` 响应式封装 + 语言包同步 | **可行** | `reactive.svelte.ts` 监听 `languageChanged` 递增 `$state.version`，`t()` 读版本建立响应依赖——浏览器实测中英切换后 `h1` 与 `document.title` 即时更新、刷新后保持；七个命名空间扁平合并（`keySeparator: false` 兼容组键与子键共存）；`sync-locales.mjs` 直接复制 React 语言包（i18next 同格式，无需 `@` 转义），`check-locales.mjs` 14 文件一致 |
+| 6 | 命令面板中文搜索 | **可行（拼音需 `keywords`）** | bits-ui 2.20.0 `Command` 默认过滤 `computeCommandScore`：中文按字符匹配，实测「用户」→「用户管理」0.99、「管理」→「用户管理」0.17（>0 即命中）；纯拼音 `"yh"` 不命中，但 `Command.Item` 的 `keywords` 拼入评分字符串，传 `['yh','yonghu']` 后 `"yh"`→0.891、`"yonghu"`→0.9；M3 实现给菜单项加拼音 keywords 表 |
+| 7 | 页面保活（多标签页） | **可行，方案定稿：`mount()` 实例池**（无框架原语） | Svelte 5 官方命令式 API `mount()` / `unmount()`（官方文档 svelte/imperative-component-api）可把页面组件挂到独立容器并保留状态；M3 将内容区改为标签页实例池——每标签 `mount(页面组件, { target: 独立容器 })`，切换只切显隐、关闭才 `unmount()`，SvelteKit 仍负责 URL / 守卫 / 标题；注意 `$app/state` 的 `page` 是全局的，保活页内路由参数需自持快照（M3 处理）。论证见 `mechanisms.md` §59 |
+| 8 | 路由过渡动画 | **可行** | 官方文档已核实 `onNavigate` 回调返回 Promise 时 SvelteKit 等其完成、可配合 `document.startViewTransition`；`app-root.svelte` 已落基础编排（不支持 `startViewTransition` 或 `prefers-reduced-motion: reduce` 时直接返回、导航正常）；9 预设 / 3 档速度在 M3 以 `<html data-rt-*>` + CSS 自定义属性映射到 `::view-transition-*`（与 React `route-transitions.css` 同口径），由偏好设置驱动 |
+| 9 | DataTable 对接 `@tanstack/svelte-table` | **可行** | 已安装 9.3.2（v9）：导出 `createTable` / `tableFeatures` / `FlexRender` / `createTableHook`，`table-core` 9.3.1 提供 row-sorting / row-pagination / row-selection 特性；headless 模型与 shadcn `Table` 组合件配合，列显隐在 M3 接列设置；v9 API 与 v8 不同，以包内 `skills/` 文档为准（M1-4 落地） |
+| 10 | 偏好设置九项 | **可行** | 九项都可落到现有机制：主题色 / Black → 运行时覆盖 `--primary` 等 CSS 变量；圆角 4 档 → `--radius`；模式 → mode-watcher；色彩模式 → `<html data-*>` + CSS filter；动画方向 / 路由动画 / 速度 → `data-rt-*` + CSS；多标签显隐与重置 → 偏好开关与清理；持久化沿用 React 端 localStorage key（M3 落地并逐项核对） |
+| 11 | 演示场依赖 | **沿用默认方案** | `react-okr-tree` / `vue3-okr-tree` 无 Svelte 版、`theme-switch-animation` 无 Svelte 入口；M4-1 把 Svelte 端演示场标 ⬜（功能矩阵允许长期 ⬜），如用户另行提供包再评估 |
+| 12 | 公开环境变量 | **可行** | `src/env.ts` 用 `defineEnvVars` 声明 5 个 `public: true, static: true` 变量（无前缀，AGENTS §9 的 Svelte 例外），业务经 `#lib/env.js` 从 `$app/env/public` 读取；`vite build` 产物 chunk 中确认内联 `http://localhost:3000/api` 字面量；未传时回退默认值并打印 `[env] ... 未设置，使用默认值：...` |
+| 13 | 本地开发端口 + Nest CORS + 文档端口表 | **可行 / 已落地** | `vite.config.ts` `server.port: 5175` / `preview.port: 4175` 均 `strictPort`；Nest `main.ts` 内置白名单追加 `http://localhost:5175` 与 `https://svelte.better-admin.cc`；`apps/nest/.env.example` 注释补 5175 / 3100 与 svelte 域名；文档站「快速开始」端口表与「四端」现状表述随 M1-12 首发文档批量同步 |
 
 ## 9. 变更记录
 
@@ -134,3 +134,4 @@ shadcn-svelte 只覆盖基础组件，其余能力的选型如下（版本号为
 | 2026-12-13 | v0.2 | 明确后端默认连接 NestJS 与线上域名（§1）；更正 §6 中 `@tanstack/svelte-query` 的版本——取 5.x 线（与其余前端同大版本），不是 registry `latest` 的 6.x |
 | 2026-12-13 | v0.3 | 按 Svelte 官方文档工具（`npx @sveltejs/mcp`）取回的原文更正三处过时写法：库目录别名改为 `#lib`（`$lib` 是旧别名，§3）；环境变量改为 `src/env.ts` + `defineEnvVars`（`$env/*` 系列已废弃，§1）；补入路由过渡的官方入口 `onNavigate`（§8 第 8 项）。M0 清单新增第 12、13 项（公开环境变量、本地开发端口） |
 | 2026-12-15 | v0.4 | §4 弹窗行「三者」更正为「四者」（该行列了 Dialog / AlertDialog / Sheet / Drawer 四个组件）；其余选型与 M0 清单不变，待 M0 实测后回写 §8 |
+| 2026-12-15 | v0.5 | M0 实测结论回写：§8 由「待实测清单」改为 13 项结论与证据（CLI `#lib` 可行、SPA fallback `200.html`、表单定稿 Zod + `Field` 不引 `sveltekit-superforms`、暗色定稿 `mode-watcher`、i18next 响应式桥、命令面板中文评分 + keywords 拼音、保活 `mount()` 实例池方案、路由过渡 `onNavigate` + View Transition、svelte-table v9、偏好九项、演示场默认 ⬜、`defineEnvVars` 内联、5175 端口与 CORS）；§6 选型状态同步定稿与安装版本 |

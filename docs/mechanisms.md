@@ -1334,3 +1334,18 @@ beUI（<https://beui.dev>）是 shadcn registry，取用的是**逐字源码**�
 - **无令牌访问未匹配路由的 401/404 分界**：Spring Security 的 `anyRequest().authenticated()` 在 MVC 路由匹配之前执行，无令牌访问未知路径会得到 401，而 Nest 未匹配路由不经过任何守卫直接 404。需在 401 `authenticationEntryPoint` 中先用 `RequestMappingHandlerMapping#getHandler` 判断是否命中 `HandlerMethod`（路径大小写不敏感由 MVC parser、尾斜杠由前置过滤规范化）：未命中则按 404 `NOT_FOUND` 响应并写 error 日志（不写 api 日志），已知受保护路由才 401；`/Auth/Me` 等大小写变体仍视为已知路由。
 - **chunked 请求体限制**：`getContentLengthLong()` 对 `Transfer-Encoding: chunked` 返回 -1，只比较 Content-Length 会绕过 100KB 上限；需按流读取最多 MAX+1 字节并用可重复读包装分发。
 - **Nest 缺陷不复刻（登记不修）**：JSON >100KB Nest 返回 500 而 Java 413；Nest 对显式 null/非法输入触发的 500（`PUT /notices/{id} scopeTargets:null`、`PUT /account/profile tags:null`、用户 `entryDate:"2026-02-30"`、avatar part 名写错、`PUT /org/posts/{id} rank:null`）Java 返回 400；`PUT /org/posts/{id} deptId:null` Nest 400 / Java 保持；契约 optional 响应键与 `readRate` 数值形态、`page=3000000000` 溢出、`PUT /account/profile` 空体/无 Content-Type 等差异为已登记故意保留项（完整清单见 `docs/progress.md` 阶段二验收修复条目）。
+
+## 59. Svelte 端 M0 工程基建的实测结论（SvelteKit 3 + shadcn-svelte，2026-12-15）
+
+- **SvelteKit 3 的三处写法差异**（与 SvelteKit 2 语料不同，以官方文档与安装版本为准）：库别名 `#lib`（`package.json#imports`，shadcn-svelte 的 `components.json` 的 `aliases` 也要全部配成 `#lib` 才能让拷入件内部的导入正确）；环境变量改 `src/env.ts` 的 `defineEnvVars` + `$app/env/public`（`$env/*` 已废弃、SvelteKit 4 移除）；配置写在 `vite.config.ts`（不再有 `svelte.config.js`）。
+- **SPA fallback 命名 `200.html`**：`@sveltejs/adapter-static` 的 `fallback` 不要用 `index.html`（与预渲染冲突），`edgeone.json` 的 rewrite 目标必须与之一致（`/* → /200.html`），否则深链刷新 404。
+- **`i18next` 扁平键必须关 `keySeparator`**：菜单 i18nKey 存在 `menu.settings` 与 `menu.settings.profile` 组键/子键共存，默认嵌套下钻取不到父键，须 `keySeparator: false` + 七个命名空间合并为单一 translation。
+- **i18next 的 Svelte 响应式桥**：i18next 实例本身不是 rune，`$state` 不会追踪其语言变化；在 `languageChanged` 时递增 `$state({ version: 0 })`，`t()` 读取 `version` 建立模板/派生的响应依赖，语言切换即时重渲染。
+- **bits-ui `Command` 的中文评分**：默认过滤 `computeCommandScore` 对中文按字符匹配——前缀命中 0.99、「管理」这种中间子串 0.17 仍 >0 可命中；纯拼音不命中（`"yh"`=0）。`Command.Item` 的 `keywords` 会拼进评分字符串，传 `["yh","yonghu"]` 后 `"yh"`=0.891、`"yonghu"`=0.9——M3 命令面板给菜单项配拼音 keywords 表即可同时支持中文与拼音前缀。
+- **页面保活（无框架原语）的可行方案**：Svelte 5 官方命令式 API `mount()` / `unmount()`（svelte/imperative-component-api）可把组件实例挂到独立容器并保留状态；M3 方案是「标签页实例池」——每标签 `mount(页面组件, { target: 独立容器 })`，切标签只切显隐、关闭才 `unmount()`，SvelteKit 仍管 URL / 守卫 / 标题。⚠️ `$app/state` 的 `page` 是全局的：保活页内读取动态路由参数需自持快照，否则后台标签会跟随当前 URL 变化。
+- **`onNavigate` + View Transition 的降级**：`onNavigate` 回调返回 Promise 时 SvelteKit 等其完成（官方文档）；不支持 `document.startViewTransition` 或 `prefers-reduced-motion: reduce` 时直接返回（不阻断导航）。
+- **`mode-watcher` 三态**：`userPrefersMode.current` 是偏好（system / light / dark），`setMode()` 切换并向 `<html>` 写 `.dark`、持久化；根布局挂 `<ModeWatcher />`。
+- **公开环境变量无前缀**：`defineEnvVars` 的 `public: true, static: true` 决定浏览器可见与构建期内联，变量名不需要 `VITE_`（AGENTS §9 的 Svelte 例外）；`vite build` 产物 chunk 里就是字面量值。
+- **`@tanstack/svelte-table` v9 与 v8 API 不同**：v9 导出 `createTable` + `tableFeatures` + `FlexRender`（动态数据经 getter 暴露给 rune），不要照搬 v8 的 `createSvelteTable` 写法；包内自带 `skills/` 目录的官方迁移与用法文档。
+- **表单不引 `sveltekit-superforms`**：其校验与渐进增强以 SvelteKit 服务端（form actions / load）为承载，本端 `ssr = false` 纯 SPA 无服务端场景；定稿 Zod 4 + `Field` 的 `data-invalid` / `aria-invalid` / `Field.Error`。
+- **构建与测试注意**：`svelte-check` 需先 `svelte-kit sync`（`check` 脚本已包含）；Vitest 用 `environment: 'node'`，测试里 `$app/env/public` 取默认值并打印 `[env] ... 未设置，使用默认值` 提示，属预期噪音。
