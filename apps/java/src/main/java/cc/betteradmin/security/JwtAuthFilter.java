@@ -9,7 +9,6 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import cc.betteradmin.auth.AuthService;
 import cc.betteradmin.model.AuthUser;
-import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -40,11 +39,9 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 		String header = request.getHeader("Authorization");
 		if (header != null && header.startsWith("Bearer ")) {
 			String token = header.substring(7).trim();
-			Claims claims = jwtService.verifyAccessToken(token);
+			JwtClaims claims = jwtService.verifyAccessToken(token);
 			if (claims != null && JwtService.isAccessToken(claims)) {
-				Number ver = claims.get("ver", Number.class);
-				AuthUser user = authService.loadUserWithPermissions(claims.getSubject(),
-						ver == null ? null : ver.intValue());
+				AuthUser user = authService.loadUserWithPermissions(claims.subject(), claims.ver());
 				if (user != null) {
 					var authentication = new UsernamePasswordAuthenticationToken(user, null, List.of());
 					SecurityContextHolder.getContext().setAuthentication(authentication);

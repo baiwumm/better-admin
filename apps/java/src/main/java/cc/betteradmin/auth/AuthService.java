@@ -303,7 +303,7 @@ public class AuthService {
 		if (claims == null) {
 			throw invalidRefreshToken();
 		}
-		if (!"refresh".equals(claims.get("type", String.class))) {
+		if (!"refresh".equals(claims.type())) {
 			throw invalidRefreshToken();
 		}
 
@@ -315,8 +315,8 @@ public class AuthService {
 			throw invalidRefreshToken();
 		}
 
-		Number ver = claims.get("ver", Number.class);
-		AuthUser currentUser = loadUserWithPermissions(claims.getSubject(), ver == null ? null : ver.intValue());
+		Integer ver = claims.ver();
+		AuthUser currentUser = loadUserWithPermissions(claims.subject(), ver);
 		if (currentUser == null) {
 			throw invalidRefreshToken();
 		}
@@ -324,10 +324,10 @@ public class AuthService {
 		// 新 refreshToken 过期时间继承原行剩余窗口；不足 60s 时按 60s 兜底
 		long remainingSeconds = Math.max(60,
 				(record.getExpiresAt().toInstant().toEpochMilli() - System.currentTimeMillis()) / 1000);
-		String accessToken = jwtService.signAccess(claims.getSubject(), claims.get("username", String.class),
-				ver == null ? 0 : ver.intValue());
-		String newRefreshToken = jwtService.signRefresh(claims.getSubject(), claims.get("username", String.class),
-				ver == null ? 0 : ver.intValue(), java.time.Duration.ofSeconds(remainingSeconds));
+		String accessToken = jwtService.signAccess(claims.subject(), claims.username(),
+				ver == null ? 0 : ver);
+		String newRefreshToken = jwtService.signRefresh(claims.subject(), claims.username(),
+				ver == null ? 0 : ver, java.time.Duration.ofSeconds(remainingSeconds));
 
 		// 轮换：删旧行（0 行 = 重放）→ 插新行；异常触发整体回滚
 		int deleted = dsl.deleteFrom(REFRESH_TOKENS)
@@ -338,7 +338,7 @@ public class AuthService {
 		}
 		dsl.insertInto(REFRESH_TOKENS)
 				.set(REFRESH_TOKENS.ID, Ids.nextId())
-				.set(REFRESH_TOKENS.USER_ID, claims.getSubject())
+				.set(REFRESH_TOKENS.USER_ID, claims.subject())
 				.set(REFRESH_TOKENS.TOKEN_HASH, hashToken(newRefreshToken))
 				.set(REFRESH_TOKENS.EXPIRES_AT, record.getExpiresAt())
 				.set(REFRESH_TOKENS.CREATED_AT, OffsetDateTime.now())
