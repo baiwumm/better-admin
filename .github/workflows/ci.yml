@@ -519,17 +519,15 @@ jobs:
         if: failure()
         run: tail -n 100 /tmp/e2e-logs/*.log
 
-  # Java 后端构建、测试与契约验证（扩栈阶段二 B1 起，docs/plan-java-svelte.md §5）：
+  # Java 后端构建、测试与契约验证（扩栈阶段二，docs/plan-java-svelte.md §5）：
   # ① Maven Wrapper 构建 + 单元测试（含 Nest 令牌 / bcrypt 互认的固化用例）；
   # ② 起 TLS postgres 容器建 contract_java 库（迁移 / seed / 演示池与 contract job 同脚本），
-  #    启动 Java 主实例 + 守卫实例，CONTRACT_TARGETS=[java] 跑契约 spec 子集——
-  #    子集随子阶段扩张（B1: system-auth → B4: 全量含 zz-coverage 覆盖报告）。
+  #    启动 Java 主实例 + 守卫实例，CONTRACT_TARGETS=[java] 跑全量契约套件
+  #    （B4 起含 zz-coverage：77 操作覆盖报告必须 100%）。
   java:
     name: java
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      JAVA_JAR: apps/java/target/better-admin-java-0.0.1-SNAPSHOT.jar
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
@@ -595,6 +593,8 @@ jobs:
       - name: Start java main + guard
         run: |
           mkdir -p /tmp/contract-logs
+          # 版本号由根 package.json 经 pnpm sync-versions 同步进 pom.xml，产物名随版本变化
+          JAVA_JAR=$(ls -1 apps/java/target/better-admin-java-*.jar | grep -v '\.original$' | head -n 1)
           # 主实例：演示模式与限流关（与 contract job 的 nest 主实例同口径）
           env DATABASE_URL="jdbc:postgresql://localhost:5432/contract_java?user=postgres&password=postgres&sslmode=require" \
             JWT_SECRET=contract-suite-secret DEMO_MODE=false THROTTLE_ENABLED=false \
@@ -605,6 +605,7 @@ jobs:
             JWT_SECRET=contract-suite-secret DEMO_MODE=true THROTTLE_ENABLED=true \
             LOG_API_ENABLED=false LOG_ERROR_ENABLED=false PORT=3041 \
             java -jar "$JAVA_JAR" > /tmp/contract-logs/java-guard.log 2>&1 &
+          ok=0
           for i in $(seq 1 60); do
             if curl -sf http://localhost:3040/api/health >/dev/null && curl -sf http://localhost:3041/api/health >/dev/null; then ok=1; break; fi
             sleep 2
@@ -615,14 +616,14 @@ jobs:
             exit 1
           fi
 
-      # B2 起跑 Users / Roles+Menus / Dict+Logs / Org 子集；zz-coverage 要全量跑才有效，随 B4 开启
+      # B4 起全量契约套件（含 zz-coverage 77 操作覆盖报告；与 contract job 跑同一套 pnpm test）
       - name: Run contract suite (java target)
         working-directory: tests
         env:
           CONTRACT_TARGETS: >-
             [{"name":"java","main":"http://localhost:3040/api","guard":"http://localhost:3041/api"}]
           CONTRACT_COVERAGE_DIR: .coverage-tmp-java
-        run: pnpm exec vitest run contract/system-auth.spec.ts contract/users-permissions.spec.ts contract/roles-menus.spec.ts contract/dict-logs.spec.ts contract/org.spec.ts
+        run: pnpm test
 
       - name: Upload failure artifacts
         if: failure()
