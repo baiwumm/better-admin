@@ -2,6 +2,8 @@
 # 真实值一律来自环境变量（AGENTS §9），本文件只留结构与默认值。
 server:
   port: ${PORT:3000}
+  # 优雅停机：收到 SIGTERM 先停止接收新请求并等在途请求完成（对齐 Nest enableShutdownHooks）
+  shutdown: graceful
   # 全局前缀 /api（openapi.yaml servers 自带 /api，paths 不含）
   servlet:
     context-path: /api
@@ -10,6 +12,8 @@ server:
 spring:
   application:
     name: better-admin-java
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
   datasource:
     # DATABASE_URL 为 jdbc:postgresql:// 形式（Nest 侧是 postgresql://，消费端格式差异）；
     # sslmode 由连接串自带（CI 容器 ?sslmode=require，本地可不带）
@@ -25,9 +29,12 @@ spring:
   # DefaultConfigurationCustomizer 直接改 DefaultConfiguration 的 Settings
   servlet:
     multipart:
-      # 文件上传超限阈值（对齐清单第 8 项：413 在读取过程中截断；B3 头像上传再细对）
-      max-file-size: 5MB
-      max-request-size: 6MB
+      # 头像上传上限 2MB（对齐 Nest multer limits.fileSize，超限 413 AVATAR_FILE_TOO_LARGE）
+      max-file-size: 2MB
+      max-request-size: 3MB
+  mvc:
+    # 与服务端优雅停机配合（B5 定时任务无关）
+    log-resolved-exception: false
 
 # 应用自身配置（EnvConfig 消费，见 cc.betteradmin.config）
 better-admin:

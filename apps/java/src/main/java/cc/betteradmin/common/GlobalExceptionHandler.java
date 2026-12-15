@@ -8,10 +8,16 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import cc.betteradmin.logs.LogsWriter;
@@ -68,6 +74,46 @@ public class GlobalExceptionHandler {
 	@ExceptionHandler(NoResourceFoundException.class)
 	public ResponseEntity<ApiError> noResource(NoResourceFoundException ex, HttpServletRequest request) {
 		return respond(request, 404, ApiError.NOT_FOUND, ex);
+	}
+
+	/** 查询参数类型转换失败 / 缺必填参数：与 Nest 的 DTO 校验一致归为 400 VALIDATION_ERROR。 */
+	@ExceptionHandler({MethodArgumentTypeMismatchException.class, MissingServletRequestParameterException.class})
+	public ResponseEntity<ApiError> badQueryParam(Exception ex, HttpServletRequest request) {
+		return respond(request, 400, ApiError.VALIDATION_ERROR, ex);
+	}
+
+	/** 头像上传：multipart 超 2MB（对齐 Nest multer 的 413 AVATAR_FILE_TOO_LARGE）。 */
+	@ExceptionHandler(MaxUploadSizeExceededException.class)
+	public ResponseEntity<ApiError> uploadTooLarge(MaxUploadSizeExceededException ex, HttpServletRequest request) {
+		return respond(request, 413,
+				new ApiError("AVATAR_FILE_TOO_LARGE", "头像文件不能超过 2MB"), ex);
+	}
+
+	/** 缺失文件 part / multipart 解析失败：对齐 Nest 的 400 AVATAR_FILE_INVALID。 */
+	@ExceptionHandler({MissingServletRequestPartException.class, MultipartException.class})
+	public ResponseEntity<ApiError> missingUploadPart(Exception ex, HttpServletRequest request) {
+		return respond(request, 400,
+				new ApiError("AVATAR_FILE_INVALID", "未提供头像文件"), ex);
+	}
+
+	/**
+	 * 非 multipart 请求打到头像上传（如无 Content-Type 的空 POST）：Nest 的 multer
+	 * 过滤器在缺文件时返回 400 AVATAR_FILE_INVALID；这里对 /account/avatar 同口径，
+	 * 其余路由仍按 415 返回。
+	 */
+	@ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+	public ResponseEntity<ApiError> mediaTypeNotSupported(HttpMediaTypeNotSupportedException ex,
+			HttpServletRequest request) {
+		if (isAvatarPath(request)) {
+			return respond(request, 400,
+					new ApiError("AVATAR_FILE_INVALID", "未提供头像文件"), ex);
+		}
+		return respond(request, 415, new ApiError("VALIDATION_ERROR", "不支持的 Content-Type"), ex);
+	}
+
+	private static boolean isAvatarPath(HttpServletRequest request) {
+		String uri = request.getRequestURI();
+		return uri != null && uri.endsWith("/account/avatar");
 	}
 
 	/**

@@ -24,6 +24,7 @@ import cc.betteradmin.common.ApiError;
 import cc.betteradmin.common.ApiLoggingFilter;
 import cc.betteradmin.common.BodySizeFilter;
 import cc.betteradmin.common.DemoModeFilter;
+import cc.betteradmin.common.JsonBodyCaptureFilter;
 import cc.betteradmin.common.RateLimitFilter;
 import cc.betteradmin.common.SecurityHeadersFilter;
 import cc.betteradmin.config.EnvConfig;
@@ -107,6 +108,15 @@ public class SecurityConfig {
 	public FilterRegistrationBean<BodySizeFilter> bodySizeRegistration() {
 		FilterRegistrationBean<BodySizeFilter> registration = new FilterRegistrationBean<>(bodySizeFilter());
 		registration.setOrder(-150);
+		return registration;
+	}
+
+	/** 需要「字段是否缺省」语义的 PUT 路由缓存请求体（见 RequestBodies）。 */
+	@Bean
+	public FilterRegistrationBean<JsonBodyCaptureFilter> jsonBodyCaptureRegistration() {
+		FilterRegistrationBean<JsonBodyCaptureFilter> registration =
+				new FilterRegistrationBean<>(new JsonBodyCaptureFilter());
+		registration.setOrder(-140);
 		return registration;
 	}
 
