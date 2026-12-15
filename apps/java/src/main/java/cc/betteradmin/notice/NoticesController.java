@@ -88,6 +88,9 @@ public class NoticesController implements NoticesApi {
 	@PreAuthorize("@perm.has('SEARCH')")
 	public ResponseEntity<NoticesList200Response> noticesList(Integer page, Integer pageSize, String keyword,
 			String status, String sort, String order) {
+		cc.betteradmin.common.QueryParams.validatePagination();
+		cc.betteradmin.common.QueryParams.validateOptionalEnum("status", "draft", "published", "withdrawn");
+		cc.betteradmin.common.QueryParams.validateOptionalEnum("order", "asc", "desc");
 		var result = noticesService.findAll(page, pageSize, keyword, status, sort, order);
 		return ResponseEntity.ok(new NoticesList200Response()
 				.data(result.data())
@@ -100,6 +103,8 @@ public class NoticesController implements NoticesApi {
 	@Override
 	public ResponseEntity<NoticesList200Response> noticesMine(Integer page, Integer pageSize, String keyword,
 			String readStatus) {
+		cc.betteradmin.common.QueryParams.validatePagination();
+		cc.betteradmin.common.QueryParams.validateOptionalEnum("readStatus", "all", "read", "unread");
 		var result = noticesService.findMine(currentUser().getId(), page, pageSize, keyword, readStatus);
 		return ResponseEntity.ok(new NoticesList200Response()
 				.data(result.data())
@@ -171,6 +176,8 @@ public class NoticesController implements NoticesApi {
 	@PreAuthorize("@perm.has('SEARCH')")
 	public ResponseEntity<NoticesReadStats200Response> noticesReadStats(String id, String status, Integer page,
 			Integer pageSize) {
+		cc.betteradmin.common.QueryParams.validateRequiredEnum("status", "read", "unread");
+		cc.betteradmin.common.QueryParams.validatePagination();
 		var result = noticesService.findReadStats(id, status, page, pageSize);
 		return ResponseEntity.ok(new NoticesReadStats200Response()
 				.data(result.data())

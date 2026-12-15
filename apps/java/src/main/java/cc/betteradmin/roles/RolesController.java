@@ -30,6 +30,8 @@ public class RolesController implements RolesApi {
 	@PreAuthorize("@perm.has('SEARCH')")
 	public ResponseEntity<RolesList200Response> rolesList(Integer page, Integer pageSize, String search,
 			String enabled) {
+		cc.betteradmin.common.QueryParams.validatePagination();
+		cc.betteradmin.common.QueryParams.validateOptionalEnum("enabled", "true", "false");
 		var result = rolesService.findAll(page, pageSize, search, enabled);
 		return ResponseEntity.ok(new RolesList200Response()
 				.data(result.data())
@@ -66,6 +68,7 @@ public class RolesController implements RolesApi {
 	@Override
 	@PreAuthorize("@perm.has('SEARCH')")
 	public ResponseEntity<RolesListUsers200Response> rolesListUsers(String id, Integer page, Integer pageSize) {
+		cc.betteradmin.common.QueryParams.validatePagination();
 		var result = rolesService.findUsers(id, page, pageSize);
 		return ResponseEntity.ok(new RolesListUsers200Response()
 				.data(result.data())

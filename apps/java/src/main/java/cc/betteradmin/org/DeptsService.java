@@ -24,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 import cc.betteradmin.common.BusinessException;
 import cc.betteradmin.common.Ids;
 import cc.betteradmin.common.PgErrors;
+import cc.betteradmin.common.RequestBodies;
 import cc.betteradmin.common.org.OrgViews;
 import cc.betteradmin.jooq.tables.Depts;
 import cc.betteradmin.jooq.tables.Posts;
@@ -34,6 +35,7 @@ import cc.betteradmin.model.DeptCreateRequest;
 import cc.betteradmin.model.DeptSortRequest;
 import cc.betteradmin.model.DeptTreeNode;
 import cc.betteradmin.model.DeptUpdateRequest;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /**
@@ -255,7 +257,8 @@ public class DeptsService {
 	public DeptsListResult findAll(Integer page, Integer pageSize, String parentId, String keyword, String status,
 			String sort, String order) {
 		int p = page == null || page < 1 ? 1 : page;
-		int ps = pageSize == null || pageSize < 1 ? 10 : pageSize;
+		assertPageSize(pageSize);
+		int ps = pageSize == null ? 10 : pageSize;
 
 		org.jooq.Condition where = DEPTS.DELETED_AT.isNull();
 		if (parentId != null) {
@@ -324,6 +327,18 @@ public class DeptsService {
 		return toView(row, c[0], c[1], c[2]);
 	}
 
+	private static void assertName(String name) {
+		if (name == null || name.isEmpty() || name.length() > 100) {
+			throw BusinessException.validation();
+		}
+	}
+
+	private static void assertPageSize(Integer pageSize) {
+		if (pageSize != null && pageSize != 10 && pageSize != 20 && pageSize != 30 && pageSize != 40 && pageSize != 50) {
+			throw BusinessException.validation();
+		}
+	}
+
 	private BusinessException translateUnique(DataAccessException err) {
 		BusinessException mapped = PgErrors.translateDeptWrite(err);
 		return mapped;
@@ -331,6 +346,7 @@ public class DeptsService {
 
 	@Transactional
 	public Dept create(DeptCreateRequest dto, String operatorId) {
+		assertName(dto.getName());
 		assertValidParent(dto.getParentId());
 		assertValidLeader(dto.getLeaderId());
 
@@ -366,33 +382,40 @@ public class DeptsService {
 
 	@Transactional
 	public Dept update(String id, DeptUpdateRequest dto, String operatorId) {
-		var existing = dsl.select(DEPTS.PARENT_ID, DEPTS.LEADER_ID, DEPTS.NAME, DEPTS.SORT, DEPTS.STATUS)
-				.from(DEPTS)
+		if (dto.getName() != null) {
+			assertName(dto.getName());
+		}
+		var existing = dsl.selectFrom(DEPTS)
 				.where(DEPTS.ID.eq(id).and(DEPTS.DELETED_AT.isNull()))
 				.fetchOne();
 		if (existing == null) {
 			throw new BusinessException(404, "DEPT_NOT_FOUND", "组织不存在");
 		}
 
-		// null 语义 = 显式操作（契约口径，见类注释）：parentId null = 移动为顶级
-		String newParentId = dto.getParentId();
-		if (!java.util.Objects.equals(newParentId, existing.value1())) {
+		JsonNode body = RequestBodies.currentJson();
+		boolean hasCode = RequestBodies.has(body, "code");
+		boolean hasParentId = RequestBodies.has(body, "parentId");
+		boolean hasLeaderId = RequestBodies.has(body, "leaderId");
+		// 未传保持原值；显式 null 清空 / 移顶 / 清空负责人；变更校验只在传了且与现值不同时做
+		String newCode = hasCode ? dto.getCode() : existing.getCode();
+		String newParentId = hasParentId ? dto.getParentId() : existing.getParentId();
+		if (hasParentId && !java.util.Objects.equals(newParentId, existing.getParentId())) {
 			assertNotSelfDescendant(id, newParentId);
 			assertValidParent(newParentId);
 		}
-		String newLeaderId = dto.getLeaderId();
-		if (!java.util.Objects.equals(newLeaderId, existing.value2())) {
+		String newLeaderId = hasLeaderId ? dto.getLeaderId() : existing.getLeaderId();
+		if (hasLeaderId && !java.util.Objects.equals(newLeaderId, existing.getLeaderId())) {
 			assertValidLeader(newLeaderId);
 		}
 
 		try {
 			dsl.update(DEPTS)
-					.set(DEPTS.NAME, dto.getName() == null ? existing.value3() : dto.getName())
-					.set(DEPTS.CODE, dto.getCode())
+					.set(DEPTS.NAME, dto.getName() == null ? existing.getName() : dto.getName())
+					.set(DEPTS.CODE, newCode)
 					.set(DEPTS.PARENT_ID, newParentId)
 					.set(DEPTS.LEADER_ID, newLeaderId)
-					.set(DEPTS.SORT, dto.getSort() == null ? existing.value4() : dto.getSort())
-					.set(DEPTS.STATUS, dto.getStatus() == null ? existing.value5() : dto.getStatus().getValue())
+					.set(DEPTS.SORT, dto.getSort() == null ? existing.getSort() : dto.getSort())
+					.set(DEPTS.STATUS, dto.getStatus() == null ? existing.getStatus() : dto.getStatus().getValue())
 					.set(DEPTS.UPDATED_AT, OffsetDateTime.now())
 					.where(DEPTS.ID.eq(id))
 					.execute();
@@ -453,8 +476,10 @@ public class DeptsService {
 			throw new BusinessException(409, "DEPT_HAS_ACTIVE_USERS", "该组织下存在在职人员，请先调岗或离职处理");
 		}
 
+		OffsetDateTime now = OffsetDateTime.now();
 		dsl.update(DEPTS)
-				.set(DEPTS.DELETED_AT, OffsetDateTime.now())
+				.set(DEPTS.DELETED_AT, now)
+				.set(DEPTS.UPDATED_AT, now)
 				.where(DEPTS.ID.eq(id))
 				.execute();
 		writeLog("dept.delete", operatorId, toJson(Map.of("id", id, "name", existing.value1())));
@@ -542,6 +567,7 @@ public class DeptsService {
 		dsl.update(DEPTS)
 				.set(DEPTS.PARENT_ID, parentIdCase.else_(DEPTS.PARENT_ID))
 				.set(DEPTS.SORT, sortCase.else_(DEPTS.SORT))
+				.set(DEPTS.UPDATED_AT, OffsetDateTime.now())
 				.where(DEPTS.ID.in(ids))
 				.execute();
 		writeLog("dept.sort", operatorId, toJson(Map.of("items", dto.getItems())));

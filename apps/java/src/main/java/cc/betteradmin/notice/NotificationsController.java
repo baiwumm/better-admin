@@ -35,6 +35,8 @@ public class NotificationsController implements NotificationsApi {
 	@Override
 	public ResponseEntity<NotificationsList200Response> notificationsList(Integer page, Integer pageSize,
 			Boolean unreadOnly) {
+		cc.betteradmin.common.QueryParams.validatePagination();
+		cc.betteradmin.common.QueryParams.validateOptionalEnum("unreadOnly", "true", "false");
 		var result = notificationsService.findAll(currentUserId(), page, pageSize, unreadOnly);
 		return ResponseEntity.ok(new NotificationsList200Response()
 				.data(result.data())

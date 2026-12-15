@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import cc.betteradmin.common.BusinessException;
+import cc.betteradmin.common.Emails;
 import cc.betteradmin.common.PgErrors;
 import cc.betteradmin.common.PasswordPolicy;
 import cc.betteradmin.common.RequestBodies;
@@ -296,6 +297,7 @@ public class AccountService {
 	}
 
 	public AccountProfile updateEmail(String userId, AccountEmailUpdateRequest dto) {
+		Emails.assertValid(dto.getEmail());
 		var existing = loadRow(userId);
 		if (dto.getCurrentPassword() == null || dto.getCurrentPassword().isEmpty()) {
 			throw BusinessException.validation();

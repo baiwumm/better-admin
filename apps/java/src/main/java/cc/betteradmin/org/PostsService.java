@@ -99,7 +99,8 @@ public class PostsService {
 	public PostsListResult findAll(Integer page, Integer pageSize, String deptId, String keyword, String category,
 			String status, String sort, String order) {
 		int p = page == null || page < 1 ? 1 : page;
-		int ps = pageSize == null || pageSize < 1 ? 10 : pageSize;
+		assertPageSize(pageSize);
+		int ps = pageSize == null ? 10 : pageSize;
 
 		org.jooq.Condition where = POSTS.DELETED_AT.isNull();
 		if (deptId != null) {
@@ -168,12 +169,25 @@ public class PostsService {
 		return toView(row, deptPathMap.getOrDefault(row.getDeptId(), ""), userCount);
 	}
 
+	private static void assertName(String name) {
+		if (name == null || name.isEmpty() || name.length() > 100) {
+			throw BusinessException.validation();
+		}
+	}
+
+	private static void assertPageSize(Integer pageSize) {
+		if (pageSize != null && pageSize != 10 && pageSize != 20 && pageSize != 30 && pageSize != 40 && pageSize != 50) {
+			throw BusinessException.validation();
+		}
+	}
+
 	private BusinessException translateUnique(DataAccessException err) {
 		return PgErrors.translatePostWrite(err);
 	}
 
 	@Transactional
 	public Post create(PostCreateRequest dto, String operatorId) {
+		assertName(dto.getName());
 		orgViews.assertValidDeptId(dto.getDeptId());
 
 		String id = Ids.nextId();
@@ -202,6 +216,9 @@ public class PostsService {
 
 	@Transactional
 	public Post update(String id, PostUpdateRequest dto, String operatorId) {
+		if (dto.getName() != null) {
+			assertName(dto.getName());
+		}
 		var existing = dsl.selectFrom(POSTS)
 				.where(POSTS.ID.eq(id).and(POSTS.DELETED_AT.isNull()))
 				.fetchOne();
@@ -256,8 +273,10 @@ public class PostsService {
 					"该岗位下存在 " + userCount + " 名在职人员，请先调岗或离职处理");
 		}
 
+		OffsetDateTime now = OffsetDateTime.now();
 		dsl.update(POSTS)
-				.set(POSTS.DELETED_AT, OffsetDateTime.now())
+				.set(POSTS.DELETED_AT, now)
+				.set(POSTS.UPDATED_AT, now)
 				.where(POSTS.ID.eq(id))
 				.execute();
 		dsl.deleteFrom(USER_POSTS).where(USER_POSTS.POST_ID.eq(id)).execute();
@@ -270,7 +289,8 @@ public class PostsService {
 
 	public MembersResult findMembers(String id, Integer page, Integer pageSize) {
 		int p = page == null || page < 1 ? 1 : page;
-		int ps = pageSize == null || pageSize < 1 ? 10 : pageSize;
+		assertPageSize(pageSize);
+		int ps = pageSize == null ? 10 : pageSize;
 
 		var post = dsl.selectFrom(POSTS)
 				.where(POSTS.ID.eq(id).and(POSTS.DELETED_AT.isNull()))

@@ -28,6 +28,8 @@ public class LogsController implements LogsApi {
 	@Override
 	@PreAuthorize("@perm.has('SEARCH')")
 	public ResponseEntity<LogsList200Response> logsList(Integer page, Integer pageSize, String type, String search) {
+		cc.betteradmin.common.QueryParams.validatePagination();
+		cc.betteradmin.common.QueryParams.validateOptionalEnum("type", "operation", "login", "api", "error");
 		var result = logsService.list(page, pageSize, type, search);
 		return ResponseEntity.ok(new LogsList200Response()
 				.data(result.data())
@@ -43,7 +45,10 @@ public class LogsController implements LogsApi {
 	@Override
 	@PreAuthorize("@perm.has('BATCH_DELETE')")
 	public ResponseEntity<UsersBatchDelete200Response> logsBatchDelete(String ids) {
-		List<String> idList = Arrays.asList((ids == null ? "" : ids).split(",", -1));
+		if (ids == null || ids.isEmpty()) {
+			throw BusinessException.validation();
+		}
+		List<String> idList = Arrays.asList(ids.split(",", -1));
 		logsService.batchRemove(idList, OperatorContexts.currentUserId());
 		return ResponseEntity.ok(new UsersBatchDelete200Response().data(null));
 	}

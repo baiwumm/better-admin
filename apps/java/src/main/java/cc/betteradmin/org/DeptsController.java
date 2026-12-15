@@ -36,6 +36,9 @@ public class DeptsController implements DeptsApi {
 	@PreAuthorize("@perm.has('SEARCH')")
 	public ResponseEntity<DeptsList200Response> deptsList(Integer page, Integer pageSize, String parentId,
 			String keyword, String status, String sort, String order) {
+		cc.betteradmin.common.QueryParams.validatePagination();
+		cc.betteradmin.common.QueryParams.validateOptionalEnum("status", "enabled", "disabled");
+		cc.betteradmin.common.QueryParams.validateOptionalEnum("order", "asc", "desc");
 		var result = deptsService.findAll(page, pageSize, parentId, keyword, status, sort, order);
 		return ResponseEntity.ok(new DeptsList200Response()
 				.data(result.data())

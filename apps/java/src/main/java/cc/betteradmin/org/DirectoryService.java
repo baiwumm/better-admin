@@ -41,7 +41,10 @@ public class DirectoryService {
 	public DirectoryResult findAll(Integer page, Integer pageSize, String deptId, String keyword,
 			String employmentStatus, String sort, String order) {
 		int p = page == null || page < 1 ? 1 : page;
-		int ps = pageSize == null || pageSize < 1 ? 10 : pageSize;
+		if (pageSize != null && pageSize != 10 && pageSize != 20 && pageSize != 30 && pageSize != 40 && pageSize != 50) {
+			throw cc.betteradmin.common.BusinessException.validation();
+		}
+		int ps = pageSize == null ? 10 : pageSize;
 
 		org.jooq.Condition where = USERS.DELETED_AT.isNull();
 		if ("resigned".equals(employmentStatus)) {

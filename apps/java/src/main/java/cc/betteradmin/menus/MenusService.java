@@ -21,12 +21,14 @@ import cc.betteradmin.common.BusinessException;
 import cc.betteradmin.common.Ids;
 import cc.betteradmin.common.PgErrors;
 import cc.betteradmin.common.Permissions;
+import cc.betteradmin.common.RequestBodies;
 import cc.betteradmin.jooq.tables.Menus;
 import cc.betteradmin.jooq.tables.RoleMenus;
 import cc.betteradmin.jooq.tables.Roles;
 import cc.betteradmin.jooq.tables.UserRoles;
 import cc.betteradmin.logs.LogsWriter;
 import cc.betteradmin.model.MenuNode;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /**
@@ -72,7 +74,7 @@ public class MenusService {
 				.fetch();
 		Map<String, Long> map = new HashMap<>();
 		for (var row : rows) {
-			map.merge(row.value1(), row.value2(), Long::sum);
+			map.merge(row.value1(), row.value2(), (a, b) -> a | b);
 		}
 		return map;
 	}
@@ -249,8 +251,18 @@ public class MenusService {
 		}
 	}
 
-	/** permissions 可省略；出现时复用统一校验（非法 → 400 INVALID_OPERATION）。 */
-	private void assertValidPermissions(String raw) {
+	/** permissions 格式校验（DTO 层 @Matches(/^-?\d+$/)）：非整数字符串 → 400 VALIDATION_ERROR。 */
+	private void validatePermissionsFormat(String raw) {
+		if (raw == null) {
+			return;
+		}
+		if (!raw.matches("^-?\\d+$")) {
+			throw BusinessException.validation();
+		}
+	}
+
+	/** 位段合法性校验（assertValidBits）：格式合法但位段非法 → 400 INVALID_OPERATION。 */
+	private void assertValidBits(String raw) {
 		if (raw == null) {
 			return;
 		}
@@ -266,6 +278,16 @@ public class MenusService {
 		if (bits < 0 || (bits & ~Permissions.ALL_PERMISSION_BITS) != 0) {
 			throw new BusinessException(400, "INVALID_OPERATION", "permissions 包含非法权限位");
 		}
+	}
+
+	/** permissions 可省略；出现时先格式校验（VALIDATION_ERROR）再做位合法性校验（INVALID_OPERATION）。 */
+	private void assertValidPermissions(String raw) {
+		validatePermissionsFormat(raw);
+		assertValidBits(raw);
+	}
+
+	private static String blankToNull(String value) {
+		return value == null || value.isEmpty() ? null : value;
 	}
 
 	/** to 非空时全局唯一（update 排除自身）。 */
@@ -323,6 +345,11 @@ public class MenusService {
 
 	@Transactional
 	public MenuNode addChild(String parentId, cc.betteradmin.model.AddChildRequest dto, String operatorId) {
+		// DTO 层校验先于父菜单 404（sort ≥ 0、permissions 整数字符串）
+		if (dto.getSort() != null && dto.getSort() < 0) {
+			throw BusinessException.validation();
+		}
+		validatePermissionsFormat(dto.getPermissions());
 		var parent = dsl.selectFrom(MENUS).where(MENUS.ID.eq(parentId)).fetchOne();
 		if (parent == null) {
 			throw new BusinessException(404, "MENU_NOT_FOUND", "父菜单不存在");
@@ -376,22 +403,31 @@ public class MenusService {
 
 	@Transactional
 	public MenuNode update(String id, cc.betteradmin.model.MenuUpdateRequest dto, String operatorId) {
+		// DTO 层校验先于 404：sort ≥ 0、permissions 整数字符串
+		if (dto.getSort() != null && dto.getSort() < 0) {
+			throw BusinessException.validation();
+		}
+		validatePermissionsFormat(dto.getPermissions());
 		var existing = dsl.selectFrom(MENUS).where(MENUS.ID.eq(id)).fetchOne();
 		if (existing == null) {
 			throw new BusinessException(404, "MENU_NOT_FOUND", "菜单不存在");
 		}
-		// null = 清空（可空字段 null=clear 简化语义）；label/icon/sort 等不可空字段 null = 保持
-		String effectiveTo = dto.getTo();
-		String effectiveParentId = dto.getParentId();
-		String effectiveI18nKey = dto.getI18nKey() == null || dto.getI18nKey().isEmpty() ? null : dto.getI18nKey();
-
-		// Nest UpdateMenuDto sort 同样 (0)
-		if (dto.getSort() != null && dto.getSort() < 0) {
+		JsonNode body = RequestBodies.currentJson();
+		boolean hasTo = RequestBodies.has(body, "to");
+		boolean hasParentId = RequestBodies.has(body, "parentId");
+		boolean hasI18nKey = RequestBodies.has(body, "i18nKey");
+		boolean hasPermissions = RequestBodies.has(body, "permissions");
+		if (hasPermissions && dto.getPermissions() == null) {
 			throw BusinessException.validation();
 		}
-		assertValidPermissions(dto.getPermissions());
+		// 未传（undefined）= 保持；显式 null / 空串 = 清空（dto.to || null）
+		String effectiveTo = hasTo ? blankToNull(dto.getTo()) : existing.getTo();
+		String effectiveParentId = hasParentId ? blankToNull(dto.getParentId()) : existing.getParentId();
+		String effectiveI18nKey = hasI18nKey ? blankToNull(dto.getI18nKey()) : existing.getI18nKey();
+
+		assertValidBits(dto.getPermissions());
 		assertValidTo(effectiveTo);
-		if (effectiveParentId != null && !effectiveParentId.isEmpty()) {
+		if (effectiveParentId != null) {
 			assertNotSelfDescendant(id, effectiveParentId);
 			assertParentExists(effectiveParentId);
 		}
@@ -401,14 +437,14 @@ public class MenusService {
 					.set(MENUS.LABEL, dto.getLabel() != null ? dto.getLabel() : existing.getLabel())
 					.set(MENUS.I18N_KEY, effectiveI18nKey)
 					.set(MENUS.ICON, dto.getIcon() != null ? dto.getIcon() : existing.getIcon())
-					.set(MENUS.TO, effectiveTo == null || effectiveTo.isEmpty() ? null : effectiveTo)
-					.set(MENUS.PARENT_ID, effectiveParentId == null || effectiveParentId.isEmpty() ? null : effectiveParentId)
+					.set(MENUS.TO, effectiveTo)
+					.set(MENUS.PARENT_ID, effectiveParentId)
 					.set(MENUS.SORT, dto.getSort() != null ? dto.getSort() : existing.getSort())
 					.set(MENUS.KEEP_ALIVE, dto.getKeepAlive() != null ? dto.getKeepAlive() : existing.getKeepAlive())
 					.set(MENUS.HIDE_IN_MENU, dto.getHideInMenu() != null ? dto.getHideInMenu() : existing.getHideInMenu())
 					.set(MENUS.ENABLED, dto.getEnabled() != null ? dto.getEnabled() : existing.getEnabled())
 					.set(MENUS.DEFAULT_OPEN, dto.getDefaultOpen() != null ? dto.getDefaultOpen() : existing.getDefaultOpen())
-					.set(MENUS.PERMISSIONS, dto.getPermissions() == null ? existing.getPermissions() : Long.parseLong(dto.getPermissions()))
+					.set(MENUS.PERMISSIONS, hasPermissions ? Long.parseLong(dto.getPermissions()) : existing.getPermissions())
 					.set(MENUS.UPDATED_AT, OffsetDateTime.now())
 					.where(MENUS.ID.eq(id))
 					.execute();

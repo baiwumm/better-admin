@@ -15,11 +15,13 @@ import org.springframework.transaction.annotation.Transactional;
 import cc.betteradmin.common.BusinessException;
 import cc.betteradmin.common.Ids;
 import cc.betteradmin.common.PgErrors;
+import cc.betteradmin.common.RequestBodies;
 import cc.betteradmin.jooq.tables.DictItems;
 import cc.betteradmin.jooq.tables.DictTypes;
 import cc.betteradmin.logs.LogsWriter;
 import cc.betteradmin.model.DictItem;
 import cc.betteradmin.model.DictType;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /**
@@ -129,11 +131,15 @@ public class DictService {
 		if (existing == null) {
 			throw new BusinessException(404, "DICT_TYPE_NOT_FOUND", "字典类型不存在");
 		}
+		JsonNode body = RequestBodies.currentJson();
+		String description = RequestBodies.has(body, "description")
+				? dto.getDescription()
+				: existing.getDescription();
 		try {
 			var row = dsl.update(DICT_TYPES)
 					.set(DICT_TYPES.NAME, dto.getName() != null ? dto.getName() : existing.getName())
-					// 可空字段 null = 清空（契约 nullable）
-					.set(DICT_TYPES.DESCRIPTION, dto.getDescription())
+					// 未传保持原值；显式 null 清空（presence 判定）
+					.set(DICT_TYPES.DESCRIPTION, description)
 					.set(DICT_TYPES.UPDATED_AT, OffsetDateTime.now())
 					.where(DICT_TYPES.CODE.eq(code))
 					.returning()
@@ -186,6 +192,9 @@ public class DictService {
 
 	@Transactional
 	public DictItem createItem(String typeCode, cc.betteradmin.model.DictItemCreateRequest dto, String operatorId) {
+		if (dto.getSort() != null && dto.getSort() < 0) {
+			throw BusinessException.validation();
+		}
 		var type = dsl.selectFrom(DICT_TYPES).where(DICT_TYPES.CODE.eq(typeCode)).fetchOne();
 		if (type == null) {
 			throw new BusinessException(404, "DICT_TYPE_NOT_FOUND", "字典类型不存在");
@@ -216,15 +225,21 @@ public class DictService {
 
 	@Transactional
 	public DictItem updateItem(String id, cc.betteradmin.model.DictItemUpdateRequest dto, String operatorId) {
+		if (dto.getSort() != null && dto.getSort() < 0) {
+			throw BusinessException.validation();
+		}
 		var existing = dsl.selectFrom(DICT_ITEMS).where(DICT_ITEMS.ID.eq(id)).fetchOne();
 		if (existing == null) {
 			throw new BusinessException(404, "DICT_ITEM_NOT_FOUND", "字典项不存在");
 		}
+		JsonNode body = RequestBodies.currentJson();
+		String i18nKey = RequestBodies.has(body, "i18nKey") ? dto.getI18nKey() : existing.getI18nKey();
 		try {
 			var row = dsl.update(DICT_ITEMS)
 					.set(DICT_ITEMS.VALUE, dto.getValue() != null ? dto.getValue() : existing.getValue())
 					.set(DICT_ITEMS.LABEL, dto.getLabel() != null ? dto.getLabel() : existing.getLabel())
-					.set(DICT_ITEMS.I18N_KEY, dto.getI18nKey())
+					// 未传保持原值；显式 null 清空（presence 判定）
+					.set(DICT_ITEMS.I18N_KEY, i18nKey)
 					.set(DICT_ITEMS.SORT, dto.getSort() != null ? dto.getSort() : existing.getSort())
 					.set(DICT_ITEMS.ENABLED, dto.getEnabled() != null ? dto.getEnabled() : existing.getEnabled())
 					.set(DICT_ITEMS.UPDATED_AT, OffsetDateTime.now())

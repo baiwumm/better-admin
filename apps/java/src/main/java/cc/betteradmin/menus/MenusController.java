@@ -35,7 +35,6 @@ public class MenusController implements MenusApi {
 	}
 
 	@Override
-	@PreAuthorize("@perm.has('SEARCH')")
 	public ResponseEntity<MenusTree200Response> menusTree() {
 		return ResponseEntity.ok(new MenusTree200Response().data(menusService.findTree(currentUser())));
 	}

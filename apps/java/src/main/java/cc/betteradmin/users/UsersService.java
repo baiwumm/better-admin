@@ -20,10 +20,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import cc.betteradmin.common.ApiError;
 import cc.betteradmin.common.BusinessException;
+import cc.betteradmin.common.Emails;
 import cc.betteradmin.common.Ids;
 import cc.betteradmin.common.PgErrors;
 import cc.betteradmin.common.PasswordPolicy;
 import cc.betteradmin.common.Permissions;
+import cc.betteradmin.common.RequestBodies;
 import cc.betteradmin.common.org.OrgViews;
 import cc.betteradmin.jooq.tables.Depts;
 import cc.betteradmin.jooq.tables.Posts;
@@ -36,6 +38,7 @@ import cc.betteradmin.logs.LogsWriter;
 import cc.betteradmin.model.User;
 import cc.betteradmin.model.UserPostSummary;
 import cc.betteradmin.model.UserRoleSummary;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /**
@@ -397,8 +400,21 @@ public class UsersService {
 
 	@Transactional
 	public User create(cc.betteradmin.model.UserCreateRequest dto, String operatorId) {
+		JsonNode body = RequestBodies.currentJson();
+		RequestBodies.validateNullableEnumField(body, "gender", Set.of("male", "female"));
+		RequestBodies.validateNullableEnumField(body, "employmentStatus", Set.of("employed", "resigned"));
+		// Nest DTO 的 @Transform(trimTransform) 在校验前 trim：用户名 / 显示名 trim 后入库并校验 1..50
+		String username = dto.getUsername() == null ? null : dto.getUsername().trim();
+		if (username == null || username.isEmpty() || username.length() > 50) {
+			throw BusinessException.validation();
+		}
+		String displayName = dto.getDisplayName() == null ? null : dto.getDisplayName().trim();
+		if (displayName == null || displayName.isEmpty() || displayName.length() > 50) {
+			throw BusinessException.validation();
+		}
+		Emails.assertValid(dto.getEmail());
 		PasswordPolicy.assertFormatValid(dto.getPassword());
-		PasswordPolicy.assertNotContainingUsername(dto.getPassword(), dto.getUsername());
+		PasswordPolicy.assertNotContainingUsername(dto.getPassword(), username);
 
 		List<String> roleIds = dto.getRoleIds() == null ? List.of() : dto.getRoleIds();
 		assertValidRoleIds(roleIds);
@@ -417,10 +433,10 @@ public class UsersService {
 				String id = Ids.nextId();
 				ctx.insertInto(USERS)
 						.set(USERS.ID, id)
-						.set(USERS.USERNAME, dto.getUsername())
+						.set(USERS.USERNAME, username)
 						.set(USERS.EMAIL, dto.getEmail())
 						.set(USERS.PASSWORD_HASH, passwordHash)
-						.set(USERS.DISPLAY_NAME, dto.getDisplayName())
+						.set(USERS.DISPLAY_NAME, displayName)
 						.set(USERS.AVATAR, dto.getAvatar())
 						.set(USERS.STATUS, dto.getStatus() == null ? "active" : dto.getStatus().getValue())
 						.set(USERS.DEPT_ID, dto.getDeptId())
@@ -462,7 +478,7 @@ public class UsersService {
 		}
 		writeLog("user.create", operatorId, detailJson(Map.of(
 				"id", createdId,
-				"username", dto.getUsername(),
+				"username", username,
 				"roleIds", roleIds,
 				"deptId", dto.getDeptId() == null ? "" : dto.getDeptId(),
 				"postIds", postIds)));
@@ -472,6 +488,26 @@ public class UsersService {
 	@Transactional
 	public User update(String id, cc.betteradmin.model.UserUpdateRequest dto, String operatorId) {
 		var existing = findActive(id);
+		JsonNode body = RequestBodies.currentJson();
+		RequestBodies.validateNullableEnumField(body, "gender", Set.of("male", "female"));
+		RequestBodies.validateNullableEnumField(body, "employmentStatus", Set.of("employed", "resigned"));
+		if (dto.getEmail() != null) {
+			Emails.assertValid(dto.getEmail());
+		}
+		String displayName = dto.getDisplayName();
+		if (displayName != null) {
+			displayName = displayName.trim();
+			if (displayName.isEmpty() || displayName.length() > 50) {
+				throw BusinessException.validation();
+			}
+		}
+		String effectiveDisplayName = displayName != null ? displayName : existing.getDisplayName();
+		boolean hasAvatar = RequestBodies.has(body, "avatar");
+		boolean hasDeptId = RequestBodies.has(body, "deptId");
+		boolean hasEmployeeNo = RequestBodies.has(body, "employeeNo");
+		boolean hasEntryDate = RequestBodies.has(body, "entryDate");
+		boolean hasEmploymentStatus = RequestBodies.has(body, "employmentStatus");
+		boolean hasGender = RequestBodies.has(body, "gender");
 		// v1.4.6：编辑接口请求停用受保护用户时与 /status 端点同权拦截（资料编辑不受限）
 		if (dto.getStatus() != null && "disabled".equals(dto.getStatus().getValue())) {
 			assertTargetOperable(existing, operatorId);
@@ -487,6 +523,17 @@ public class UsersService {
 			orgViews.assertValidPostIds(dto.getPostIds());
 			assertValidMainPost(dto.getMainPostId(), dto.getPostIds());
 		}
+
+		String effectiveAvatar = hasAvatar ? dto.getAvatar() : existing.getAvatar();
+		String effectiveDeptId = hasDeptId ? dto.getDeptId() : existing.getDeptId();
+		String effectiveEmployeeNo = hasEmployeeNo ? dto.getEmployeeNo() : existing.getEmployeeNo();
+		java.time.LocalDate effectiveEntryDate = hasEntryDate ? dto.getEntryDate() : existing.getEntryDate();
+		String effectiveEmploymentStatus = hasEmploymentStatus
+				? (dto.getEmploymentStatus() == null ? null : dto.getEmploymentStatus().getValue())
+				: existing.getEmploymentStatus();
+		String effectiveGender = hasGender
+				? (dto.getGender() == null ? null : dto.getGender().getValue())
+				: existing.getGender();
 
 		try {
 			dsl.transactionResult(config -> {
@@ -520,14 +567,14 @@ public class UsersService {
 
 				ctx.update(USERS)
 						.set(USERS.EMAIL, dto.getEmail() != null ? dto.getEmail() : existing.getEmail())
-						.set(USERS.DISPLAY_NAME, dto.getDisplayName() != null ? dto.getDisplayName() : existing.getDisplayName())
-						.set(USERS.AVATAR, dto.getAvatar())
+						.set(USERS.DISPLAY_NAME, effectiveDisplayName)
+						.set(USERS.AVATAR, effectiveAvatar)
 						.set(USERS.STATUS, dto.getStatus() != null ? dto.getStatus().getValue() : existing.getStatus())
-						.set(USERS.DEPT_ID, dto.getDeptId())
-						.set(USERS.EMPLOYEE_NO, dto.getEmployeeNo())
-						.set(USERS.ENTRY_DATE, dto.getEntryDate())
-						.set(USERS.EMPLOYMENT_STATUS, dto.getEmploymentStatus() == null ? null : dto.getEmploymentStatus().getValue())
-						.set(USERS.GENDER, dto.getGender() == null ? null : dto.getGender().getValue())
+						.set(USERS.DEPT_ID, effectiveDeptId)
+						.set(USERS.EMPLOYEE_NO, effectiveEmployeeNo)
+						.set(USERS.ENTRY_DATE, effectiveEntryDate)
+						.set(USERS.EMPLOYMENT_STATUS, effectiveEmploymentStatus)
+						.set(USERS.GENDER, effectiveGender)
 						.set(USERS.UPDATED_AT, OffsetDateTime.now())
 						.where(USERS.ID.eq(id))
 						.execute();
@@ -577,7 +624,8 @@ public class UsersService {
 		assertTargetOperable(existing, operatorId);
 		dsl.transactionResult(config -> {
 			var ctx = config.dsl();
-			ctx.update(USERS).set(USERS.DELETED_AT, OffsetDateTime.now()).where(USERS.ID.eq(id)).execute();
+			OffsetDateTime now = OffsetDateTime.now();
+			ctx.update(USERS).set(USERS.DELETED_AT, now).set(USERS.UPDATED_AT, now).where(USERS.ID.eq(id)).execute();
 			ctx.deleteFrom(USER_ROLES).where(USER_ROLES.USER_ID.eq(id)).execute();
 			ctx.deleteFrom(USER_POSTS).where(USER_POSTS.USER_ID.eq(id)).execute();
 			ctx.deleteFrom(REFRESH_TOKENS).where(REFRESH_TOKENS.USER_ID.eq(id)).execute();
@@ -607,7 +655,8 @@ public class UsersService {
 		assertBatchOperable(existing, operatorId);
 		dsl.transactionResult(config -> {
 			var ctx = config.dsl();
-			ctx.update(USERS).set(USERS.DELETED_AT, OffsetDateTime.now())
+			OffsetDateTime now = OffsetDateTime.now();
+			ctx.update(USERS).set(USERS.DELETED_AT, now).set(USERS.UPDATED_AT, now)
 					.where(USERS.DELETED_AT.isNull().and(USERS.ID.in(ids)))
 					.execute();
 			ctx.deleteFrom(USER_ROLES).where(USER_ROLES.USER_ID.in(ids)).execute();
@@ -633,6 +682,7 @@ public class UsersService {
 			ctx.update(USERS)
 					.set(USERS.PASSWORD_HASH, passwordHash)
 					.set(USERS.TOKEN_VERSION, USERS.TOKEN_VERSION.plus(1))
+					.set(USERS.UPDATED_AT, OffsetDateTime.now())
 					.where(USERS.ID.eq(id))
 					.execute();
 			ctx.deleteFrom(REFRESH_TOKENS).where(REFRESH_TOKENS.USER_ID.eq(id)).execute();

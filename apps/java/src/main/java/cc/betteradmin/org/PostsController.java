@@ -29,6 +29,10 @@ public class PostsController implements PostsApi {
 	@PreAuthorize("@perm.has('SEARCH')")
 	public ResponseEntity<PostsList200Response> postsList(Integer page, Integer pageSize, String deptId,
 			String keyword, String category, String status, String sort, String order) {
+		cc.betteradmin.common.QueryParams.validatePagination();
+		cc.betteradmin.common.QueryParams.validateOptionalEnum("category", "management", "professional", "production");
+		cc.betteradmin.common.QueryParams.validateOptionalEnum("status", "enabled", "disabled");
+		cc.betteradmin.common.QueryParams.validateOptionalEnum("order", "asc", "desc");
 		var result = postsService.findAll(page, pageSize, deptId, keyword, category, status, sort, order);
 		return ResponseEntity.ok(new PostsList200Response()
 				.data(result.data())
@@ -58,6 +62,7 @@ public class PostsController implements PostsApi {
 	@Override
 	@PreAuthorize("@perm.has('SEARCH')")
 	public ResponseEntity<RolesListUsers200Response> postsListMembers(String id, Integer page, Integer pageSize) {
+		cc.betteradmin.common.QueryParams.validatePagination();
 		var result = postsService.findMembers(id, page, pageSize);
 		return ResponseEntity.ok(new RolesListUsers200Response()
 				.data(result.data())

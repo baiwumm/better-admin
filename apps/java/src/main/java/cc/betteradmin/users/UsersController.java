@@ -46,6 +46,9 @@ public class UsersController implements UsersApi {
 	@PreAuthorize("@perm.has('SEARCH')")
 	public ResponseEntity<UsersList200Response> usersList(Integer page, Integer pageSize, String search,
 			String status, String sort, String order) {
+		cc.betteradmin.common.QueryParams.validatePagination();
+		cc.betteradmin.common.QueryParams.validateOptionalEnum("status", "active", "disabled");
+		cc.betteradmin.common.QueryParams.validateOptionalEnum("order", "asc", "desc");
 		return ResponseEntity.ok(listResponse(usersService.findAll(page, pageSize, search, status, sort, order)));
 	}
 
@@ -79,7 +82,10 @@ public class UsersController implements UsersApi {
 	@Override
 	@PreAuthorize("@perm.has('BATCH_DELETE')")
 	public ResponseEntity<UsersBatchDelete200Response> usersBatchDelete(String ids) {
-		List<String> idList = Arrays.stream((ids == null ? "" : ids).split(",", -1)).toList();
+		if (ids == null || ids.isEmpty()) {
+			throw BusinessException.validation();
+		}
+		List<String> idList = Arrays.stream(ids.split(",", -1)).toList();
 		usersService.batchRemove(idList, OperatorContexts.currentUserId());
 		return ResponseEntity.ok(new UsersBatchDelete200Response().data(null));
 	}

@@ -20,6 +20,7 @@ import cc.betteradmin.common.BusinessException;
 import cc.betteradmin.common.Ids;
 import cc.betteradmin.common.PgErrors;
 import cc.betteradmin.common.Permissions;
+import cc.betteradmin.common.RequestBodies;
 import cc.betteradmin.common.org.OrgViews;
 import cc.betteradmin.jooq.tables.Menus;
 import cc.betteradmin.jooq.tables.RoleMenus;
@@ -29,6 +30,7 @@ import cc.betteradmin.jooq.tables.Users;
 import cc.betteradmin.logs.LogsWriter;
 import cc.betteradmin.model.Role;
 import cc.betteradmin.model.RoleReader;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /**
@@ -265,6 +267,9 @@ public class RolesService {
 
 	@Transactional
 	public Role create(cc.betteradmin.model.RoleCreateRequest dto, String operatorId) {
+		if (dto.getSort() != null && dto.getSort() < 0) {
+			throw BusinessException.validation();
+		}
 		try {
 			String id = Ids.nextId();
 			var row = dsl.insertInto(ROLES)
@@ -299,6 +304,9 @@ public class RolesService {
 
 	@Transactional
 	public Role update(String id, cc.betteradmin.model.RoleUpdateRequest dto, String operatorId) {
+		if (dto.getSort() != null && dto.getSort() < 0) {
+			throw BusinessException.validation();
+		}
 		var existing = dsl.selectFrom(ROLES).where(ROLES.ID.eq(id)).fetchOne();
 		if (existing == null) {
 			throw new BusinessException(404, "ROLE_NOT_FOUND", "角色不存在");
@@ -309,11 +317,15 @@ public class RolesService {
 				&& Boolean.FALSE.equals(dto.getEnabled())) {
 			throw new BusinessException(403, "SUPER_ADMIN_ROLE_PROTECTED", "超级管理员为系统内置角色，不可停用");
 		}
+		JsonNode body = RequestBodies.currentJson();
+		String description = RequestBodies.has(body, "description")
+				? dto.getDescription()
+				: existing.getDescription();
 		try {
 			var row = dsl.update(ROLES)
 					.set(ROLES.NAME, dto.getName() != null ? dto.getName() : existing.getName())
-					// null 清空（可空字段 null = clear 的简化语义，契约测试依赖）
-					.set(ROLES.DESCRIPTION, dto.getDescription())
+					// 未传保持原值；显式 null 清空（presence 判定，与 Nest 的 undefined 语义一致）
+					.set(ROLES.DESCRIPTION, description)
 					.set(ROLES.ENABLED, dto.getEnabled() != null ? dto.getEnabled() : existing.getEnabled())
 					.set(ROLES.SORT, dto.getSort() != null ? dto.getSort() : existing.getSort())
 					.set(ROLES.UPDATED_AT, OffsetDateTime.now())
@@ -378,6 +390,14 @@ public class RolesService {
 	@Transactional
 	public cc.betteradmin.model.RoleMenusResponse updateMenus(String id,
 			cc.betteradmin.model.RoleMenusUpdateRequest dto, String operatorId) {
+		// DTO 层校验先于 404 / 超级管理员保护：permissions 必须是整数字符串（3.3(d)）
+		if (dto.getMenus() != null) {
+			for (var m : dto.getMenus()) {
+				if (m == null || m.getPermissions() == null || !m.getPermissions().matches("^-?\\d+$")) {
+					throw BusinessException.validation();
+				}
+			}
+		}
 		var existing = dsl.selectFrom(ROLES).where(ROLES.ID.eq(id)).fetchOne();
 		if (existing == null) {
 			throw new BusinessException(404, "ROLE_NOT_FOUND", "角色不存在");

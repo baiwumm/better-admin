@@ -22,6 +22,9 @@ public class DirectoryController implements DirectoryApi {
 	@PreAuthorize("@perm.has('SEARCH')")
 	public ResponseEntity<RolesListUsers200Response> directoryList(Integer page, Integer pageSize, String deptId,
 			String keyword, String employmentStatus, String sort, String order) {
+		cc.betteradmin.common.QueryParams.validatePagination();
+		cc.betteradmin.common.QueryParams.validateOptionalEnum("employmentStatus", "employed", "resigned", "all");
+		cc.betteradmin.common.QueryParams.validateOptionalEnum("order", "asc", "desc");
 		var result = directoryService.findAll(page, pageSize, deptId, keyword, employmentStatus, sort, order);
 		return ResponseEntity.ok(new RolesListUsers200Response()
 				.data(result.data())
