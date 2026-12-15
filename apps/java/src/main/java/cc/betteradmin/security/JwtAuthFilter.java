@@ -25,6 +25,9 @@ import jakarta.servlet.http.HttpServletResponse;
 
 public class JwtAuthFilter extends OncePerRequestFilter {
 
+	private static final java.util.regex.Pattern BEARER = java.util.regex.Pattern.compile(
+			"^Bearer\\s+(.+)$", java.util.regex.Pattern.CASE_INSENSITIVE);
+
 	private final JwtService jwtService;
 	private final AuthService authService;
 
@@ -37,14 +40,17 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 	protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
 			throws ServletException, IOException {
 		String header = request.getHeader("Authorization");
-		if (header != null && header.startsWith("Bearer ")) {
-			String token = header.substring(7).trim();
-			JwtClaims claims = jwtService.verifyAccessToken(token);
-			if (claims != null && JwtService.isAccessToken(claims)) {
-				AuthUser user = authService.loadUserWithPermissions(claims.subject(), claims.ver());
-				if (user != null) {
-					var authentication = new UsernamePasswordAuthenticationToken(user, null, List.of());
-					SecurityContextHolder.getContext().setAuthentication(authentication);
+		if (header != null) {
+			var matcher = BEARER.matcher(header);
+			if (matcher.matches()) {
+				String token = matcher.group(1).trim();
+				JwtClaims claims = jwtService.verifyAccessToken(token);
+				if (claims != null && JwtService.isAccessToken(claims)) {
+					AuthUser user = authService.loadUserWithPermissions(claims.subject(), claims.ver());
+					if (user != null) {
+						var authentication = new UsernamePasswordAuthenticationToken(user, null, List.of());
+						SecurityContextHolder.getContext().setAuthentication(authentication);
+					}
 				}
 			}
 		}

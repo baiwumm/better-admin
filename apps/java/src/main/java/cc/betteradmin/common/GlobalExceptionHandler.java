@@ -76,6 +76,12 @@ public class GlobalExceptionHandler {
 		return respond(request, 404, ApiError.NOT_FOUND, ex);
 	}
 
+	/** 已有路由用了不支持的方法：对齐 Nest/Express 返回 404 NOT_FOUND（而非 500，验收差异 3.6）。 */
+	@ExceptionHandler(org.springframework.web.HttpRequestMethodNotSupportedException.class)
+	public ResponseEntity<ApiError> methodNotSupported(Exception ex, HttpServletRequest request) {
+		return respond(request, 404, ApiError.NOT_FOUND, ex);
+	}
+
 	/** 查询参数类型转换失败 / 缺必填参数：与 Nest 的 DTO 校验一致归为 400 VALIDATION_ERROR。 */
 	@ExceptionHandler({MethodArgumentTypeMismatchException.class, MissingServletRequestParameterException.class})
 	public ResponseEntity<ApiError> badQueryParam(Exception ex, HttpServletRequest request) {
@@ -97,9 +103,9 @@ public class GlobalExceptionHandler {
 	}
 
 	/**
-	 * 非 multipart 请求打到头像上传（如无 Content-Type 的空 POST）：Nest 的 multer
-	 * 过滤器在缺文件时返回 400 AVATAR_FILE_INVALID；这里对 /account/avatar 同口径，
-	 * 其余路由仍按 415 返回。
+	 * 非 multipart 请求打到 JSON 接口（text/plain 等，验收差异 4.7）：对齐 Nest 由
+	 * ValidationPipe 对空 DTO 校验失败返回 400 VALIDATION_ERROR；头像上传路径按缺文件
+	 * 映射 400 AVATAR_FILE_INVALID（Nest multer 过滤器口径）。
 	 */
 	@ExceptionHandler(HttpMediaTypeNotSupportedException.class)
 	public ResponseEntity<ApiError> mediaTypeNotSupported(HttpMediaTypeNotSupportedException ex,
@@ -108,7 +114,7 @@ public class GlobalExceptionHandler {
 			return respond(request, 400,
 					new ApiError("AVATAR_FILE_INVALID", "未提供头像文件"), ex);
 		}
-		return respond(request, 415, new ApiError("VALIDATION_ERROR", "不支持的 Content-Type"), ex);
+		return respond(request, 400, ApiError.VALIDATION_ERROR, ex);
 	}
 
 	private static boolean isAvatarPath(HttpServletRequest request) {

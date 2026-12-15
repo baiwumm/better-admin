@@ -29,7 +29,9 @@ import tools.jackson.databind.ser.std.StdSerializer;
 @Configuration
 public class UtcMillisTimeConfig {
 
-	private static final DateTimeFormatter UTC_MILLIS = DateTimeFormatter.ISO_INSTANT;
+	private static final DateTimeFormatter UTC_MILLIS = DateTimeFormatter
+			.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'")
+			.withZone(java.time.ZoneOffset.UTC);
 
 	@Bean
 	public JsonMapperBuilderCustomizer utcMillisCustomizer() {

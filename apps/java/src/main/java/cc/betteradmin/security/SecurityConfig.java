@@ -3,6 +3,7 @@ package cc.betteradmin.security;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
+import org.springframework.core.Ordered;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -15,18 +16,18 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-import org.springframework.web.cors.CorsConfiguration;
-import org.springframework.web.cors.CorsConfigurationSource;
-import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 
 import cc.betteradmin.auth.AuthService;
 import cc.betteradmin.common.ApiError;
-import cc.betteradmin.common.ApiLoggingFilter;
+import cc.betteradmin.common.ApiLoggingInterceptor;
 import cc.betteradmin.common.BodySizeFilter;
+import cc.betteradmin.common.CorsFilter;
 import cc.betteradmin.common.DemoModeFilter;
 import cc.betteradmin.common.JsonBodyCaptureFilter;
 import cc.betteradmin.common.RateLimitFilter;
 import cc.betteradmin.common.SecurityHeadersFilter;
+import cc.betteradmin.common.TrailingSlashFilter;
 import cc.betteradmin.config.EnvConfig;
 import cc.betteradmin.logs.LogsWriter;
 
@@ -91,9 +92,21 @@ public class SecurityConfig {
 		return new BodySizeFilter();
 	}
 
+	/** 尾斜杠宽松：必须早于 Spring Security 与所有自定义过滤器（验收差异 3.6）。 */
 	@Bean
-	public ApiLoggingFilter apiLoggingFilter() {
-		return new ApiLoggingFilter(logsWriter);
+	public FilterRegistrationBean<TrailingSlashFilter> trailingSlashRegistration() {
+		FilterRegistrationBean<TrailingSlashFilter> registration =
+				new FilterRegistrationBean<>(new TrailingSlashFilter());
+		registration.setOrder(Ordered.HIGHEST_PRECEDENCE);
+		return registration;
+	}
+
+	/** CORS 必须先于安全头 / 演示守卫 / 限流 / 认证（对齐 Nest Express cors 中间件位置）。 */
+	@Bean
+	public FilterRegistrationBean<CorsFilter> corsRegistration() {
+		FilterRegistrationBean<CorsFilter> registration = new FilterRegistrationBean<>(new CorsFilter(env));
+		registration.setOrder(-300);
+		return registration;
 	}
 
 	@Bean
@@ -135,23 +148,42 @@ public class SecurityConfig {
 		return chainOnly(rateLimitFilter());
 	}
 
-	@Bean
-	public FilterRegistrationBean<ApiLoggingFilter> apiLoggingChainOnly() {
-		return chainOnly(apiLoggingFilter());
+	/** 免鉴权口大小写不敏感匹配（路由宽松对齐 Express；配合 PathPatternParser 大小写不敏感）。 */
+	private static RequestMatcher permitAllMatcher() {
+		String[] permitPaths = {"/auth/login", "/auth/demo-login", "/auth/refresh", "/health"};
+		return request -> {
+			String uri = request.getRequestURI();
+			String contextPath = request.getContextPath();
+			String path = (contextPath != null && !contextPath.isEmpty() && uri.startsWith(contextPath))
+					? uri.substring(contextPath.length())
+					: uri;
+			for (String permit : permitPaths) {
+				if (permit.equalsIgnoreCase(path)) {
+					return true;
+				}
+			}
+			return false;
+		};
 	}
 
 	@Bean
 	public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
 		http
 				.csrf(csrf -> csrf.disable())
-				.cors(cors -> cors.configurationSource(corsConfigurationSource()))
 				.sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+				// 关闭 Spring Security 默认缓存头并统一 frameOptions，避免覆盖自定义安全头（4.6）
+				.headers(headers -> headers
+						.cacheControl(cache -> cache.disable())
+						.frameOptions(frame -> frame.sameOrigin()))
 				.authorizeHttpRequests(auth -> auth
 						// 免鉴权口（Nest：login / demo-login / refresh 无守卫；health 零依赖探针）
-						.requestMatchers("/auth/login", "/auth/demo-login", "/auth/refresh", "/health").permitAll()
+						.requestMatchers(permitAllMatcher()).permitAll()
 						.anyRequest().authenticated())
 				.exceptionHandling(eh -> eh
 						.authenticationEntryPoint((request, response, ex) -> {
+							// 安全入口点拒绝不写 api 日志（对齐 Nest 守卫先于拦截器）；401 带 Authorization 写 error 日志
+							request.setAttribute(ApiLoggingInterceptor.SKIP_ATTRIBUTE, Boolean.TRUE);
+							logsWriter.recordError(request, 401, UNAUTHORIZED_BODY.code(), UNAUTHORIZED_BODY.message(), null);
 							response.setStatus(401);
 							response.setContentType(MediaType.APPLICATION_JSON_VALUE);
 							response.setCharacterEncoding(StandardCharsets.UTF_8.name());
@@ -160,6 +192,8 @@ public class SecurityConfig {
 						})
 						// @PreAuthorize 拒绝（权限位不足）：403 FORBIDDEN，与 Nest 的 PermissionsGuard 一致
 						.accessDeniedHandler((request, response, ex) -> {
+							request.setAttribute(ApiLoggingInterceptor.SKIP_ATTRIBUTE, Boolean.TRUE);
+							logsWriter.recordError(request, 403, "FORBIDDEN", "无权限", null);
 							response.setStatus(403);
 							response.setContentType(MediaType.APPLICATION_JSON_VALUE);
 							response.setCharacterEncoding(StandardCharsets.UTF_8.name());
@@ -168,20 +202,8 @@ public class SecurityConfig {
 				// 演示守卫先于限流与认证：未登录的写请求同样被拦为 DEMO_READONLY 而非 401
 				.addFilterBefore(demoModeFilter(), UsernamePasswordAuthenticationFilter.class)
 				.addFilterBefore(rateLimitFilter(), DemoModeFilter.class)
-				.addFilterBefore(jwtAuthFilter(), RateLimitFilter.class)
-				.addFilterAfter(apiLoggingFilter(), JwtAuthFilter.class);
+				.addFilterBefore(jwtAuthFilter(), RateLimitFilter.class);
 		return http.build();
-	}
-
-	@Bean
-	public CorsConfigurationSource corsConfigurationSource() {
-		CorsConfiguration config = new CorsConfiguration();
-		config.setAllowedOrigins(env.corsOrigins());
-		config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
-		config.setAllowCredentials(true);
-		UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-		source.registerCorsConfiguration("/**", config);
-		return source;
 	}
 
 	/** bcrypt 成本 10：与 Nest（usersCreate / account 改密）一致，双向校验已由 B0 互认固化。 */

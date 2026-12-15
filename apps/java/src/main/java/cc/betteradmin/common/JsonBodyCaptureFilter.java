@@ -11,21 +11,25 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 /**
- * 对需要「字段是否缺省」语义的 PUT 路由缓存请求体（见 RequestBodies）：
- * PUT /account/profile（缺省字段不修改）与 PUT /notices/{id}（缺省 scopeTargets 不清空范围）。
- * 仅作用于这两类路由；请求体上限由 BodySizeFilter（100kb）先行把关。
+ * 对需要「字段是否缺省」语义或原始枚举值校验的 JSON 路由缓存请求体（见 RequestBodies）：
+ * PUT /account/profile、/notices/{id}、/users/{id}、/roles/{id}、/menus/{id}、
+ * /dict/types/{code}、/dict/items/{id}、/org/depts/{id}，以及 POST /notices、/users。
+ * 请求体上限由 BodySizeFilter（100kb）先行把关。
  */
 public class JsonBodyCaptureFilter extends OncePerRequestFilter {
+
+	private static final String PUT_PATH_REGEX = "/(account/profile|notices/[^/]+|users/[^/]+|roles/[^/]+"
+			+ "|menus/[^/]+|dict/types/[^/]+|dict/items/[^/]+|org/depts/[^/]+)";
 
 	@Override
 	protected boolean shouldNotFilter(HttpServletRequest request) {
 		String method = request.getMethod();
 		String path = request.getRequestURI().substring(request.getContextPath().length());
 		if ("PUT".equalsIgnoreCase(method)) {
-			return !("/account/profile".equals(path) || path.matches("/notices/[^/]+"));
+			return !path.matches(PUT_PATH_REGEX);
 		}
 		if ("POST".equalsIgnoreCase(method)) {
-			return !"/notices".equals(path);
+			return !("/notices".equals(path) || "/users".equals(path));
 		}
 		return true;
 	}

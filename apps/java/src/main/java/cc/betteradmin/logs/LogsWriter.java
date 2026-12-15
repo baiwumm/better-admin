@@ -66,6 +66,8 @@ public class LogsWriter {
 	/**
 	 * 错误日志（http-exception.filter.recordErrorLog）：LOG_ERROR_ENABLED 开关；
 	 * DEMO_READONLY / TOO_MANY_REQUESTS / 未携带 Authorization 的 401 属预期拦截不落库。
+	 * detail 含 code/message/path/method/clientIp/xff(仅请求带该头时)/reqIps/stack
+	 * （stack 为异常 message 文本，非类全名——验收差异 4.1）。
 	 */
 	public void recordError(HttpServletRequest request, int status, String code, String message, Exception cause) {
 		if (!env.logErrorEnabled()) {
@@ -81,21 +83,54 @@ public class LogsWriter {
 		try {
 			String path = request.getRequestURI()
 					+ (request.getQueryString() != null ? "?" + request.getQueryString() : "");
-			String detail = "{\"code\":\"" + escape(code) + "\",\"message\":\"" + escape(message)
-					+ "\",\"path\":\"" + escape(path) + "\",\"method\":\"" + request.getMethod()
-					+ "\",\"clientIp\":\"" + escape(ClientIpResolver.trustedIp(request))
-					+ "\",\"stack\":\"" + escape(cause == null ? "" : String.valueOf(cause)) + "\"}";
+			String stack = cause == null ? ""
+					: (cause.getMessage() != null ? cause.getMessage() : cause.getClass().getSimpleName());
+			String xff = request.getHeader("X-Forwarded-For");
+			StringBuilder detail = new StringBuilder();
+			detail.append("{\"code\":\"").append(escape(code))
+					.append("\",\"message\":\"").append(escape(message))
+					.append("\",\"path\":\"").append(escape(path))
+					.append("\",\"method\":\"").append(escape(request.getMethod()))
+					.append("\",\"clientIp\":\"").append(escape(ClientIpResolver.trustedIp(request)))
+					.append("\"");
+			if (xff != null) {
+				detail.append(",\"xff\":\"").append(escape(xff)).append("\"");
+			}
+			detail.append(",\"reqIps\":[").append(forwardedArray(xff))
+					.append("],\"stack\":\"").append(escape(stack)).append("\"}");
 			insert("error", "error." + status, currentUserId(request),
-					ClientIpResolver.leftmostForwardedIp(request), request.getHeader("user-agent"), detail);
+					ClientIpResolver.leftmostForwardedIp(request), request.getHeader("user-agent"), detail.toString());
 		} catch (Exception e) {
 			log.error("[logs] 写入 error 日志失败", e);
 		}
 	}
 
+	/** XFF 原始转发链的 JSON 数组片段（reqIps：无 XFF 为 []）。 */
+	private static String forwardedArray(String xff) {
+		if (xff == null || xff.isBlank()) {
+			return "";
+		}
+		StringBuilder sb = new StringBuilder();
+		boolean first = true;
+		for (String part : xff.split(",")) {
+			String trimmed = part.trim();
+			if (trimmed.isEmpty()) {
+				continue;
+			}
+			if (!first) {
+				sb.append(',');
+			}
+			sb.append('"').append(escape(trimmed)).append('"');
+			first = false;
+		}
+		return sb.toString();
+	}
+
 	private static String currentUserId(HttpServletRequest request) {
-		Object principal = request.getUserPrincipal();
-		if (principal instanceof org.springframework.security.authentication.UsernamePasswordAuthenticationToken auth
-				&& auth.getPrincipal() instanceof cc.betteradmin.model.AuthUser user) {
+		var authentication = org.springframework.security.core.context.SecurityContextHolder
+				.getContext().getAuthentication();
+		if (authentication != null
+				&& authentication.getPrincipal() instanceof cc.betteradmin.model.AuthUser user) {
 			return user.getId();
 		}
 		return null;

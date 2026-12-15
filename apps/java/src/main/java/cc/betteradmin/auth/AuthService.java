@@ -95,7 +95,7 @@ public class AuthService {
 		if (user == null || "disabled".equals(user.getStatus())) {
 			return null;
 		}
-		if (expectedVer != null && expectedVer != user.getTokenVersion()) {
+		if (!versionMatches(expectedVer, user.getTokenVersion())) {
 			return null;
 		}
 		List<String> roleCodes = dsl.select(ROLES.CODE)
@@ -143,9 +143,16 @@ public class AuthService {
 		return user;
 	}
 
+	public static boolean versionMatches(Integer expectedVer, Integer actualVer) {
+		// 数值比较（Integer.equals）：token_version 超过 127 后 ==/!= 比引用会误判
+		return expectedVer == null || expectedVer.equals(actualVer);
+	}
+
 	public AuthLoginResult login(String username, String password, Boolean rememberMe,
 			HttpServletRequest request) {
-		if (username == null || password == null || username.isBlank() || password.isBlank()) {
+		// 与 Nest LoginDto 同口径：username trim 后判空；password 只拒绝 null / 空串，
+		// 纯空白不是校验错误而是凭据不匹配（401 INVALID_CREDENTIALS）
+		if (username == null || password == null || username.isBlank() || password.isEmpty()) {
 			throw BusinessException.validation();
 		}
 		var user = validateCredentials(username.trim(), password);
@@ -166,7 +173,9 @@ public class AuthService {
 		String accessToken = jwtService.signAccess(user.getId(), user.getUsername(), user.getTokenVersion());
 		String refreshToken = jwtService.signRefresh(user.getId(), user.getUsername(), user.getTokenVersion(), rememberMe);
 		storeRefreshToken(user.getId(), refreshToken);
-		dsl.update(USERS).set(USERS.LAST_LOGIN_AT, OffsetDateTime.now()).where(USERS.ID.eq(user.getId())).execute();
+		OffsetDateTime loginNow = OffsetDateTime.now();
+		dsl.update(USERS).set(USERS.LAST_LOGIN_AT, loginNow).set(USERS.UPDATED_AT, loginNow)
+				.where(USERS.ID.eq(user.getId())).execute();
 		AuthUser view = loadUserWithPermissions(user.getId(), null);
 		writeLoginLog(logAction, user.getId(), request);
 		return new AuthLoginResult(accessToken, refreshToken, view);
@@ -358,7 +367,7 @@ public class AuthService {
 	 * 有 refreshToken 精确撤销本设备会话；否则撤销该用户全部托管会话（全端下线）。
 	 */
 	public void logout(AuthUser user, String refreshToken, HttpServletRequest request) {
-		if (refreshToken != null && !refreshToken.isBlank()) {
+		if (refreshToken != null && !refreshToken.isEmpty()) {
 			dsl.deleteFrom(REFRESH_TOKENS)
 					.where(REFRESH_TOKENS.TOKEN_HASH.eq(hashToken(refreshToken)))
 					.execute();
