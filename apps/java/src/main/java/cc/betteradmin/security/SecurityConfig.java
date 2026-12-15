@@ -3,6 +3,7 @@ package cc.betteradmin.security;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.core.Ordered;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
@@ -17,6 +18,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.util.matcher.RequestMatcher;
+import org.springframework.web.method.HandlerMethod;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 import cc.betteradmin.auth.AuthService;
 import cc.betteradmin.common.ApiError;
@@ -52,12 +55,34 @@ public class SecurityConfig {
 	private final JwtService jwtService;
 	private final AuthService authService;
 	private final LogsWriter logsWriter;
+	private final ObjectProvider<RequestMappingHandlerMapping> handlerMappingProvider;
 
-	public SecurityConfig(EnvConfig env, JwtService jwtService, AuthService authService, LogsWriter logsWriter) {
+	public SecurityConfig(EnvConfig env, JwtService jwtService, AuthService authService, LogsWriter logsWriter,
+			ObjectProvider<RequestMappingHandlerMapping> handlerMappingProvider) {
 		this.env = env;
 		this.jwtService = jwtService;
 		this.authService = authService;
 		this.logsWriter = logsWriter;
+		this.handlerMappingProvider = handlerMappingProvider;
+	}
+
+	/**
+	 * 无令牌请求是否命中了已知控制器路由（验收差异 6.2）：Nest 中未匹配的路由直接 404，
+	 * 不会被任何守卫拦成 401；因此认证入口点需区分「已知受保护路由（401）」与
+	 * 「未匹配路由（404）」。判断依赖 MVC 的 RequestMappingHandlerMapping（已配置
+	 * 大小写不敏感，尾斜杠由 TrailingSlashFilter 在安全链之前规范化），仅 HandlerMethod 视为已知路由。
+	 */
+	private boolean matchesControllerRoute(jakarta.servlet.http.HttpServletRequest request) {
+		RequestMappingHandlerMapping mapping = handlerMappingProvider.getIfAvailable();
+		if (mapping == null) {
+			return true; // 无法判定时保守按已知路由处理（保持 401）
+		}
+		try {
+			var chain = mapping.getHandler(request);
+			return chain != null && chain.getHandler() instanceof HandlerMethod;
+		} catch (Exception e) {
+			return false;
+		}
 	}
 
 	/** servlet 层过滤器不能重复注册（security chain 内已挂的会被 Boot 再注册一次）。 */
@@ -179,17 +204,27 @@ public class SecurityConfig {
 						// 免鉴权口（Nest：login / demo-login / refresh 无守卫；health 零依赖探针）
 						.requestMatchers(permitAllMatcher()).permitAll()
 						.anyRequest().authenticated())
-				.exceptionHandling(eh -> eh
-						.authenticationEntryPoint((request, response, ex) -> {
-							// 安全入口点拒绝不写 api 日志（对齐 Nest 守卫先于拦截器）；401 带 Authorization 写 error 日志
-							request.setAttribute(ApiLoggingInterceptor.SKIP_ATTRIBUTE, Boolean.TRUE);
-							logsWriter.recordError(request, 401, UNAUTHORIZED_BODY.code(), UNAUTHORIZED_BODY.message(), null);
-							response.setStatus(401);
-							response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-							response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-							response.getWriter().write("{\"code\":\"" + UNAUTHORIZED_BODY.code()
-									+ "\",\"message\":\"" + UNAUTHORIZED_BODY.message() + "\"}");
-						})
+					.exceptionHandling(eh -> eh
+							.authenticationEntryPoint((request, response, ex) -> {
+								// 安全入口点拒绝不写 api 日志（对齐 Nest 守卫先于拦截器）
+								request.setAttribute(ApiLoggingInterceptor.SKIP_ATTRIBUTE, Boolean.TRUE);
+								// 未匹配路由（6.2）：Nest 中不走任何守卫，直接 404；已知受保护路由才 401
+								if (!matchesControllerRoute(request)) {
+									logsWriter.recordError(request, 404, "NOT_FOUND", "接口不存在", null);
+									response.setStatus(404);
+									response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+									response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+									response.getWriter().write("{\"code\":\"NOT_FOUND\",\"message\":\"接口不存在\"}");
+									return;
+								}
+								// 401 带 Authorization（无效令牌）写 error 日志；无 Authorization 不写
+								logsWriter.recordError(request, 401, UNAUTHORIZED_BODY.code(), UNAUTHORIZED_BODY.message(), null);
+								response.setStatus(401);
+								response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+								response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+								response.getWriter().write("{\"code\":\"" + UNAUTHORIZED_BODY.code()
+										+ "\",\"message\":\"" + UNAUTHORIZED_BODY.message() + "\"}");
+							})
 						// @PreAuthorize 拒绝（权限位不足）：403 FORBIDDEN，与 Nest 的 PermissionsGuard 一致
 						.accessDeniedHandler((request, response, ex) -> {
 							request.setAttribute(ApiLoggingInterceptor.SKIP_ATTRIBUTE, Boolean.TRUE);
