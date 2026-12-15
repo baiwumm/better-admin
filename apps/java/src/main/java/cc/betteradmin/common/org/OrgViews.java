@@ -3,6 +3,7 @@ package cc.betteradmin.common.org;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -81,7 +82,12 @@ public class OrgViews {
 
 	/** 收集组织及其全部下级组织 ID（未删除；递归 CTE）。 */
 	public List<String> collectDeptSubtreeIds(String deptId) {
-		return dsl.resultQuery("""
+		return collectDeptSubtreeIds(deptId, dsl);
+	}
+
+	/** 事务内版本：同源连接上下文（公告通知写入必须读到未提交的范围行）。 */
+	public List<String> collectDeptSubtreeIds(String deptId, DSLContext ctx) {
+		return ctx.resultQuery("""
 				WITH RECURSIVE dept_tree AS (
 				  SELECT id FROM depts WHERE id = ? AND deleted_at IS NULL
 				  UNION ALL
@@ -91,6 +97,104 @@ public class OrgViews {
 				)
 				SELECT id FROM dept_tree
 				""", deptId).fetchInto(String.class);
+	}
+
+	/** 公告发布范围输入（scopeType：dept / post / user）。 */
+	public record ScopeInput(String scopeType, String targetId) {
+	}
+
+	/**
+	 * 校验公告发布范围目标：dept / post / user 三类目标须存在（未删除），
+	 * 无效时抛 400 VALIDATION_ERROR（与 Nest 的 assertScopeTargets 同口径）。
+	 */
+	public void assertScopeTargets(List<ScopeInput> scopes) {
+		if (scopes == null || scopes.isEmpty()) {
+			return;
+		}
+		List<String> invalid = new ArrayList<>();
+		List<String> deptIds = scopes.stream().filter(s -> "dept".equals(s.scopeType()))
+				.map(ScopeInput::targetId).toList();
+		List<String> postIds = scopes.stream().filter(s -> "post".equals(s.scopeType()))
+				.map(ScopeInput::targetId).toList();
+		List<String> userIds = scopes.stream().filter(s -> "user".equals(s.scopeType()))
+				.map(ScopeInput::targetId).toList();
+
+		if (!deptIds.isEmpty()) {
+			Set<String> valid = new HashSet<>(dsl.select(DEPTS.ID).from(DEPTS)
+					.where(DEPTS.DELETED_AT.isNull().and(DEPTS.ID.in(deptIds))).fetch(DEPTS.ID));
+			for (String id : deptIds) {
+				if (!valid.contains(id)) {
+					invalid.add("组织:" + id);
+				}
+			}
+		}
+		if (!postIds.isEmpty()) {
+			Set<String> valid = new HashSet<>(dsl.select(POSTS.ID).from(POSTS)
+					.where(POSTS.DELETED_AT.isNull().and(POSTS.ID.in(postIds))).fetch(POSTS.ID));
+			for (String id : postIds) {
+				if (!valid.contains(id)) {
+					invalid.add("岗位:" + id);
+				}
+			}
+		}
+		if (!userIds.isEmpty()) {
+			Set<String> valid = new HashSet<>(dsl.select(USERS.ID).from(USERS)
+					.where(USERS.DELETED_AT.isNull().and(USERS.ID.in(userIds))).fetch(USERS.ID));
+			for (String id : userIds) {
+				if (!valid.contains(id)) {
+					invalid.add("人员:" + id);
+				}
+			}
+		}
+		if (!invalid.isEmpty()) {
+			throw new BusinessException(400, "VALIDATION_ERROR", "发布范围目标不存在: " + String.join(", ", invalid));
+		}
+	}
+
+	/**
+	 * 解析公告发布范围内的全部用户 ID（三粒度并集去重，仅未删除用户）：
+	 * dept 递归子树用户 + post 关联用户 + user 直接指定用户。用于可见性校验、
+	 * 范围总人数统计与新公告通知写入（可传事务 ctx 读到未提交范围行）。
+	 */
+	public List<String> resolveScopeUserIds(List<ScopeInput> scopes) {
+		return resolveScopeUserIds(scopes, dsl);
+	}
+
+	public List<String> resolveScopeUserIds(List<ScopeInput> scopes, DSLContext ctx) {
+		LinkedHashSet<String> collected = new LinkedHashSet<>();
+		if (scopes == null || scopes.isEmpty()) {
+			return new ArrayList<>(collected);
+		}
+		List<String> deptIds = scopes.stream().filter(s -> "dept".equals(s.scopeType()))
+				.map(ScopeInput::targetId).toList();
+		List<String> postIds = scopes.stream().filter(s -> "post".equals(s.scopeType()))
+				.map(ScopeInput::targetId).toList();
+		List<String> userIds = scopes.stream().filter(s -> "user".equals(s.scopeType()))
+				.map(ScopeInput::targetId).toList();
+
+		if (!deptIds.isEmpty()) {
+			Set<String> subtreeIds = new LinkedHashSet<>();
+			for (String deptId : deptIds) {
+				subtreeIds.addAll(collectDeptSubtreeIds(deptId, ctx));
+			}
+			if (!subtreeIds.isEmpty()) {
+				collected.addAll(ctx.select(USERS.ID).from(USERS)
+						.where(USERS.DELETED_AT.isNull().and(USERS.DEPT_ID.in(subtreeIds)))
+						.fetch(USERS.ID));
+			}
+		}
+		if (!postIds.isEmpty()) {
+			collected.addAll(ctx.select(USERS.ID).from(USER_POSTS)
+					.join(USERS).on(USER_POSTS.USER_ID.eq(USERS.ID).and(USERS.DELETED_AT.isNull()))
+					.where(USER_POSTS.POST_ID.in(postIds))
+					.fetch(USERS.ID));
+		}
+		if (!userIds.isEmpty()) {
+			collected.addAll(ctx.select(USERS.ID).from(USERS)
+					.where(USERS.DELETED_AT.isNull().and(USERS.ID.in(userIds)))
+					.fetch(USERS.ID));
+		}
+		return new ArrayList<>(collected);
 	}
 
 	/** 用户在职判定 SQL 片段（未删除且未离职；employment_status NULL 视为在职）。 */

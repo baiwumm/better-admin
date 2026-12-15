@@ -46,7 +46,10 @@ public class DemoModeFilter extends OncePerRequestFilter {
 		String method = request.getMethod().toUpperCase();
 		// 只读与预检方法不在拦截语义内；路径需剥掉 context-path（/api）再比对白名单
 		String path = request.getRequestURI().substring(request.getContextPath().length());
-		if (!List.of("GET", "HEAD", "OPTIONS").contains(method) && !DEMO_ALLOWED_PATHS.contains(path)) {
+		boolean allowed = DEMO_ALLOWED_PATHS.contains(path)
+				|| ("POST".equals(method)
+						&& ("/notifications/read-all".equals(path) || path.matches("/notifications/[^/]+/read")));
+		if (!List.of("GET", "HEAD", "OPTIONS").contains(method) && !allowed) {
 			response.setStatus(403);
 			response.setContentType(MediaType.APPLICATION_JSON_VALUE);
 			response.setCharacterEncoding(StandardCharsets.UTF_8.name());

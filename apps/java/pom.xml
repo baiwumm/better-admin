@@ -10,7 +10,7 @@
 	</parent>
 	<groupId>cc.betteradmin</groupId>
 	<artifactId>better-admin-java</artifactId>
-	<version>0.0.1-SNAPSHOT</version>
+	<version>1.2.4</version>
 	<name>better-admin-java</name>
 	<description>Better Admin Java backend</description>
 	<url/>
@@ -167,6 +167,7 @@
 								<useTags>true</useTags>
 								<useBeanValidation>true</useBeanValidation>
 								<openApiNullable>false</openApiNullable>
+								<containerDefaultToNull>true</containerDefaultToNull>
 								<documentationProvider>none</documentationProvider>
 								<apiPackage>cc.betteradmin.api</apiPackage>
 								<modelPackage>cc.betteradmin.model</modelPackage>
