@@ -73,6 +73,17 @@ updates:
         patterns:
           - "*"
 
+  - package-ecosystem: npm
+    directory: /apps/svelte
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    groups:
+      security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+
   # Java 端 Maven 项目（仅安全更新；Spring Boot / jOOQ / 驱动版本见 apps/java/pom.xml）
   - package-ecosystem: maven
     directory: /apps/java

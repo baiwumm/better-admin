@@ -1,0 +1,77 @@
+import ArrowUp10 from '@lucide/svelte/icons/arrow-up-1-0';
+import Atom from '@lucide/svelte/icons/atom';
+import BellRing from '@lucide/svelte/icons/bell-ring';
+import BookText from '@lucide/svelte/icons/book-text';
+import BookUser from '@lucide/svelte/icons/book-user';
+import Briefcase from '@lucide/svelte/icons/briefcase';
+import Building2 from '@lucide/svelte/icons/building-2';
+import CalendarDays from '@lucide/svelte/icons/calendar-days';
+import CircleAlert from '@lucide/svelte/icons/circle-alert';
+import FlaskConical from '@lucide/svelte/icons/flask-conical';
+import GitFork from '@lucide/svelte/icons/git-fork';
+import Grid2x2 from '@lucide/svelte/icons/grid-2x2';
+import Hash from '@lucide/svelte/icons/hash';
+import IdCard from '@lucide/svelte/icons/id-card';
+import KeyRound from '@lucide/svelte/icons/key-round';
+import LayoutDashboard from '@lucide/svelte/icons/layout-dashboard';
+import LoaderCircle from '@lucide/svelte/icons/loader-circle';
+import Megaphone from '@lucide/svelte/icons/megaphone';
+import Menu from '@lucide/svelte/icons/menu';
+import Network from '@lucide/svelte/icons/network';
+import Orbit from '@lucide/svelte/icons/orbit';
+import ScrollText from '@lucide/svelte/icons/scroll-text';
+import Settings2 from '@lucide/svelte/icons/settings-2';
+import Shield from '@lucide/svelte/icons/shield';
+import Sparkles from '@lucide/svelte/icons/sparkles';
+import SquareCode from '@lucide/svelte/icons/square-code';
+import SunMoon from '@lucide/svelte/icons/sun-moon';
+import Tally5 from '@lucide/svelte/icons/tally-5';
+import Users from '@lucide/svelte/icons/users';
+import Workflow from '@lucide/svelte/icons/workflow';
+import type { Component } from 'svelte';
+
+type IconComponent = Component<{ class?: string }>;
+
+/**
+ * 菜单图标名（lucide kebab-case）→ 组件映射。
+ * 只登记种子菜单与菜单管理图标选择器用到的图标，避免整包引入 lucide。
+ */
+export const MENU_ICON_MAP: Record<string, IconComponent> = {
+	'arrow-up-1-0': ArrowUp10,
+	atom: Atom,
+	'bell-ring': BellRing,
+	'book-text': BookText,
+	'book-user': BookUser,
+	briefcase: Briefcase,
+	'building-2': Building2,
+	'calendar-days': CalendarDays,
+	'flask-conical': FlaskConical,
+	'git-fork': GitFork,
+	'grid-2x2': Grid2x2,
+	hash: Hash,
+	'id-card': IdCard,
+	'key-round': KeyRound,
+	'layout-dashboard': LayoutDashboard,
+	'loader-circle': LoaderCircle,
+	megaphone: Megaphone,
+	menu: Menu,
+	network: Network,
+	orbit: Orbit,
+	'scroll-text': ScrollText,
+	'settings-2': Settings2,
+	shield: Shield,
+	sparkles: Sparkles,
+	'square-code': SquareCode,
+	'sun-moon': SunMoon,
+	'tally-5': Tally5,
+	users: Users,
+	workflow: Workflow
+};
+
+/** 菜单图标选择器可选图标清单（按字母序，供菜单管理表单使用）。 */
+export const MENU_ICON_OPTIONS = Object.keys(MENU_ICON_MAP).sort();
+
+/** 按名称取菜单图标组件；未知名称回退 CircleAlert。 */
+export function getMenuIcon(name: string | null | undefined): IconComponent {
+	return (name && MENU_ICON_MAP[name]) || CircleAlert;
+}

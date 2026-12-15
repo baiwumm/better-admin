@@ -120,6 +120,25 @@ jobs:
           - app: nuxt
             pnpm: 12.3.4
             step: check:api-types
+          # ---- Svelte（packageManager 钉 pnpm 12.3.4）----
+          - app: svelte
+            pnpm: 12.3.4
+            step: lint
+          - app: svelte
+            pnpm: 12.3.4
+            step: check-locales
+          - app: svelte
+            pnpm: 12.3.4
+            step: check:api-types
+          - app: svelte
+            pnpm: 12.3.4
+            step: typecheck
+          - app: svelte
+            pnpm: 12.3.4
+            step: test
+          - app: svelte
+            pnpm: 12.3.4
+            step: build
           # ---- NestJS（lint / build 入矩阵；e2e 见独立 job）----
           - app: nest
             pnpm: 11
@@ -640,7 +659,7 @@ jobs:
         if: failure()
         run: tail -n 100 /tmp/contract-logs/*.log
 
-  # 分支保护的必需检查只认固定名字：矩阵 job 名带 app/step 变量（26 个组合），
+  # 分支保护的必需检查只认固定名字：矩阵 job 名带 app/step 变量（32 个组合），
   # 逐个登记会在每次增删组合时漏配。用聚合 job 把「矩阵全绿 + e2e 全绿 +
   # 契约测试全绿 + Java 构建测试全绿」收成单个必需状态（ruleset 只要求名为 gate 的这一项检查）。
   gate:
