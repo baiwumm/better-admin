@@ -1,5 +1,6 @@
 /**
- * 版本同步脚本：把根 package.json 的 version 分发到各子项目 package.json。
+ * 版本同步脚本：把根 package.json 的 version 分发到各子项目 package.json 与
+ * Java 端 pom.xml（项目自身 version，不碰 parent / 依赖版本）。
  *
  * 版本约定（见 AGENTS.md §15）：根 package.json 是产品级版本的唯一真源，
  * 各子项目（同一产品的多套实现 + 后端）在同一 release 内与根保持一致。
@@ -38,22 +39,55 @@ let unchanged = 0;
 for (const dir of SUB_PROJECTS) {
   const pkgPath = path.join(rootDir, dir, "package.json");
 
-  if (!existsSync(pkgPath)) continue;
+  if (existsSync(pkgPath)) {
+    const pkg = JSON.parse(readFileSync(pkgPath, "utf8"));
 
-  const pkg = JSON.parse(readFileSync(pkgPath, "utf8"));
+    if (pkg.version === version) {
+      unchanged += 1;
 
-  if (pkg.version === version) {
+      continue;
+    }
+
+    const previous = pkg.version ?? "(缺失)";
+
+    pkg.version = version;
+    writeFileSync(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`);
+    updated += 1;
+    console.log(`${dir}: ${previous} -> ${version}`);
+  }
+
+  // Java 端 Maven 项目：只改「项目自身」的 version（位于 </parent> 之后的第一处
+  // <version>，即 artifactId better-admin-java 的版本），不碰 parent / 依赖版本。
+  const pomPath = path.join(rootDir, dir, "pom.xml");
+
+  if (!existsSync(pomPath)) continue;
+
+  const pom = readFileSync(pomPath, "utf8");
+  const parentEnd = pom.indexOf("</parent>");
+  const searchStart = parentEnd >= 0 ? parentEnd + "</parent>".length : 0;
+  const head = pom.slice(0, searchStart);
+  const tail = pom.slice(searchStart);
+  const versionMatch = tail.match(/<version>([^<]+)<\/version>/);
+
+  if (!versionMatch) {
+    console.warn(`${dir}/pom.xml 未找到项目 <version>，跳过`);
+    continue;
+  }
+
+  if (versionMatch[1] === version) {
     unchanged += 1;
 
     continue;
   }
 
-  const previous = pkg.version ?? "(缺失)";
+  const previous = versionMatch[1];
 
-  pkg.version = version;
-  writeFileSync(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`);
+  writeFileSync(
+    pomPath,
+    head + tail.replace(/<version>[^<]+<\/version>/, `<version>${version}</version>`),
+  );
   updated += 1;
-  console.log(`${dir}: ${previous} -> ${version}`);
+  console.log(`${dir}/pom.xml: ${previous} -> ${version}`);
 }
 
 console.log(

@@ -1,0 +1,8 @@
+{
+  "secret": "b0-interop-test-secret-0123456789abcdef",
+  "access": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyX2IwX2ludGVyb3AiLCJ1c2VybmFtZSI6ImludGVyb3AiLCJ2ZXIiOjAsInR5cGUiOiJhY2Nlc3MiLCJpYXQiOjE3OTcyNDU3MTYsImV4cCI6MjExMjYwNTcxNn0.5b4x2w8bQ5_tdzb5eP49-c-OReWzxFdvuZaIRu1BRGk",
+  "refresh": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyX2IwX2ludGVyb3AiLCJ1c2VybmFtZSI6ImludGVyb3AiLCJ2ZXIiOjAsInR5cGUiOiJyZWZyZXNoIiwianRpIjoianRpX2IwX2ludGVyb3AiLCJpYXQiOjE3OTcyNDU3MTYsImV4cCI6MjExMjYwNTcxNn0.dHJg947e8OLvjZBSKA91Ocr_KVNqXo-7pSxQpgLK1qE",
+  "password": "B0-interop-2026!",
+  "hash": "$2b$10$uIpCkIqc8ayujhStckdS3urs2UIaAKRDyhgn4cMWOvDPRnEXJX5Iy",
+  "alg": "HS256"
+}

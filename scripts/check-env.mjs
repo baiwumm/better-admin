@@ -41,6 +41,20 @@ const APPS = {
       "NUXT_PUBLIC_API_BASE_URL",
     ],
   },
+  // Java 端（Spring Boot + jOOQ，只交付代码不部署）：DATABASE_URL 为 JDBC URL 形式
+  // （Infisical /java 路径，端口 5432）；JWT_REFRESH_SECRET 留空回退，不作必需项。
+  java: {
+    required: ["DATABASE_URL", "JWT_SECRET"],
+    optional: [
+      "SUPABASE_URL",
+      "SUPABASE_SECRET_KEY",
+      "DEMO_MODE",
+      "PORT",
+      "LOG_API_ENABLED",
+      "THROTTLE_ENABLED",
+      "CORS_ORIGINS",
+    ],
+  },
 };
 
 const app = process.argv[2];

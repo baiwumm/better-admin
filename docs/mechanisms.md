@@ -1,9 +1,9 @@
-# 机制沉淀：跨端与框架行为的实测结论（§0-§52）
+# 机制沉淀：跨端与框架行为的实测结论（§0-§58）
 
 > 本文沉淀高频疑问的机制结论，供开发与排查快速查阅。
 > 相关设计文档：`apps/nest/docs/database-design.md`（§1.1 超管全量位、§1.5 菜单可见性）、
 > `docs/progress.md`（keepAlive 路由缓存 + 过渡动画重构条目）、`apps/nest/openapi/openapi.yaml`（API Contract）。
-> 持续追加（最新：§52，2026-12-04）；各条按当时代码实现梳理，一律以代码为准。
+> 持续追加（最新：§58，2026-12-15）；各条按当时代码实现梳理，一律以代码为准。
 
 ---
 
@@ -1306,3 +1306,31 @@ beUI（<https://beui.dev>）是 shadcn registry，取用的是**逐字源码**�
 - **「排序参数真的生效」要用「逆序判据」，不要用 JS 的 `sort()` 直接比对**：PostgreSQL 的排序走数据库 collation，JS 的 `Array#sort` 按 UTF-16 code unit，含标点（`_`）或非 ASCII 字符串时两者可能不一致。唯一列下 `order=asc` 结果取逆序应恰等于 `order=desc`——这个判据与 collation 无关，也不依赖具体值序；断言前要求 `pagination.total <= pageSize`，否则分页会破坏逆序关系。
 - **未实现路径的平台响应形态不同（X4 的判据依据）**：Next 对未知 `/api/health` 返回 404 HTML；**Nuxt 的 SPA 兜底返回 200 + 应用外壳 HTML**（不是 404）。因此「两端没有实现 /health」的判据不能写状态码 404，只能写「响应不是 JSON」（实现了必返回 `application/json` + `{ data }`），状态码接受 200 / 404 两种实测形态。2026-12-13 由契约套件实测确认。
 - **`openapi-typescript` 7 会为 query 参数生成 JSDoc**：契约里给参数补 `description` 会改变四端 `api-types.generated.ts`（纯注释，类型不变），必须重跑 `gen:api-types` 并提交，否则 CI 的 `check:api-types` 必红；另外 OpenAPI 3.0 的 `example` 与 `examples` 互斥——把单值 `example` 改成命名 `examples` 后，生成物里原有的 `@example` JSDoc 会消失（换来的是多个错误码可被机器读取）。
+
+## 57. jOOQ DDLDatabase 解析 Drizzle 迁移的坑与转译方案（Java 端 B0，2026-12-14）
+
+- **jOOQ 3.21.9 的 DDLDatabase 没有 `translation` 属性**：部分文档 / 博客提到的「解析前替换」属性在该版本不存在（反编译属性清单只有 scripts / sql / encoding / sort / defaultNameCase / parseIgnoreComments / parseIgnoreCommentStart / Stop / logExecutedQueries / logExecutionResults）。转译必须自己做——`apps/java` 用 maven-antrun-plugin 把 `apps/nest/drizzle/*.sql` 拷贝到 `target/ddl-input/` 做正则替换，jOOQ 指向转译产物；不要直接引 Nest 目录（要保留迁移真源单向引用的同时避免写出无法插值的路径）。
+- **H2 的 `text` 即 CLOB，主键无法建索引**：本项目 17 张表主键全是 `text`（nanoid 21 位），DDLDatabase 直接解析必炸 `Feature not supported: Index on column "id" CHARACTER LARGE OBJECT`。转译 `text → varchar`（其中 `text[] → varchar array` 必须先替换）后 17 表全绿；`jsonb → varchar`（H2 无 jsonb），生成类里列类型为 `String`，JSONB 的对象序列化在 B1 的 Java 层用 jackson 处理。
+- **H2 默认 schema 是大写 `PUBLIC`**：迁移里写死的 `"public".` 限定（带引号、小写）匹配不上，报 `Table "menus" not found`；转译剥掉 `"public".` 即可——表本来都在 public schema，语义不变，jOOQ 生成类的 schema 引用仍正确。
+- **jooq-codegen-maven 的嵌套 `<property><value>` 不做 Maven `${}` 插值**（第三方 JAXB 配置树）：`${project.basedir}` 字面量传进去导致文件匹配 0 命中且**无任何报错**（只显示 Tables fetched: 0）。`scripts` 用相对路径 `target/ddl-input/*.sql` 可用（Maven 进程 cwd = 模块目录，CI 与本机一致）；`sort=semanticVersioning` 本就是默认值（字节码 `getProperty("sort", "semantic")`），drizzle 的 `0000_xxx.sql` 数字前缀可正确排序；`--> statement-breakpoint` 是行注释、按 `;` 分语句不受影响；部分唯一索引（`WHERE … IS NULL`）与 `USING btree` H2 2.4.240 都能解析。
+- **@nestjs/jwt 的 `JwtService` 可脱离 Nest DI 使用**：`new JwtService({ secret })` 即可 sign / verify（默认 HS256），跨栈互认脚本无需起 Nest 应用。注意 `jsonwebtoken` 不是 apps/nest 的直接依赖（pnpm 严格 node_modules），跨包脚本要用 `@nestjs/jwt` 入口或 `createRequire` 指到 `.pnpm` 内部路径。
+- **jjwt 0.13.0 的 HMAC 弱密钥检查**：签名密钥 < 32 字节抛 `WeakKeyException`（jsonwebtoken 无此检查）——互认测试用的 secret 必须 ≥ 32 字节。互认结论：HS256 载荷（`sub` / `username` / `ver` / `type`，refresh 多 `jti`）与 bcrypt(cost 10) 双向互认全绿，方向 1 固化为 `apps/java` 的 `TokenInteropTest`（夹具由 Nest 真实 `JwtService` + bcrypt 生成、入库），方向 2 当次实测通过（2026-12-14）。
+
+
+## 58. Java 端与 Nest 行为对齐的框架侧实测结论（Java 端 B1–B5，2026-12-15）
+
+- **jjwt 0.13 的 HS256 弱密钥校验在 `compact()` 时触发，绕不过**：即使 `new SecretKeySpec(bytes, "HmacSHA256")` 直建密钥，`signWith` + `compact()` 仍按 RFC 7518 抛 `SignatureException: The signing key's size is 168 bits which is not secure enough for the HS256 algorithm`。Nest 的 jsonwebtoken 对密钥长度无下限，契约测试环境 `JWT_SECRET=contract-suite-secret`（21 字节 = 168 位）会让 Java 所有签发令牌的接口 500。解法：`JwtService` 用 JDK `Mac(HmacSHA256)` + Jackson 手写 HS256（短密钥按 RFC 2104 零填充，与 Node crypto 一致），jjwt 仅保留在 `TokenInteropTest` 校验 B0 夹具。
+- **Spring MVC 会继承契约生成接口上的参数注解**：控制器实现 `*Api` 接口时，即使实现方法不写 `@Valid`，接口参数上的 `@Valid` 仍生效（`@RequestPart` 等绑定同理）。叠加 openapi-generator 默认把可选容器字段初始化为空数组（`tags = new ArrayList<>()`），`PUT /notices/{id}` 只传 `{isTop: true}` 时 `NoticeUpdateRequest.scopeTargets` 空数组触发契约 `@Size(min=1)` → 400。解法：pom 打开 `<containerDefaultToNull>true</containerDefaultToNull>`（可选容器缺省为 null，空值约束对 null 放行），响应列表字段由服务显式赋值。
+- **生成模型无法表达 absent 与显式 null 的差异**：`PUT /account/profile`、`PUT /notices/{id}`、`PUT /users/{id}`、`PUT /roles/{id}`、`PUT /menus/{id}`、`PUT /dict/types/{code}`、`PUT /dict/items/{id}`、`PUT /org/depts/{id}` 与 `POST /users`、`POST /notices` 需要 presence / 原值校验。`JsonBodyCaptureFilter` 包 `ContentCachingRequestWrapper(request, 100*1024)`（Spring 7 必须传缓存上限，单参构造已移除），Jackson 读完后从缓存字节重读原始键集合（`RequestBodies.currentJson()` / `has()`），服务层按 `present ? dto值 : existing值` 赋有效值；可空枚举 `fromValue` 对未知值返回 null 与缺省不可区分，按原始 JSON 校验（`validateNullableEnumField`）。`AccountProfilePrefixAdvice`（`RequestBodyAdvice`）在 Bean Validation 之前剥离 website/githubUsername/xUsername 的 URL 前缀，否则生成模型的 `@Size` 会先误杀带前缀输入（服务层再剥一次幂等）。
+- **jOOQ plain SQL 的 `OffsetDateTime` 绑定会被当 varchar 发送**：`dsl.resultQuery("... created_at >= ?", OffsetDateTime)` 在 PostgreSQL 报 `operator does not exist: timestamp with time zone >= character varying`；涉及 `timestamptz` 条件的查询改用类型化 DSL（`COL.ge(offsetDateTime)`）。
+- **契约 `Notice.content` 可选但不可空，而 Nest 列表用 `undefined` 省略键**：Java 默认序列化 null 字段会多出 `"content":null` 被契约 schema（`additionalProperties:false` + 非 nullable）拒绝。用 Jackson Mixin 只对该字段 `@JsonInclude(NON_NULL)`（`NoticeJsonConfig`），不影响同模型其他 nullable 必返键。
+- **Spring `ThreadPoolTaskScheduler` 的周期任务会拖住测试 JVM 退出**：默认非守护线程且 `ScheduledThreadPoolExecutor` 的 `shutdown()` 仍继续执行周期任务，`@SpringBootTest` 缓存上下文不主动关闭时 Surefire 要等 30s 强杀。配置 `setDaemon(true)` + `setRemoveOnCancelPolicy(true)` + `setContinueExistingPeriodicTasksAfterShutdownPolicy(false)` + `setExecuteExistingDelayedTasksAfterShutdownPolicy(false)` 后退出恢复即时；生产侧优雅停机由 `server.shutdown=graceful` 承担。
+- **Vitest 默认 sequencer 按历史结果排序**：某文件上次失败则下次优先跑（同缓存目录复跑时 `zz-coverage.spec.ts` 会跑到最前而误报覆盖缺口）；CI 全新检出按文件体积降序（最大先跑、`zz-` 最小最后），首次运行口径正常，本机复跑前清理 `node_modules/.vite` 等缓存即可。
+
+**阶段二验收修复补充（2026-12-15）**：
+
+- **Spring 侧复刻 Express/Nest 横切行为的四处反直觉点**：① Spring 默认 `DefaultCorsProcessor` 对拒绝来源与预检会 403、允许预检默认 200，须在安全链之前用自定义 servlet 过滤器处理 CORS（拒绝来源预检 204 无 Allow-Origin、拒绝来源普通请求继续 200）；② 路由大小写不敏感要同时处理 MVC `PathPatternParser#setCaseSensitive(false)` 与 Security `permitAll` 匹配（自定义 `RequestMatcher`），尾斜杠要在 `HIGHEST_PRECEDENCE` servlet 过滤器重写 `getRequestURI`，`HttpRequestMethodNotSupportedException` 默认会被 `Exception.class` 兜底成 500 需显式映射 404；③ 方法级 `@PreAuthorize` 在 `HandlerInterceptor.preHandle` 之后拒绝，且 rethrow 给 `ExceptionTranslationFilter` 时 `triggerAfterCompletion` 先于 `accessDeniedHandler` 运行——API 日志拦截器需同时检查抛出的 `AccessDeniedException` 与入口点/拒绝处理器写入的 skip 属性，安全入口点 401/403 自身要显式写 error 日志；④ Spring Security 默认 headers 会追加 `Cache-Control/Pragma/Expires` 并写 `X-Frame-Options: DENY`，需 `.headers(h -> h.cacheControl(disable).frameOptions(sameOrigin))` 才能与 Nest/helmet 一致。
+- **Jackson 3 标量宽松转换收紧**：默认会把数字/布尔转成字符串、字符串转布尔、浮点截断成整数；需 `withCoercionConfig(LogicalType.Textual/Boolean, …)` + `withCoercionConfig(String.class, …)`（容器元素）+ `disable(ACCEPT_FLOAT_AS_INT)`，失败经 `HttpMessageNotReadableException` 统一 400 VALIDATION_ERROR。**不要对 Integer/Float 禁止 String/EmptyString 转换**：Nest 对象 DTO 有 `@Type(() => Number)`（roles/menus/dict items/org depts 的 sort 等），`"5"` / `""` 会被 class-transformer 转为 5 / 0 后通过校验，过度收紧会让合法请求 400；`"abc"` 与浮点截断仍应 400。
+- **无令牌访问未匹配路由的 401/404 分界**：Spring Security 的 `anyRequest().authenticated()` 在 MVC 路由匹配之前执行，无令牌访问未知路径会得到 401，而 Nest 未匹配路由不经过任何守卫直接 404。需在 401 `authenticationEntryPoint` 中先用 `RequestMappingHandlerMapping#getHandler` 判断是否命中 `HandlerMethod`（路径大小写不敏感由 MVC parser、尾斜杠由前置过滤规范化）：未命中则按 404 `NOT_FOUND` 响应并写 error 日志（不写 api 日志），已知受保护路由才 401；`/Auth/Me` 等大小写变体仍视为已知路由。
+- **chunked 请求体限制**：`getContentLengthLong()` 对 `Transfer-Encoding: chunked` 返回 -1，只比较 Content-Length 会绕过 100KB 上限；需按流读取最多 MAX+1 字节并用可重复读包装分发。
+- **Nest 缺陷不复刻（登记不修）**：JSON >100KB Nest 返回 500 而 Java 413；Nest 对显式 null/非法输入触发的 500（`PUT /notices/{id} scopeTargets:null`、`PUT /account/profile tags:null`、用户 `entryDate:"2026-02-30"`、avatar part 名写错、`PUT /org/posts/{id} rank:null`）Java 返回 400；`PUT /org/posts/{id} deptId:null` Nest 400 / Java 保持；契约 optional 响应键与 `readRate` 数值形态、`page=3000000000` 溢出、`PUT /account/profile` 空体/无 Content-Type 等差异为已登记故意保留项（完整清单见 `docs/progress.md` 阶段二验收修复条目）。

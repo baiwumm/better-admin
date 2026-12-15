@@ -1,0 +1,51 @@
+# Better Admin Java 端配置。键名对齐 Nest（apps/nest/src/config/env.ts 与 .env.example），
+# 真实值一律来自环境变量（AGENTS §9），本文件只留结构与默认值。
+server:
+  port: ${PORT:3000}
+  # 优雅停机：收到 SIGTERM 先停止接收新请求并等在途请求完成（对齐 Nest enableShutdownHooks）
+  shutdown: graceful
+  # 全局前缀 /api（openapi.yaml servers 自带 /api，paths 不含）
+  servlet:
+    context-path: /api
+  # 与 Nest 对齐：JSON 请求体上限 100kb（对齐清单第 8 项）
+  max-http-request-header-size: 16KB
+spring:
+  application:
+    name: better-admin-java
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  datasource:
+    # DATABASE_URL 为 jdbc:postgresql:// 形式（Nest 侧是 postgresql://，消费端格式差异）；
+    # sslmode 由连接串自带（CI 容器 ?sslmode=require，本地可不带）
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/better_admin}
+    hikari:
+      # 与 Nest pg Pool 对齐：max 10、连接超时 10s、空闲回收 30s
+      maximum-pool-size: 10
+      connection-timeout: 10000
+      idle-timeout: 30000
+      keepalive-time: 10000
+  # jOOQ 运行期定制（renderSchema=false 等）见 cc.betteradmin.config.JooqConfig：
+  # Boot 4 的 spring.jooq.settings 走 JAXB 解析而 Boot 不再自带 JAXB 实现，故用
+  # DefaultConfigurationCustomizer 直接改 DefaultConfiguration 的 Settings
+  servlet:
+    multipart:
+      # 头像上传上限 2MB（对齐 Nest multer limits.fileSize，超限 413 AVATAR_FILE_TOO_LARGE）
+      max-file-size: 2MB
+      max-request-size: 3MB
+  mvc:
+    # 与服务端优雅停机配合（B5 定时任务无关）
+    log-resolved-exception: false
+
+# 应用自身配置（EnvConfig 消费，见 cc.betteradmin.config）
+better-admin:
+  jwt-secret: ${JWT_SECRET:}
+  jwt-refresh-secret: ${JWT_REFRESH_SECRET:}
+  jwt-expires-in: ${JWT_EXPIRES_IN:1h}
+  refresh-expires-in: ${REFRESH_EXPIRES_IN:30d}
+  refresh-expires-in-short: ${REFRESH_EXPIRES_IN_SHORT:1d}
+  demo-mode: ${DEMO_MODE:false}
+  throttle-enabled: ${THROTTLE_ENABLED:true}
+  log-api-enabled: ${LOG_API_ENABLED:true}
+  log-api-skip-get: ${LOG_API_SKIP_GET:false}
+  log-error-enabled: ${LOG_ERROR_ENABLED:true}
+  cors-origins: ${CORS_ORIGINS:}

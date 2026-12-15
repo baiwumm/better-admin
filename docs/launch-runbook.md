@@ -365,6 +365,7 @@ CONTRACT_USER=admin CONTRACT_PASSWORD="$(grep -m1 '^CONTRACT_PASSWORD=' ../nest/
 ```
 
 - 即台账既定的「双端契约冒烟上线后全量跑」：openapi v1.14.10 全部只读 GET（31 步）对**线上地址**做结构 diff。
+- **Java 端不参与线上冒烟**：只交付代码、不部署无线上地址；其契约一致性由 CI `java` job 对 Java 实例跑 `tests/contract` 全量契约套件（77/77 操作 + 覆盖报告，2026-12-15 B1–B5 验收通过）。
 - 退出码 0 = 一致（`/permissions` label 中英文为已登记既有差异，自动放行）。
 - 结果记入下表：
 

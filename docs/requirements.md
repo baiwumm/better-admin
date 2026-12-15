@@ -42,7 +42,7 @@ Better Admin 是一个基于现代 Web 技术栈构建的全栈 Admin 系统。
 - Nuxt
 - Svelte（2026-12-13 决策新增，尚未实现；默认连接 NestJS API）
 
-同时提供独立的 NestJS 后端服务，为 React、Vue 和 Svelte 提供 API 支持；另有一个与 NestJS 平行的 **Java 后端**（2026-12-13 决策新增，尚未实现），实现同一份契约，只交付代码、不提供线上地址。
+同时提供独立的 NestJS 后端服务，为 React、Vue 和 Svelte 提供 API 支持；另有一个与 NestJS 平行的 **Java 后端**（2026-12-13 决策新增，2026-12-15 阶段二交付），实现同一份契约，只交付代码、不提供线上地址。
 
 ---
 
@@ -58,7 +58,7 @@ Better Admin 是一个基于现代 Web 技术栈构建的全栈 Admin 系统。
 | Nuxt | 全栈 | Nuxt Server / Nitro |
 | NestJS | 后端 API | PostgreSQL |
 | Svelte | 前端（规划中） | NestJS API |
-| Java | 后端 API（规划中，与 NestJS 平行；仅交付代码，不部署） | PostgreSQL |
+| Java | 后端 API（已交付，与 NestJS 平行；仅交付代码，不部署） | PostgreSQL |
 
 数据库统一使用：
 
@@ -276,7 +276,7 @@ PostgreSQL
 
 ---
 
-## 4.6 Java（规划中）
+## 4.6 Java（已交付）
 
 目录：
 
@@ -288,7 +288,7 @@ apps/java
 
 > 与 NestJS 平行的后端实现。
 
-Java 于 2026-12-13 决策新增，尚未实现。它用 Spring Boot 实现同一份 API Contract，不单独定义接口；数据访问层用 jOOQ（ADR 0007），表结构映射由代码生成、不手写，迁移仍只从 NestJS 端发起。契约、认证、RBAC、演示模式的约束与 NestJS 相同，功能与 NestJS 对齐，完成标准是契约一致性验证全绿。**Java 端只交付代码**：不部署、不提供线上地址，只在本地与 CI 中运行。
+Java 于 2026-12-13 决策新增，2026-12-15 完成阶段二交付（分支 `feat/java-backend`，B0–B5）。它用 Spring Boot + jOOQ 实现同一份 API Contract，不单独定义接口；数据访问层用 jOOQ（ADR 0007），表结构映射由代码生成、不手写，迁移仍只从 NestJS 端发起。契约、认证、RBAC、演示模式的约束与 NestJS 相同，功能与 NestJS 对齐，完成标准——框架无关契约测试 77/77 操作全绿（`tests/contract` Java 目标，CI `java` job）已达成；令牌、bcrypt 哈希与 Nest 双向互认。**Java 端只交付代码**：不部署、不提供线上地址，只在本地与 CI 中运行。
 
 数据流：
 
@@ -623,15 +623,15 @@ DELETE /api/users/:id
 
 API Contract 的唯一事实来源是 [`apps/nest/openapi/openapi.yaml`](../apps/nest/openapi/openapi.yaml)（Contract-First：先定契约再实现；当前 v1.14.10，48 条路径 / 77 个 path+method 操作）。
 
-- 四端（React / Vue / Next.js / Nuxt）与 NestJS 均以该文件为准：路径、方法、信封、错误码、分页结构逐字一致；
+- 四端（React / Vue / Next.js / Nuxt）、NestJS 与 Java 端均以该文件为准：路径、方法、信封、错误码、分页结构逐字一致；
 - 业务错误码（大写蛇形）统一登记在契约中，禁止散落各端实现；
-- 修改契约时必须评估四端 + NestJS 的影响并同步（见 `AGENTS.md` §6）。
+- 修改契约时必须评估四端 + NestJS + Java 端的影响并同步（见 `AGENTS.md` §6）。
 
 ---
 
 # 10. 业务功能
 
-核心业务模块与组织中心。各模块的实现状态见 `docs/feature-matrix.md`（当前 30 项，四端全部对齐；Svelte 端与 Java API 两列为规划中）。
+核心业务模块与组织中心。各模块的实现状态见 `docs/feature-matrix.md`（当前 30 项，四端全部对齐；Java API 列全部 ✅（阶段二交付）；Svelte 端规划中）。
 
 ## 10.1 用户管理
 
@@ -774,7 +774,7 @@ Auth
 
 NestJS 使用 Render 部署，API 域名见 §13 域名规划。
 
-与 NestJS 平行的 Java 后端（规划中）**不部署**：只交付代码，在本地与 CI 中运行，没有线上地址。
+与 NestJS 平行的 Java 后端（阶段二已交付）**不部署**：只交付代码，在本地与 CI 中运行，没有线上地址。
 
 ---
 
@@ -820,6 +820,8 @@ Supabase PostgreSQL。
 
 > zone `better-admin.cc` 托管在腾讯云 DNSPod，各端为明文 CNAME，前面没有代理层。
 
+> **Java 端不部署、无域名**：只交付代码，契约一致性由 CI `java` job 的契约测试保证（§4.6）。
+
 > **上线状态（2026-09-23）**：**六端已全部部署上线，域名全部生效**，线上即演示环境（Nest / Next / Nuxt `DEMO_MODE=true`）。全过程与环境变量见 [`launch-runbook.md`](launch-runbook.md)；上线状态细节以 `AGENTS.md` §17 为准。
 > **平台分工（现状）**：**React / Vue / 文档站在腾讯云 EdgeOne Makers**——React / Vue 为纯静态 SPA，2026-12-12 随项目域名由 `baiwumm.com` 迁至 `better-admin.cc` 时自 Vercel 迁入（更早于 2026-11-02 由 Cloudflare Workers 迁入 Vercel），SPA 深链回退由各端 `edgeone.json` 的 `rewrites` 提供；文档站为静态导出（2026-09-23 曾由 Vercel 改判至 Cloudflare Workers，后迁入 EdgeOne Makers；托管细节以控制台项目配置为准）。**Next / Nuxt 全栈一直在 Vercel**——服务端数据层走 `postgres.js` TCP 直连，Cloudflare Workers 运行时不支持（Hyperdrive 需付费且驱动兼容性存疑，重写数据层违反「行为不变」）。**NestJS** 留 **Render**，配合 UptimeRobot 每 5 分钟探活 `GET /api/health` 消除免费层冷启动。SPA 在浏览器直连 `api.better-admin.cc/api`（跨域 XHR），与托管平台无关——Nest CORS 白名单按域名维持。
 
@@ -849,7 +851,7 @@ React 作为 UI 基准。
 
 NestJS API 作为 React / Vue 的标准 API。
 
-Next.js / Nuxt.js 自己实现 Server API 时，也尽可能保持相同的 API Contract。Java 后端（规划中）实现同一份 API Contract，不单独定义接口。
+Next.js / Nuxt.js 自己实现 Server API 时，也尽可能保持相同的 API Contract。Java 后端实现同一份 API Contract，不单独定义接口。
 
 ---
 
@@ -939,7 +941,7 @@ Phase 7
 部署全部版本
 ```
 
-Phase 1-7 已全部完成。以下两个阶段于 2026-12-13 决策新增，**尚未开始**；Phase 8 之前先完成三项契约基建（框架无关的契约测试套件、契约类型从 openapi.yaml 生成、Playwright 跨端 GUI 冒烟），执行顺序与验收见 [`plan-java-svelte.md`](plan-java-svelte.md)：
+Phase 1-7 已全部完成。Phase 8-9 于 2026-12-13 决策新增；Phase 8 之前的三项契约基建（框架无关的契约测试套件、契约类型从 openapi.yaml 生成、Playwright 跨端 GUI 冒烟）已完成并合入 `main`。**Phase 8（Java 后端）已于 2026-12-15 在分支 `feat/java-backend` 完成 B0–B5（等验收合入），Phase 9（Svelte 前端）尚未开始**；执行顺序与验收见 [`plan-java-svelte.md`](plan-java-svelte.md)：
 
 ```text
 Phase 8
@@ -980,7 +982,7 @@ Better Admin
 ├── NestJS
     └── API Backend
 │
-└── Java（规划中）
+└── Java（已交付，仅交付代码）
     └── Spring Boot + jOOQ · API Backend
 ```
 
@@ -1017,7 +1019,7 @@ Better Admin 不仅是一个 Admin 模板，也不是对某个开源模板的简
 - React / Vue 技术对比
 - Next.js / Nuxt 全栈开发
 - NestJS 后端开发
-- Java / Spring Boot 后端开发（规划中）
+- Java / Spring Boot 后端开发（阶段二已交付）
 - Svelte / SvelteKit 前端开发（规划中）
 - Hero UI Design（项目级 Design Tokens 以其为参考基准）
 - PostgreSQL
@@ -1037,3 +1039,4 @@ Better Admin 不仅是一个 Admin 模板，也不是对某个开源模板的简
 | 2026-09-12 | 对齐实际业务：§10 补字典管理与组织中心全套、权限管理改只读口径、用户/角色模块按实际形态修正；§9 改契约事实陈述（openapi.yaml v1.9.0 唯一真源）；§7.3 补 Vue / Nuxt 的 UForm + Zod 方案；域名收敛 §13 单源、补官方文档站与「统一上线」状态标记；§15 补当前进度指针 |
 | 2026-12-13 | 扩栈决策落地（用户拍板）：§2 / §4 / §16 新增 Java 后端与 Svelte 前端（均规划中，ADR 0006）；§6 ORM 由「一律 Drizzle」改为 TypeScript 技术栈统一、Java 端用 jOOQ（ADR 0007）；§7.3 补 Svelte 组件库（shadcn-svelte）；§9 契约版本更正为 v1.14.6，§10 / §15 对齐数字更正为 30 项；§14 补两端的一致性要求；§15 追加 Phase 8 / 9（未开始） |
 | 2026-12-13 | 扩栈第二轮确认（用户拍板）：Svelte 端默认连接 NestJS API，线上域名 `svelte.better-admin.cc`（§2 / §4.7 / §13）；Java 端只交付代码、不部署、不提供线上地址，以契约一致性验证全绿为完成标准（§2 / §4.6 / §12.2）；三项契约基建获准先行，在 Phase 8 之前完成（§15），执行计划见 [`plan-java-svelte.md`](plan-java-svelte.md) |
+| 2026-12-15 | 阶段二 Java 后端交付（B0–B5，分支 `feat/java-backend`）：§4.6 现状改为已交付（契约测试 77/77 操作全绿、与 Nest 令牌 / 密码互认）；§2 / §9 / §10 / §12.2 / §14.3 / §15 / §16 / §17 的「Java 规划中」表述同步为已交付；Phase 9（Svelte）仍规划中未开始 |

@@ -1,5 +1,5 @@
 node_modules/
-.coverage-tmp/
+.coverage-tmp*/
 # 契约操作覆盖报告：由套件收尾时生成（CI 里随失败产物上传），不入库
 coverage-report.json
 test-results/

@@ -18,7 +18,7 @@ Better Admin 是用 **React、Vue、Next.js、Nuxt、NestJS** 分别实现的全
 
 ```text
 better-admin/
-├── apps/       # react（UI 基准）· vue · next · nuxt（两个独立全栈）· nest（API）· website（文档站，Next.js 静态导出）
+├── apps/       # react（UI 基准）· vue · next · nuxt（两个独立全栈）· nest（API）· java（平行后端，只交付代码）· website（文档站，Next.js 静态导出）
 ├── docs/       # 项目文档（§13）
 ├── assets/     # 跨端品牌资产真源 assets/logo/（ui-spec §19）
 ├── scripts/    # 仓库级脚本（sync-versions 等）
@@ -37,7 +37,7 @@ better-admin/
 | **Next.js** (`apps/next`) | 独立全栈，**不依赖 NestJS**；Hero UI 为主（§7.2） |
 | **Nuxt** (`apps/nuxt`) | 独立全栈，**不依赖 NestJS**；Nuxt UI v4（§21） |
 | **NestJS** (`apps/nest`) | 为 React / Vue 提供 REST API；NestJS + Drizzle ORM + PostgreSQL |
-| **Java** (`apps/java`，规划中) | 与 NestJS 平行的后端：实现同一 Contract，不单独定义接口；Spring Boot + jOOQ（表映射由代码生成，ADR 0007）；契约 / RBAC / 演示模式约束同 NestJS；**只交付代码、不部署、无线上地址**，完成标准是契约一致性验证全绿 |
+| **Java** (`apps/java`) | 与 NestJS 平行的后端：实现同一 Contract，不单独定义接口；Spring Boot + jOOQ（表映射由代码生成，ADR 0007）；契约 / RBAC / 演示模式约束同 NestJS；**只交付代码、不部署、无线上地址**，完成标准是契约一致性验证全绿（阶段二 B1–B5 已完成：77/77 操作契约测试全绿，等验收合入） |
 | **Svelte** (`apps/svelte`，规划中) | 纯前端，SvelteKit SPA 模式（关闭 SSR，不写服务端）；shadcn-svelte（§22）；默认经 NestJS API 访问数据（与 React / Vue 同列），线上域名 `svelte.better-admin.cc`；UI 基准与对齐口径同 Vue |
 
 详细职责、目录结构与数据流见 requirements.md §4。
@@ -51,9 +51,9 @@ better-admin/
 
 ## 6. API 架构
 
-- React / Vue 消费 **NestJS** REST API；Next.js / Nuxt 各自实现 Server API；Java 后端（规划中）是 NestJS 的平行实现，实现同一 Contract（ADR 0006）。
+- React / Vue 消费 **NestJS** REST API；Next.js / Nuxt 各自实现 Server API；Java 后端是 NestJS 的平行实现，实现同一 Contract（ADR 0006）。
 - **OpenAPI 是 API Contract 唯一事实来源**（`apps/nest/openapi/openapi.yaml`）：**先定义 Contract，再实现**；所有技术栈遵循同一 Contract，不得为实现方便自行修改。
-- 修改 Contract 必须先评估 **React、Vue、Next.js、Nuxt、NestJS** 五端影响（Svelte 端、Java 端建立后一并纳入）；契约 / Schema 变更先更新 openapi.yaml 与 `apps/nest/docs/database-design.md`，再动实现。
+- 修改 Contract 必须先评估 **React、Vue、Next.js、Nuxt、NestJS 五端影响**（Svelte 端、Java 端一并纳入）；契约 / Schema 变更先更新 openapi.yaml 与 `apps/nest/docs/database-design.md`，再动实现。
 
 ## 7. UI 一致性要求
 
@@ -70,9 +70,9 @@ better-admin/
 ## 9. 环境变量管理规范
 
 - **单一真源是 Infisical 项目 `better-admin`（环境 `prod`）**：本机不保留 `.env` / `.env.local`；各子项目仍提交 `.env.example` 作键名模板（不含真实值），**真实密钥（数据库连接串、JWT 密钥、OAuth Secret）严禁入库**，`.infisical.yaml` 亦不入库。
-- 需要密钥的只有 `apps/nest`、`apps/next`、`apps/nuxt`，各自带 `secrets:check` / `dev:secrets`（nest 为 `start:dev:secrets`）/ `build:secrets`；`apps/react`、`apps/vue`、`apps/website` 只有公开配置，照旧用各自 `.env.example` 的默认值。`db:*` 等一次性脚本无专属包装，用 `infisical run --env prod --path /shared --path /nest -- pnpm db:migrate` 直接注入。
-- 密钥按文件夹组织：`/shared` 放跨应用共用的 `JWT_*`、`REFRESH_EXPIRES_*`、`SUPABASE_URL`、`SUPABASE_SECRET_KEY`，`/nest`、`/next`、`/nuxt` 各自独有的键（含各自的 `DATABASE_URL`）；注入时以 `--path /shared --path /<app>` 叠加。⚠️ **`DATABASE_URL` 的端口差异是刻意的**：nest 用 `6543`（Supavisor 事务模式，请求结束即归还连接），next / nuxt 用 `5432`（会话模式，prepared statements 需要）；三份指向同一个 Supabase 库，**不要「统一」成同一端口**。
-- `JWT_REFRESH_SECRET` 刻意留空且不入库：代码把空串归一为「未设置」并回退 `JWT_SECRET`（`apps/nest/src/config/env.ts`、`apps/next/src/lib/server/auth/tokens.ts`）。
+- 需要密钥的是 `apps/nest`、`apps/next`、`apps/nuxt`、`apps/java`：前三个各自带 `secrets:check` / `dev:secrets`（nest 为 `start:dev:secrets`）/ `build:secrets`；`apps/java` 无 pnpm 包装脚本，`.env.example` 为键名模板，自检用 `infisical run --env prod --path /shared --path /java -- node ../../scripts/check-env.mjs java`（在 `apps/java` 目录）。`apps/react`、`apps/vue`、`apps/website` 只有公开配置，照旧用各自 `.env.example` 的默认值。`db:*` 等一次性脚本无专属包装，用 `infisical run --env prod --path /shared --path /nest -- pnpm db:migrate` 直接注入。
+- 密钥按文件夹组织：`/shared` 放跨应用共用的 `JWT_*`、`REFRESH_EXPIRES_*`、`SUPABASE_URL`、`SUPABASE_SECRET_KEY`，`/nest`、`/next`、`/nuxt`、`/java` 各自独有的键（含各自的 `DATABASE_URL`）；注入时以 `--path /shared --path /<app>` 叠加。⚠️ **`DATABASE_URL` 的端口差异是刻意的**：nest 用 `6543`（Supavisor 事务模式，请求结束即归还连接），next / nuxt / java 用 `5432`（next / nuxt 会话模式 prepared statements 需要；java 的 JDBC 默认用预编译语句；java 的键是 `jdbc:postgresql://...` 形式并自带 `sslmode=require`）；四份指向同一个 Supabase 库，**不要「统一」成同一端口**。
+- `JWT_REFRESH_SECRET` 刻意留空且不入库：代码把空串归一为「未设置」并回退 `JWT_SECRET`（`apps/nest/src/config/env.ts`、`apps/next/src/lib/server/auth/tokens.ts`、`apps/java/src/main/java/cc/betteradmin/config/EnvConfig.java`）。
 - 数据库连接信息只在**服务端**环境变量；前端可见变量必须显式带公开前缀（`VITE_*` / `NEXT_PUBLIC_*` / `NUXT_PUBLIC_*`）；命名用大写下划线（`DATABASE_URL`、`JWT_SECRET`）。
 - 新机器三步：`infisical login` → 仓库根 `infisical init --project-id 1d484d6a-66a1-405b-a198-1abf3f6960b8` → 进子应用目录跑 `pnpm secrets:check` 自检。
 - 删除 vault 里的键必须带 `--type shared`：`set` / `create` 写的是 shared 密钥，而 `delete` 默认 `--type personal`，漏参数会报 `Secret not found` 而键其实还在、注入照旧有值。改完 vault 后**已启动的进程不会热更**（环境变量是启动快照），要重启才拿到新值。
@@ -138,6 +138,7 @@ better-admin/
 
 - 关键业务逻辑与 API 要有自动化测试（重点：用户 / 角色 / 权限）；前端重组件与关键交互，后端重 API 与业务逻辑；数据库测试用隔离库（nest e2e 走共享库 e2e schema，坑见 mechanisms §42）。
 - 各端命令以**环境真源为准**：dev / build / lint / test / type-check（或 typecheck）等 scripts 一律查各端 `package.json`（勿在本文件维护副本）；语言包完整性：react / next / nuxt 跑 `check-locales`，vue / nuxt 由 `sync-locales` 在 dev / build / test 前自动同步；CI `ci.yml` 矩阵（Next / Nuxt）把关。
+- **Java 端**（`apps/java`，Maven 项目、无 package.json）：构建与不连库单测 `./mvnw verify`（需 JDK 25，见 `apps/java/README.md`）；连库的契约验证只在 CI `java` job 跑 `tests/contract` 全量套件（`CONTRACT_TARGETS=[java]`，含 77 操作覆盖报告）。
 - **测试 Skill 版本约束**：`vitest` skill 最新版基于 Vitest 5 beta，本项目实际使用 Vitest 4；新增 API 与配置不得直接照搬，以项目安装版本、`node_modules` 类型定义和官方文档为准。
 
 ## 17. 部署规范
@@ -170,7 +171,7 @@ better-admin/
 > 进度细节一律查 [`docs/progress.md`](docs/progress.md)（倒序）与 feature-matrix；本节只留快照与「勿遗忘」约束。
 
 - **当前阶段**：六端统一上线已完成（2026-09-23）后进入持续迭代，最新版本 **v1.2.4**（tag 见 release.yml 流程）。近期里程碑：**域名迁移收官**——六端换域 better-admin.cc + React / Vue 迁 EdgeOne Makers（2026-12-13；执行手册归档 `docs/archive/domain-migration.md`，EdgeOne 行为结论 mechanisms §53）；全库代码审计 88 项修复与 H-7 / I-6 第一阶段测试基建、Dependabot 新增 23 条告警聚合修复、剩余 11 条告警修复至 open 归零、Vue / React Agent Skills 整理更新、Vue / Nuxt Skill 规范审计修复、审计剩余决策项处置（2026-12-04 ～ 2026-12-05；审计文档已归档，状态与风险处置见 `docs/code-review-backlog.md`）。
-- **当前待办**：审计可处理项已清零；L-38 / M-6 / M-12 / M-13 / M-24 / I-1 / I-7 / E-3 已暂缓或接受风险，统一见 [`docs/code-review-backlog.md`](docs/code-review-backlog.md)。**扩栈（2026-12-13 用户拍板）**：新增 **Java 后端**（`apps/java`，Spring Boot + jOOQ，**只交付代码、不部署**）与 **Svelte 前端**（`apps/svelte`，SvelteKit SPA + shadcn-svelte，默认连 NestJS，域名 `svelte.better-admin.cc`），规则已先行落地（ADR 0006 / 0007、§5 ORM 例外、§22、feature-matrix 的 Svelte M0–M4 与 Svelte / Java API 两列）。**执行计划见 [`docs/plan-java-svelte.md`](docs/plan-java-svelte.md)**（计划与推进流程已于 2026-12-13 确认）：三个阶段依次为契约基建 → Java 后端 → Svelte 前端，各在自己的分支上完成、用户验收后合入 `main` 再进下一阶段（分支与合入点见计划文档 §3.1）；**代码尚未开始的部分：Java 与 Svelte 两端；阶段一契约基建已合入 `main`（2026-12-13，PR #37 squash 为 `b1687468`，契约 v1.14.10；`main` 上 CI 31/31，线上冒烟四端全绿，细节见 progress.md 置顶条目）——下一步从 `main` 拉 `feat/java-backend` 进阶段二，B0 之前需先装 JDK（计划文档 §10.1 第 3 项）**，其余需用户决定或操作的事项见计划文档 §10。文档站对两端的介绍页随 Svelte M1 上线回写；全仓「四端」现状表述待两端建立后统一处理。新待办出现时在此登记。
+- **当前待办**：审计可处理项已清零；L-38 / M-6 / M-12 / M-13 / M-24 / I-1 / I-7 / E-3 已暂缓或接受风险，统一见 [`docs/code-review-backlog.md`](docs/code-review-backlog.md)。**扩栈（2026-12-13 用户拍板）**：新增 **Java 后端**（`apps/java`，Spring Boot + jOOQ，**只交付代码、不部署**）与 **Svelte 前端**（`apps/svelte`，SvelteKit SPA + shadcn-svelte，默认连 NestJS，域名 `svelte.better-admin.cc`），规则已先行落地（ADR 0006 / 0007、§5 ORM 例外、§22、feature-matrix 的 Svelte M0–M4 与 Svelte / Java API 两列）。**执行计划见 [`docs/plan-java-svelte.md`](docs/plan-java-svelte.md)**：三个阶段依次为契约基建 → Java 后端 → Svelte 前端，各在自己的分支上完成、用户验收后合入 `main` 再进下一阶段（分支与合入点见计划文档 §3.1）；**阶段一契约基建已合入 `main`（2026-12-13，PR #37 squash 为 `b1687468`，契约 v1.14.10；`main` 上 CI 31/31，线上冒烟四端全绿，细节见 progress.md 置顶条目）**；**阶段二 Java 后端已在分支 `feat/java-backend` 完成 B0–B5（2026-12-15）：77/77 契约操作全绿（契约测试 Java 目标 + zz-coverage）、Nest 令牌 / 密码互认、CI `java` job 接入全量契约，等用户验收后合入 `main`（PR #39 草稿）**；**尚未开始的部分：Svelte 两端（M0–M4）**。其余需用户决定或操作的事项见计划文档 §10。文档站对两端的介绍页随 Svelte M1 上线回写；全仓「四端」现状表述待两端建立后统一处理。新待办出现时在此登记。
 - 📌 **备忘（非待办）**：CI `nest-e2e` 走自托管 TLS postgres 容器，不连 Supabase（直连 / pooler 均不可用作 CI 测试库，原因见 mechanisms §42）；初版方案曾设计 `TEST_DATABASE_URL` secret，改判容器方案后从未实际创建。
 - ⚠️ **website 内容是手写 MDX、不是 `docs/` 的自动同步**（`apps/website/content/**` 独立维护）——`docs/` 每次口径变化必须人工回写文档站（曾因此积压过时数字，launch-audit #11 / #12）。
 - **品牌标识**：已定稿方案 03「Monogram B」精修版，真源 `assets/logo/`；除 Next 外五端的 `public/` 图标 + Next 端 `src/app/` 文件约定图标均由 `build-assets.py` 统一生成，**新增端或图标路径必须同步扩展脚本**；几何常量与验收口径 ui-spec §19。⚠️ Next 的 file-based metadata 优先于 `metadata.icons`。

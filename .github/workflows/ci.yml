@@ -519,12 +519,133 @@ jobs:
         if: failure()
         run: tail -n 100 /tmp/e2e-logs/*.log
 
+  # Java 后端构建、测试与契约验证（扩栈阶段二，docs/plan-java-svelte.md §5）：
+  # ① Maven Wrapper 构建 + 单元测试（含 Nest 令牌 / bcrypt 互认的固化用例）；
+  # ② 起 TLS postgres 容器建 contract_java 库（迁移 / seed / 演示池与 contract job 同脚本），
+  #    启动 Java 主实例 + 守卫实例，CONTRACT_TARGETS=[java] 跑全量契约套件
+  #    （B4 起含 zz-coverage：77 操作覆盖报告必须 100%）。
+  java:
+    name: java
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+      # 契约环境沿用 tests/ 的 pnpm 生态（迁移 / seed 脚本与 vitest 均在此）
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 11
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: |
+            apps/nest/pnpm-lock.yaml
+            tests/pnpm-lock.yaml
+
+      - name: Build & test (unit)
+        working-directory: apps/java
+        run: ./mvnw -B verify
+
+      - name: Install (nest + tests)
+        run: |
+          for d in apps/nest tests; do
+            (cd "$d" && pnpm install --frozen-lockfile)
+          done
+
+      # 与 nest-e2e / contract 相同的 TLS postgres 容器——必须用 alpine 镜像
+      # （postgres uid=70 与下方 chown 匹配；debian 版 uid=999 会因 key 属主
+      # 不对导致 postgres 秒退，B1 首跑即栽在此）
+      - name: Start PostgreSQL 16 (TLS)
+        run: |
+          mkdir certs
+          openssl req -new -x509 -days 1 -nodes -subj "/CN=postgres" \
+            -keyout certs/server.key -out certs/server.crt
+          chmod 600 certs/server.key
+          docker run --rm -v "$PWD/certs:/certs" alpine chown 70:70 /certs/server.key
+          docker run -d --name contract-java-pg -p 5432:5432 \
+            -e POSTGRES_PASSWORD=postgres \
+            -v "$PWD/certs:/certs" \
+            postgres:16-alpine \
+            postgres -c ssl=on -c ssl_cert_file=/certs/server.crt -c ssl_key_file=/certs/server.key
+          ok=0
+          for i in $(seq 1 30); do
+            if docker exec contract-java-pg pg_isready -U postgres; then ok=1; break; fi
+            sleep 2
+          done
+          if [ "$ok" != 1 ]; then
+            echo "::error::postgres 容器 60s 内未就绪"
+            docker logs --tail 50 contract-java-pg
+            exit 1
+          fi
+
+      - name: Prepare contract_java database (migrate + seed + demo pool)
+        run: bash tests/contract/scripts/setup-contract-env.sh contract_java
+
+      - name: Package java (skip unit tests, already ran)
+        working-directory: apps/java
+        run: ./mvnw -B package -DskipTests
+
+      - name: Start java main + guard
+        run: |
+          mkdir -p /tmp/contract-logs
+          # 版本号由根 package.json 经 pnpm sync-versions 同步进 pom.xml，产物名随版本变化
+          JAVA_JAR=$(ls -1 apps/java/target/better-admin-java-*.jar | grep -v '\.original$' | head -n 1)
+          # 主实例：演示模式与限流关（与 contract job 的 nest 主实例同口径）
+          env DATABASE_URL="jdbc:postgresql://localhost:5432/contract_java?user=postgres&password=postgres&sslmode=require" \
+            JWT_SECRET=contract-suite-secret DEMO_MODE=false THROTTLE_ENABLED=false \
+            LOG_API_ENABLED=false LOG_ERROR_ENABLED=false PORT=3040 \
+            java -jar "$JAVA_JAR" > /tmp/contract-logs/java-main.log 2>&1 &
+          # 守卫实例：演示模式与限流开（与 contract job 的 nest 守卫实例同口径）
+          env DATABASE_URL="jdbc:postgresql://localhost:5432/contract_java?user=postgres&password=postgres&sslmode=require" \
+            JWT_SECRET=contract-suite-secret DEMO_MODE=true THROTTLE_ENABLED=true \
+            LOG_API_ENABLED=false LOG_ERROR_ENABLED=false PORT=3041 \
+            java -jar "$JAVA_JAR" > /tmp/contract-logs/java-guard.log 2>&1 &
+          ok=0
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:3040/api/health >/dev/null && curl -sf http://localhost:3041/api/health >/dev/null; then ok=1; break; fi
+            sleep 2
+          done
+          if [ "$ok" != 1 ]; then
+            echo "::error::java 实例 120s 内未全部就绪"
+            tail -n 50 /tmp/contract-logs/*.log
+            exit 1
+          fi
+
+      # B4 起全量契约套件（含 zz-coverage 77 操作覆盖报告；与 contract job 跑同一套 pnpm test）
+      - name: Run contract suite (java target)
+        working-directory: tests
+        env:
+          CONTRACT_TARGETS: >-
+            [{"name":"java","main":"http://localhost:3040/api","guard":"http://localhost:3041/api"}]
+          CONTRACT_COVERAGE_DIR: .coverage-tmp-java
+        run: pnpm test
+
+      - name: Upload failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: java-contract-failure-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            /tmp/contract-logs/
+            tests/coverage-report.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Dump java logs on failure
+        if: failure()
+        run: tail -n 100 /tmp/contract-logs/*.log
+
   # 分支保护的必需检查只认固定名字：矩阵 job 名带 app/step 变量（26 个组合），
   # 逐个登记会在每次增删组合时漏配。用聚合 job 把「矩阵全绿 + e2e 全绿 +
-  # 契约测试全绿」收成单个必需状态（ruleset 只要求名为 gate 的这一项检查）。
+  # 契约测试全绿 + Java 构建测试全绿」收成单个必需状态（ruleset 只要求名为 gate 的这一项检查）。
   gate:
     name: gate
-    needs: [app, nest-e2e, isomorphic-drift, contract, e2e-smoke]
+    needs: [app, nest-e2e, isomorphic-drift, contract, e2e-smoke, java]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
