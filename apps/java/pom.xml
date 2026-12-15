@@ -62,23 +62,25 @@
 			<groupId>org.postgresql</groupId>
 			<artifactId>postgresql</artifactId>
 		</dependency>
-		<!-- 与 Nest 共用数据库的令牌互认（B0 第 5 项）：版本见 plan-java-svelte §2.5；BCrypt 校验用 spring-security-crypto（starter-security 已带） -->
+		<!-- 与 Nest 共用数据库的令牌互认夹具用例（B0 第 5 项）：主代码的 JwtService 已改为原生 HmacSHA256，
+		     jjwt 仅在 TokenInteropTest 中校验 B0 长密钥夹具时使用 → 收窄为 test 作用域，不打进生产 jar -->
 		<dependency>
 			<groupId>io.jsonwebtoken</groupId>
 			<artifactId>jjwt-api</artifactId>
 			<version>${jjwt.version}</version>
+			<scope>test</scope>
 		</dependency>
 		<dependency>
 			<groupId>io.jsonwebtoken</groupId>
 			<artifactId>jjwt-impl</artifactId>
 			<version>${jjwt.version}</version>
-			<scope>runtime</scope>
+			<scope>test</scope>
 		</dependency>
 		<dependency>
 			<groupId>io.jsonwebtoken</groupId>
 			<artifactId>jjwt-jackson</artifactId>
 			<version>${jjwt.version}</version>
-			<scope>runtime</scope>
+			<scope>test</scope>
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
