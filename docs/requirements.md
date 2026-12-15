@@ -941,7 +941,7 @@ Phase 7
 部署全部版本
 ```
 
-Phase 1-7 已全部完成。Phase 8-9 于 2026-12-13 决策新增；Phase 8 之前的三项契约基建（框架无关的契约测试套件、契约类型从 openapi.yaml 生成、Playwright 跨端 GUI 冒烟）已完成并合入 `main`。**Phase 8（Java 后端）已于 2026-12-15 在分支 `feat/java-backend` 完成 B0–B5（等验收合入），Phase 9（Svelte 前端）尚未开始**；执行顺序与验收见 [`plan-java-svelte.md`](plan-java-svelte.md)：
+Phase 1-7 已全部完成。Phase 8-9 于 2026-12-13 决策新增；Phase 8 之前的三项契约基建（框架无关的契约测试套件、契约类型从 openapi.yaml 生成、Playwright 跨端 GUI 冒烟）已完成并合入 `main`。**Phase 8（Java 后端）已于 2026-12-15 完成 B0–B5 和验收补修，并合入 `main@cf709793`；Phase 9（Svelte 前端）尚未开始**。Phase 9 分两个交付阶段：先做 M0 + M1，验收合入 `main` 并首次上线；线上验证通过后，从新的 `main` 开始 M2–M4，完成后第二次验收、合入并上线。执行顺序与阶段状态见 [`plan-java-svelte.md`](plan-java-svelte.md)：
 
 ```text
 Phase 8
@@ -1040,3 +1040,4 @@ Better Admin 不仅是一个 Admin 模板，也不是对某个开源模板的简
 | 2026-12-13 | 扩栈决策落地（用户拍板）：§2 / §4 / §16 新增 Java 后端与 Svelte 前端（均规划中，ADR 0006）；§6 ORM 由「一律 Drizzle」改为 TypeScript 技术栈统一、Java 端用 jOOQ（ADR 0007）；§7.3 补 Svelte 组件库（shadcn-svelte）；§9 契约版本更正为 v1.14.6，§10 / §15 对齐数字更正为 30 项；§14 补两端的一致性要求；§15 追加 Phase 8 / 9（未开始） |
 | 2026-12-13 | 扩栈第二轮确认（用户拍板）：Svelte 端默认连接 NestJS API，线上域名 `svelte.better-admin.cc`（§2 / §4.7 / §13）；Java 端只交付代码、不部署、不提供线上地址，以契约一致性验证全绿为完成标准（§2 / §4.6 / §12.2）；三项契约基建获准先行，在 Phase 8 之前完成（§15），执行计划见 [`plan-java-svelte.md`](plan-java-svelte.md) |
 | 2026-12-15 | 阶段二 Java 后端交付（B0–B5，分支 `feat/java-backend`）：§4.6 现状改为已交付（契约测试 77/77 操作全绿、与 Nest 令牌 / 密码互认）；§2 / §9 / §10 / §12.2 / §14.3 / §15 / §16 / §17 的「Java 规划中」表述同步为已交付；Phase 9（Svelte）仍规划中未开始 |
+| 2026-12-15 | 阶段二已验收合入 `main@cf709793`；阶段三 Svelte 按用户要求拆为 M0 + M1 首次验收 / 合入 / 上线，线上验证后再做 M2–M4 并第二次合入上线。Svelte 仍未开始实现 |

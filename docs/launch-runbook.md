@@ -107,7 +107,7 @@ EdgeOne Makers 生产环境的自动部署关不掉，无法像 Vercel 那样按
 | `JWT_REFRESH_SECRET` | 建议 | 独立强随机串；留空回退 `JWT_SECRET`（空串视为未设置） |
 | `JWT_EXPIRES_IN` | 可省 | 默认 `1h` |
 | `REFRESH_EXPIRES_IN` / `REFRESH_EXPIRES_IN_SHORT` | 可省 | 默认 `30d` / `1d`（记住我 / 短会话） |
-| `CORS_ORIGINS` | ✅ | `https://react.better-admin.cc,https://vue.better-admin.cc`——**只列 React / Vue 两域**（Next / Nuxt 独立全栈不调本服务）。该变量一旦设置就整体替换内置列表；不设才用 main.ts 内置白名单（含 localhost 五端口 + 两生产域） |
+| `CORS_ORIGINS` | ✅ | `https://react.better-admin.cc,https://vue.better-admin.cc`——**只列 React / Vue 两域**（Next / Nuxt 独立全栈不调本服务）。该变量一旦设置就整体替换内置列表；不设才用 main.ts 内置白名单（含 localhost 六端口 + 两生产域） |
 | `DEMO_MODE` | ✅ | `true`（2026-09-22 拍板：线上即演示环境；开启后非白名单写请求一律 403 `DEMO_READONLY`，并开放 `POST /api/auth/demo-login` 快捷登录） |
 | `LOG_API_SKIP_GET` | ✅ | `true`（演示环境 GET 不落 api 日志降噪；非 GET 照记） |
 | `THROTTLE_ENABLED` | 可省 | 默认 `true`（契约 v1.14.1：auth 三口限流开关，login/demo-login 20 次/60s per IP、refresh 60 次/60s，超限 429 `TOO_MANY_REQUESTS`；进程内存计数不碰库。保持默认开启即可，勿关） |

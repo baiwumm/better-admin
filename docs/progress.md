@@ -2,6 +2,14 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### 扩栈阶段状态同步与 Svelte 两次上线安排修订（2026-12-15）
+
+- **阶段完成情况**：阶段一 A0–A3 已于 2026-12-13 合入 `main@b1687468`（PR #37）；阶段二 B0–B5 与两轮验收补修已于 2026-12-15 验收并合入 `main@cf709793`（PR #39）。Java 只交付代码、不部署。历史条目保留当时的分支与待验收描述，本条记录后续状态。
+- **Svelte 推进安排**：用户明确恢复两次验收、两次合入上线：上半阶段 M0 + M1 沿用从 `main@cf709793` 建立的 `feat/svelte-frontend`；用户验收并明确授权合入后首次上线，线上验证通过后从新的 `main` 建立 `feat/svelte-m2-m4` 做下半阶段，完成后第二次验收、合入上线。
+- **文档修订**：主计划增加阶段 / 子阶段完成情况；执行文档将首发文档与平台准备前移至 M1，追加两项首发收尾任务（共 45 项，上半阶段 24 项、下半阶段 21 项），区分合入前门禁与部署后验证；同步 AGENTS、requirements、feature-matrix、数据库设计说明与文档站当前阶段说明。M1 GUI 冒烟用 M0 主题入口完成深色硬断言，完整命令面板仍在 M3；Playground 沿用默认 ⬜，不重复要求确认。
+- **当前状态与限制**：仅修订文档，Svelte 0 项开发任务完成，功能矩阵仍为 0/30，未编码 / 未验收 / 未合入 / 未上线；M0 图标生成前需补装 Pillow（本机 Python 3.13.14 与 pip 可用，仅缺 Pillow），M1 首次上线前需完成 Render CORS、EdgeOne、DNSPod 平台准备与 `svelte-release` 初始化。头像裁剪方案在 M1-3 实施前评估并记录。
+- **文档漂移修正（同日）**：按实测更新本机环境快照（Node v22.23.4、Python 3.13.14 缺 Pillow、Chrome / Edge 存在）；主计划 §7.1 同步 CI 现状（app 26 个组合，`contract` / `e2e-smoke` / `java` 已接入；Svelte 增 6 个组合至 32 并接入 e2e / 线上冒烟目标），§7.4 补内置白名单同步补 Svelte 线上域名；执行文档同步 M0-10 的 `.env.example` 端口注释与 `edgeone.json` pnpm 版本、M1-12 的 AGENTS §17；修正 feature-matrix / GLOSSARY 的「B1–B5」为「B0–B5 及验收补修」、runbook 内置白名单 localhost 端口数（六端口）。
+
 ### Java 端阶段二验收复验补修：数字字符串转换与未匹配路由 404（2026-12-15）
 
 - **背景**：首次验收修复后复验发现 2 项残留差异（按验收修复清单第 6 节）：① `JacksonStrictConfig` 额外把 `Integer/Float` 的 String/EmptyString 转换设为 Fail，导致 Nest 对象 DTO 用 `@Type(() => Number)` 接受的 `sort:"5"` / `sort:""` 在 Java 被误判 400（回归）；② 无令牌访问未匹配路由被 Spring Security 的 `anyRequest().authenticated()` 拦成 401，而 Nest 直接 404 并写 `error.404` 日志。

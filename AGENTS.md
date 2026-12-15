@@ -37,7 +37,7 @@ better-admin/
 | **Next.js** (`apps/next`) | 独立全栈，**不依赖 NestJS**；Hero UI 为主（§7.2） |
 | **Nuxt** (`apps/nuxt`) | 独立全栈，**不依赖 NestJS**；Nuxt UI v4（§21） |
 | **NestJS** (`apps/nest`) | 为 React / Vue 提供 REST API；NestJS + Drizzle ORM + PostgreSQL |
-| **Java** (`apps/java`) | 与 NestJS 平行的后端：实现同一 Contract，不单独定义接口；Spring Boot + jOOQ（表映射由代码生成，ADR 0007）；契约 / RBAC / 演示模式约束同 NestJS；**只交付代码、不部署、无线上地址**，完成标准是契约一致性验证全绿（阶段二 B1–B5 已完成：77/77 操作契约测试全绿，等验收合入） |
+| **Java** (`apps/java`) | 与 NestJS 平行的后端：实现同一 Contract，不单独定义接口；Spring Boot + jOOQ（表映射由代码生成，ADR 0007）；契约 / RBAC / 演示模式约束同 NestJS；**只交付代码、不部署、无线上地址**；阶段二 B0–B5 与验收补修已验收合入 `main`（2026-12-15），77/77 操作契约测试全绿 |
 | **Svelte** (`apps/svelte`，规划中) | 纯前端，SvelteKit SPA 模式（关闭 SSR，不写服务端）；shadcn-svelte（§22）；默认经 NestJS API 访问数据（与 React / Vue 同列），线上域名 `svelte.better-admin.cc`；UI 基准与对齐口径同 Vue |
 
 详细职责、目录结构与数据流见 requirements.md §4。
@@ -116,6 +116,7 @@ better-admin/
 | `docs/nuxt-ui-guide.md` | Nuxt UI 组件使用指引（§21 指向） |
 | `docs/shadcn-svelte-guide.md` | Svelte 端 shadcn-svelte 组件使用指引（§22 指向） |
 | `docs/plan-java-svelte.md` | 扩栈开发计划（契约基建 + Java 后端 + Svelte 前端）：阶段、验收与待确认事项；执行完成后归档 |
+| `docs/svelte-dev-plan.md` | Svelte 分阶段任务清单与验证证据；阶段安排遵循扩栈主计划，功能完成状态仍以 feature-matrix 为准；执行完成后归档 |
 | `docs/launch-runbook.md` | 上线操作手册：部署顺序、环境变量、冒烟与回滚（版本更新复用） |
 | `docs/launch-audit.md` / `docs/code-review-backlog.md` | 上线审计台账（已归档只读）/ 代码审查未修项追踪 |
 | `docs/archive/` | 已归档的一次性报告与修复台账（只读追溯，保留原文件名；剩余决策项由 `code-review-backlog.md` 承接） |
@@ -162,7 +163,7 @@ better-admin/
 9. **需求优先级**：用户当前明确需求 > `docs/requirements.md` > `AGENTS.md` > 项目现有代码与架构 > 框架官方最佳实践。需求与既有规则冲突时：**不静默修改架构、不自行选方案**，明确指出冲突、给出可选方案、**等确认后再动架构**。
 10. **不擅自引入依赖**：新依赖先评估是否真的需要 / 有无现有替代 / 维护成本 / 对跨栈一致性的影响；有简单原生实现或既有能力时优先用现有能力。
 11. **不擅自修改架构**：数据库 Schema、API Contract、目录结构、ORM、认证方案、UI 基础方案、状态管理、请求库均不得因任务方便而更换；确需修改先说明原因与影响。
-12. **阶段性开发**：**一次只改当前阶段涉及的技术栈**，新想法只登记不动手（开发顺序 Phase 1-7 已全部走完、Phase 8-9（Java / Svelte）已定义未开始，定义见 requirements.md §15，项目现处持续迭代期）。阶段完成的门槛全部可观测：受影响端 `build` 通过、类型检查 0 error、改动文件 eslint 0 error、测试全绿；随后总结修改、明确阶段状态、等待用户安排下一阶段。
+12. **阶段性开发**：**一次只改当前阶段涉及的技术栈**，新想法只登记不动手（Phase 1-8 已完成，Phase 9（Svelte）待开工；阶段状态见 §19，定义见 requirements.md §15）。阶段完成的门槛全部可观测：受影响端 `build` 通过、类型检查 0 error、改动文件 eslint 0 error、测试全绿；随后总结修改、明确阶段状态、等待用户安排下一阶段。
 13. **跨技术栈一致性检查**：改 Schema、Contract、核心模型或业务规则时必须评估 **NestJS、React、Vue、Next.js、Nuxt 五端与数据库 / OpenAPI 真源**的影响——**评估 ≠ 立即全改**：单栈阶段只改当前栈，待同步项**登记到 progress.md 当前条目**（写明涉及端与文件），完成同步后销项。
 14. **UI 基准**：React 不仅是视觉参考，也是布局、组件行为、响应式、Dark Mode 与三态（Loading / Empty / Error）的参考基准；对齐口径见 §7。
 
@@ -171,7 +172,7 @@ better-admin/
 > 进度细节一律查 [`docs/progress.md`](docs/progress.md)（倒序）与 feature-matrix；本节只留快照与「勿遗忘」约束。
 
 - **当前阶段**：六端统一上线已完成（2026-09-23）后进入持续迭代，最新版本 **v1.2.4**（tag 见 release.yml 流程）。近期里程碑：**域名迁移收官**——六端换域 better-admin.cc + React / Vue 迁 EdgeOne Makers（2026-12-13；执行手册归档 `docs/archive/domain-migration.md`，EdgeOne 行为结论 mechanisms §53）；全库代码审计 88 项修复与 H-7 / I-6 第一阶段测试基建、Dependabot 新增 23 条告警聚合修复、剩余 11 条告警修复至 open 归零、Vue / React Agent Skills 整理更新、Vue / Nuxt Skill 规范审计修复、审计剩余决策项处置（2026-12-04 ～ 2026-12-05；审计文档已归档，状态与风险处置见 `docs/code-review-backlog.md`）。
-- **当前待办**：审计可处理项已清零；L-38 / M-6 / M-12 / M-13 / M-24 / I-1 / I-7 / E-3 已暂缓或接受风险，统一见 [`docs/code-review-backlog.md`](docs/code-review-backlog.md)。**扩栈（2026-12-13 用户拍板）**：新增 **Java 后端**（`apps/java`，Spring Boot + jOOQ，**只交付代码、不部署**）与 **Svelte 前端**（`apps/svelte`，SvelteKit SPA + shadcn-svelte，默认连 NestJS，域名 `svelte.better-admin.cc`），规则已先行落地（ADR 0006 / 0007、§5 ORM 例外、§22、feature-matrix 的 Svelte M0–M4 与 Svelte / Java API 两列）。**执行计划见 [`docs/plan-java-svelte.md`](docs/plan-java-svelte.md)**：三个阶段依次为契约基建 → Java 后端 → Svelte 前端，各在自己的分支上完成、用户验收后合入 `main` 再进下一阶段（分支与合入点见计划文档 §3.1）；**阶段一契约基建已合入 `main`（2026-12-13，PR #37 squash 为 `b1687468`，契约 v1.14.10；`main` 上 CI 31/31，线上冒烟四端全绿，细节见 progress.md 置顶条目）**；**阶段二 Java 后端已在分支 `feat/java-backend` 完成 B0–B5（2026-12-15）：77/77 契约操作全绿（契约测试 Java 目标 + zz-coverage）、Nest 令牌 / 密码互认、CI `java` job 接入全量契约，等用户验收后合入 `main`（PR #39 草稿）**；**尚未开始的部分：Svelte 两端（M0–M4）**。其余需用户决定或操作的事项见计划文档 §10。文档站对两端的介绍页随 Svelte M1 上线回写；全仓「四端」现状表述待两端建立后统一处理。新待办出现时在此登记。
+- **当前待办**：审计可处理项已清零，暂缓 / 接受风险项见 [`docs/code-review-backlog.md`](docs/code-review-backlog.md)。**扩栈阶段一、二均已验收并合入 `main`**（契约基建 `b1687468`，2026-12-13；Java `cf709793`，2026-12-15，Java 只交付代码、不部署）。**阶段三（上，M0 + M1）待开工；阶段三（下，M2–M4）未开始**：先完成上半阶段，用户验收并明确授权合入后首次上线；线上验证通过后再从新 `main` 开始下半阶段，完成后第二次验收、合入上线。分支与阶段完成情况见 [`docs/plan-java-svelte.md`](docs/plan-java-svelte.md) §3.1 / §3.2；任务与验证证据见 [`docs/svelte-dev-plan.md`](docs/svelte-dev-plan.md)。当前仅修订文档，Svelte 尚未编码；首发文档与平台操作在 M1 完成，后续功能与文档收尾在 M2–M4 完成。
 - 📌 **备忘（非待办）**：CI `nest-e2e` 走自托管 TLS postgres 容器，不连 Supabase（直连 / pooler 均不可用作 CI 测试库，原因见 mechanisms §42）；初版方案曾设计 `TEST_DATABASE_URL` secret，改判容器方案后从未实际创建。
 - ⚠️ **website 内容是手写 MDX、不是 `docs/` 的自动同步**（`apps/website/content/**` 独立维护）——`docs/` 每次口径变化必须人工回写文档站（曾因此积压过时数字，launch-audit #11 / #12）。
 - **品牌标识**：已定稿方案 03「Monogram B」精修版，真源 `assets/logo/`；除 Next 外五端的 `public/` 图标 + Next 端 `src/app/` 文件约定图标均由 `build-assets.py` 统一生成，**新增端或图标路径必须同步扩展脚本**；几何常量与验收口径 ui-spec §19。⚠️ Next 的 file-based metadata 优先于 `metadata.icons`。

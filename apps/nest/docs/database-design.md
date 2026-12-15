@@ -19,7 +19,7 @@
 ## 0. 设计原则（来自 AGENTS.md 硬性约束）
 
 1. **统一数据库**：所有技术栈（React/Vue/Next/Nuxt/Nest）共用同一套 PostgreSQL Schema，禁止维护不同的数据库结构。
-2. **ORM**：NestJS 使用 **Drizzle ORM**；Schema 定义文件即 Single Source，后续全栈版本复用同一字段设计。**例外仅限非 TypeScript 技术栈**（Java 端，规划中）：数据访问层用 jOOQ，表结构映射由生成器从迁移或数据库推导、不得手写；迁移仍只从本端发起（`docs/adr/0007`）。
+2. **ORM**：NestJS 使用 **Drizzle ORM**；Schema 定义文件即 Single Source，后续全栈版本复用同一字段设计。**例外仅限非 TypeScript 技术栈**（Java 端，已交付、不部署）：数据访问层用 jOOQ，表结构映射由生成器从迁移或数据库推导、不得手写；迁移仍只从本端发起（`docs/adr/0007`）。
 3. **Supabase 仅作托管**：不使用 Supabase Auth / RLS / Edge Functions；连接信息仅存在于服务端环境变量。**唯一豁免为 Storage**（契约 v1.5.0：用户头像存 bucket `avatars`、public read，由服务端持密钥中转读写，浏览器不接触密钥，见 §2.1 `avatar` 与 AGENTS §5）。
 4. **RBAC 服务端强制校验**：用户 ↔ 角色 ↔ 权限、菜单关联权限；服务端必须做授权校验，不只依赖前端路由守卫。
 5. **API Contract 优先**：OpenAPI 为 Contract 唯一事实来源，本文档的表结构需与后续 OpenAPI 对齐。
@@ -524,3 +524,4 @@ role_menus.permissions  (某角色在该菜单授权了哪些位，子集)
 | 2026-12-04 | v0.16 | 契约 v1.14.4：三端入参校验口径对齐，组织 `code` / `parentId` 显式空串收敛为 400，列表 `keyword` / `search` 统一 trim。无 Schema / 迁移变化。 |
 | 2026-12-05 | v0.17 | 契约 v1.14.5：头像超限统一 413 `AVATAR_FILE_TOO_LARGE`；更换扩展名时尽力清理旧 Storage 对象。无 Schema / 迁移变化。 |
 | 2026-12-13 | v0.18 | 纯文档修订：§0 第 2 条补非 TypeScript 技术栈的 ORM 例外（Java 端规划用 jOOQ，表结构映射由生成器推导、不手写；迁移仍只从本端发起，见仓库根 `docs/adr/0007`）。无 Schema / 迁移变化。 |
+| 2026-12-15 | v0.19 | 纯文档修订：§0 第 2 条的 Java 阶段状态改为已交付（仅代码、不部署）；历史变更记录保留原样。无 Schema / 迁移变化。 |

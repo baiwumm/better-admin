@@ -47,7 +47,7 @@ shadcn-svelte 以源码形式提供组件：每个组件一个文件夹，多部
 | --- | --- | --- |
 | 侧边栏 | `Sidebar.Provider` / `Sidebar.Root` / `Sidebar.Header` / `Sidebar.Content` / `Sidebar.Group` / `Sidebar.Footer` / `Sidebar.Trigger` | `collapsible` 可选 `offcanvas` / `icon` / `none`；`bind:open` 受控；移动端有 `openMobile` / `isMobile`；常量 `SIDEBAR_COOKIE_NAME` |
 | 按钮 / 输入 / 文本域 | `Button` / `Input` / `Textarea` | `Button` 没有 loading 态，用 `Spinner` + `disabled` 组合 |
-| 弹窗 / 确认 / 抽屉 | `Dialog` / `AlertDialog` / `Sheet` / `Drawer` | 三者都必须有 Title（视觉隐藏用 `class="sr-only"`）；受控开合用根节点 `bind:open` |
+| 弹窗 / 确认 / 抽屉 | `Dialog` / `AlertDialog` / `Sheet` / `Drawer` | 四者都必须有 Title（视觉隐藏用 `class="sr-only"`）；受控开合用根节点 `bind:open` |
 | 下拉菜单 / 选择 | `DropdownMenu` / `Select` | Item 放在各自的 Group 内 |
 | 命令面板 | `Command` | Item 放在 `Command.Group` 内 |
 | 表单布局 | `Field`（`Field.FieldGroup` / `Field.Field`） | 表单不用裸 `div` + `space-y-*`；校验态走 `data-invalid` + `aria-invalid` |
@@ -133,3 +133,4 @@ shadcn-svelte 只覆盖基础组件，其余能力的选型如下（版本号为
 | 2026-12-13 | v0.1 | 初版：随 Svelte 端组件库决策（shadcn-svelte）建立；记录运行形态、组件纪律、已核实的选型与 M0 待实测清单。Svelte 端代码尚未开始 |
 | 2026-12-13 | v0.2 | 明确后端默认连接 NestJS 与线上域名（§1）；更正 §6 中 `@tanstack/svelte-query` 的版本——取 5.x 线（与其余前端同大版本），不是 registry `latest` 的 6.x |
 | 2026-12-13 | v0.3 | 按 Svelte 官方文档工具（`npx @sveltejs/mcp`）取回的原文更正三处过时写法：库目录别名改为 `#lib`（`$lib` 是旧别名，§3）；环境变量改为 `src/env.ts` + `defineEnvVars`（`$env/*` 系列已废弃，§1）；补入路由过渡的官方入口 `onNavigate`（§8 第 8 项）。M0 清单新增第 12、13 项（公开环境变量、本地开发端口） |
+| 2026-12-15 | v0.4 | §4 弹窗行「三者」更正为「四者」（该行列了 Dialog / AlertDialog / Sheet / Drawer 四个组件）；其余选型与 M0 清单不变，待 M0 实测后回写 §8 |

@@ -25,7 +25,7 @@ _Avoid_：全部端、前端总数
 _Avoid_：SvelteKit 端、第五端
 
 **Java 端**：
-`apps/java`，与 NestJS 平行的后端实现，只提供 REST API，实现同一份契约；只交付代码，不部署（阶段二 B1–B5 已交付）。
+`apps/java`，与 NestJS 平行的后端实现，只提供 REST API，实现同一份契约；只交付代码，不部署（阶段二 B0–B5 及验收补修已交付并合入 `main`）。
 _Avoid_：Spring 端、Java 版本
 
 **UI Source of Truth**：
