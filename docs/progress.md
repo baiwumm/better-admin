@@ -2,6 +2,14 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### Java 端 B1–B5：77 契约操作全量实现与契约全绿（2026-12-15）
+
+- **做了什么**：在分支 `feat/java-backend`（PR #39 草稿）上完成阶段二全部子阶段——**B1** 横切设施 + 认证闭环（System 1 + Auth 5：context path `/api`、统一错误体与错误码映射、响应信封、校验错误形状、CORS、安全响应头、限流、演示只读守卫、API/错误日志、登录 / demo-login / me / 刷新轮换 / 登出）；**B2** 核心管理六模块 37 操作（Users / Roles / Menus / Permissions / Dict / Logs）；**B2.5+B3** 组织与账户 21 操作（Depts / Posts / Directory / Stats / Account，含头像 Supabase Storage 服务端中转与 UTC+8 统计日界）；**B4** 公告 9 + 站内信 4（状态机、范围三粒度动态解析、窗口函数最近已读、催办 24h 防频、定时发布）；**B5** 收尾（进程内定时任务：日志清理 / refresh_tokens 清理 / 公告定时发布；优雅停机；`.env.example` / README / `check-env.mjs` / `sync-versions.mjs` 支持 pom.xml / Dependabot maven / CI `java` job 全量契约）。
+- **关键实现口径**：控制器实现契约生成的 `*Api` 接口（缺操作即编译错误）；原生 `Mac(HmacSHA256)` 手写 HS256 与 Nest 任意长度密钥互认（jjwt 0.13 在 `compact()` 强制 ≥256 位密钥校验，拒绝契约环境 168 位的 `contract-suite-secret`，是 CI B2 首跑 38 例 500 的根因）；openapi-generator `containerDefaultToNull=true` 解决可选容器字段默认空数组被 `@Size(min=1)` 误杀；`ContentCachingRequestWrapper` 缓存原始 JSON 还原「缺省不修改 / 显式 null 清空」语义；`Notice.content` 空时 Jackson Mixin 省略键对齐 Nest `undefined`；定时任务 cron 兼容 Node 5 段 / Spring 6 段并显式 `Asia/Shanghai`；`server.shutdown=graceful`。反直觉结论沉淀 [`mechanisms.md`](mechanisms.md) §58。
+- **验收**：**本地隔离 PG 17.6 与 CI `java` job 均跑 `tests/contract` 全量**：8 个 spec 文件 / 54 用例全绿、**77/77 操作覆盖**（`zz-coverage` 报告 java=77/77、0 uncovered）；Maven `verify` 单测 8/8（`BetterAdminJavaApplicationTests` 1 + `JwtServiceTest` 3 + `TokenInteropTest` 4）；本地手工抽查 Stats 日界 / 日期序列、账户缺省字段保持、Notice 列表省略 content、无秒 `publishTime` 解析均通过。**CI run 49439387127 全绿**（java job 8 test files passed + java=77/77、contract / gate 绿）。
+- **文档与仓库同步**：feature-matrix 的 Java API 列 16 格全部 ✅；AGENTS §3 / §4 / §6 / §9 / §16 / §19、requirements §2 / §4.6 / §9 / §10 / §12.2 / §13 / §14.3 / §15 / §16 / §17 / §18、GLOSSARY、launch-runbook §7、plan-java-svelte 文首与 §5 验收记录 / §11 v0.7、文档站 feature-matrix 说明同步；pom.xml 版本随 `sync-versions` 对齐根 **1.2.4**。
+- **未做 / 已知限制**：Java 端不部署、无线上地址、不做线上冒烟；接口文档页按计划 §10.4 第 27 项默认不做；本机无 Docker 时连库契约测试只在 CI 跑。**不合入**：等用户验收并明确说「合入」。
+
 ### Java 端 B0：环境与技术验证六项全绿（2026-12-14）
 
 - **环境**：Temurin JDK **25.0.5.1 LTS** 免安装版落位 `E:\tools\jdk-25`（用户授权安装，不改系统 PATH，使用时显式设 `JAVA_HOME`）；Maven 不安装，Wrapper 钉 **3.9.16**；本机镜像配置在用户级 `~/.m2/settings.xml`（阿里云，不入仓库，CI 走 Maven Central 不受影响）。本机现状补充：`.zcode/pg/` 已有本地隔离 PG 17.6（2026-12-14 复跑门禁时搭建），计划 §2.6「无 PostgreSQL」的表述已过时。

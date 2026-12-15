@@ -1,6 +1,6 @@
 # 扩栈开发计划：契约基建、Java 后端与 Svelte 前端
 
-> **状态**：计划与推进流程已确认（2026-12-13）。**阶段一（契约基建）已合入 `main`（2026-12-13，PR #37 squash 为 `b1687468`）**：A0–A3 全部达标，契约 **v1.14.10**，`main` 上 CI 31/31、线上冒烟四端全绿。**阶段二（Java 后端）进行中**：分支 `feat/java-backend` 上 **B0 六项已全部验证通过（2026-12-14，结论见 §5 B0）**，下一步 B1；JDK 已就位（Temurin 25.0.5.1 LTS，`E:\tools\jdk-25`，§10.1 第 3 项已处理）。
+> **状态**：计划与推进流程已确认（2026-12-13）。**阶段一（契约基建）已合入 `main`（2026-12-13，PR #37 squash 为 `b1687468`）**：A0–A3 全部达标，契约 **v1.14.10**，`main` 上 CI 31/31、线上冒烟四端全绿。**阶段二（Java 后端）已在分支 `feat/java-backend` 完成 B0–B5（2026-12-15，PR #39 草稿）**：77/77 契约操作全绿（Java 目标 + 覆盖报告）、与 Nest 令牌 / 密码互认、CI `java` job 全量契约通过，等待用户验收后合入 `main`；JDK 已就位（Temurin 25.0.5.1 LTS，`E:\tools\jdk-25`，§10.1 第 3 项已处理）。
 > **职责**：只存扩栈的执行计划——顺序、阶段门槛、技术验证项、待确认事项。硬性规则不在这里重复，一律指向 [`AGENTS.md`](../AGENTS.md)（§5、§6、§18、§22）与 [`requirements.md`](requirements.md) §15；两边不一致时以规则文档为准，并回来修本文。全部执行完成后按 AGENTS §13 归档。
 > **怎么用**：只看结论读 §0；推进与合入看 §3.1；开工后按 §3.2 的子阶段顺序做，每段的验收写在各自小节；仍需要你决定或操作的事项在 §10。
 
@@ -329,6 +329,18 @@ Notices 9、Notifications 4。**这是 Nest 里最大也最复杂的模块**：�
 
 **验收**：CI 的 `java` job 稳定全绿；feature-matrix 的 Java API 列 100%；文档里的现状表述全部更新。
 
+**B1–B5 验收结论（2026-12-15，`feat/java-backend` 分支）**：
+
+| 子阶段 | 内容 | 验收结果 |
+| --- | --- | --- |
+| B1 | 横切设施、骨架与认证闭环 | ✅ System 1 + Auth 5 全绿；原生 `Mac(HmacSHA256)` 手写 JWT 与 Nest 任意长度密钥互认；响应信封 / 错误码 / 校验错误形状 / CORS / 安全头 / 限流 / 演示只读守卫 / API 与错误日志齐备；`TokenInteropTest` 4 用例 + `JwtServiceTest` 3 用例 |
+| B2 | 核心管理六模块 37 操作（Users 8 / Roles 8 / Menus 7 / Permissions 1 / Dict 9 / Logs 4） | ✅ 对应契约 spec 全绿；super_admin 两项保护、最后活跃超管不变量、位掩码聚合口径与 Nest 一致 |
+| B3 | 组织、通讯录、统计与我的账户 21 操作（Depts 7 / Posts 6 / Directory 1 / Stats 1 / Account 6；组织三模块以 B2.5 提交先行落地） | ✅ 全绿；头像上传服务端中转（Supabase Storage，缺凭据 500 AVATAR_UPLOAD_FAILED / 413 / 400）、统计 UTC+8 日界显式计算 |
+| B4 | 公告 9 + 站内信 4 | ✅ 全绿；状态机 / 范围三粒度动态解析 / 窗口函数最近已读 / 催办 24h 防频 / 定时发布（每分钟扫描） |
+| B5 | 收尾与文档同步 | ✅ 定时任务（日志清理、refresh_tokens 清理、公告定时发布）与优雅停机；`.env.example` / README / `check-env.mjs` / `sync-versions.mjs`（pom.xml）/ Dependabot / CI 全量契约；feature-matrix 的 Java API 列全部 ✅、文档现状表述同步 |
+
+契约测试结果：`tests/contract` 全量 **8 个 spec 文件 / 54 用例全绿、77/77 操作覆盖**（本地隔离 PG 17.6 与 CI `java` job TLS PG 16 各验证一次；本地复跑需清 `node_modules/.vite` 避免 Vitest 历史失败排序导致 `zz-coverage` 先跑）。已知限制：Java 端不部署、不做线上冒烟；接口文档页按 §10.4 第 27 项默认不做；本机无 Docker 时数据库集成 / 契约测试只在 CI 跑。新增反直觉结论沉淀 `mechanisms.md` §58。
+
 ---
 
 ## 6. 阶段 C：Svelte 前端（Phase 9）
@@ -500,7 +512,7 @@ Next 与 Nuxt 在 CI 里目前只跑不连数据库的单元测试，「起服�
 | --- | --- | --- | --- |
 | 25 | Playground 演示场在 Svelte 端怎么办 | `react-okr-tree`、`vue3-okr-tree`、`theme-switch-animation` 是你自己的包，没有 Svelte 版。选项：你在另外的项目里出 Svelte 版；Svelte 端的演示场标 ⬜（功能矩阵允许）。默认按后者 | M4 之前 |
 | 26 | Svelte 的表单库与暗色模式切换器 | 候选是 `sveltekit-superforms` 与 `mode-watcher`，M0 实测后定稿并登记 requirements §7.3 | M0 |
-| 27 | Java 是否也提供接口文档页 | 可以用 springdoc 静态托管同一份契约文件（不从注解生成，避免出现第二份契约）。默认不做 | B5 之前 |
+| 27 | Java 是否也提供接口文档页 | 可以用 springdoc 静态托管同一份契约文件（不从注解生成，避免出现第二份契约）。默认不做 | B5 之前（阶段二 B5 按默认不做，未接入） |
 
 ### 10.5 顺带发现、未处理的存量问题
 
@@ -524,3 +536,4 @@ Next 与 Nuxt 在 CI 里目前只跑不连数据库的单元测试，「起服�
 | 2026-12-13 | v0.4 | 阶段一（契约基建）完成并通过验收：文首状态与 §0 的开工/待确认表述改为「已完成、等合入」；契约补到 **v1.14.10**（验收补强：共享 404 组件的五条命名示例、六个列表接口的 `sort`/`order` 说明与默认值）；A3 的 GUI 冒烟把主题切换从「尽力而为」改为硬断言（Ctrl+K 命令面板，跨四端一致），用例不再依赖写死的演示管理员显示名，线上只读冒烟 2026-12-13 首次实跑四端全绿 |
 | 2026-12-13 | v0.5 | 阶段一已合入 `main`（`b1687468`）：文首状态改为「阶段一已合入、阶段二待开工」；`main` 上 CI 31/31、`e2e-prod-smoke` 以 `workflow_dispatch` 触发四端全绿、Nest / 四前端 / 文档站部署验证通过（细节见 progress.md 置顶条目） |
 | 2026-12-14 | v0.6 | **B0 六项验证完成（`feat/java-backend` 分支，全绿零回退）**：JDK 25.0.5.1 就位；Spring Boot 4.2.0 骨架构建通过；jOOQ 走 DDLDatabase + antrun 转译（H2 把 text 当 clob、`"public".` 与 `PUBLIC` 大小写、无 jsonb 是真正的坑，部分唯一索引反而不是；坑见 mechanisms §57）；openapi-generator 7.28.0 适配 Boot 4 正常（77/77 接口）；与 Nest 令牌 / bcrypt 双向互认全绿（方向 1 固化为 `TokenInteropTest`）；CI 加 `java` job 接入 `gate.needs`（契约断言留 B1）。§0 / §2.6 / §10.1 第 3 项同步现状 |
+| 2026-12-15 | v0.7 | **B1–B5 全部完成（`feat/java-backend` 分支，PR #39 草稿等验收合入）**：77/77 契约操作全绿（`tests/contract` 全量 8 文件 / 54 用例 + `zz-coverage` 覆盖报告 0 未覆盖）；Maven `verify` 单测 8/8；与 Nest 令牌 / bcrypt 互认；CI `java` job 接入 TLS PG 16 与全量契约；仓库接入（`.env.example` / README / `check-env.mjs` / `sync-versions.mjs` 支持 pom.xml / Dependabot maven）与文档现状同步；文首状态、§5 B1–B5 验收记录、§10.4 第 27 项、feature-matrix Java API 列 100%；新结论 mechanisms §58 |

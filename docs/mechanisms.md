@@ -1,9 +1,9 @@
-# 机制沉淀：跨端与框架行为的实测结论（§0-§52）
+# 机制沉淀：跨端与框架行为的实测结论（§0-§58）
 
 > 本文沉淀高频疑问的机制结论，供开发与排查快速查阅。
 > 相关设计文档：`apps/nest/docs/database-design.md`（§1.1 超管全量位、§1.5 菜单可见性）、
 > `docs/progress.md`（keepAlive 路由缓存 + 过渡动画重构条目）、`apps/nest/openapi/openapi.yaml`（API Contract）。
-> 持续追加（最新：§52，2026-12-04）；各条按当时代码实现梳理，一律以代码为准。
+> 持续追加（最新：§58，2026-12-15）；各条按当时代码实现梳理，一律以代码为准。
 
 ---
 
@@ -1316,3 +1316,13 @@ beUI（<https://beui.dev>）是 shadcn registry，取用的是**逐字源码**�
 - **@nestjs/jwt 的 `JwtService` 可脱离 Nest DI 使用**：`new JwtService({ secret })` 即可 sign / verify（默认 HS256），跨栈互认脚本无需起 Nest 应用。注意 `jsonwebtoken` 不是 apps/nest 的直接依赖（pnpm 严格 node_modules），跨包脚本要用 `@nestjs/jwt` 入口或 `createRequire` 指到 `.pnpm` 内部路径。
 - **jjwt 0.13.0 的 HMAC 弱密钥检查**：签名密钥 < 32 字节抛 `WeakKeyException`（jsonwebtoken 无此检查）——互认测试用的 secret 必须 ≥ 32 字节。互认结论：HS256 载荷（`sub` / `username` / `ver` / `type`，refresh 多 `jti`）与 bcrypt(cost 10) 双向互认全绿，方向 1 固化为 `apps/java` 的 `TokenInteropTest`（夹具由 Nest 真实 `JwtService` + bcrypt 生成、入库），方向 2 当次实测通过（2026-12-14）。
 
+
+## 58. Java 端与 Nest 行为对齐的框架侧实测结论（Java 端 B1–B5，2026-12-15）
+
+- **jjwt 0.13 的 HS256 弱密钥校验在 `compact()` 时触发，绕不过**：即使 `new SecretKeySpec(bytes, "HmacSHA256")` 直建密钥，`signWith` + `compact()` 仍按 RFC 7518 抛 `SignatureException: The signing key's size is 168 bits which is not secure enough for the HS256 algorithm`。Nest 的 jsonwebtoken 对密钥长度无下限，契约测试环境 `JWT_SECRET=contract-suite-secret`（21 字节 = 168 位）会让 Java 所有签发令牌的接口 500。解法：`JwtService` 用 JDK `Mac(HmacSHA256)` + Jackson 手写 HS256（短密钥按 RFC 2104 零填充，与 Node crypto 一致），jjwt 仅保留在 `TokenInteropTest` 校验 B0 夹具。
+- **Spring MVC 会继承契约生成接口上的参数注解**：控制器实现 `*Api` 接口时，即使实现方法不写 `@Valid`，接口参数上的 `@Valid` 仍生效（`@RequestPart` 等绑定同理）。叠加 openapi-generator 默认把可选容器字段初始化为空数组（`tags = new ArrayList<>()`），`PUT /notices/{id}` 只传 `{isTop: true}` 时 `NoticeUpdateRequest.scopeTargets` 空数组触发契约 `@Size(min=1)` → 400。解法：pom 打开 `<containerDefaultToNull>true</containerDefaultToNull>`（可选容器缺省为 null，空值约束对 null 放行），响应列表字段由服务显式赋值。
+- **生成模型无法表达 absent 与显式 null 的差异**：`PUT /account/profile`（缺省不修改 / null 清空）与 `PUT /notices/{id}`（缺省 scopeTargets 不替换）需要 presence 判定。Java 端用 `JsonBodyCaptureFilter` 对这些 PUT（及 `POST /notices` 的时间格式校验）包 `ContentCachingRequestWrapper(request, 100*1024)`（Spring 7 必须传缓存上限，单参构造已移除），Jackson 读完后再从缓存字节重读原始键集合（`RequestBodies.currentJson()`）。
+- **jOOQ plain SQL 的 `OffsetDateTime` 绑定会被当 varchar 发送**：`dsl.resultQuery("... created_at >= ?", OffsetDateTime)` 在 PostgreSQL 报 `operator does not exist: timestamp with time zone >= character varying`；涉及 `timestamptz` 条件的查询改用类型化 DSL（`COL.ge(offsetDateTime)`）。
+- **契约 `Notice.content` 可选但不可空，而 Nest 列表用 `undefined` 省略键**：Java 默认序列化 null 字段会多出 `"content":null` 被契约 schema（`additionalProperties:false` + 非 nullable）拒绝。用 Jackson Mixin 只对该字段 `@JsonInclude(NON_NULL)`（`NoticeJsonConfig`），不影响同模型其他 nullable 必返键。
+- **Spring `ThreadPoolTaskScheduler` 的周期任务会拖住测试 JVM 退出**：默认非守护线程且 `ScheduledThreadPoolExecutor` 的 `shutdown()` 仍继续执行周期任务，`@SpringBootTest` 缓存上下文不主动关闭时 Surefire 要等 30s 强杀。配置 `setDaemon(true)` + `setRemoveOnCancelPolicy(true)` + `setContinueExistingPeriodicTasksAfterShutdownPolicy(false)` + `setExecuteExistingDelayedTasksAfterShutdownPolicy(false)` 后退出恢复即时；生产侧优雅停机由 `server.shutdown=graceful` 承担。
+- **Vitest 默认 sequencer 按历史结果排序**：某文件上次失败则下次优先跑（同缓存目录复跑时 `zz-coverage.spec.ts` 会跑到最前而误报覆盖缺口）；CI 全新检出按文件体积降序（最大先跑、`zz-` 最小最后），首次运行口径正常，本机复跑前清理 `node_modules/.vite` 等缓存即可。
