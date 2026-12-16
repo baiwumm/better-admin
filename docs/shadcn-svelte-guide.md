@@ -3,7 +3,7 @@
 > 本文档是 Svelte 端使用 **shadcn-svelte** 的操作性指引；硬性规则真源见 [`AGENTS.md`](../AGENTS.md) §22。
 > API 事实来源：shadcn-svelte 官方文档 https://shadcn-svelte.com/docs 与 Svelte / SvelteKit 官方文档 https://svelte.dev/docs 。**禁止凭记忆或猜测使用 Svelte / SvelteKit / shadcn-svelte API**，动手前必须查官方文档或已安装 Skill（见 §7）。
 > UI 对齐基准：React 端（页面结构 / 交互行为）；组件视觉直接使用 shadcn-svelte 默认风格。
-> **状态**：Svelte 端于 2026-12-13 决策新增；**M0 工程基建已完成自检（2026-12-15）并通过验收修复（2026-12-16）**，§8 的 13 项实测已回写结论，反直觉项见 `mechanisms.md` §59 / §61；**M1（认证 / 我的账户 / 六模块）已实现并通过本地自检与验收修复（2026-12-16）**，补充见 §8.1 / §8.2；**M2（组织中心 / 公告 / Dashboard）已实现并通过本地七门禁与文档回写（2026-12-16，10/10）**，补充见 §8.3；**M3（偏好 / 多标签 / 列设置 / 命令面板 / 路由过渡）已实现并通过本地七门禁与文档回写（2026-12-16，6/6）**，补充见 §8.4；**M4 未开始**，阶段三（上）+（下）同分支 `feat/svelte-frontend` 全部完成后一次验收、一次合入、一次上线。§1–§7 是已核实的选型与官方事实（除标注外版本号为实际安装锁定版本）。
+> **状态**：Svelte 端于 2026-12-13 决策新增；**M0 工程基建已完成自检（2026-12-15）并通过验收修复（2026-12-16）**，§8 的 13 项实测已回写结论，反直觉项见 `mechanisms.md` §59 / §61；**M1（认证 / 我的账户 / 六模块）已实现并通过本地自检与验收修复（2026-12-16）**，补充见 §8.1 / §8.2；**M2（组织中心 / 公告 / Dashboard）已实现并通过本地七门禁与文档回写（2026-12-16，10/10）**，补充见 §8.3；**M3（偏好 / 多标签 / 列设置 / 命令面板 / 路由过渡）已实现并通过本地七门禁与文档回写（2026-12-16，6/6）**，补充见 §8.4；**M4 文档收尾与上线配置核对完成（M4-1 演示场默认 ⬜、M4-2 文档与全仓现状复核、M4-3 上线配置核对，2026-12-16）**，并完成第二阶段验收修复（见 §8.5）；阶段三（上）+（下）同分支 `feat/svelte-frontend` 已全部完成，一次验收、一次合入 `main`、一次部署上线待用户授权（M4-4）。§1–§7 是已核实的选型与官方事实（除标注外版本号为实际安装锁定版本）。
 
 ---
 
@@ -167,6 +167,16 @@ shadcn-svelte 只覆盖基础组件，其余能力的选型如下（版本号为
 - **列设置（`data-table-view-options.svelte`）**：`Popover` + `Checkbox` + 原生 DnD 列表（行 `role="listitem"` 父容器 `role="list"` 满足 a11y），重置用 WAAPI FLIP（200ms，reduced-motion 跳过）；`DataTableToolbar` 增泛型 `table` 与 `columnSettingKey` props 透传列设置组件。
 - **M3 验证（2026-12-16）**：七门禁全绿（lint / check / check-locales / check:api-types / test 18 文件 144 用例 / build / format:check）；23 个改动 / 新增 `.svelte` 文件 `svelte-autofixer` 均 `issues: []`；反直觉项详见 `mechanisms.md` §63。
 
+### 8.5 验收修复补充（2026-12-16，M4 收尾阶段）
+
+- **Svelte 5 effect 自循环**：`(app)/+layout.svelte` 中菜单就绪后的 `tabsStore.pruneTabs` / `syncMeta` 会读写 store 状态；effect 若直接调用会追踪自身写入导致 `effect_update_depth_exceeded`。统一用 `untrack(() => ...)` 包裹外部状态写入，并让 `syncMeta` 只在 title / icon / parentTitle 实际变化时写回。
+- **bits-ui Command 搜索与事件名**：`Command.Dialog` 的 `value` 是选中项而非搜索词；搜索词经 `onStateChange={(state) => query = state.search}` 同步。项回调是 `onSelect`（大小写敏感，`onselect` 不触发）。
+- **保活 `mount()` 的上下文**：`mount()` 不继承外层 Svelte context；页面依赖 TanStack Query 时需从 `getQueryClientContext()` 取当前 client 并以 `'$$_queryClient'` 键注入 `mount(..., { context })`。`import.meta.glob` 路径不要含 `(app)` 路由组（Vite 会按 glob 扩展语法解析导致零匹配），改为匹配全部 `+page.svelte` 后按包含 `/(app)/` 过滤。保活实例的 pathname 经自定义 context key 注入供 `useMenuPermissions` 等读取。
+- **`placeholderData: keepPreviousData` 与编辑回填**：详情/列表 query 启用 `keepPreviousData` 会让切换目标时短暂或持续拿到上一条数据，编辑弹窗需移除 placeholder 或用 `detail.id !== noticeId` guard 防止串数据。
+- **主题属性避开 Unovis**：Unovis 内置暗色选择器匹配 `html[data-theme="dark"]` 会覆盖语义 token，设计偏好改用 `data-design-mode`（`.dark` 类仍由 shadcn-svelte/mode-watcher 维护）；深色自定义主题补齐 `--sidebar-primary-foreground`。Tooltip 样式用 `html body .dashboard-chart-tooltip`（暗色 `html.dark body ...`）提高特异度压过 Unovis 运行时注入样式。
+- **Unovis Donut Tooltip datum**：Donut 扇区绑定的是 d3 `PieArcDatum` 包装对象，原始切片在 `datum.data`，模板取值需解包。
+- **验证（2026-12-16）**：七门禁全绿（lint / check 0 error 0 warning / check-locales 14 文件 / check:api-types 无 diff / test 19 文件 152 用例 / build / format:check）；新增 `command-model` 8 用例。
+
 ## 9. 变更记录
 
 | 日期 | 版本 | 说明 |
@@ -180,3 +190,4 @@ shadcn-svelte 只覆盖基础组件，其余能力的选型如下（版本号为
 | 2026-12-16 | v0.7 | 新增 §8.2 验收修复补充：vendor 件 `Dialog` / `Sheet` 增加可选 `closeLabel` 本地化关闭按钮文案；表单弹窗禁用 ESC / 遮罩关闭的透传写法与事件类型；`Field.Label` 必填星号、`SortField` 错误展示、邮箱 z.email 校验；Prettier 忽略 vendor 与语言包并全量格式化业务源码。状态同步为 M0 + M1 已实现并完成验收修复，M2、M3 已实现并通过本地七门禁与文档回写，M4 文档收尾与上线配置核对完成（待合入上线） |
 | 2026-12-16 | v0.8 | 新增 §8.3 M2 实现补充（Tiptap v3 原生包装、DOMPurify 消毒、范围多选组件、`@xyflow/svelte` 图谱、`write-excel-file` 导出、Unovis / NumberFlow Dashboard、`SvelteSet` / `SvelteURLSearchParams` 等）；§6 补 Tiptap / DOMPurify / `@xyflow/svelte` / `write-excel-file` / `@number-flow/svelte` / `jsdom` 与 `@unovis/ts` 版本与依据；§1 部署口径改为随阶段三整体上线；状态同步为 M2 已实现并通过本地门禁，M4 文档收尾与上线配置核对完成（待合入上线） |
 | 2026-12-16 | v0.9 | 新增 §8.4 M3 实现补充（偏好抽屉九项与 CSS 变量 / `data-*`、多标签 TagsBar 原生 DnD、`mount()` 保活组件、命令面板 `Command.Dialog` 自过滤与本地化、列设置 Popover/FLIP、路由过渡 9 预设 CSS）；状态同步为 M2、M3 已实现并通过本地门禁，M4 未开始 |
+| 2026-12-16 | v0.10 | 新增 §8.5 验收修复补充（effect `untrack`、Command 搜索/onSelect、`mount()` 注入 `$$_queryClient`、保活 glob 过滤 `(app)`、编辑回填 guard、主题 `data-design-mode`、Unovis Tooltip/datum 解包、深色 sidebar token）；状态同步为 M0–M4 实现与收尾完成、待 M4-4 合入 / 上线 |

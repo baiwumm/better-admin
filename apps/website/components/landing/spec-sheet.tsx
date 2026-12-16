@@ -14,7 +14,7 @@ const APPS: { dir: string; icon: StackKey; role: string }[] = [
   {
     dir: "apps/svelte",
     icon: "svelte",
-    role: "纯前端 SPA（M0+M1 已实现，M2、M3 已实现并通过本地七门禁与文档回写，M4 文档收尾与上线配置核对完成（待合入上线））",
+    role: "纯前端 SPA（M0–M4 已实现并完成验收修复、文档与上线准备：29 项可适用功能 🔧、演示场 ⬜，待 M4-4 合入上线）",
   },
   { dir: "apps/nest", icon: "nestjs", role: "REST API" },
 ];

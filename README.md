@@ -52,7 +52,7 @@
 ## ✨ Highlights
 
 - **Multi-stack parity**: one product, one UI, one set of business logic, one database — implemented independently with React, Vue, Next.js, Nuxt, Svelte, and NestJS.
-- **Feature parity**: the first four frontends are aligned at 30/30, with only two intentional architecture differences; Svelte has implemented M0 + M1 (auth, my account, and the six core admin modules) with acceptance fixes complete, while M2 and M3 implemented and verified locally, M4 docs and launch-config checks complete (awaiting merge and launch) and will ship together with the stage-3 first launch ([feature matrix](docs/feature-matrix.md)).
+- **Feature parity**: the first four frontends are aligned at 30/30, with only two intentional architecture differences; Svelte has implemented all of stage 3 (M0–M4) with acceptance fixes, docs, and launch preparation complete — 29 applicable features are implemented and pending the first launch to turn ✅, with Playground marked ⬜ — and will ship together with the stage-3 single acceptance, merge, and first launch ([feature matrix](docs/feature-matrix.md)).
 - **Auth & RBAC**: dual-token JWT sessions and permission bitmasks, enforced on the server ([auth docs](https://www.better-admin.cc/docs/architecture/auth/)).
 - **Contract-first API**: OpenAPI is the single source of truth for every app ([API contract](https://www.better-admin.cc/docs/architecture/api/)).
 - **One data layer**: PostgreSQL + Drizzle ORM with the same 17 tables across stacks ([database design](https://www.better-admin.cc/docs/architecture/database/)).
@@ -72,7 +72,7 @@ All sites run in read-only demo mode: the login page offers one-click "Admin / R
 | Svelte | <https://svelte.better-admin.cc> | Tencent Cloud EdgeOne Makers (static SPA; first launch after the stage-3 merge, pending) |
 | NestJS API | <https://api.better-admin.cc> | Render |
 
-The six sites above Docs / React / Vue / Next.js / Nuxt / NestJS are live; Svelte ships its first launch after the whole stage 3 (M0–M4) completes and merges.
+The six sites above Docs / React / Vue / Next.js / Nuxt / NestJS are live; Svelte's stage 3 (M0–M4) is fully implemented with acceptance fixes and launch preparation done, awaiting user sign-off for the single merge into `main` and first launch.
 
 - Swagger: <https://api.better-admin.cc/docs>
 - API contract (single source of truth): [`apps/nest/openapi/openapi.yaml`](apps/nest/openapi/openapi.yaml)
@@ -92,7 +92,7 @@ The six sites above Docs / React / Vue / Next.js / Nuxt / NestJS are live; Svelt
 | [Vue implementation](https://www.better-admin.cc/docs/frontends/vue/) | React parity with Nuxt UI v4 |
 | [Next.js implementation](https://www.better-admin.cc/docs/frontends/next/) | Full-stack App Router implementation |
 | [Nuxt implementation](https://www.better-admin.cc/docs/frontends/nuxt/) | Full-stack Nitro implementation |
-| [Svelte implementation](https://www.better-admin.cc/docs/frontends/svelte/) | SvelteKit SPA + shadcn-svelte implementation (stage 3: M0 + M1 implemented with acceptance fixes; M2 and M3 implemented and verified locally, M4 docs and launch-config checks complete (awaiting merge and launch)) |
+| [Svelte implementation](https://www.better-admin.cc/docs/frontends/svelte/) | SvelteKit SPA + shadcn-svelte implementation (stage 3 M0–M4 implemented with docs/launch prep complete; 29 applicable features pending first launch to turn ✅, Playground ⬜) |
 
 ## 🧱 Tech Stack
 

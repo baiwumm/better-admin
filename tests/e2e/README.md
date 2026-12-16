@@ -28,15 +28,11 @@
 
 ## 主题切换（跨端一致入口）
 
-React / Next / Vue / Nuxt 四端的命令面板入口按钮可访问名称并不统一（React / Next 是应用文案「搜索」，Vue / Nuxt 是
-Nuxt UI 内置的「搜索…」），所以**不点按钮，统一用 Ctrl+K 打开命令面板**：React / Next 由页头
-监听，Vue / Nuxt 是 `UDashboardSearch` 内置快捷键。主题项在两端都是 `role=option`（HeroUI
-ListBox 与 Nuxt UI Listbox 一致），文案取自 `layout.prefs.themeMode.dark`（「深色」）。
-选中后面板自行关闭，主题经主题 store 写入 `<html>` 的 `dark` 类（View Transition 回调里异步
-写入，用轮询等待）。这一段是**硬断言**，不再是「尽力而为」。
+五个前端的主题项均为 `role=option`（HeroUI ListBox、Nuxt UI Listbox 与 bits-ui Command 一致），文案取自
+`layout.prefs.themeMode.dark`（「深色」）。选中后面板自行关闭，主题经主题 store 写入 `<html>` 的 `dark` 类
+（View Transition 回调里异步写入，用轮询等待）。这一段是**硬断言**，不再是「尽力而为」。
 
-Svelte 端在 M1 阶段没有完整命令面板（属 M3），深色切换走页头「主题模式」按钮 → 菜单项
-`role=menuitem`（同样文案「深色」），写入 `<html>` 的 `dark` 类后硬断言；M3 再补完整命令面板覆盖。
+Svelte 端于 M1 接入后原走页头「主题模式」入口；M3-4 补齐命令面板后已与其他四端统一走 Ctrl+K → 主题项「深色」硬断言（2026-12-16）。
 
 ## 已知限制
 

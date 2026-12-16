@@ -144,8 +144,8 @@ export function ArchitectureDiagram() {
       {/* 浏览器端分组 */}
       <Box dashed h={112} rx={14} w={708} x={6} y={16} />
       <T className="fill-muted-foreground text-[11px]" x={18} y={38}>
-        浏览器端｜独立前端应用（各自独立运行 / 构建 / 部署；Svelte M0+M1
-        已交付）
+        浏览器端｜独立前端应用（各自独立运行 / 构建 / 部署；Svelte M0–M4
+        已实现，待首次上线）
       </T>
 
       {FRONTENDS.map((item) => (
@@ -885,7 +885,7 @@ export function FeatureMatrixDiagram() {
 
   return (
     <Frame
-      title={`功能对齐状态：首批四个前端均为 ${MATRIX_DONE} / ${MATRIX_TOTAL} 项；Svelte M0 + M1 已实现并完成验收修复（待阶段三首次上线）`}
+      title={`功能对齐状态：首批四个前端均为 ${MATRIX_DONE} / ${MATRIX_TOTAL} 项；Svelte M0–M4 已实现并完成收尾（29 项可适用功能待上线转 ✅，演示场 ⬜）`}
       viewBox="0 0 720 268"
     >
       {MATRIX_ROWS.map((name, index) => {
