@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        本项目是「同一产品、五套技术栈独立实现」，任何新功能都要评估 **React / Vue / Next.js / Nuxt / NestJS 五端** 与数据库、OpenAPI 契约的影响。
+        本项目是「同一产品、多技术栈独立实现」，任何新功能都要评估 **React / Vue / Next.js / Nuxt / Svelte / NestJS** 与数据库、OpenAPI 契约的影响（Java 后端实现同一份契约）。
         如果只是想先讨论方向，建议发到 [Discussions · Ideas](https://github.com/baiwumm/better-admin/discussions/categories/ideas)。
 
   - type: textarea
@@ -35,7 +35,9 @@ body:
         - Vue (apps/vue)
         - Next.js (apps/next)
         - Nuxt (apps/nuxt)
+        - Svelte (apps/svelte)
         - NestJS API (apps/nest)
+        - Java API (apps/java)
         - 文档站 / 官网 (apps/website)
         - 暂不确定
     validations:

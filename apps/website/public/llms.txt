@@ -1,6 +1,6 @@
 # Better Admin
 
-> Better Admin 是一套同一产品、同一套 UI、同一套业务逻辑、同一套数据库，分别用 React、Vue、Next.js、Nuxt 与 NestJS 实现的全栈 Admin 系统。本文件为 AI 系统提供站点概览与关键页面入口。
+> Better Admin 是一套同一产品、同一套 UI、同一套业务逻辑、同一套数据库，分别用 React、Vue、Next.js、Nuxt、Svelte 与 NestJS 实现的全栈 Admin 系统。本文件为 AI 系统提供站点概览与关键页面入口。
 
 ## 文档
 
@@ -15,7 +15,8 @@
 - [Vue Admin 实现](https://www.better-admin.cc/docs/frontends/vue/)
 - [Next.js Admin 实现](https://www.better-admin.cc/docs/frontends/next/)
 - [Nuxt Admin 实现](https://www.better-admin.cc/docs/frontends/nuxt/)
-- [四端功能对齐矩阵](https://www.better-admin.cc/docs/progress/feature-matrix/)
+- [Svelte Admin 实现](https://www.better-admin.cc/docs/frontends/svelte/)
+- [前端功能对齐矩阵](https://www.better-admin.cc/docs/progress/feature-matrix/)
 - [项目现状与部署](https://www.better-admin.cc/docs/progress/roadmap/)
 
 ## 演示站
@@ -24,6 +25,7 @@
 - [Vue 演示](https://vue.better-admin.cc)
 - [Next.js 演示](https://next.better-admin.cc)
 - [Nuxt 演示](https://nuxt.better-admin.cc)
+- [Svelte 演示](https://svelte.better-admin.cc)（M1 首次上线后可用）
 - [NestJS 接口文档](https://api.better-admin.cc/docs)
 
 ## 源码

@@ -76,7 +76,7 @@
 
 	$effect(() => {
 		if (forbidden) {
-			void goto('/403', { replaceState: true });
+			void goto('/403', { replace: true });
 		}
 	});
 

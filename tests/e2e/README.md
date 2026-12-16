@@ -1,20 +1,20 @@
 # tests/e2e — Playwright 跨端 GUI 冒烟（A3）
 
-四个前端各跑同一条主干冒烟：**登录页可达 → 快捷登录管理员 → 控制台侧边栏 →
-用户 / 角色模块页表格骨架 → 命令面板切深色 → 登出回登录页**。Chromium only，
+五个前端（React / Vue / Next.js / Nuxt / Svelte）各跑同一条主干冒烟：**登录页可达 → 快捷登录管理员 → 控制台侧边栏 →
+用户 / 角色模块页表格骨架 → 切深色 → 登出回登录页**。Chromium only，
 `@playwright/test` **1.66.0** 精确锁版，定位一律用角色 + 可访问名称（中文语言包），
 **不新增 data-testid**。
 
 ## 运行方式
 
 - CI：`.github/workflows/ci.yml` 的 `e2e-smoke` job 拉起全栈（TLS postgres + 三库迁移/种子/
-  演示池 → Nest（演示模式）+ React / Vue（构建期内联 `VITE_API_BASE_URL`，`vite preview`）+
+  演示池 → Nest（演示模式）+ React / Vue / Svelte（构建期内联 API 地址，`vite preview`）+
   Next / Nuxt（各自服务端）），再跑 `pnpm exec playwright test --config e2e/playwright.config.ts`
 - 线上只读冒烟：`.github/workflows/e2e-prod-smoke.yml`（**手动触发**，不默认开定时；
-  `e2e/playwright.prod.config.ts` 仅把 baseURL 换成四个演示站、关闭重试）。用例与 CI 完全同一份，
+  `e2e/playwright.prod.config.ts` 仅把 baseURL 换成五个演示站、关闭重试；Svelte 首次上线后可用）。用例与 CI 完全同一份，
   因为显示名等易变信息一律从响应里取（见下）。本机可直接跑线上配置：
   `pnpm exec playwright test --config e2e/playwright.prod.config.ts`
-- 本机跑 CI 配置则需先手动拉起四个前端与 Nest（本机无数据库时不可用，走 CI）
+- 本机跑 CI 配置则需先手动拉起五个前端与 Nest（本机无数据库时不可用，走 CI）
 
 ## 稳定性约定
 
@@ -28,12 +28,15 @@
 
 ## 主题切换（跨端一致入口）
 
-四端的命令面板入口按钮可访问名称并不统一（React / Next 是应用文案「搜索」，Vue / Nuxt 是
+React / Next / Vue / Nuxt 四端的命令面板入口按钮可访问名称并不统一（React / Next 是应用文案「搜索」，Vue / Nuxt 是
 Nuxt UI 内置的「搜索…」），所以**不点按钮，统一用 Ctrl+K 打开命令面板**：React / Next 由页头
 监听，Vue / Nuxt 是 `UDashboardSearch` 内置快捷键。主题项在两端都是 `role=option`（HeroUI
 ListBox 与 Nuxt UI Listbox 一致），文案取自 `layout.prefs.themeMode.dark`（「深色」）。
 选中后面板自行关闭，主题经主题 store 写入 `<html>` 的 `dark` 类（View Transition 回调里异步
 写入，用轮询等待）。这一段是**硬断言**，不再是「尽力而为」。
+
+Svelte 端在 M1 阶段没有完整命令面板（属 M3），深色切换走页头「主题模式」按钮 → 菜单项
+`role=menuitem`（同样文案「深色」），写入 `<html>` 的 `dark` 类后硬断言；M3 再补完整命令面板覆盖。
 
 ## 已知限制
 

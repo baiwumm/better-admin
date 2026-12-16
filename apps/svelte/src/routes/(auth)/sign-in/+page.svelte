@@ -39,9 +39,9 @@
 
 	async function finishSignIn() {
 		if (redirectTo && isSafeRedirect(redirectTo)) {
-			await goto(redirectTo, { replaceState: true });
+			await goto(redirectTo, { replace: true });
 		} else {
-			await goto('/', { replaceState: true });
+			await goto('/', { replace: true });
 		}
 	}
 

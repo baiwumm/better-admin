@@ -1,4 +1,4 @@
-# 线上四演示站的 GUI 只读冒烟（手动触发，不默认开定时——§10.2 第 16 项：
+# 线上五演示站（Svelte 首次上线后加入）的 GUI 只读冒烟（手动触发，不默认开定时——§10.2 第 16 项：
 # 对线上跑会反复登录演示账号产生会话与日志记录，由人按需触发）。
 # 用例与 CI 本地冒烟共用 tests/e2e/smoke.spec.ts；仅 baseURL 换成线上演示站。
 name: e2e-prod-smoke
@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   prod-smoke:
-    name: prod smoke（四演示站只读）
+    name: prod smoke（五演示站只读）
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -38,7 +38,7 @@ jobs:
 
       - name: Run prod smoke
         working-directory: tests
-        run: pnpm exec playwright test --config e2e/playwright.prod.config.ts --project=react --project=vue --project=next --project=nuxt
+        run: pnpm exec playwright test --config e2e/playwright.prod.config.ts --project=react --project=vue --project=next --project=nuxt --project=svelte
 
       # 失败时附 HTML 报告（含 trace 与截图）。产物名带运行序号，避免重跑时同名冲突。
       - name: Upload failure artifacts

@@ -16,7 +16,7 @@
 
 报告时请尽量包含：
 
-- 受影响的端（React / Vue / Next.js / Nuxt / NestJS / 文档站）与版本、tag 或 commit
+- 受影响的端（React / Vue / Next.js / Nuxt / Svelte / NestJS / Java / 文档站）与版本、tag 或 commit
 - 复现步骤或最小 PoC
 - 影响评估（越权读写了哪些数据、是否需要登录、是否可用作 DoS）
 - 如已有修复思路，欢迎一并说明

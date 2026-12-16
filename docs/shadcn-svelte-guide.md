@@ -3,7 +3,7 @@
 > 本文档是 Svelte 端使用 **shadcn-svelte** 的操作性指引；硬性规则真源见 [`AGENTS.md`](../AGENTS.md) §22。
 > API 事实来源：shadcn-svelte 官方文档 https://shadcn-svelte.com/docs 与 Svelte / SvelteKit 官方文档 https://svelte.dev/docs 。**禁止凭记忆或猜测使用 Svelte / SvelteKit / shadcn-svelte API**，动手前必须查官方文档或已安装 Skill（见 §7）。
 > UI 对齐基准：React 端（页面结构 / 交互行为）；组件视觉直接使用 shadcn-svelte 默认风格。
-> **状态**：Svelte 端于 2026-12-13 决策新增；**M0 工程基建已完成自检（2026-12-15）**，§8 的 13 项实测已回写结论，反直觉项见 `mechanisms.md` §59；M1 功能开发进行中。§1–§7 是已核实的选型与官方事实（除标注外版本号为 M0 实际安装锁定版本）。
+> **状态**：Svelte 端于 2026-12-13 决策新增；**M0 工程基建已完成自检（2026-12-15）**，§8 的 13 项实测已回写结论，反直觉项见 `mechanisms.md` §59；**M1（认证 / 我的账户 / 六模块）已实现并通过本地自检（2026-12-15）**，补充见 §8.1，待验收与首次上线。§1–§7 是已核实的选型与官方事实（除标注外版本号为实际安装锁定版本）。
 
 ---
 
@@ -20,7 +20,7 @@ SvelteKit 官方的 SPA 模式（https://svelte.dev/docs/kit/single-page-apps �
 
 后端：默认连接 NestJS API（2026-12-13 用户确认），API 地址经构建期公开环境变量配置。**写法与 React / Vue 的 `VITE_*` 不同**：SvelteKit 3 用 `src/env.ts` 里导出的 `defineEnvVars({ ... })` 声明变量，`public: true` 表示可被浏览器代码访问、`static: true` 表示构建期内联，`schema` 可选（Standard Schema 或返回值的函数，校验失败则启动或构建失败）；业务代码从 `$app/env/public` 导入。官方把 `$env/*` 系列模块标为 **SvelteKit 3 已废弃、SvelteKit 4 移除**，不得使用。变量命名约定见 [`plan-java-svelte.md`](plan-java-svelte.md) §10 第 18 项（已确认）。
 
-部署形态与 React / Vue 相同（静态 SPA，线上域名 `svelte.better-admin.cc`，规划中），深链回退规则见 `AGENTS.md` §17 与 `launch-runbook.md`。
+部署形态与 React / Vue 相同（静态 SPA，线上域名 `svelte.better-admin.cc`，M1 验收合入后首次上线，当前待上线），深链回退规则见 `AGENTS.md` §17 与 `launch-runbook.md` §8。
 
 ## 2. 组件优先级（硬性）
 
@@ -126,6 +126,15 @@ shadcn-svelte 只覆盖基础组件，其余能力的选型如下（版本号为
 | 12 | 公开环境变量 | **可行** | `src/env.ts` 用 `defineEnvVars` 声明 5 个 `public: true, static: true` 变量（无前缀，AGENTS §9 的 Svelte 例外），业务经 `#lib/env.js` 从 `$app/env/public` 读取；`vite build` 产物 chunk 中确认内联 `http://localhost:3000/api` 字面量；未传时回退默认值并打印 `[env] ... 未设置，使用默认值：...` |
 | 13 | 本地开发端口 + Nest CORS + 文档端口表 | **可行 / 已落地** | `vite.config.ts` `server.port: 5175` / `preview.port: 4175` 均 `strictPort`；Nest `main.ts` 内置白名单追加 `http://localhost:5175` 与 `https://svelte.better-admin.cc`；`apps/nest/.env.example` 注释补 5175 / 3100 与 svelte 域名；文档站「快速开始」端口表与「四端」现状表述随 M1-12 首发文档批量同步 |
 
+## 8.1 M1 实现补充（2026-12-15）
+
+- **头像裁剪（项目级自定义组件，无新增依赖）**：复核 React 端 `features/account/crop-image.ts` 的 Canvas 变换与 256×256 WebP 输出逻辑后，Svelte 端因没有 `react-easy-crop` 的等价绑定，不引入裁剪库——`features/account/avatar-crop-dialog.svelte` 用原生 Pointer Events 实现拖拽平移 + 缩放（1–3×）+ 90° 旋转，`crop-image.ts` 与预览共用同一套变换公式，最终 `canvas.toBlob('image/webp', 0.9)`（不支持的浏览器回退 PNG，后端两种类型均接受）；上传走 multipart 字段 `file`，`AVATAR_*` 错误映射本地化。
+- **DataTable 基础组合件（`@tanstack/svelte-table` v9）**：`features` 抽到 `components/common/data-table/table-types.ts`（`appTableFeatures`），页面用 `createTable({ features, get columns() { … } })` 以 getter 暴露响应式列定义，配 shadcn `Table` 渲染；分页 / 行选择 / 搜索 / 排序态由 `DataTable` 子组件拆分；列表页共用的 query/store 语义在 `lib/list/use-list-query.svelte.ts` + `create-list-store.svelte.ts`（含分页/搜索/排序/选择的单测）。
+- **表单与校验**：延续 M0 定稿的 Zod 4 + `Field`；新增 `components/common/` 项目级件：`password-field` / `password-strength` / `tag-input` / `confirm-dialog` / `dept-tree-select` / `sort-field` 等，均注释了「项目级自定义组件」的原因。
+- **Toast / 错误本地化**：`svelte-sonner` 的 `toast.error()` 承接 API 错误；各模块 `get*ErrorMessage()` 按契约错误码映射到 `errors.*`，与 React 端 locale key 对齐（`DEMO_READONLY` 走 `errors.api.demoReadonly`）。
+- **SvelteKit 3 导航 API**：`goto(..., { replace: true })`——`replaceState` 是旧写法，本项目已修正（详见 `mechanisms.md` §60）。
+- **M1 新增拷入件**：`Switch` / `Tooltip` / `Popover` / `Collapsible` / `Breadcrumb` / `ScrollArea` / `InputGroup` / `Label` / `Command` 等（均经 CLI 添加，保持 vendor 纪律）。
+
 ## 9. 变更记录
 
 | 日期 | 版本 | 说明 |
@@ -135,3 +144,4 @@ shadcn-svelte 只覆盖基础组件，其余能力的选型如下（版本号为
 | 2026-12-13 | v0.3 | 按 Svelte 官方文档工具（`npx @sveltejs/mcp`）取回的原文更正三处过时写法：库目录别名改为 `#lib`（`$lib` 是旧别名，§3）；环境变量改为 `src/env.ts` + `defineEnvVars`（`$env/*` 系列已废弃，§1）；补入路由过渡的官方入口 `onNavigate`（§8 第 8 项）。M0 清单新增第 12、13 项（公开环境变量、本地开发端口） |
 | 2026-12-15 | v0.4 | §4 弹窗行「三者」更正为「四者」（该行列了 Dialog / AlertDialog / Sheet / Drawer 四个组件）；其余选型与 M0 清单不变，待 M0 实测后回写 §8 |
 | 2026-12-15 | v0.5 | M0 实测结论回写：§8 由「待实测清单」改为 13 项结论与证据（CLI `#lib` 可行、SPA fallback `200.html`、表单定稿 Zod + `Field` 不引 `sveltekit-superforms`、暗色定稿 `mode-watcher`、i18next 响应式桥、命令面板中文评分 + keywords 拼音、保活 `mount()` 实例池方案、路由过渡 `onNavigate` + View Transition、svelte-table v9、偏好九项、演示场默认 ⬜、`defineEnvVars` 内联、5175 端口与 CORS）；§6 选型状态同步定稿与安装版本 |
+| 2026-12-15 | v0.6 | 新增 §8.1 M1 实现补充：头像裁剪方案（原生 Pointer Events + Canvas，无新增依赖）、DataTable v9 组合件与列表 query/store、表单/Toast 本地化、SvelteKit 3 `goto` 选项；状态改为 M1 已实现并通过本地自检，待验收与首次上线 |

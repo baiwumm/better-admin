@@ -129,36 +129,38 @@ function ArrowRight({ y, x1, x2 }: { y: number; x1: number; x2: number }) {
 
 const FRONTENDS = [
   { x: 15, name: "React 19", sub: "UI Source of Truth" },
-  { x: 190, name: "Vue 3", sub: "Nuxt UI v4" },
-  { x: 365, name: "Next.js 16", sub: "独立全栈" },
-  { x: 540, name: "Nuxt", sub: "独立全栈" },
+  { x: 155, name: "Vue 3", sub: "Nuxt UI v4" },
+  { x: 295, name: "Next.js 16", sub: "独立全栈" },
+  { x: 435, name: "Nuxt", sub: "独立全栈" },
+  { x: 575, name: "Svelte 5", sub: "纯前端 SPA" },
 ];
 
 export function ArchitectureDiagram() {
   return (
     <Frame
-      title="Better Admin 总体架构：四个前端应用、可选 NestJS REST API 与统一 PostgreSQL"
+      title="Better Admin 总体架构：各前端应用（含 Svelte）、NestJS REST API 与统一 PostgreSQL"
       viewBox="0 0 720 424"
     >
       {/* 浏览器端分组 */}
       <Box dashed h={112} rx={14} w={708} x={6} y={16} />
       <T className="fill-muted-foreground text-[11px]" x={18} y={38}>
-        浏览器端｜四个独立前端应用（各自独立运行 / 构建 / 部署）
+        浏览器端｜独立前端应用（各自独立运行 / 构建 / 部署；Svelte M0+M1
+        已交付）
       </T>
 
       {FRONTENDS.map((item) => (
         <g key={item.name}>
-          <Box h={64} w={150} x={item.x} y={52} />
+          <Box h={64} w={126} x={item.x} y={52} />
           <T
             className="fill-foreground text-[13px] font-semibold"
-            x={item.x + 14}
+            x={item.x + 12}
             y={78}
           >
             {item.name}
           </T>
           <T
             className="fill-muted-foreground text-[10.5px]"
-            x={item.x + 14}
+            x={item.x + 12}
             y={98}
           >
             {item.sub}
@@ -167,12 +169,12 @@ export function ArchitectureDiagram() {
       ))}
 
       {/* NestJS 层 */}
-      <Box h={62} rx={12} w={325} x={15} y={190} />
+      <Box h={62} rx={12} w={450} x={15} y={190} />
       <T className="fill-foreground text-[13px] font-semibold" x={32} y={216}>
         NestJS · REST API
       </T>
       <T className="fill-muted-foreground text-[10.5px]" x={32} y={236}>
-        为 React / Vue 提供接口 · Drizzle + pg
+        为 React / Vue / Svelte 提供接口 · Drizzle + pg
       </T>
 
       {/* 数据库 */}
@@ -181,23 +183,23 @@ export function ArchitectureDiagram() {
         PostgreSQL · Supabase 托管
       </T>
       <T className="fill-muted-foreground text-[10.5px]" x={32} y={364}>
-        唯一数据库 · 四端共用同一份 Schema 与数据
+        唯一数据库 · 各前端共用同一份 Schema 与数据
       </T>
       <T className="fill-muted-foreground text-[10.5px]" x={32} y={384}>
         端口 6543 · transaction pooler
       </T>
 
       {/* 连线 */}
-      <ArrowDown x={90} y1={116} y2={190} />
-      <ArrowDown x={265} y1={116} y2={190} />
-      <ArrowDown x={177} y1={252} y2={316} />
-      <ArrowDown x={440} y1={116} y2={316} />
-      <ArrowDown x={615} y1={116} y2={316} />
+      <ArrowDown x={78} y1={116} y2={190} />
+      <ArrowDown x={218} y1={116} y2={190} />
+      <ArrowDown x={358} y1={116} y2={190} />
+      <ArrowDown x={498} y1={116} y2={316} />
+      <ArrowDown x={638} y1={116} y2={316} />
 
-      <T className="fill-muted-foreground text-[10.5px]" x={452} y={206}>
+      <T className="fill-muted-foreground text-[10.5px]" x={506} y={206}>
         不经 NestJS
       </T>
-      <T className="fill-muted-foreground text-[10.5px]" x={452} y={222}>
+      <T className="fill-muted-foreground text-[10.5px]" x={506} y={222}>
         直连数据库
       </T>
     </Frame>
@@ -872,7 +874,7 @@ export function FrontendFlow({
 /* =================== 11. 功能对齐状态图 =================== */
 
 const MATRIX_ROWS = ["React", "Vue", "Next.js", "Nuxt"];
-/** 功能矩阵计数（真源：docs/feature-matrix.md 按行实测 30 项，四端均已对齐） */
+/** 功能矩阵计数（真源：docs/feature-matrix.md 按行实测 30 项，首批四端均已对齐） */
 const MATRIX_TOTAL = 30;
 const MATRIX_DONE = 30;
 
@@ -883,7 +885,7 @@ export function FeatureMatrixDiagram() {
 
   return (
     <Frame
-      title={`功能对齐状态：四个前端均为 ${MATRIX_DONE} / ${MATRIX_TOTAL} 项，功能已全部对齐`}
+      title={`功能对齐状态：首批四个前端均为 ${MATRIX_DONE} / ${MATRIX_TOTAL} 项；Svelte M0 + M1 已交付（待首次上线）`}
       viewBox="0 0 720 268"
     >
       {MATRIX_ROWS.map((name, index) => {
@@ -978,7 +980,7 @@ const ROADMAP = [
 export function RoadmapDiagram() {
   return (
     <Frame
-      title="交付现状：四端功能对齐 30 / 30、契约 48 条路径 / 77 个操作、六端已全部上线"
+      title="交付现状：首批四端功能对齐 30 / 30、契约 48 条路径 / 77 个操作、六端已上线（Svelte 待首次上线）"
       viewBox="0 0 720 214"
     >
       <line

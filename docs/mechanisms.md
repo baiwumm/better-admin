@@ -1,9 +1,9 @@
-# 机制沉淀：跨端与框架行为的实测结论（§0-§58）
+# 机制沉淀：跨端与框架行为的实测结论（§0-§60）
 
 > 本文沉淀高频疑问的机制结论，供开发与排查快速查阅。
 > 相关设计文档：`apps/nest/docs/database-design.md`（§1.1 超管全量位、§1.5 菜单可见性）、
 > `docs/progress.md`（keepAlive 路由缓存 + 过渡动画重构条目）、`apps/nest/openapi/openapi.yaml`（API Contract）。
-> 持续追加（最新：§58，2026-12-15）；各条按当时代码实现梳理，一律以代码为准。
+> 持续追加（最新：§60，2026-12-15）；各条按当时代码实现梳理，一律以代码为准。
 
 ---
 
@@ -1349,3 +1349,12 @@ beUI（<https://beui.dev>）是 shadcn registry，取用的是**逐字源码**�
 - **`@tanstack/svelte-table` v9 与 v8 API 不同**：v9 导出 `createTable` + `tableFeatures` + `FlexRender`（动态数据经 getter 暴露给 rune），不要照搬 v8 的 `createSvelteTable` 写法；包内自带 `skills/` 目录的官方迁移与用法文档。
 - **表单不引 `sveltekit-superforms`**：其校验与渐进增强以 SvelteKit 服务端（form actions / load）为承载，本端 `ssr = false` 纯 SPA 无服务端场景；定稿 Zod 4 + `Field` 的 `data-invalid` / `aria-invalid` / `Field.Error`。
 - **构建与测试注意**：`svelte-check` 需先 `svelte-kit sync`（`check` 脚本已包含）；Vitest 用 `environment: 'node'`，测试里 `$app/env/public` 取默认值并打印 `[env] ... 未设置，使用默认值` 提示，属预期噪音。
+
+## 60. Svelte 端 M1（认证 / 我的账户 / 六模块）实现结论（2026-12-15）
+
+- **SvelteKit 3 的 `goto` 选项是 `replace`，不是 `replaceState`**：沿用 SvelteKit 1/2 语料的 `goto(url, { replaceState: true })` 在类型检查与运行时不生效（会走普通 push，登录后点后退又回到登录页）；改为 `goto(url, { replace: true })` 后登录 / 路由守卫跳转（`(app)/+layout.svelte` 的 403、`sign-in` 回跳）行为与 React 端「替换当前历史记录」语义一致。
+- **头像裁剪不引依赖的可行边界**：React 端依赖 `react-easy-crop`，Svelte 侧没有对应绑定；用原生 Pointer Events 维护 `x / y / zoom / rotation`、视口与输出共用 `crop-image.ts` 同一变换公式（`coverScaleOf` + 屏幕像素偏移 / 旋转 / 缩放级别），即可做到所见即所得且零新增依赖；`canvas.toBlob('image/webp')` 不支持的浏览器会静默回退 PNG，后端两种类型都接受，不需要额外兼容分支。项目级自定义组件原因已写入文件头注释（AGENTS §22 组件优先级）。
+- **`@tanstack/svelte-table` v9 的响应式列定义要用 getter**：`createTable({ features, get columns() { return columns; } })`——列数组是 `$derived` 时，直接传值会冻结首次求值（语言切换 / 权限变化后的列头不更新）；getter 让 v9 在每次读取时重新求值。表特性用 `appTableFeatures`（table-core 的 sorting / pagination / selection）集中声明，避免每页漏配。
+- **Toast 与错误本地化的分层**：API 层只抛 `ApiClientError`（含契约 `code`），各模块 `get*ErrorMessage()` 负责 code → `errors.*` 翻译、页面用 `toast.error()` 呈现；不把翻译塞进 api-client（与 React / Vue 端保持同一分工），登录失败等表单内错误走 `Field.Error` 而非 toast。
+- **`<Dialog>` / `<Sheet>` 等浮层的开合用 `bind:open`**：shadcn-svelte（Bits UI）根组件用 `bind:open` 受控，关闭时由子组件写回父级；`Select` / `DropdownMenu` 的选项需在 Group 内（否则上下文缺失）。这是 Svelte 端与 React `useOverlayState()` 等价的状态契约（AGENTS §7.2 的 Hero UI 规则不适用于 Svelte）。
+- **验证现状（2026-12-15）**：`apps/svelte` 六门禁全绿（lint / check / check-locales / check:api-types / test 9 文件 48 用例 / build）；本地 Playwright `--project=svelte` 冒烟（登录 → 首屏 → 用户 / 角色 → 页头主题入口切深色 → 登出）通过；CI `app` 矩阵与 `e2e-smoke` 已接入 Svelte（待推送后由 CI 验证）。

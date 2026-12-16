@@ -23,14 +23,16 @@ body:
     id: apps
     attributes:
       label: 受影响的端
-      description: 同一问题影响多个端时请多选（四端一致性问题往往需要一次修多个实现）
+      description: 同一问题影响多个端时请多选（跨端一致性问题往往需要一次修多个实现）
       multiple: true
       options:
         - React (apps/react)
         - Vue (apps/vue)
         - Next.js (apps/next)
         - Nuxt (apps/nuxt)
+        - Svelte (apps/svelte)
         - NestJS API (apps/nest)
+        - Java API (apps/java)
         - 文档站 / 官网 (apps/website)
         - 跨端通用（OpenAPI / 数据库 / 脚本）
     validations:

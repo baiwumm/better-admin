@@ -5,7 +5,7 @@
 
 ## 1. 项目简介
 
-Better Admin 是用 **React、Vue、Next.js、Nuxt、NestJS** 分别实现的全栈 Admin 系统，核心理念是**同一套产品、同一套 UI、同一套业务逻辑、同一套数据库，分别用不同技术栈完成实现**。定位与目标详见 [`docs/requirements.md`](docs/requirements.md) §1-§2。
+Better Admin 是用 **React、Vue、Next.js、Nuxt、Svelte、NestJS** 分别实现的全栈 Admin 系统，核心理念是**同一套产品、同一套 UI、同一套业务逻辑、同一套数据库，分别用不同技术栈完成实现**。定位与目标详见 [`docs/requirements.md`](docs/requirements.md) §1-§2。
 
 ## 2. 项目目标
 
@@ -18,7 +18,7 @@ Better Admin 是用 **React、Vue、Next.js、Nuxt、NestJS** 分别实现的全
 
 ```text
 better-admin/
-├── apps/       # react（UI 基准）· vue · next · nuxt（两个独立全栈）· nest（API）· java（平行后端，只交付代码）· website（文档站，Next.js 静态导出）
+├── apps/       # react（UI 基准）· vue · next · nuxt（两个独立全栈）· svelte（纯前端 SPA）· nest（API）· java（平行后端，只交付代码）· website（文档站，Next.js 静态导出）
 ├── docs/       # 项目文档（§13）
 ├── assets/     # 跨端品牌资产真源 assets/logo/（ui-spec §19）
 ├── scripts/    # 仓库级脚本（sync-versions 等）
@@ -36,9 +36,9 @@ better-admin/
 | **Vue** (`apps/vue`) | 还原 React 版页面 / 交互 / UX；Nuxt UI v4（§21）；经 NestJS API 访问数据库 |
 | **Next.js** (`apps/next`) | 独立全栈，**不依赖 NestJS**；Hero UI 为主（§7.2） |
 | **Nuxt** (`apps/nuxt`) | 独立全栈，**不依赖 NestJS**；Nuxt UI v4（§21） |
-| **NestJS** (`apps/nest`) | 为 React / Vue 提供 REST API；NestJS + Drizzle ORM + PostgreSQL |
+| **NestJS** (`apps/nest`) | 为 React / Vue / Svelte 提供 REST API；NestJS + Drizzle ORM + PostgreSQL |
 | **Java** (`apps/java`) | 与 NestJS 平行的后端：实现同一 Contract，不单独定义接口；Spring Boot + jOOQ（表映射由代码生成，ADR 0007）；契约 / RBAC / 演示模式约束同 NestJS；**只交付代码、不部署、无线上地址**；阶段二 B0–B5 与验收补修已验收合入 `main`（2026-12-15），77/77 操作契约测试全绿 |
-| **Svelte** (`apps/svelte`，M0 已完成自检、M1 进行中) | 纯前端，SvelteKit SPA 模式（关闭 SSR，不写服务端）；shadcn-svelte（§22）；默认经 NestJS API 访问数据（与 React / Vue 同列），线上域名 `svelte.better-admin.cc`；UI 基准与对齐口径同 Vue |
+| **Svelte** (`apps/svelte`，M0 已完成自检、M1 已实现并通过本地自检，待验收与首次上线) | 纯前端，SvelteKit SPA 模式（关闭 SSR，不写服务端）；shadcn-svelte（§22）；默认经 NestJS API 访问数据（与 React / Vue 同列），线上域名 `svelte.better-admin.cc`；UI 基准与对齐口径同 Vue |
 
 详细职责、目录结构与数据流见 requirements.md §4。
 
@@ -51,7 +51,7 @@ better-admin/
 
 ## 6. API 架构
 
-- React / Vue 消费 **NestJS** REST API；Next.js / Nuxt 各自实现 Server API；Java 后端是 NestJS 的平行实现，实现同一 Contract（ADR 0006）。
+- React / Vue / Svelte 消费 **NestJS** REST API；Next.js / Nuxt 各自实现 Server API；Java 后端是 NestJS 的平行实现，实现同一 Contract（ADR 0006）。
 - **OpenAPI 是 API Contract 唯一事实来源**（`apps/nest/openapi/openapi.yaml`）：**先定义 Contract，再实现**；所有技术栈遵循同一 Contract，不得为实现方便自行修改。
 - 修改 Contract 必须先评估 **React、Vue、Next.js、Nuxt、NestJS 五端影响**（Svelte 端、Java 端一并纳入）；契约 / Schema 变更先更新 openapi.yaml 与 `apps/nest/docs/database-design.md`，再动实现。
 
@@ -64,7 +64,7 @@ better-admin/
 
 ## 8. 认证与权限要求
 
-- **不使用 Supabase Auth**，认证体系由应用自身实现；四端行为保持一致（登录 / 登出 / Session / 用户身份 / 路由权限 / API 权限）。
+- **不使用 Supabase Auth**，认证体系由应用自身实现；各前端实现行为保持一致（登录 / 登出 / Session / 用户身份 / 路由权限 / API 权限）。
 - 权限模型 **RBAC**：用户 ↔ 角色 ↔ 权限（位掩码），支持菜单与权限关联控制；**服务端必须校验 API 权限**，不能只依赖前端路由守卫。
 
 ## 9. 环境变量管理规范
@@ -138,15 +138,15 @@ better-admin/
 ## 16. 测试与常用命令
 
 - 关键业务逻辑与 API 要有自动化测试（重点：用户 / 角色 / 权限）；前端重组件与关键交互，后端重 API 与业务逻辑；数据库测试用隔离库（nest e2e 走共享库 e2e schema，坑见 mechanisms §42）。
-- 各端命令以**环境真源为准**：dev / build / lint / test / type-check（或 typecheck）等 scripts 一律查各端 `package.json`（勿在本文件维护副本）；语言包完整性：react / next / nuxt 跑 `check-locales`，vue / nuxt 由 `sync-locales` 在 dev / build / test 前自动同步；CI `ci.yml` 矩阵（Next / Nuxt）把关。
+- 各端命令以**环境真源为准**：dev / build / lint / test / type-check（或 typecheck）等 scripts 一律查各端 `package.json`（勿在本文件维护副本）；语言包完整性：react / next / nuxt / svelte 跑 `check-locales`，vue / nuxt 由 `sync-locales` 在 dev / build / test 前自动同步，svelte 另配 `check:api-types`（契约类型防漂移）；CI `ci.yml` 矩阵（Next / Nuxt / Svelte）把关。
 - **Java 端**（`apps/java`，Maven 项目、无 package.json）：构建与不连库单测 `./mvnw verify`（需 JDK 25，见 `apps/java/README.md`）；连库的契约验证只在 CI `java` job 跑 `tests/contract` 全量套件（`CONTRACT_TARGETS=[java]`，含 77 操作覆盖报告）。
 - **测试 Skill 版本约束**：`vitest` skill 最新版基于 Vitest 5 beta，本项目实际使用 Vitest 4；新增 API 与配置不得直接照搬，以项目安装版本、`node_modules` 类型定义和官方文档为准。
 
 ## 17. 部署规范
 
-- **平台分工速览**：React / Vue / website → 腾讯云 EdgeOne Makers（React / Vue 为纯静态 SPA，website 为静态导出文档站）；Next / Nuxt → Vercel；NestJS → Render；数据库 → Supabase PostgreSQL。项目域名统一为 `better-admin.cc`（`www.` 文档站、`react.` / `vue.` / `next.` / `nuxt.` 四端、`api.` 为 NestJS；`svelte.` 为规划中的 Svelte 端，未上线），zone 托管在腾讯云 DNSPod。**Java 端只交付代码、不部署、无线上地址**。**各端域名、环境变量、部署顺序与回滚以 [`docs/launch-runbook.md`](docs/launch-runbook.md) 为唯一真源**；六端已于 2026-09-23 上线，线上即演示环境（Nest / Next / Nuxt `DEMO_MODE=true`）。
-- **部署按目录触发**（各平台机制不同）：React / Vue / website 由 `.github/workflows/deploy-<app>.yml` 在对应 `apps/<app>/**` 变化时把 main 强推到各自的 release 分支（`react-release` / `vue-release` / `website-release`），EdgeOne 生产环境只跟随该分支（其自动部署关不掉）——**看到这些分支不要删，也不要直接往里提交**；Next / Nuxt 靠各端 `vercel.json` 的 `ignoreCommand`（`git diff --quiet HEAD^ HEAD -- .`；仓库只允许 squash 合入，故 `HEAD^` 即上一个 main）；NestJS 靠 Render 的 Root Directory（`apps/nest`，目录外变更不触发自动部署）。
-- React / Vue 的 SPA 深链回退由各端 `edgeone.json` 的 `rewrites: /* → /index.html` 提供（EdgeOne 先匹配静态资源、未命中才回退；**缺它刷新任意深链即 404**——2026-11-02 由 CF Workers 迁 Vercel 时就栽在这里）。文档站裸域 `better-admin.cc` → `www` 的 301 由 `apps/website/edgeone.json` 的 `redirects` 提供。EdgeOne 的 `rewrites` 不支持外部 URL：React / Vue 调用 API 走浏览器直连 + Nest CORS 白名单，不做同源代理。
+- **平台分工速览**：React / Vue / Svelte / website → 腾讯云 EdgeOne Makers（React / Vue / Svelte 为纯静态 SPA，website 为静态导出文档站）；Next / Nuxt → Vercel；NestJS → Render；数据库 → Supabase PostgreSQL。项目域名统一为 `better-admin.cc`（`www.` 文档站、`react.` / `vue.` / `next.` / `nuxt.` 四端、`api.` 为 NestJS；`svelte.` 为 Svelte 端，M1 验收合入后首次上线，当前待上线），zone 托管在腾讯云 DNSPod。**Java 端只交付代码、不部署、无线上地址**。**各端域名、环境变量、部署顺序与回滚以 [`docs/launch-runbook.md`](docs/launch-runbook.md) 为唯一真源**；六端已于 2026-09-23 上线，线上即演示环境（Nest / Next / Nuxt `DEMO_MODE=true`）。
+- **部署按目录触发**（各平台机制不同）：React / Vue / Svelte / website 由 `.github/workflows/deploy-<app>.yml` 在对应 `apps/<app>/**` 变化时把 main 强推到各自的 release 分支（`react-release` / `vue-release` / `svelte-release` / `website-release`），EdgeOne 生产环境只跟随该分支（其自动部署关不掉）——**看到这些分支不要删，也不要直接往里提交**；Next / Nuxt 靠各端 `vercel.json` 的 `ignoreCommand`（`git diff --quiet HEAD^ HEAD -- .`；仓库只允许 squash 合入，故 `HEAD^` 即上一个 main）；NestJS 靠 Render 的 Root Directory（`apps/nest`，目录外变更不触发自动部署）。
+- React / Vue / Svelte 的 SPA 深链回退由各端 `edgeone.json` 的 `rewrites` 提供（React / Vue 为 `/* → /index.html`，Svelte 为 `/* → /200.html`；EdgeOne 先匹配静态资源、未命中才回退；**缺它刷新任意深链即 404**——2026-11-02 由 CF Workers 迁 Vercel 时就栽在这里）。文档站裸域 `better-admin.cc` → `www` 的 301 由 `apps/website/edgeone.json` 的 `redirects` 提供。EdgeOne 的 `rewrites` 不支持外部 URL：React / Vue / Svelte 调用 API 走浏览器直连 + Nest CORS 白名单，不做同源代理。
 - **Next / Nuxt 必须留 Vercel**：数据层是 postgres.js TCP 直连，Workers 运行时跑不了；EdgeOne 在本项目只承载纯静态端。
 - ⚠️ **Nest Render 保活（勿动）**：UptimeRobot **HTTP(S) 类型**每 5-10 分钟探活无鉴权 `GET /api/health`（无 DB 访问）；**禁止 PING（ICMP）类型**——它不发 HTTP 请求，只会永远 Down 而服务其实健康（机理与验证口径 mechanisms §39）。
 
@@ -163,7 +163,7 @@ better-admin/
 9. **需求优先级**：用户当前明确需求 > `docs/requirements.md` > `AGENTS.md` > 项目现有代码与架构 > 框架官方最佳实践。需求与既有规则冲突时：**不静默修改架构、不自行选方案**，明确指出冲突、给出可选方案、**等确认后再动架构**。
 10. **不擅自引入依赖**：新依赖先评估是否真的需要 / 有无现有替代 / 维护成本 / 对跨栈一致性的影响；有简单原生实现或既有能力时优先用现有能力。
 11. **不擅自修改架构**：数据库 Schema、API Contract、目录结构、ORM、认证方案、UI 基础方案、状态管理、请求库均不得因任务方便而更换；确需修改先说明原因与影响。
-12. **阶段性开发**：**一次只改当前阶段涉及的技术栈**，新想法只登记不动手（Phase 1-8 已完成，Phase 9（Svelte）进行中：M0 已完成自检、M1 进行中；阶段状态见 §19，定义见 requirements.md §15）。阶段完成的门槛全部可观测：受影响端 `build` 通过、类型检查 0 error、改动文件 eslint 0 error、测试全绿；随后总结修改、明确阶段状态、等待用户安排下一阶段。
+12. **阶段性开发**：**一次只改当前阶段涉及的技术栈**，新想法只登记不动手（Phase 1-8 已完成，Phase 9（Svelte）进行中：M0 已完成自检、M1 已实现并通过本地自检，待验收与首次上线；阶段状态见 §19，定义见 requirements.md §15）。阶段完成的门槛全部可观测：受影响端 `build` 通过、类型检查 0 error、改动文件 eslint 0 error、测试全绿；随后总结修改、明确阶段状态、等待用户安排下一阶段。
 13. **跨技术栈一致性检查**：改 Schema、Contract、核心模型或业务规则时必须评估 **NestJS、React、Vue、Next.js、Nuxt 五端与数据库 / OpenAPI 真源**的影响——**评估 ≠ 立即全改**：单栈阶段只改当前栈，待同步项**登记到 progress.md 当前条目**（写明涉及端与文件），完成同步后销项。
 14. **UI 基准**：React 不仅是视觉参考，也是布局、组件行为、响应式、Dark Mode 与三态（Loading / Empty / Error）的参考基准；对齐口径见 §7。
 
@@ -172,7 +172,7 @@ better-admin/
 > 进度细节一律查 [`docs/progress.md`](docs/progress.md)（倒序）与 feature-matrix；本节只留快照与「勿遗忘」约束。
 
 - **当前阶段**：六端统一上线已完成（2026-09-23）后进入持续迭代，最新版本 **v1.2.4**（tag 见 release.yml 流程）。近期里程碑：**域名迁移收官**——六端换域 better-admin.cc + React / Vue 迁 EdgeOne Makers（2026-12-13；执行手册归档 `docs/archive/domain-migration.md`，EdgeOne 行为结论 mechanisms §53）；全库代码审计 88 项修复与 H-7 / I-6 第一阶段测试基建、Dependabot 新增 23 条告警聚合修复、剩余 11 条告警修复至 open 归零、Vue / React Agent Skills 整理更新、Vue / Nuxt Skill 规范审计修复、审计剩余决策项处置（2026-12-04 ～ 2026-12-05；审计文档已归档，状态与风险处置见 `docs/code-review-backlog.md`）。
-- **当前待办**：审计可处理项已清零，暂缓 / 接受风险项见 [`docs/code-review-backlog.md`](docs/code-review-backlog.md)。**扩栈阶段一、二均已验收并合入 `main`**（契约基建 `b1687468`，2026-12-13；Java `cf709793`，2026-12-15，Java 只交付代码、不部署）。**阶段三（上，M0 + M1）进行中：M0 工程基建已完成自检（11/11，2026-12-15，六门禁全绿；13 项验证结论见 `shadcn-svelte-guide.md` §8、机制 `mechanisms.md` §59），M1 待开工；阶段三（下，M2–M4）未开始**：先完成上半阶段，用户验收并明确授权合入后首次上线；线上验证通过后再从新 `main` 开始下半阶段，完成后第二次验收、合入上线。分支与阶段完成情况见 [`docs/plan-java-svelte.md`](docs/plan-java-svelte.md) §3.1 / §3.2；任务与验证证据见 [`docs/svelte-dev-plan.md`](docs/svelte-dev-plan.md)。首发文档与平台操作在 M1 完成，后续功能与文档收尾在 M2–M4 完成。
+- **当前待办**：审计可处理项已清零，暂缓 / 接受风险项见 [`docs/code-review-backlog.md`](docs/code-review-backlog.md)。**扩栈阶段一、二均已验收并合入 `main`**（契约基建 `b1687468`，2026-12-13；Java `cf709793`，2026-12-15，Java 只交付代码、不部署）。**阶段三（上，M0 + M1）待验收与首次上线：M0 工程基建与 M1 认证 / 我的账户 / 六个核心管理模块（用户 / 角色 / 权限 / 菜单 / 字典 / 日志）均已实现并通过本地自检（六门禁全绿、Svelte GUI 冒烟通过；2026-12-15），首发文档同步与部署准备已完成；M1-13 待用户验收并明确授权合入、完成平台操作与首次上线。阶段三（下，M2–M4）未开始**：线上验证通过后再从新 `main` 开始下半阶段，完成后第二次验收、合入上线。分支与阶段完成情况见 [`docs/plan-java-svelte.md`](docs/plan-java-svelte.md) §3.1 / §3.2；任务与验证证据见 [`docs/svelte-dev-plan.md`](docs/svelte-dev-plan.md)。
 - 📌 **备忘（非待办）**：CI `nest-e2e` 走自托管 TLS postgres 容器，不连 Supabase（直连 / pooler 均不可用作 CI 测试库，原因见 mechanisms §42）；初版方案曾设计 `TEST_DATABASE_URL` secret，改判容器方案后从未实际创建。
 - ⚠️ **website 内容是手写 MDX、不是 `docs/` 的自动同步**（`apps/website/content/**` 独立维护）——`docs/` 每次口径变化必须人工回写文档站（曾因此积压过时数字，launch-audit #11 / #12）。
 - **品牌标识**：已定稿方案 03「Monogram B」精修版，真源 `assets/logo/`；除 Next 外五端的 `public/` 图标 + Next 端 `src/app/` 文件约定图标均由 `build-assets.py` 统一生成，**新增端或图标路径必须同步扩展脚本**；几何常量与验收口径 ui-spec §19。⚠️ Next 的 file-based metadata 优先于 `metadata.icons`。
@@ -203,7 +203,7 @@ better-admin/
 
 ## 22. Svelte 全局组件规范（shadcn-svelte）
 
-> 本节为 Svelte 范围内的更高优先级规则，与 §7.2 相关表述冲突时以本节为准；操作细则见 [`docs/shadcn-svelte-guide.md`](docs/shadcn-svelte-guide.md)。Svelte 端于 2026-12-13 决策新增；**M0 工程基建已完成自检（2026-12-15），M1 进行中**（状态见 §19）；UI 基准、三态与对齐口径同 §7.1 与 §21 末条。
+> 本节为 Svelte 范围内的更高优先级规则，与 §7.2 相关表述冲突时以本节为准；操作细则见 [`docs/shadcn-svelte-guide.md`](docs/shadcn-svelte-guide.md)。Svelte 端于 2026-12-13 决策新增；**M0 工程基建已完成自检（2026-12-15），M1 已实现并通过本地自检，待验收与首次上线**（状态见 §19）；UI 基准、三态与对齐口径同 §7.1 与 §21 末条。
 
 - **运行形态（硬性）**：Svelte 端是**纯前端**，用 SvelteKit 的 **SPA 模式**（`@sveltejs/adapter-static` + 根布局 `ssr = false`），数据一律经 REST API（默认连接 NestJS，与 React / Vue 同列）；仓库内不得出现 `+server.ts`、`+page.server.ts`、`+layout.server.ts` 与 `server/` 目录——这是 SvelteKit SPA 模式的前提，也是「不写第四个后端」的边界。
 - **组件库唯一**：Svelte 统一 **shadcn-svelte**（底层 Bits UI）；**禁止引入** Skeleton、Melt、Flowbite Svelte、daisyUI 等替代库。§7.2 与 ui-spec §18.3 的「禁止 Shadcn」仅约束 React / Next.js。

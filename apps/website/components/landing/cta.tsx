@@ -17,7 +17,7 @@ export function Cta() {
           type="h2"
           weight="semibold"
         >
-          想看清同一份需求在五种技术栈里怎么落地？
+          想看清同一份需求在多种技术栈里怎么落地？
         </Typography>
         <Typography
           className="mt-4 max-w-2xl leading-relaxed"

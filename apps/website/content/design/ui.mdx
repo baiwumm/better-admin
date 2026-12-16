@@ -1,20 +1,21 @@
 ---
 title: UI 规范与 Design Tokens
-description: React 作为 UI 真源，四端共用同一套 Design Tokens、组件优先级与色板规范，功能对齐优先于像素级对齐。
+description: React 作为 UI 真源，各前端共用同一套 Design Tokens、组件优先级与色板规范，功能对齐优先于像素级对齐。
 ---
 
-四端各用各的组件库，但**最终产品必须长得像同一套系统**。这一页说明约束从哪来、Token 长什么样、哪些做法被明确禁止。
+各前端各用各的组件库，但**最终产品必须长得像同一套系统**。这一页说明约束从哪来、Token 长什么样、哪些做法被明确禁止。
 
 ## 设计基准：React 是唯一的 UI 真源
 
 页面结构、组件行为、交互、UX、Design Tokens —— 全部以 React 版本为基准，其余端按它复刻。
 
-需要强调的是：**React 是 UI 真源，但这不等于四端必须用同一个组件库。**
+需要强调的是：**React 是 UI 真源，但这不等于各前端必须用同一个组件库。**
 
 | 技术栈 | 主组件库 | 补充 |
 | --- | --- | --- |
 | React / Next.js | **Hero UI** | 项目级自定义组件（两级策略，无 Shadcn UI） |
 | Vue / Nuxt | **Nuxt UI v4** | 无（唯一组件库） |
+| Svelte | **shadcn-svelte** | 无（唯一组件库，直接使用默认 CSS 变量与 `.dark`） |
 
 ## 组件优先级
 

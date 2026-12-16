@@ -11,7 +11,7 @@ import { GithubIcon } from "@/components/ui/brand-icons";
 import { SITE } from "@/lib/site";
 
 const STATS: { label: string; total?: number; value: number }[] = [
-  { label: "应用", value: 5 },
+  { label: "应用", value: 6 },
   { label: "功能对齐", value: 30, total: 30 },
   { label: "权限位", value: 10 },
   { label: "数据库", value: 1 },
@@ -65,7 +65,7 @@ export function Hero() {
               type="body-xs"
               weight="semibold"
             >
-              开源 · 五端同构 · MIT
+              开源 · 多端同构 · MIT
             </Typography>
 
             <Typography
@@ -76,7 +76,7 @@ export function Hero() {
             >
               一套 Admin 系统
               <br />
-              五种技术栈实现
+              多技术栈实现
             </Typography>
 
             <Typography
@@ -86,7 +86,7 @@ export function Hero() {
               type="body-sm"
             >
               同一套产品、同一套 UI、同一套业务逻辑、同一套数据库，分别用
-              React、Vue、Next.js、Nuxt 与 NestJS 独立实现、独立部署。
+              React、Vue、Next.js、Nuxt、Svelte 与 NestJS 独立实现、独立部署。
             </Typography>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">

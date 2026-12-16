@@ -1,15 +1,9 @@
 <script lang="ts">
+	import type { UserInfoUser } from '#lib/user-info.js';
 	import * as Avatar from '#lib/components/ui/avatar/index.js';
 	import { cn } from '#lib/utils.js';
 
 	/** 用户摘要最小形状（AuthUser / Log 操作人摘要 / User 均满足） */
-	export interface UserInfoUser {
-		username: string;
-		displayName?: string | null;
-		email?: string | null;
-		avatar?: string | null;
-	}
-
 	interface Props {
 		user: UserInfoUser | null;
 		subtitle?: 'email' | 'username';

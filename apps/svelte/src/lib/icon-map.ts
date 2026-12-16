@@ -6,26 +6,36 @@ import BookUser from '@lucide/svelte/icons/book-user';
 import Briefcase from '@lucide/svelte/icons/briefcase';
 import Building2 from '@lucide/svelte/icons/building-2';
 import CalendarDays from '@lucide/svelte/icons/calendar-days';
+import Circle from '@lucide/svelte/icons/circle';
 import CircleAlert from '@lucide/svelte/icons/circle-alert';
+import Download from '@lucide/svelte/icons/download';
 import FlaskConical from '@lucide/svelte/icons/flask-conical';
+import GitBranchPlus from '@lucide/svelte/icons/git-branch-plus';
 import GitFork from '@lucide/svelte/icons/git-fork';
 import Grid2x2 from '@lucide/svelte/icons/grid-2x2';
 import Hash from '@lucide/svelte/icons/hash';
 import IdCard from '@lucide/svelte/icons/id-card';
 import KeyRound from '@lucide/svelte/icons/key-round';
 import LayoutDashboard from '@lucide/svelte/icons/layout-dashboard';
+import ListX from '@lucide/svelte/icons/list-x';
 import LoaderCircle from '@lucide/svelte/icons/loader-circle';
 import Megaphone from '@lucide/svelte/icons/megaphone';
 import Menu from '@lucide/svelte/icons/menu';
 import Network from '@lucide/svelte/icons/network';
 import Orbit from '@lucide/svelte/icons/orbit';
+import PencilLine from '@lucide/svelte/icons/pencil-line';
+import Plus from '@lucide/svelte/icons/plus';
+import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 import ScrollText from '@lucide/svelte/icons/scroll-text';
+import Search from '@lucide/svelte/icons/search';
 import Settings2 from '@lucide/svelte/icons/settings-2';
 import Shield from '@lucide/svelte/icons/shield';
+import ShieldCheck from '@lucide/svelte/icons/shield-check';
 import Sparkles from '@lucide/svelte/icons/sparkles';
 import SquareCode from '@lucide/svelte/icons/square-code';
 import SunMoon from '@lucide/svelte/icons/sun-moon';
 import Tally5 from '@lucide/svelte/icons/tally-5';
+import Trash2 from '@lucide/svelte/icons/trash-2';
 import Users from '@lucide/svelte/icons/users';
 import Workflow from '@lucide/svelte/icons/workflow';
 import type { Component } from 'svelte';
@@ -45,25 +55,35 @@ export const MENU_ICON_MAP: Record<string, IconComponent> = {
 	briefcase: Briefcase,
 	'building-2': Building2,
 	'calendar-days': CalendarDays,
+	circle: Circle,
+	download: Download,
 	'flask-conical': FlaskConical,
+	'git-branch-plus': GitBranchPlus,
 	'git-fork': GitFork,
 	'grid-2x2': Grid2x2,
 	hash: Hash,
 	'id-card': IdCard,
 	'key-round': KeyRound,
 	'layout-dashboard': LayoutDashboard,
+	'list-x': ListX,
 	'loader-circle': LoaderCircle,
 	megaphone: Megaphone,
 	menu: Menu,
 	network: Network,
 	orbit: Orbit,
+	'pencil-line': PencilLine,
+	plus: Plus,
+	'rotate-ccw': RotateCcw,
 	'scroll-text': ScrollText,
+	search: Search,
 	'settings-2': Settings2,
 	shield: Shield,
+	'shield-check': ShieldCheck,
 	sparkles: Sparkles,
 	'square-code': SquareCode,
 	'sun-moon': SunMoon,
 	'tally-5': Tally5,
+	'trash-2': Trash2,
 	users: Users,
 	workflow: Workflow
 };

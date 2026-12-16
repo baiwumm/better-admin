@@ -3,8 +3,8 @@ import type { StackKey } from "@/components/icons/stack-icons";
 import { repository } from "../package.json";
 
 /**
- * 仓库标识真源：本端 package.json 的 `repository.url`（与四端 `lib/env.ts` 同一
- * 机制、六端同值）。换仓库归属只改 package.json，文档站的 GitHub 链接随之联动。
+ * 仓库标识真源：本端 package.json 的 `repository.url`（与各前端 `lib/env.ts` 同一
+ * 机制、各端同值）。换仓库归属只改 package.json，文档站的 GitHub 链接随之联动。
  */
 function parseGitHubRepo(url: string): { owner: string; name: string } {
   const matched = /github\.com[/:]([^/]+)\/([^/]+?)(?:\.git)?$/.exec(url);
@@ -25,9 +25,9 @@ const SITE_URL = (
 
 export const SITE = {
   name: "Better Admin",
-  title: "Better Admin — 五种技术栈的 Admin 系统",
+  title: "Better Admin — 多技术栈的 Admin 系统",
   description:
-    "同一套产品、同一套 UI、业务逻辑与数据库，分别用 React、Vue、Next.js、Nuxt 与 NestJS 实现；Better Admin 官方文档。",
+    "同一套产品、同一套 UI、业务逻辑与数据库，分别用 React、Vue、Next.js、Nuxt、Svelte 与 NestJS 实现；Better Admin 官方文档。",
   url: SITE_URL,
   github: `https://github.com/${repo.owner}/${repo.name}`,
   /** 作者 GitHub 主页（页脚「Built by」指向个人主页，不是仓库） */
@@ -43,7 +43,7 @@ export const OG_IMAGE = {
   url: "/og-image.png",
   width: 1200,
   height: 630,
-  alt: "Better Admin — 一套 Admin 系统，五种技术栈实现",
+  alt: "Better Admin — 一套 Admin 系统，多技术栈实现",
 } as const;
 
 /**
@@ -56,10 +56,11 @@ export const BEIAN = {
   police: process.env.NEXT_PUBLIC_POLICE ?? "",
 } as const;
 
-/** 四个前端演示站（线上即演示环境，DEMO_MODE=true 只读演示模式），文档站侧栏图标用 */
+/** 五个前端演示站（线上即演示环境，DEMO_MODE=true 只读演示模式；Svelte 首次上线后可用），文档站侧栏图标用 */
 export const DEMOS: { name: string; url: string; icon: StackKey }[] = [
   { name: "React", url: "https://react.better-admin.cc", icon: "react" },
   { name: "Vue", url: "https://vue.better-admin.cc", icon: "vue" },
   { name: "Next.js", url: "https://next.better-admin.cc", icon: "nextjs" },
   { name: "Nuxt", url: "https://nuxt.better-admin.cc", icon: "nuxt" },
+  { name: "Svelte", url: "https://svelte.better-admin.cc", icon: "svelte" },
 ];

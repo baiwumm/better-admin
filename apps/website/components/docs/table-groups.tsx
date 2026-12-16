@@ -75,7 +75,7 @@ export function TableGroupsDiagram() {
         ))}
       </div>
       <p className="mt-3 text-xs text-muted-foreground">
-        共 {total} 张表 · 全部由 Drizzle ORM 定义，四端共用
+        共 {total} 张表 · 全部由 Drizzle ORM 定义，各前端共用
       </p>
     </div>
   );

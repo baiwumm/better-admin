@@ -1,6 +1,6 @@
 ---
-title: 四端功能对齐矩阵
-description: 逐项查看 React、Vue、Next.js、Nuxt 四端的功能对齐状态、统计口径，以及两处有意保留的架构差异。
+title: 前端功能对齐矩阵
+description: 逐项查看 React、Vue、Next.js、Nuxt、Svelte 各前端的功能对齐状态、统计口径，以及两处有意保留的架构差异。
 ---
 
 <FeatureMatrixDiagram />
@@ -15,11 +15,11 @@ description: 逐项查看 React、Vue、Next.js、Nuxt 四端的功能对齐状�
 | 组织中心 | 8 | 部门、岗位、通讯录、公告、我的公告、站内信、架构图谱、导出 |
 | 基础设施 | 12 | i18n、主题、偏好设置、多标签页、DataTable 列设置、命令面板、错误页、异常页菜单、Playground、路由守卫、路由过渡、前端纯逻辑回归测试 |
 
-四个前端（React / Vue / Next.js / Nuxt）当前均为 **30 / 30**，功能已全部对齐。
+首批四个前端（React / Vue / Next.js / Nuxt）当前均为 **30 / 30**，功能已全部对齐。
 
 > 分母按 `docs/feature-matrix.md` 的表格行数计。新增功能行时同步更新分母，不能只改表格。
 
-**Svelte 端**已于 2026-12-13 决策新增、尚未开始实现，按 M0–M4 里程碑分批对齐，不计入上面的四个前端；当前安排先交付 M0 + M1 并首次上线，线上验证通过后再做 M2–M4 并第二次上线。与 NestJS 平行的 **Java 后端**已于 2026-12-15 完成阶段二交付（B0–B5 与验收补修，77/77 契约操作全绿）并合入 `main`，只交付代码、不部署。
+**Svelte 端**已于 2026-12-13 决策新增，按 M0–M4 里程碑分批对齐，不计入上面的首批四端。当前 **M0 + M1 已实现并通过本地自检**（全站 i18n / 主题 / 错误页 / 异常页菜单 / 路由守卫 + 认证 / 演示模式 / 我的账户 / 用户 / 角色 / 权限 / 菜单 / 字典 / 日志，共 14 行待首次上线转 ✅），M2–M4（组织中心、Dashboard、偏好、多标签、列设置、命令面板、路由动画与文档收尾）待首次上线验证通过后开发；首次上线待阶段三（上）验收合入后执行。与 NestJS 平行的 **Java 后端**已于 2026-12-15 完成阶段二交付（B0–B5 与验收补修，77/77 契约操作全绿）并合入 `main`，只交付代码、不部署。
 
 ## 两处有意保留的架构差异
 
@@ -32,7 +32,7 @@ description: 逐项查看 React、Vue、Next.js、Nuxt 四端的功能对齐状�
 
 <Callout title="对齐的判定标准是功能，不是代码">
 
-技术栈不同就必然有实现差异。矩阵判定的是**功能是否齐备、契约是否一致**，不要求四端代码逐行对应。功能对齐优先于像素级对齐——例如四端图表各用本生态最合适的引擎，但对齐同一份数据与同一套 Design Token 取色。
+技术栈不同就必然有实现差异。矩阵判定的是**功能是否齐备、契约是否一致**，不要求各前端代码逐行对应。功能对齐优先于像素级对齐——例如各端图表各用本生态最合适的引擎，但对齐同一份数据与同一套 Design Token 取色。
 
 </Callout>
 
@@ -42,7 +42,7 @@ description: 逐项查看 React、Vue、Next.js、Nuxt 四端的功能对齐状�
 
 ## 部署状态
 
-**六个应用全部上线**，域名全部生效，线上即演示环境（只读演示模式，登录页可快捷登录）：
+**六个应用已上线**，域名全部生效，线上即演示环境（只读演示模式，登录页可快捷登录）；Svelte 端待首次上线：
 
 | 应用 | 线上地址 | 平台 |
 | --- | --- | --- |
@@ -50,6 +50,7 @@ description: 逐项查看 React、Vue、Next.js、Nuxt 四端的功能对齐状�
 | Vue | [vue.better-admin.cc](https://vue.better-admin.cc) | 腾讯云 EdgeOne Makers（静态 SPA） |
 | Next.js | [next.better-admin.cc](https://next.better-admin.cc) | Vercel |
 | Nuxt | [nuxt.better-admin.cc](https://nuxt.better-admin.cc) | Vercel |
+| Svelte | [svelte.better-admin.cc](https://svelte.better-admin.cc)（待首次上线） | 腾讯云 EdgeOne Makers（静态 SPA） |
 | NestJS | [api.better-admin.cc](https://api.better-admin.cc) | Render |
 | website（本站） | [www.better-admin.cc](https://www.better-admin.cc) | 腾讯云 EdgeOne Makers（静态导出） |
 

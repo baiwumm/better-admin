@@ -1,6 +1,6 @@
 ---
-title: 快速开始：五端本地启动
-description: 从零把 React、Vue、Next.js、Nuxt 与 NestJS 五个应用跑起来：装依赖、配环境变量、初始化数据库、启动。
+title: 快速开始：多端本地启动
+description: 从零把 React、Vue、Next.js、Nuxt、Svelte 与 NestJS 各应用跑起来：装依赖、配环境变量、初始化数据库、启动。
 ---
 
 <QuickStartFlow />
@@ -50,6 +50,18 @@ pnpm dev        # Vite 开发服务器 → http://localhost:5174
 ```
 
 `pnpm dev` 与 `pnpm build` 前置会自动跑 `scripts/sync-locales.mjs` 同步语言包。端口特意与 React 端的 5173 错开，两端可以同时启动对照。
+
+</Tab>
+
+<Tab value="Svelte">
+
+```bash
+cd apps/svelte
+pnpm install
+pnpm dev        # Vite 开发服务器 → http://localhost:5175
+```
+
+纯前端 SPA（SvelteKit SPA 模式，`ssr = false`），默认经 NestJS API 取数。开发与构建前按需用 `pnpm sync-locales` 从 React 端同步语言包，`pnpm check:api-types` 校验契约类型无漂移；预览生产构建用 `pnpm preview`（端口 4175）。
 
 </Tab>
 
@@ -104,10 +116,11 @@ NestJS 端没有 `dev` 脚本，开发模式用 `pnpm start:dev`。`PORT` 默认
 | Next.js | `3100` | `next dev -p 3100` |
 | React | `5173` | `vite.config.ts` 里 `strictPort: true` |
 | Vue | `5174` | 与 React 错开，便于并排对照 |
+| Svelte | `5175` | 与 React / Vue 错开；生产预览 `4175`（`strictPort`） |
 
 <Callout title="跨域白名单">
 
-NestJS 默认放行 `5173 / 5174 / 4173 / 3000 / 3001 / 3100` 以及线上域名。需要额外放行时用 `CORS_ORIGINS` 覆盖，不要直接改代码里的白名单数组。
+NestJS 默认放行 `5173 / 5174 / 5175 / 4173 / 4174 / 4175 / 3000 / 3001 / 3100` 以及线上域名（含 `https://svelte.better-admin.cc`）。需要额外放行时用 `CORS_ORIGINS` 覆盖，不要直接改代码里的白名单数组。
 
 </Callout>
 
@@ -115,7 +128,7 @@ NestJS 默认放行 `5173 / 5174 / 4173 / 3000 / 3001 / 3100` 以及线上域名
 
 每个应用目录下都有 `.env.example` 作为模板，复制成 `.env` 或 `.env.local` 后填写真实值。**真实密钥严禁提交到仓库。**
 
-前端可见的变量必须带公开前缀：React / Vue 用 `VITE_`，Next.js 用 `NEXT_PUBLIC_`，Nuxt 用 `NUXT_PUBLIC_`。
+前端可见的变量必须按各端公开机制声明：React / Vue 用 `VITE_`，Next.js 用 `NEXT_PUBLIC_`，Nuxt 用 `NUXT_PUBLIC_`；Svelte 是已登记的例外——公开变量不带前缀（`API_BASE_URL` / `APP_NAME` / `APP_DESC` / `DOCS_URL` / `BLOG_URL`），由 `src/env.ts` 的 `defineEnvVars` 以 `public: true` / `static: true` 声明。
 
 <StackTabs>
 
@@ -130,7 +143,22 @@ VITE_DOCS_URL=       # 官方文档站（侧栏快捷链接），缺省 https://
 VITE_BLOG_URL=       # 作者博客，缺省 https://www.baiwumm.com
 ```
 
-纯前端应用**没有任何服务端密钥** —— 它们只能通过 NestJS API 取数，拿不到数据库连接串。
+纯前端应用**没有任何服务端密钥** —— React / Vue / Svelte 只能通过 NestJS API 取数，拿不到数据库连接串。
+
+</Tab>
+
+<Tab value="Svelte（纯前端）">
+
+```dotenv
+# 公开变量，无前缀（由 src/env.ts 的 defineEnvVars 声明为 public + static）
+API_BASE_URL=        # 本地 NestJS 形如 http://localhost:3000/api
+APP_NAME=
+APP_DESC=
+DOCS_URL=            # 缺省 https://www.better-admin.cc
+BLOG_URL=            # 缺省 https://www.baiwumm.com
+```
+
+Svelte 端同样是纯前端、无任何服务端密钥；构建期静态内联这些公开变量，线上部署时必须在 EdgeOne 环境显式配置 `API_BASE_URL=https://api.better-admin.cc/api`。
 
 </Tab>
 
@@ -159,7 +187,7 @@ NEXT_PUBLIC_BLOG_URL=         # Nuxt 端为 NUXT_PUBLIC_BLOG_URL（作者博客�
 
 Nuxt 端额外多两项：`SUPABASE_AVATAR_BUCKET` 与 `NUXT_PUBLIC_API_BASE_URL`。
 
-GitHub 仓库与作者主页**不在环境变量清单里**：四端与文档站一律从各自 `package.json` 的 `repository.url` 编译期解析出链接，换仓库归属只改 `package.json`。
+GitHub 仓库与作者主页**不在环境变量清单里**：各前端与文档站一律从各自 `package.json` 的 `repository.url` 编译期解析出链接，换仓库归属只改 `package.json`。
 
 </Tab>
 
@@ -218,7 +246,7 @@ pnpm storage:init  # 初始化 Supabase Storage bucket（首次部署时执行�
 仓库根的 `package.json` 只维护一个脚本：
 
 ```bash
-pnpm sync-versions   # 把根 version 分发到 apps/ 下全部子应用（当前六个，含 website）
+pnpm sync-versions   # 把根 version 分发到 apps/ 下全部子应用（动态枚举，含 svelte / java / website）
 ```
 
 根 `package.json` 的 `version` 是产品级版本的唯一真源。
