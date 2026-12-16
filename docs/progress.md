@@ -8,7 +8,7 @@
 - **关键决策与已知差异**：不引入 dnd-kit / svelte-dnd-action（标签栏与列设置拖拽用原生 HTML5 DnD，列设置重置用 WAAPI FLIP）；保活池按 M0 结论真实实现（`mount()` context 注入实例 pathname，动态详情/非 `keepAlive` 页面保持普通渲染）；列设置写入 effect 的「全默认」判定以挂载时默认顺序为基线（避免复刻 React 纯排序不落盘的 quirk）；`mode-watcher` 继续服务 `mode.current` 消费方（sonner / logo），设计主题 store 同步 `.dark`/`data-theme` 并在揭示动画内即时呈现；隐藏保活实例仍运行 `$effect`/查询订阅（无 React `<Activity>` 等价卸载），仅通过实例 pathname 上下文隔离全局 `page` 依赖。
 - **验证（2026-12-16）**：`apps/svelte` 七门禁全绿——`lint` 0 error、`check` 0 error 0 warning、`check-locales` 14 文件一致、`check:api-types` 无 diff、`test` 18 文件 144 用例、`build` 通过、`format:check` 通过；改动 / 新增 `.svelte`（23 文件）经 `svelte-autofixer` 均 `issues: []`（仅 `$effect` 内更新滚动/建池等常规建议）。
 - **文档与状态**：`feature-matrix.md` M3 5 行 + 回归测试行置 🔧（累计 29 行 🔧，统计仍 0/30，Playground 待 M4-1 标 ⬜）；`svelte-dev-plan.md` M3 6/6 勾选与证据、合计 39/45；`mechanisms.md` §63；`shadcn-svelte-guide.md` §8.4；`requirements.md` §17 / 修订记录；`AGENTS.md` §4 / §12 / §19 / §22 同步。
-- **未做 / 待后续**：M4（Playground 标 ⬜、下半阶段文档与全仓现状复核、上线准备核对、阶段三整体验收 / 合入 / 上线、文档收尾）未开始；合入 `main` 与平台操作须等待用户验收并明确授权。
+- **未做 / 待后续**：M4-1 已在功能矩阵把 Playground 演示场标 ⬜、M4-3 只读核对 `edgeone.json`（fallback `/200.html`）/ `deploy-svelte.yml` / `.env.example` 均就绪；M4-2 下半阶段文档与全仓现状复核（含文档站 MDX、README / GLOSSARY 等）与 M4-4 阶段三整体验收 / 合入 / 上线、M4-5 归档未开始；合入 `main` 与平台操作须等待用户验收并明确授权。
 
 ### Svelte 端 M2：组织中心 8 项 + 公告 / 站内信 / Dashboard 自检通过（2026-12-16）
 
