@@ -52,7 +52,7 @@
 ## ✨ Highlights
 
 - **Multi-stack parity**: one product, one UI, one set of business logic, one database — implemented independently with React, Vue, Next.js, Nuxt, Svelte, and NestJS.
-- **Feature parity**: the first four frontends are aligned at 30/30, with only two intentional architecture differences; Svelte has implemented M0 + M1 (auth, my account, and the six core admin modules) with acceptance fixes complete, while M2–M4 have not started and will ship together with the stage-3 first launch ([feature matrix](docs/feature-matrix.md)).
+- **Feature parity**: the first four frontends are aligned at 30/30, with only two intentional architecture differences; Svelte has implemented M0 + M1 (auth, my account, and the six core admin modules) with acceptance fixes complete, while M2 and M3 implemented and verified locally, M4 docs and launch-config checks complete (awaiting merge and launch) and will ship together with the stage-3 first launch ([feature matrix](docs/feature-matrix.md)).
 - **Auth & RBAC**: dual-token JWT sessions and permission bitmasks, enforced on the server ([auth docs](https://www.better-admin.cc/docs/architecture/auth/)).
 - **Contract-first API**: OpenAPI is the single source of truth for every app ([API contract](https://www.better-admin.cc/docs/architecture/api/)).
 - **One data layer**: PostgreSQL + Drizzle ORM with the same 17 tables across stacks ([database design](https://www.better-admin.cc/docs/architecture/database/)).
@@ -92,7 +92,7 @@ The six sites above Docs / React / Vue / Next.js / Nuxt / NestJS are live; Svelt
 | [Vue implementation](https://www.better-admin.cc/docs/frontends/vue/) | React parity with Nuxt UI v4 |
 | [Next.js implementation](https://www.better-admin.cc/docs/frontends/next/) | Full-stack App Router implementation |
 | [Nuxt implementation](https://www.better-admin.cc/docs/frontends/nuxt/) | Full-stack Nitro implementation |
-| [Svelte implementation](https://www.better-admin.cc/docs/frontends/svelte/) | SvelteKit SPA + shadcn-svelte implementation (stage 3: M0 + M1 implemented with acceptance fixes; M2–M4 not started) |
+| [Svelte implementation](https://www.better-admin.cc/docs/frontends/svelte/) | SvelteKit SPA + shadcn-svelte implementation (stage 3: M0 + M1 implemented with acceptance fixes; M2 and M3 implemented and verified locally, M4 docs and launch-config checks complete (awaiting merge and launch)) |
 
 ## 🧱 Tech Stack
 

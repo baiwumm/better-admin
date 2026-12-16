@@ -50,7 +50,7 @@ const STACKS: {
   {
     name: "Svelte",
     icon: "svelte",
-    role: "纯前端 SPA，按 React 复刻（M0 + M1 已实现，M2–M4 未开始）",
+    role: "纯前端 SPA，按 React 复刻（M0 + M1 已实现，M2、M3 已实现并通过本地七门禁与文档回写，M4 文档收尾与上线配置核对完成（待合入上线））",
     stack: "Svelte 5 · SvelteKit 3 · shadcn-svelte",
     url: "https://svelte.better-admin.cc",
     actionLabel: "首次上线后可用",
