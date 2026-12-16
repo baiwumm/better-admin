@@ -9,24 +9,31 @@
 		value = $bindable(0),
 		min = 0,
 		max = 999,
-		id = inputId
+		id = inputId,
+		error = ''
 	}: {
 		value?: number;
 		min?: number;
 		max?: number;
 		id?: string;
+		error?: string;
 	} = $props();
 </script>
 
-<Field.Field>
+<Field.Field data-invalid={Boolean(error)}>
 	<Field.Label for={id}>{t('common.column.sort')}</Field.Label>
 	<Input
 		{id}
 		type="number"
 		inputmode="numeric"
+		step="1"
 		aria-label={t('common.column.sort')}
-		min={min}
-		max={max}
+		aria-invalid={Boolean(error)}
+		{min}
+		{max}
 		bind:value
 	/>
+	{#if error}
+		<Field.Error>{error}</Field.Error>
+	{/if}
 </Field.Field>

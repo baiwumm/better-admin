@@ -1,10 +1,11 @@
 <script lang="ts">
+	import { SvelteMap } from 'svelte/reactivity';
 	import { toast } from 'svelte-sonner';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import RotateCw from '@lucide/svelte/icons/rotate-cw';
 	import Upload from '@lucide/svelte/icons/upload';
 	import { getAccountErrorMessage, uploadAccountAvatar } from './account-api.js';
-	import { coverScaleOf, getCroppedWebpBlob } from './crop-image.js';
+	import { clampCropOffset, coverScaleOf, getCroppedWebpBlob } from './crop-image.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
@@ -40,6 +41,34 @@
 	let dragging = $state(false);
 	let dragStart = { pointerX: 0, pointerY: 0, x: 0, y: 0 };
 	let uploading = $state(false);
+	const pointers = new SvelteMap<number, { x: number; y: number }>();
+	let pinchStart: { distance: number; zoom: number } | null = null;
+
+	function applyZoom(next: number) {
+		zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(next * 100) / 100));
+	}
+
+	function clampOffsets() {
+		if (!naturalWidth || !naturalHeight) return;
+
+		const clamped = clampCropOffset(
+			{ x: offsetX, y: offsetY, zoom, rotation, viewportSize: VIEWPORT_SIZE },
+			naturalWidth,
+			naturalHeight
+		);
+
+		if (clamped.x !== offsetX) offsetX = clamped.x;
+		if (clamped.y !== offsetY) offsetY = clamped.y;
+	}
+
+	// 缩放 / 旋转 / 图片就绪变化后重新钳制偏移，避免图片边缘露出裁剪框
+	$effect(() => {
+		void zoom;
+		void rotation;
+		void naturalWidth;
+		void naturalHeight;
+		clampOffsets();
+	});
 
 	$effect(() => {
 		if (open) {
@@ -58,7 +87,22 @@
 	);
 
 	function handlePointerDown(event: PointerEvent) {
-		if (event.button !== 0 || uploading) return;
+		if ((event.pointerType === 'mouse' && event.button !== 0) || uploading) return;
+
+		pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+		(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+
+		if (pointers.size === 2) {
+			const [a, b] = [...pointers.values()];
+
+			pinchStart = {
+				distance: Math.hypot(a.x - b.x, a.y - b.y),
+				zoom
+			};
+			dragging = false;
+
+			return;
+		}
 
 		dragging = true;
 		dragStart = {
@@ -67,26 +111,61 @@
 			x: offsetX,
 			y: offsetY
 		};
-		(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
 	}
 
 	function handlePointerMove(event: PointerEvent) {
+		if (!pointers.has(event.pointerId)) return;
+
+		pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
+		if (pointers.size === 2 && pinchStart) {
+			const [a, b] = [...pointers.values()];
+			const distance = Math.hypot(a.x - b.x, a.y - b.y);
+
+			if (pinchStart.distance > 0) {
+				applyZoom(pinchStart.zoom * (distance / pinchStart.distance));
+			}
+
+			return;
+		}
+
 		if (!dragging) return;
 
-		offsetX = dragStart.x + (event.clientX - dragStart.pointerX);
-		offsetY = dragStart.y + (event.clientY - dragStart.pointerY);
+		const next = clampCropOffset(
+			{
+				x: dragStart.x + (event.clientX - dragStart.pointerX),
+				y: dragStart.y + (event.clientY - dragStart.pointerY),
+				zoom,
+				rotation,
+				viewportSize: VIEWPORT_SIZE
+			},
+			naturalWidth,
+			naturalHeight
+		);
+
+		offsetX = next.x;
+		offsetY = next.y;
 	}
 
 	function handlePointerUp(event: PointerEvent) {
-		if (!dragging) return;
+		pointers.delete(event.pointerId);
 
-		dragging = false;
+		if (pointers.size < 2) pinchStart = null;
+
+		if (pointers.size === 0) dragging = false;
 
 		try {
 			(event.currentTarget as HTMLElement).releasePointerCapture(event.pointerId);
 		} catch {
 			// 指针可能已被浏览器释放
 		}
+	}
+
+	function handleWheel(event: WheelEvent) {
+		if (uploading) return;
+
+		event.preventDefault();
+		applyZoom(zoom + (event.deltaY < 0 ? 0.1 : -0.1));
 	}
 
 	async function handleUpload() {
@@ -116,7 +195,12 @@
 </script>
 
 <Dialog.Root bind:open>
-	<Dialog.Content class="sm:max-w-md">
+	<Dialog.Content
+		class="sm:max-w-md"
+		closeLabel={t('common.close')}
+		onEscapeKeydown={(event: KeyboardEvent) => event.preventDefault()}
+		onInteractOutside={(event: PointerEvent) => event.preventDefault()}
+	>
 		<Dialog.Header>
 			<Dialog.Title>{t('features.account.avatar.title')}</Dialog.Title>
 		</Dialog.Header>
@@ -134,6 +218,7 @@
 					onpointermove={handlePointerMove}
 					onpointerup={handlePointerUp}
 					onpointercancel={handlePointerUp}
+					onwheel={handleWheel}
 				>
 					<!-- 裁剪框网格提示 -->
 					<div aria-hidden="true" class="pointer-events-none absolute inset-0 z-10">
@@ -176,6 +261,7 @@
 							step="0.1"
 							class="flex-1"
 							bind:value={zoom}
+							oninput={() => applyZoom(Number(zoom))}
 						/>
 						<span class="w-10 text-end text-xs text-muted-foreground">{zoom.toFixed(1)}x</span>
 					</div>

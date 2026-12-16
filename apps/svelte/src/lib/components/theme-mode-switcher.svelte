@@ -4,7 +4,7 @@
 	import Moon from '@lucide/svelte/icons/moon';
 	import Sun from '@lucide/svelte/icons/sun';
 	import { setMode, userPrefersMode } from 'mode-watcher';
-		import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
+	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import { t } from '#lib/i18n/index.js';
 
 	const MODE_OPTIONS = [
@@ -14,9 +14,7 @@
 	] as const;
 
 	const current = $derived(userPrefersMode.current);
-	const CurrentIcon = $derived(
-		current === 'dark' ? Moon : current === 'light' ? Sun : Monitor
-	);
+	const CurrentIcon = $derived(current === 'dark' ? Moon : current === 'light' ? Sun : Monitor);
 </script>
 
 <DropdownMenu.Root>

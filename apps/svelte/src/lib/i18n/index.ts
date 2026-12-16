@@ -19,11 +19,7 @@ export function t(key: string, options?: TOptions): string {
  * fallback 文案，保证任何时刻用户至少能看到原文而非空串或报错。
  * 典型用例：api-client 的错误信息（模块加载早于首屏渲染，不能定义常量时取词）。
  */
-export function getErrorMessage(
-	key: string,
-	fallback: string,
-	options?: TOptions
-): string {
+export function getErrorMessage(key: string, fallback: string, options?: TOptions): string {
 	if (!i18n.isInitialized) return fallback;
 
 	const translated = options ? i18n.t(key, options) : i18n.t(key);
@@ -43,10 +39,4 @@ export async function initI18n(language?: string): Promise<void> {
 	});
 }
 
-export {
-	FALLBACK_LANGUAGE,
-	i18n,
-	SUPPORTED_LANGUAGES,
-	isLanguage,
-	type Language
-} from './config';
+export { FALLBACK_LANGUAGE, i18n, SUPPORTED_LANGUAGES, isLanguage, type Language } from './config';

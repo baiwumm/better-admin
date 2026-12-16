@@ -7,3 +7,9 @@ bun.lockb
 
 # Miscellaneous
 /static/
+
+# vendor 拷入件（shadcn-svelte CLI 生成，业务侧不改；仅 dialog/sheet 增加了可选的 closeLabel 本地化 prop）
+src/lib/components/ui/
+
+# 语言包（由 sync-locales 从 React 端逐字复制，保持与源端格式一致）
+src/lib/i18n/locales/

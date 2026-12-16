@@ -88,8 +88,7 @@
 										'inline-flex cursor-pointer items-center gap-1 font-medium hover:text-foreground',
 										centered && 'justify-center'
 									)}
-									onclick={() =>
-										header.column.toggleSorting(header.column.getIsSorted() === 'asc')}
+									onclick={() => header.column.toggleSorting(header.column.getIsSorted() === 'asc')}
 								>
 									{String(header.column.columnDef.header ?? '')}
 									{#if sorted === 'asc'}
@@ -125,7 +124,10 @@
 			{:else if isError}
 				<Table.Row>
 					<Table.Cell colspan={Math.max(columnCount, 1)}>
-						<ErrorContent title={t('common.loadError')} action={onRetry ? errorAction : undefined} />
+						<ErrorContent
+							title={t('common.loadError')}
+							action={onRetry ? errorAction : undefined}
+						/>
 					</Table.Cell>
 				</Table.Row>
 			{:else if rows.length === 0}
@@ -143,7 +145,10 @@
 					<Table.Row>
 						{#each row.getVisibleCells() as cell (cell.id)}
 							<Table.Cell
-								class={cell.column.columnDef.meta?.align === 'center' ? 'text-center' : undefined}
+								class={cn(
+									'whitespace-normal',
+									cell.column.columnDef.meta?.align === 'center' && 'text-center'
+								)}
 							>
 								{#if cell.column.id === 'select'}
 									<div class="flex justify-center">

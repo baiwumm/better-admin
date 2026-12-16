@@ -1,8 +1,4 @@
-import {
-	type AuthUser,
-	type DemoLoginKind,
-	type LoginResponse
-} from '#lib/api-types.js';
+import { type AuthUser, type DemoLoginKind, type LoginResponse } from '#lib/api-types.js';
 import { ApiClientError, bindAuthSnapshot, fetchApi } from '#lib/api-client.js';
 import { fetchMenus, MENUS_QUERY_KEY } from '#lib/menu-fetch.js';
 import { queryClient } from '#lib/query-client.js';
@@ -76,9 +72,7 @@ class AuthStore {
 			user: this.user,
 			accessToken: this.accessToken,
 			isAuthenticated: this.isAuthenticated,
-			...(this.rememberMe
-				? { rememberMe: true, refreshToken: this.refreshToken }
-				: {})
+			...(this.rememberMe ? { rememberMe: true, refreshToken: this.refreshToken } : {})
 		};
 
 		localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({ state, version: 0 }));

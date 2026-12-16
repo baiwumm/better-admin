@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { createQuery } from '@tanstack/svelte-query';
-	import { fromStore } from 'svelte/store';
+	import { fromStore, toStore } from 'svelte/store';
 	import { toast } from 'svelte-sonner';
+	import { z } from 'zod';
 	import type { Post, Role, User, UserStatus } from '#lib/api-types.js';
 	import {
 		ROLE_OPTIONS_QUERY_KEY,
@@ -33,7 +34,7 @@
 	const DISPLAY_NAME_MAX_LENGTH = 50;
 	const EMAIL_MAX_LENGTH = 100;
 	const EMPLOYEE_NO_MAX_LENGTH = 50;
-	const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+	const emailSchema = z.email().max(EMAIL_MAX_LENGTH);
 	const ENTRY_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 	/**
@@ -58,23 +59,31 @@
 	const currentUserIsSuperAdmin = $derived(isSuperAdminOperator(currentUser));
 	const isStatusLocked = $derived(isEdit && user !== null && isProtectedUser(user, currentUser));
 
-	const roleQuery = createQuery({
+	// 选项数据源只在弹窗打开时启用（对齐 React 每次打开重挂载内层 Modal 的语义：
+	// 打开时按需拉取、失败可重试，而非进页面即预取且打开时不再刷新）
+	const roleQueryOptions = toStore(() => ({
 		queryKey: ROLE_OPTIONS_QUERY_KEY,
 		queryFn: fetchRoleOptions,
-		staleTime: 60_000
-	});
+		staleTime: 60_000,
+		enabled: open
+	}));
+	const roleQuery = createQuery(roleQueryOptions);
 	const roleState = fromStore(roleQuery);
-	const deptTreeQuery = createQuery({
+	const deptTreeQueryOptions = toStore(() => ({
 		queryKey: DEPTS_TREE_QUERY_KEY,
 		queryFn: fetchDeptTree,
-		staleTime: 60_000
-	});
+		staleTime: 60_000,
+		enabled: open
+	}));
+	const deptTreeQuery = createQuery(deptTreeQueryOptions);
 	const deptTreeState = fromStore(deptTreeQuery);
-	const postsQuery = createQuery({
+	const postsQueryOptions = toStore(() => ({
 		queryKey: ['org', 'posts', 'options'],
 		queryFn: () => fetchPosts({ page: 1, pageSize: 50 }),
-		staleTime: 60_000
-	});
+		staleTime: 60_000,
+		enabled: open
+	}));
+	const postsQuery = createQuery(postsQueryOptions);
 	const postsState = fromStore(postsQuery);
 
 	const roleOptions = $derived.by<Role[]>(() => {
@@ -131,7 +140,9 @@
 		}
 	});
 
-	const roleSelectItems = $derived(roleOptions.map((role) => ({ value: role.id, label: role.name })));
+	const roleSelectItems = $derived(
+		roleOptions.map((role) => ({ value: role.id, label: role.name }))
+	);
 	const postSelectItems = $derived(
 		postOptions.map((post) => ({
 			value: post.id,
@@ -159,8 +170,7 @@
 		if (!username.trim() || username.trim().length > USERNAME_MAX_LENGTH) next.username = 'invalid';
 		if (!displayName.trim() || displayName.trim().length > DISPLAY_NAME_MAX_LENGTH)
 			next.displayName = 'invalid';
-		if (!EMAIL_PATTERN.test(email.trim()) || email.trim().length > EMAIL_MAX_LENGTH)
-			next.email = 'invalid';
+		if (!emailSchema.safeParse(email).success) next.email = 'invalid';
 		if (roleIds.length > 5) next.roleIds = 'rolesMax';
 		if (postIds.length > 20) next.postIds = 'postsMax';
 		if (employeeNo.trim().length > EMPLOYEE_NO_MAX_LENGTH) next.employeeNo = 'invalid';
@@ -192,7 +202,7 @@
 		isPending = true;
 
 		const shared = {
-			email: email.trim(),
+			email,
 			displayName: displayName.trim(),
 			status,
 			roleIds,
@@ -235,17 +245,23 @@
 </script>
 
 <Dialog.Root bind:open>
-	<Dialog.Content class="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+	<Dialog.Content
+		class="max-h-[90vh] overflow-y-auto sm:max-w-xl"
+		closeLabel={t('common.close')}
+		onEscapeKeydown={(event: KeyboardEvent) => event.preventDefault()}
+		onInteractOutside={(event: PointerEvent) => event.preventDefault()}
+	>
 		<Dialog.Header>
 			<Dialog.Title>
-				{t(
-					isEdit ? 'features.users.form.title.edit' : 'features.users.form.title.create'
-				)}
+				{t(isEdit ? 'features.users.form.title.edit' : 'features.users.form.title.create')}
 			</Dialog.Title>
 		</Dialog.Header>
 		<form id={formId} class="flex flex-col gap-4" novalidate onsubmit={handleSubmit}>
 			<Field.Field data-invalid={Boolean(errors.username)}>
-				<Field.Label for={`${formId}-username`}>{t('features.users.form.username')}</Field.Label>
+				<Field.Label for={`${formId}-username`}>
+					{t('features.users.form.username')}
+					<span class="text-destructive" aria-hidden="true">*</span>
+				</Field.Label>
 				<InputGroup.Root>
 					<InputGroup.Input
 						id={`${formId}-username`}
@@ -269,6 +285,7 @@
 			<Field.Field data-invalid={Boolean(errors.displayName)}>
 				<Field.Label for={`${formId}-displayname`}>
 					{t('features.users.form.displayName')}
+					<span class="text-destructive" aria-hidden="true">*</span>
 				</Field.Label>
 				<InputGroup.Root>
 					<InputGroup.Input
@@ -288,7 +305,10 @@
 			</Field.Field>
 
 			<Field.Field data-invalid={Boolean(errors.email)}>
-				<Field.Label for={`${formId}-email`}>{t('features.users.form.email')}</Field.Label>
+				<Field.Label for={`${formId}-email`}>
+					{t('features.users.form.email')}
+					<span class="text-destructive" aria-hidden="true">*</span>
+				</Field.Label>
 				<InputGroup.Root>
 					<InputGroup.Input
 						id={`${formId}-email`}
@@ -312,9 +332,7 @@
 					label={t('features.users.form.password')}
 					placeholder={t('features.users.form.passwordPlaceholder')}
 					description={t('features.users.form.passwordHint')}
-					error={errors.password
-						? t(`features.users.form.password.${errors.password}`)
-						: undefined}
+					error={errors.password ? t(`features.users.form.password.${errors.password}`) : undefined}
 					bind:value={password}
 				/>
 				<PasswordField
@@ -327,7 +345,9 @@
 				/>
 			{/if}
 
-			<div class="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2">
+			<div
+				class="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2"
+			>
 				<Field.Label for={`${formId}-status`}>{t('features.users.form.status')}</Field.Label>
 				<Switch
 					id={`${formId}-status`}
@@ -401,11 +421,7 @@
 					</Select.Trigger>
 					<Select.Content>
 						{#each postOptions as post (post.id)}
-							<Select.Item
-								value={post.id}
-								label={post.name}
-								disabled={post.status !== 'enabled'}
-							>
+							<Select.Item value={post.id} label={post.name} disabled={post.status !== 'enabled'}>
 								<span class="flex flex-col">
 									<span>{post.name}</span>
 									<span class="text-xs text-muted-foreground">{post.deptPath}</span>
@@ -496,10 +512,7 @@
 						onValueChange={(next: string) =>
 							(employmentStatus = next === 'resigned' ? 'resigned' : 'employed')}
 					>
-						<Select.Trigger
-							class="w-full"
-							aria-label={t('features.users.form.employmentStatus')}
-						>
+						<Select.Trigger class="w-full" aria-label={t('features.users.form.employmentStatus')}>
 							<Select.Value placeholder={t('features.users.employment.employed')} />
 						</Select.Trigger>
 						<Select.Content>

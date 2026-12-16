@@ -88,10 +88,56 @@ export const MENU_ICON_MAP: Record<string, IconComponent> = {
 	workflow: Workflow
 };
 
-/** 菜单图标选择器可选图标清单（按字母序，供菜单管理表单使用）。 */
+/**
+ * 菜单图标选择器可选图标清单（按字母序，供菜单管理表单使用）。
+ */
 export const MENU_ICON_OPTIONS = Object.keys(MENU_ICON_MAP).sort();
 
-/** 按名称取菜单图标组件；未知名称回退 CircleAlert。 */
+/** 未知图标名称的回退图标。 */
+export const FALLBACK_MENU_ICON: IconComponent = CircleAlert;
+
+/** 按名称取静态清单内的图标组件；未知名称回退 CircleAlert（同步路径）。 */
 export function getMenuIcon(name: string | null | undefined): IconComponent {
-	return (name && MENU_ICON_MAP[name]) || CircleAlert;
+	return (name && MENU_ICON_MAP[name]) || FALLBACK_MENU_ICON;
+}
+
+/**
+ * 全量 lucide 图标按需加载表（对齐 React 端 DynamicIcon 的任意图标名能力）：
+ * 仅按名称动态 import 命中的图标 chunk，常用/种子图标仍走上面的静态映射。
+ */
+const lucideIconModules = import.meta.glob<{ default: IconComponent }>(
+	'/node_modules/@lucide/svelte/dist/icons/*.svelte'
+);
+const dynamicIconCache = new Map<string, IconComponent | null>();
+
+/** 按名称加载任意 lucide 图标（kebab-case）；查无此图标返回 null。 */
+export async function loadMenuIcon(name: string | null | undefined): Promise<IconComponent | null> {
+	if (!name) return null;
+
+	const known = MENU_ICON_MAP[name];
+
+	if (known) return known;
+
+	if (dynamicIconCache.has(name)) return dynamicIconCache.get(name) ?? null;
+
+	const loader = lucideIconModules[`/node_modules/@lucide/svelte/dist/icons/${name}.svelte`];
+
+	if (!loader) {
+		dynamicIconCache.set(name, null);
+
+		return null;
+	}
+
+	try {
+		const module = await loader();
+		const component = module.default ?? null;
+
+		dynamicIconCache.set(name, component);
+
+		return component;
+	} catch {
+		dynamicIconCache.set(name, null);
+
+		return null;
+	}
 }

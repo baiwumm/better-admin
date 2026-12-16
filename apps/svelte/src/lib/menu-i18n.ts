@@ -1,4 +1,4 @@
-import type { MenuNode } from "#lib/api-types.js";
+import type { MenuNode } from '#lib/api-types.js';
 
 /** 翻译函数形态（与 useTranslation 的 t 兼容的最小子集）。 */
 export type Translate = (key: string) => string;
@@ -8,8 +8,8 @@ export type Translate = (key: string) => string;
  * t 由调用方传入（useTranslation 的 t），语言切换时组件自动重渲染。
  */
 export function getMenuLabel(
-  node: Pick<MenuNode, 'label'> & { i18nKey?: string | null },
-  t: Translate,
+	node: Pick<MenuNode, 'label'> & { i18nKey?: string | null },
+	t: Translate
 ): string {
-  return node.i18nKey ? t(node.i18nKey) : node.label;
+	return node.i18nKey ? t(node.i18nKey) : node.label;
 }

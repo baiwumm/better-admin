@@ -93,7 +93,12 @@
 </script>
 
 <Dialog.Root bind:open>
-	<Dialog.Content class="sm:max-w-md">
+	<Dialog.Content
+		class="sm:max-w-md"
+		closeLabel={t('common.close')}
+		onEscapeKeydown={(event: KeyboardEvent) => event.preventDefault()}
+		onInteractOutside={(event: PointerEvent) => event.preventDefault()}
+	>
 		<Dialog.Header>
 			<Dialog.Title>{t('features.users.resetPassword.title')}</Dialog.Title>
 		</Dialog.Header>

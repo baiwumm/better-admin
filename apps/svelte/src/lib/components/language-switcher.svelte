@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Check from '@lucide/svelte/icons/check';
 	import Languages from '@lucide/svelte/icons/languages';
-		import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
+	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import { t, type Language } from '#lib/i18n/index.js';
 	import { languageStore } from '#lib/stores/language-store.svelte.js';
 

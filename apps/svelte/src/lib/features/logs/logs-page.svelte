@@ -79,11 +79,7 @@
 
 		return source.map((item) => ({
 			value: item.value,
-			label: logTypeLabel(
-				item.value,
-				logTypeDictItems.length > 0 ? logTypeDictItems : undefined,
-				t
-			)
+			label: logTypeLabel(item.value, logTypeDictItems.length > 0 ? logTypeDictItems : undefined, t)
 		}));
 	});
 
@@ -145,8 +141,7 @@
 		},
 		onPaginationChange: (updater: Updater<PaginationState>) => {
 			const current: PaginationState = { pageIndex: page - 1, pageSize };
-			const next: PaginationState =
-				typeof updater === 'function' ? updater(current) : updater;
+			const next: PaginationState = typeof updater === 'function' ? updater(current) : updater;
 
 			if (next.pageSize !== pageSize) {
 				logsListStore.setPageSize(next.pageSize);
@@ -294,7 +289,7 @@
 	{:else if cell.column.id === 'type'}
 		<Badge variant={logTypeColor(log.type)}>{getTypeLabel(log.type)}</Badge>
 	{:else if cell.column.id === 'action'}
-		<span class="break-all text-sm">{log.action}</span>
+		<span class="text-sm break-all">{log.action}</span>
 	{:else if cell.column.id === 'ip'}
 		<span class="text-sm text-muted-foreground">{log.ip ?? '—'}</span>
 	{:else if cell.column.id === 'createdAt'}

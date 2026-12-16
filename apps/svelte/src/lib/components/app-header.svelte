@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Maximize from '@lucide/svelte/icons/maximize';
+	import Minimize from '@lucide/svelte/icons/minimize';
 	import Search from '@lucide/svelte/icons/search';
 	import { page } from '$app/state';
 	import * as Breadcrumb from '#lib/components/ui/breadcrumb/index.js';
@@ -13,10 +15,42 @@
 	import { findActivePath, getBreadcrumbNodes } from '#lib/menu-utils.js';
 	import { filterHiddenMenus } from '#lib/permission.js';
 	import { findRouteStaticMeta } from '#lib/route-meta.js';
-	
+
 	const menusQuery = useMenus();
 	const menuTree = $derived($menusQuery.data ?? []);
 	const pathname = $derived(page.url.pathname);
+
+	const sidebar = Sidebar.useSidebar();
+	const triggerLabel = $derived(
+		sidebar.isMobile
+			? t('layout.header.openSidebar')
+			: sidebar.state === 'collapsed'
+				? t('layout.header.expandSidebar')
+				: t('layout.header.collapseSidebar')
+	);
+
+	// 全屏切换（对齐 React FullscreenButton：以 document.fullscreenElement 为准，
+	// 监听 fullscreenchange 让 F11 / Esc 等外部途径也能同步图标与可访问名称）
+	let isFullscreen = $state(false);
+
+	$effect(() => {
+		const sync = () => {
+			isFullscreen = document.fullscreenElement != null;
+		};
+
+		sync();
+		document.addEventListener('fullscreenchange', sync);
+
+		return () => document.removeEventListener('fullscreenchange', sync);
+	});
+
+	function toggleFullscreen() {
+		if (document.fullscreenElement) {
+			void document.exitFullscreen();
+		} else {
+			void document.documentElement.requestFullscreen();
+		}
+	}
 
 	const crumbs = $derived.by(() => {
 		const tree = filterHiddenMenus(menuTree);
@@ -35,8 +69,10 @@
 	});
 </script>
 
-<header class="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-background px-3 md:px-4">
-	<Sidebar.Trigger aria-label={t('layout.header.collapseSidebar')} />
+<header
+	class="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-background px-3 md:px-4"
+>
+	<Sidebar.Trigger aria-label={triggerLabel} />
 	<Separator orientation="vertical" class="hidden h-5 md:block" />
 
 	{#if crumbs.length > 0}
@@ -70,6 +106,18 @@
 		>
 			<Search class="size-4" />
 			<span class="truncate">{t('layout.search.placeholder')}</span>
+		</Button>
+		<Button
+			variant="ghost"
+			size="icon-sm"
+			aria-label={isFullscreen ? t('layout.fullscreen.exit') : t('layout.fullscreen.enter')}
+			onclick={toggleFullscreen}
+		>
+			{#if isFullscreen}
+				<Minimize class="size-4" />
+			{:else}
+				<Maximize class="size-4" />
+			{/if}
 		</Button>
 		<LanguageSwitcher />
 		<ThemeModeSwitcher />

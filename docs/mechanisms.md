@@ -1358,3 +1358,17 @@ beUI（<https://beui.dev>）是 shadcn registry，取用的是**逐字源码**�
 - **Toast 与错误本地化的分层**：API 层只抛 `ApiClientError`（含契约 `code`），各模块 `get*ErrorMessage()` 负责 code → `errors.*` 翻译、页面用 `toast.error()` 呈现；不把翻译塞进 api-client（与 React / Vue 端保持同一分工），登录失败等表单内错误走 `Field.Error` 而非 toast。
 - **`<Dialog>` / `<Sheet>` 等浮层的开合用 `bind:open`**：shadcn-svelte（Bits UI）根组件用 `bind:open` 受控，关闭时由子组件写回父级；`Select` / `DropdownMenu` 的选项需在 Group 内（否则上下文缺失）。这是 Svelte 端与 React `useOverlayState()` 等价的状态契约（AGENTS §7.2 的 Hero UI 规则不适用于 Svelte）。
 - **验证现状（2026-12-15）**：`apps/svelte` 六门禁全绿（lint / check / check-locales / check:api-types / test 9 文件 48 用例 / build）；本地 Playwright `--project=svelte` 冒烟（登录 → 首屏 → 用户 / 角色 → 页头主题入口切深色 → 登出）通过；CI `app` 矩阵与 `e2e-smoke` 已接入 Svelte（待推送后由 CI 验证）。
+
+## 61. Svelte 端验收修复的框架行为与对齐结论（2026-12-16）
+
+- **`goto()` 不接受跨域 URL**：SvelteKit 3.5.2 的 `goto` 对 `https://` 外链无条件抛 `navigation_external_url`（dev / prod 均抛，未捕获会成为 unhandled rejection），菜单外链项必须 `window.open(to, '_blank', 'noopener')` 打开（React 基准同）；契约菜单 `to` 允许 `/` 与 `https://` 两种，不能只按站内路由处理。
+- **Bits UI（shadcn-svelte）Dialog 默认 ESC / 点遮罩即关闭**：`Dialog.Content` 挂 `EscapeLayer` + `DismissibleLayer`，业务侧通过透传 props `onEscapeKeydown={(e) => e.preventDefault()}` 与 `onInteractOutside={(e) => e.preventDefault()}` 即可禁用两种关闭（对齐 React 表单弹窗 `isDismissable={false}` + `isKeyboardDismissDisabled`）；这两个回调在 `$props()` 里被工具类型推断为 `any`，模板中的内联箭头函数必须显式标注 `KeyboardEvent` / `PointerEvent` 才能过 `no-unsafe-*`（svelte-check 不报、ESLint 会报）。
+- **任意 lucide 图标按需加载**：`@lucide/svelte` 静态导入只能覆盖白名单；用 Vite `import.meta.glob('/node_modules/@lucide/svelte/dist/icons/*.svelte')` 建立按名懒加载表（约 2184 个图标各拆一个 chunk，仅命中时加载；React 端 `lucide-react/dynamic` 构建已有 2199 个资产，Svelte 构建后 2209 个 chunk，产物形态一致）；常用图标仍走静态 `MENU_ICON_MAP`，避免首屏多一次异步闪烁；查无此名回退 `CircleAlert`。
+- **Svelte 5 `$effect` 里的状态写入依赖**：`/auth/me` 快照同步去掉「同 id 跳过」守卫后每次 `data` 变化都 `setUser(data)`，与 React `useAuthSync` 对齐（权限位调整在会话内 refetch 后也能生效）；不要再用只在 id 变化时写的缓存变量。
+- **侧栏折叠态与多级菜单**：Svelte 版折叠态对齐 React `CollapsedMenu`——只显示一级项，分组点击后经 Popover 浮出子菜单面板（面板内分组可递归展开）；展开态递归渲染任意层级（`MenuSubItem` + `MenuSub` 嵌套）；`defaultOpen` 仅在节点首次出现时初始化一次，用户手动折叠后不被路由副作用覆盖。`Sidebar.Inset` 自身就渲染 `<main>`，业务布局内层不能再包 `<main>`（会出现两个 main 地标）。
+- **表格列宽与换行**：shadcn `Table.Cell` 默认 `whitespace-nowrap`，长日期 / 角色徽章会把 1440 宽度下的「操作」列挤出首屏；DataTable 单元格改下载 `whitespace-normal`（cn 合并覆盖），内容自然换行后各列宽度与 React 基准接近（1920 下不溢出）；剩下列宽由内容自动分配，不逐个写死。
+- **进度条防闪延迟**：在状态机输出 `progressState.active` 前加 200ms `showTimer`（对齐 React `START_DELAY_MS = 200`）；延迟期内条件消失直接取消定时器，活跃期间不重复计时；停止立即清除展示。
+- **`sort` 字段校验与用户列排序**：TanStack v9 的 `getCanSort = (columnDef.enableSorting ?? true) && (table.enableSorting ?? true) && !!column.accessorFn`——只写 `id` 的列恒不可排序；可排序列必须给 `accessorFn`（用户页 `username` / `status` / `createdAt`）；`sortFieldSchema`（Zod 0-999 整数）加入菜单 / 字典项表单 schema，越界报错而非静默截断。
+- **独立错误页守卫**：`/403` `/404` `/500` 的 `+page.ts` 统一调 `requireAuth(url)`（未登录 `redirect(302, '/sign-in?redirect=...')`），与 React 错误页 `beforeLoad` 同语义；`[...rest]` 仍是先 307 到 `/404` 再被守卫送登录页（实测 React 未知路由未登录落到 `/sign-in?redirect=%2F404`，行为一致）。
+- **表单选项数据源**：React 每次打开弹窗重挂载内层 Modal（查询随打开重新拉取）；Svelte 弹窗常驻挂载时需用 `toStore(() => ({ ..., enabled: open }))` 把 `roleQuery` / `deptTreeQuery` / `postsQuery` / 角色授权 `menusQuery` 限定在打开时启用，才具备「打开时按需拉取、失败可重试」的语义。
+- **验收修复验证（2026-12-16）**：`apps/svelte` 七门禁全绿——lint 0 error、svelte-check 0 error 0 warning、check-locales 14 文件一致、check:api-types 无 diff、test 9 文件 48 用例、build 通过（约 14s，2209 个 chunk）、format:check 通过；本地 GUI 复测：外链菜单新窗口打开、用户页表头三列排序按钮出现并能切换、未登录访问 `/403` `/404` `/500` 与未知路由均跳登录页并带回跳、表单弹窗 ESC 不关闭、关闭按钮中文可访问名、嵌套 main 仅剩 1 个、写链路全部通过；CI 实跑待推送后确认。

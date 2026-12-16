@@ -85,7 +85,7 @@
 				variant="ghost"
 				size="icon-xs"
 				aria-label={t('features.account.tags.add')}
-				disabled={disabled}
+				{disabled}
 				onclick={commitDraft}
 			>
 				<Plus class="size-4" />
@@ -103,7 +103,7 @@
 						type="button"
 						class="ms-0.5 inline-flex size-4 items-center justify-center rounded-full hover:bg-muted disabled:opacity-50"
 						aria-label={t('features.account.tags.remove', { tag })}
-						disabled={disabled}
+						{disabled}
 						onclick={() => (value = value.filter((item) => item !== tag))}
 					>
 						<X class="size-3" />

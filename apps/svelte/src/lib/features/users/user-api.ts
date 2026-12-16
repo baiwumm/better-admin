@@ -101,7 +101,10 @@ export function getUserErrorMessage(error: unknown): string {
 		case 'VALIDATION_ERROR':
 			return getErrorMessage('errors.users.validation', '请求参数不合法，请检查表单后重试');
 		case 'INVALID_OPERATION':
-			return getErrorMessage('errors.users.invalidOperation', '所选用户包含无效项，请刷新列表后重试');
+			return getErrorMessage(
+				'errors.users.invalidOperation',
+				'所选用户包含无效项，请刷新列表后重试'
+			);
 		case 'SELF_OPERATION_FORBIDDEN':
 			return getErrorMessage('errors.users.selfOperationForbidden', '不能操作当前登录用户');
 		case 'ADMIN_USER_PROTECTED':

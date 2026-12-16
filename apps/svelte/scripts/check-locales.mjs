@@ -72,7 +72,8 @@ function main() {
 		if (!svelteFiles.includes(f)) problems.push(`[缺失文件] svelte 缺少 i18n/locales/${f}`);
 	}
 	for (const f of svelteFiles) {
-		if (!reactFiles.includes(f)) problems.push(`[多余文件] svelte 多出 i18n/locales/${f}（React 端不存在）`);
+		if (!reactFiles.includes(f))
+			problems.push(`[多余文件] svelte 多出 i18n/locales/${f}（React 端不存在）`);
 	}
 
 	for (const f of reactFiles.filter((f) => svelteFiles.includes(f))) {

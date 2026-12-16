@@ -1,4 +1,4 @@
-import { type MenuNode } from "#lib/api-types.js";
+import { type MenuNode } from '#lib/api-types.js';
 
 /**
  * 解析 bigint 位掩码（兼容 string | number，方案 A）。
@@ -7,18 +7,16 @@ import { type MenuNode } from "#lib/api-types.js";
  * 超级管理员内部为 -1n，输出统一归一化为 9223372036854775807 的正数全 1 掩码，
  * 见 nest normalizePermissionBits。
  */
-export function parsePermissionBits(
-  bits: string | number | null | undefined,
-): bigint | null {
-  if (bits === null || bits === undefined || bits === "") return null;
-  // number 归一化为 string（避免 BigInt(number) 在超大整数下的精度问题）
-  const normalized = typeof bits === "number" ? String(bits) : bits;
+export function parsePermissionBits(bits: string | number | null | undefined): bigint | null {
+	if (bits === null || bits === undefined || bits === '') return null;
+	// number 归一化为 string（避免 BigInt(number) 在超大整数下的精度问题）
+	const normalized = typeof bits === 'number' ? String(bits) : bits;
 
-  try {
-    return BigInt(normalized);
-  } catch {
-    return null;
-  }
+	try {
+		return BigInt(normalized);
+	} catch {
+		return null;
+	}
 }
 
 /**
@@ -27,12 +25,12 @@ export function parsePermissionBits(
  * - 否则要求至少一个授权位（位掩码非 0）。
  */
 export function canAccessMenu(menu: MenuNode): boolean {
-  if (!menu.enabled) return false;
-  const bits = parsePermissionBits(menu.userPermissions);
+	if (!menu.enabled) return false;
+	const bits = parsePermissionBits(menu.userPermissions);
 
-  if (bits === null) return true;
+	if (bits === null) return true;
 
-  return bits !== 0n;
+	return bits !== 0n;
 }
 
 /**
@@ -40,21 +38,21 @@ export function canAccessMenu(menu: MenuNode): boolean {
  * 分组下无任何可见子项时整组隐藏（避免出现空分组）。
  */
 export function filterAccessibleMenus(nodes: MenuNode[]): MenuNode[] {
-  const result: MenuNode[] = [];
+	const result: MenuNode[] = [];
 
-  for (const node of nodes) {
-    if (!canAccessMenu(node)) continue;
-    if (node.children?.length) {
-      const children = filterAccessibleMenus(node.children);
+	for (const node of nodes) {
+		if (!canAccessMenu(node)) continue;
+		if (node.children?.length) {
+			const children = filterAccessibleMenus(node.children);
 
-      if (children.length === 0) continue;
-      result.push({ ...node, children });
-    } else {
-      result.push(node);
-    }
-  }
+			if (children.length === 0) continue;
+			result.push({ ...node, children });
+		} else {
+			result.push(node);
+		}
+	}
 
-  return result;
+	return result;
 }
 
 /**
@@ -63,21 +61,21 @@ export function filterAccessibleMenus(nodes: MenuNode[]): MenuNode[] {
  * 使隐藏页保持「菜单不显示但直接访问可通行」。
  */
 export function filterHiddenMenus(nodes: MenuNode[]): MenuNode[] {
-  const result: MenuNode[] = [];
+	const result: MenuNode[] = [];
 
-  for (const node of nodes) {
-    if (node.hideInMenu) continue;
-    if (node.children?.length) {
-      const children = filterHiddenMenus(node.children);
+	for (const node of nodes) {
+		if (node.hideInMenu) continue;
+		if (node.children?.length) {
+			const children = filterHiddenMenus(node.children);
 
-      if (children.length === 0) continue;
-      result.push({ ...node, children });
-    } else {
-      result.push(node);
-    }
-  }
+			if (children.length === 0) continue;
+			result.push({ ...node, children });
+		} else {
+			result.push(node);
+		}
+	}
 
-  return result;
+	return result;
 }
 
 /**
@@ -88,16 +86,15 @@ export function filterHiddenMenus(nodes: MenuNode[]): MenuNode[] {
  * 同时识别 super_admin 全量位（9223372036854775807）。
  */
 export function hasPermission(
-  userBits: string | number | bigint | null | undefined,
-  requiredBits: bigint,
+	userBits: string | number | bigint | null | undefined,
+	requiredBits: bigint
 ): boolean {
-  const bits =
-    typeof userBits === "bigint" ? userBits : parsePermissionBits(userBits);
+	const bits = typeof userBits === 'bigint' ? userBits : parsePermissionBits(userBits);
 
-  if (bits === null) return false;
+	if (bits === null) return false;
 
-  // super_admin 全量位识别（与后端 normalizePermissionBits 输出对齐）
-  if (bits === 9223372036854775807n) return true;
+	// super_admin 全量位识别（与后端 normalizePermissionBits 输出对齐）
+	if (bits === 9223372036854775807n) return true;
 
-  return (bits & requiredBits) !== 0n;
+	return (bits & requiredBits) !== 0n;
 }

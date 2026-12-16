@@ -113,17 +113,23 @@
 </script>
 
 <Dialog.Root bind:open>
-	<Dialog.Content class="sm:max-w-md">
+	<Dialog.Content
+		class="sm:max-w-md"
+		closeLabel={t('common.close')}
+		onEscapeKeydown={(event: KeyboardEvent) => event.preventDefault()}
+		onInteractOutside={(event: PointerEvent) => event.preventDefault()}
+	>
 		<Dialog.Header>
 			<Dialog.Title>
-				{t(
-					isEdit ? 'features.dicts.form.title.editType' : 'features.dicts.form.title.createType'
-				)}
+				{t(isEdit ? 'features.dicts.form.title.editType' : 'features.dicts.form.title.createType')}
 			</Dialog.Title>
 		</Dialog.Header>
 		<form id={formId} class="flex flex-col gap-4" novalidate onsubmit={handleSubmit}>
 			<Field.Field data-invalid={Boolean(errors.code)}>
-				<Field.Label for={`${formId}-code`}>{t('features.dicts.form.code')}</Field.Label>
+				<Field.Label for={`${formId}-code`}>
+					{t('features.dicts.form.code')}
+					<span class="text-destructive" aria-hidden="true">*</span>
+				</Field.Label>
 				<InputGroup.Root>
 					<InputGroup.Input
 						id={`${formId}-code`}
@@ -149,7 +155,10 @@
 			</Field.Field>
 
 			<Field.Field data-invalid={Boolean(errors.name)}>
-				<Field.Label for={`${formId}-name`}>{t('features.dicts.form.name')}</Field.Label>
+				<Field.Label for={`${formId}-name`}>
+					{t('features.dicts.form.name')}
+					<span class="text-destructive" aria-hidden="true">*</span>
+				</Field.Label>
 				<InputGroup.Root>
 					<InputGroup.Input
 						id={`${formId}-name`}

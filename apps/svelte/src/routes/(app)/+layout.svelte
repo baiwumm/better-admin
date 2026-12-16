@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { createQuery } from '@tanstack/svelte-query';
@@ -38,13 +39,14 @@
 		retry: false
 	});
 
-	let syncedUserId = '';
 	$effect(() => {
 		const data = $meQuery.data;
 
-		if (data && syncedUserId !== data.id) {
-			syncedUserId = data.id;
-			authStore.setUser(data);
+		// 每次 /auth/me 返回新快照（含管理员调整后的权限位）都写回 store，
+		// 对齐 React 端 useAuthSync 的每次 data 变更覆盖语义（不只按用户 id 变化）；
+		// untrack 避免 effect 追踪 setUser 内部读写的 authStore 状态而循环触发自身
+		if (data) {
+			untrack(() => authStore.setUser(data));
 		}
 	});
 
@@ -98,7 +100,7 @@
 	<AppSidebar />
 	<Sidebar.Inset class="min-h-0 overflow-hidden">
 		<AppHeader />
-		<main
+		<div
 			class="min-h-0 flex-1 overflow-y-auto {isFullWidthPage ? '' : 'p-4 md:p-6'}"
 			data-vt-name="main-content"
 		>
@@ -115,13 +117,16 @@
 							variant="outline"
 							size="sm"
 							class="mt-2"
-							onclick={() => void queryClient.refetchQueries({ queryKey: MENUS_QUERY_KEY, exact: true })}
+							onclick={() =>
+								void queryClient.refetchQueries({ queryKey: MENUS_QUERY_KEY, exact: true })}
 						>
 							{t('common.retry')}
 						</Button>
 					</div>
 				{:else}
-					<div class="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-muted-foreground">
+					<div
+						class="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-muted-foreground"
+					>
 						<Spinner class="size-6" />
 						<p class="text-sm">{t('layout.overlay.verifyingPermission')}</p>
 					</div>
@@ -129,6 +134,6 @@
 			{:else}
 				{@render children()}
 			{/if}
-		</main>
+		</div>
 	</Sidebar.Inset>
 </Sidebar.Provider>

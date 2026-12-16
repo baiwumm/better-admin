@@ -79,7 +79,7 @@
 		type="single"
 		value={value || ''}
 		items={selectItems}
-		disabled={disabled}
+		{disabled}
 		onValueChange={(next: string) => onChange(next)}
 	>
 		<Select.Trigger aria-label={ariaLabel} class="w-full">

@@ -26,9 +26,7 @@ describe('user-protection', () => {
 	it('超级管理员仅豁免其他 super_admin，不豁免本人与内置 admin', () => {
 		const operator = { id: 'operator', roles: ['super_admin'] };
 
-		expect(isProtectedUser({ ...target, roles: [{ code: 'super_admin' }] }, operator)).toBe(
-			false
-		);
+		expect(isProtectedUser({ ...target, roles: [{ code: 'super_admin' }] }, operator)).toBe(false);
 		expect(isProtectedUser({ ...target, id: 'operator' }, operator)).toBe(true);
 		expect(isProtectedUser({ ...target, username: 'admin' }, operator)).toBe(true);
 	});

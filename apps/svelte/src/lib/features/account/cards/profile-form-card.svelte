@@ -93,12 +93,7 @@
 					{t('features.account.profile.username')}
 				</Field.Label>
 				<InputGroup.Root>
-					<InputGroup.Input
-						id={`${formId}-username`}
-						value={profile.username}
-						disabled
-						readonly
-					/>
+					<InputGroup.Input id={`${formId}-username`} value={profile.username} disabled readonly />
 				</InputGroup.Root>
 				<Field.Description>
 					{t('features.account.profile.usernameHint')}

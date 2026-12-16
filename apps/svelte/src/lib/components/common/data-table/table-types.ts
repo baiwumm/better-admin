@@ -1,10 +1,4 @@
-import type {
-	Cell,
-	ColumnDef,
-	Row,
-	RowData,
-	Table
-} from '@tanstack/svelte-table';
+import type { Cell, ColumnDef, Row, RowData, Table } from '@tanstack/svelte-table';
 import {
 	columnOrderingFeature,
 	columnVisibilityFeature,

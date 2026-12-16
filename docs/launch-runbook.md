@@ -4,7 +4,7 @@
 > **用户已拍板（2026-09-22）：线上即演示环境**——Nest / Next / Nuxt 三端 `DEMO_MODE=true`。
 > **✅ 2026-09-23 收官**：六端全部完成部署与上线冒烟（HTTP 层 + 用户浏览器 GUI 走查），收官线上 contract-diff 31 步一致（见 §7 总勾选表）。
 > **域名迁移（2026-12-12）**：六端域名由 `*.baiwumm.com` 迁至 `better-admin.cc`（`www.` 文档站、`react.` / `vue.` / `next.` / `nuxt.` 四端、`api.` 为 NestJS），React / Vue 同步由 Vercel 迁至腾讯云 EdgeOne Makers。本文件的现状表与操作步骤按迁移后口径维护；带日期的冒烟勾选与事故注记保留当时域名，不回改（AGENTS §13）。
-> **Svelte 首次上线（阶段三（上），待执行）**：Svelte 端 M0 + M1 已交付并通过本地自检；部署配置、`svelte-release` 分支初始化步骤与冒烟清单见 §8。首次上线前须先完成 Nest `CORS_ORIGINS` 追加与平台操作，上线后回填 §8 勾选。
+> **Svelte 首次上线（随阶段三合入，待执行）**：阶段三（上）M0 + M1 已实现并完成验收修复（2026-12-16），阶段三（下）M2–M4 未开始；按用户 2026-12-16 口径，M0–M4 在同一分支 `feat/svelte-frontend` 全部完成后一次验收、一次合入 `main` 并随合入首次上线。部署配置、`svelte-release` 分支初始化步骤与冒烟清单见 §8。上线前须先完成 Nest `CORS_ORIGINS` 追加与平台操作，上线后回填 §8 勾选。
 > **使用方式**：按「全局节」顺序逐端部署，每完成一端的部署与冒烟，把结果记入该端的冒烟勾选表。
 
 ---
@@ -21,7 +21,7 @@ Nest 必须最先：React / Vue / Svelte 的 API 直接指向它；保活必须�
 
 ### 0.2 数据库与密钥总则
 
-- 除 website 外的五端共用**同一个 Supabase PostgreSQL**：dev 与线上本就是同一个库，任何环境都不存在「独立测试库」，线上冒烟因此只做只读 + 登录验证。
+- 除 website 外（不含只交付代码、不部署的 Java 端）的六端共用**同一个 Supabase PostgreSQL**：dev 与线上本就是同一个库，任何环境都不存在「独立测试库」，线上冒烟因此只做只读 + 登录验证。
 - `DATABASE_URL` 一律使用 **6543 transaction pooler** 端口（本地 dev 用 5432 session pooler 的差异不要带上线）；**URL 中禁止携带 `sslmode` 参数**——SSL 由代码层配置，URL 带了会因证书链校验连库失败。
 - 数据库 TLS 默认保留兼容模式；生产建议设置 `DATABASE_SSL_REJECT_UNAUTHORIZED=true` 使用系统信任链验证服务端证书。若使用私有 CA，设置 `DATABASE_SSL_CA_CERT` 为 PEM 证书（配置后强制校验，不能与上一项 `false` 同时使用）。Nest 迁移与 Next / Nuxt 日志清理脚本共用同一口径。
 - JWT 密钥：`JWT_SECRET` 必填强随机值（Nest 缺失或纯空白**启动即抛错**，无明文兜底）；`JWT_REFRESH_SECRET` 建议独立设置，留空回退 `JWT_SECRET`。
@@ -391,9 +391,9 @@ CONTRACT_USER=admin CONTRACT_PASSWORD="$(grep -m1 '^CONTRACT_PASSWORD=' ../nest/
 
 ---
 
-## 8 · Svelte（腾讯云 EdgeOne Makers；M1 首次上线）
+## 8 · Svelte（腾讯云 EdgeOne Makers；随阶段三合入后首次上线）
 
-> **状态（2026-12-15）**：M0 + M1 已实现并通过本地自检，待用户验收、明确授权合入 `main` 后首次上线；以下平台操作与冒烟勾选尚未执行。
+> **状态（2026-12-16）**：阶段三（上）M0 + M1 已实现并完成验收修复，阶段三（下）M2–M4 未开始；按用户 2026-12-16 口径，阶段三全部完成（M0–M4）后一次验收、一次合入 `main` 并随合入首次上线。以下平台操作与冒烟勾选留待阶段三完成并获明确合入授权后执行。
 
 | 项 | 值 |
 | --- | --- |
@@ -416,7 +416,7 @@ CONTRACT_USER=admin CONTRACT_PASSWORD="$(grep -m1 '^CONTRACT_PASSWORD=' ../nest/
 
 ### 8.2 部署步骤
 
-1. **先改跨域**：Render 上 Nest 的 `CORS_ORIGINS` 保留原有 `https://react.better-admin.cc,https://vue.better-admin.cc`，追加 `,https://svelte.better-admin.cc`（该变量一旦设置即整体替换内置白名单，漏了则所有请求被拦）；改后重启服务确认生效。各端 `main.ts` 内置白名单已含 `localhost:5175` 与 `https://svelte.better-admin.cc`。
+1. **先改跨域**：Render 上 Nest 的 `CORS_ORIGINS` 保留原有 `https://react.better-admin.cc,https://vue.better-admin.cc`，追加 `,https://svelte.better-admin.cc`（该变量一旦设置即整体替换内置白名单，漏了则所有请求被拦）；改后重启服务确认生效。各端 `main.ts` 内置白名单已含 `localhost:5175` / `localhost:4175` 与 `https://svelte.better-admin.cc`。
 2. 初始化 `svelte-release` 分支：`git push origin main:refs/heads/svelte-release`（§0.5）。
 3. EdgeOne Makers 新建项目：导入仓库、**Root Directory = `apps/svelte`**，构建命令 / 输出目录 / Node 版本取自 `apps/svelte/edgeone.json`；生产环境关联 `svelte-release`，**预览环境自动部署保持关闭**。
 4. 项目环境变量配 `API_BASE_URL=https://api.better-admin.cc/api`（可选 `APP_NAME` / `APP_DESC` 等公开变量）。
@@ -436,4 +436,4 @@ CONTRACT_USER=admin CONTRACT_PASSWORD="$(grep -m1 '^CONTRACT_PASSWORD=' ../nest/
 
 ### 8.4 回滚
 
-EdgeOne Makers 控制台回滚到上一版本（具体入口以控制台为准）；若需整体撤销，revert 阶段三（上）合入提交并重新触发 `deploy-svelte.yml`（或控制台回滚），同时按需从 Render `CORS_ORIGINS` 移除 Svelte 域名。
+EdgeOne Makers 控制台回滚到上一版本（具体入口以控制台为准）；若需整体撤销，revert 阶段三合入提交并重新触发 `deploy-svelte.yml`（或控制台回滚），同时按需从 Render `CORS_ORIGINS` 移除 Svelte 域名。

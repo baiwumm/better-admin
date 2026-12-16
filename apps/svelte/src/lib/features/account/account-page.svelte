@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { createQuery } from '@tanstack/svelte-query';
+	import { onDestroy } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import ShieldCheck from '@lucide/svelte/icons/shield-check';
 	import User from '@lucide/svelte/icons/user';
@@ -46,6 +47,11 @@
 			URL.revokeObjectURL(imageSrc);
 			imageSrc = null;
 		}
+	});
+
+	// 弹窗仍打开时离开路由（页面卸载）也释放 objectURL，避免内存泄漏
+	onDestroy(() => {
+		if (imageSrc) URL.revokeObjectURL(imageSrc);
 	});
 
 	function applyProfileUpdate(updated: AccountProfile) {
@@ -122,7 +128,7 @@
 			</Tabs.List>
 
 			<Tabs.Content value="account" class="flex flex-col gap-4 pt-4">
-				<AvatarCard profile={profile} {onSaved} onPickImage={handlePickImage} />
+				<AvatarCard {profile} {onSaved} onPickImage={handlePickImage} />
 				{#key profile.updatedAt}
 					<ProfileFormCard {profile} {onSaved} />
 					<ProfileLinksCard {profile} {onSaved} />

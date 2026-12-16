@@ -32,11 +32,7 @@ export function formatDateTime(value: string | Date, locale: string): string {
  */
 const relativeTimeFormatCache = new Map<string, Intl.RelativeTimeFormat>();
 
-export function formatRelativeTime(
-	value: string | Date,
-	locale: string,
-	now = new Date()
-): string {
+export function formatRelativeTime(value: string | Date, locale: string, now = new Date()): string {
 	const target = new Date(value);
 	const diffMs = target.getTime() - now.getTime();
 	const absMs = Math.abs(diffMs);

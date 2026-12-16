@@ -3,7 +3,11 @@
 	import Camera from '@lucide/svelte/icons/camera';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import type { AccountProfile } from '#lib/api-types.js';
-	import { deleteAccountAvatar, getAccountErrorMessage, type OnAccountProfileSaved } from '../account-api.js';
+	import {
+		deleteAccountAvatar,
+		getAccountErrorMessage,
+		type OnAccountProfileSaved
+	} from '../account-api.js';
 	import * as Avatar from '#lib/components/ui/avatar/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';

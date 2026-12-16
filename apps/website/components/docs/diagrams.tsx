@@ -885,7 +885,7 @@ export function FeatureMatrixDiagram() {
 
   return (
     <Frame
-      title={`功能对齐状态：首批四个前端均为 ${MATRIX_DONE} / ${MATRIX_TOTAL} 项；Svelte M0 + M1 已交付（待首次上线）`}
+      title={`功能对齐状态：首批四个前端均为 ${MATRIX_DONE} / ${MATRIX_TOTAL} 项；Svelte M0 + M1 已实现并完成验收修复（待阶段三首次上线）`}
       viewBox="0 0 720 268"
     >
       {MATRIX_ROWS.map((name, index) => {

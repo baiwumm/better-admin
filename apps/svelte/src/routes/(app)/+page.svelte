@@ -3,9 +3,7 @@
 	import { ENV } from '#lib/env.js';
 	import { authStore } from '#lib/stores/auth-store.svelte.js';
 
-	const displayName = $derived(
-		authStore.user?.displayName ?? authStore.user?.username ?? ''
-	);
+	const displayName = $derived(authStore.user?.displayName ?? authStore.user?.username ?? '');
 </script>
 
 <div class="flex flex-col gap-4">

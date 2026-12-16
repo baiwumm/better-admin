@@ -55,9 +55,9 @@
 ## ✨ 核心特性
 
 - **多端同构**：同一套产品、UI、业务逻辑与数据库，分别用 React、Vue、Next.js、Nuxt、Svelte 与 NestJS 独立实现、独立部署。
-- **功能对齐 30/30**：首批四个前端的功能矩阵完全对齐，只保留两处有意的架构差异；Svelte 端已交付 M0 + M1（认证、我的账户与六个核心管理模块，待首次上线），M2–M4 进行中（[功能矩阵](docs/feature-matrix.md)）。
+- **功能对齐 30/30**：首批四个前端的功能矩阵完全对齐，只保留两处有意的架构差异；Svelte 端阶段三（上）M0 + M1 已实现并完成验收修复（认证、我的账户与六个核心管理模块），M2–M4 未开始，全部完成后随阶段三一次验收、合入并首次上线（[功能矩阵](docs/feature-matrix.md)）。
 - **认证与权限**：JWT 双 Token 会话 + RBAC 位掩码，服务端强制校验 API 权限（[认证与权限](https://www.better-admin.cc/docs/architecture/auth/)）。
-- **契约优先**：OpenAPI 是 API Contract 唯一真源，五个应用共用同一份契约（[API 契约](https://www.better-admin.cc/docs/architecture/api/)）。
+- **契约优先**：OpenAPI 是 API Contract 唯一真源，六个应用共用同一份契约（[API 契约](https://www.better-admin.cc/docs/architecture/api/)）。
 - **统一数据层**：PostgreSQL + Drizzle ORM，17 张表跨端一致（[数据库设计](https://www.better-admin.cc/docs/architecture/database/)）。
 - **UI 一致性**：React 是 UI Source of Truth，Hero UI 与 Nuxt UI v4 两套组件库视觉与交互对齐（[UI 规范](https://www.better-admin.cc/docs/design/ui/)）。
 
@@ -72,10 +72,10 @@
 | Vue | <https://vue.better-admin.cc> | 腾讯云 EdgeOne Makers（静态 SPA） |
 | Next.js | <https://next.better-admin.cc> | Vercel |
 | Nuxt | <https://nuxt.better-admin.cc> | Vercel |
-| Svelte | <https://svelte.better-admin.cc> | 腾讯云 EdgeOne Makers（静态 SPA；随 M1 首次上线，当前待上线） |
+| Svelte | <https://svelte.better-admin.cc> | 腾讯云 EdgeOne Makers（静态 SPA；随阶段三合入首次上线，当前待上线） |
 | NestJS API | <https://api.better-admin.cc> | Render（UptimeRobot 保活） |
 
-上表中文档站与 React / Vue / Next.js / Nuxt / NestJS 已上线；Svelte 在 M0 + M1 验收合入后首次上线。
+上表中文档站与 React / Vue / Next.js / Nuxt / NestJS 已上线；Svelte 随阶段三全部完成并合入 `main` 后首次上线。
 
 - API 文档（Swagger）：<https://api.better-admin.cc/docs>
 - API Contract 唯一真源：[`apps/nest/openapi/openapi.yaml`](apps/nest/openapi/openapi.yaml)
@@ -85,8 +85,8 @@
 
 | 文档 | 内容 |
 | --- | --- |
-| [项目概览](https://www.better-admin.cc/docs/) | 五个应用的分工、数据流与架构约定 |
-| [快速开始](https://www.better-admin.cc/docs/start/quick-start/) | 五端本地启动：依赖、环境变量、数据库初始化 |
+| [项目概览](https://www.better-admin.cc/docs/) | 六个应用的分工、数据流与架构约定 |
+| [快速开始](https://www.better-admin.cc/docs/start/quick-start/) | 多端本地启动：依赖、环境变量、数据库初始化 |
 | [API 契约](https://www.better-admin.cc/docs/architecture/api/) | 统一响应信封、分页参数与错误码规范 |
 | [认证与权限](https://www.better-admin.cc/docs/architecture/auth/) | JWT 双 Token 与 RBAC 位掩码校验链路 |
 | [数据库设计](https://www.better-admin.cc/docs/architecture/database/) | 17 张表分域、关键字段与权限位存储 |
@@ -95,7 +95,7 @@
 | [Vue 实现](https://www.better-admin.cc/docs/frontends/vue/) | 用 Nuxt UI v4 复刻 React 基准 |
 | [Next.js 实现](https://www.better-admin.cc/docs/frontends/next/) | App Router 独立全栈实现 |
 | [Nuxt 实现](https://www.better-admin.cc/docs/frontends/nuxt/) | Nitro 独立全栈实现 |
-| [Svelte 实现](https://www.better-admin.cc/docs/frontends/svelte/) | SvelteKit SPA + shadcn-svelte 实现（M0 + M1 已交付） |
+| [Svelte 实现](https://www.better-admin.cc/docs/frontends/svelte/) | SvelteKit SPA + shadcn-svelte 实现（阶段三：M0 + M1 已实现，M2–M4 未开始） |
 
 ## 🤖 用 AI 查阅代码
 

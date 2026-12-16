@@ -68,8 +68,14 @@ export interface UseListQueryOptions<Filters extends Record<string, unknown>> {
 export function useListQuery<TData, Filters extends Record<string, unknown>>(
 	options: UseListQueryOptions<Filters>
 ) {
-	const { store, queryKeyPrefix, path, searchParam = 'search', buildFilters, extraParams } =
-		options;
+	const {
+		store,
+		queryKeyPrefix,
+		path,
+		searchParam = 'search',
+		buildFilters,
+		extraParams
+	} = options;
 
 	const optionsStore = toStore(() => {
 		const sorting = store.sorting;
@@ -115,7 +121,9 @@ export function useListQuery<TData, Filters extends Record<string, unknown>>(
 			return result.current.data?.data ?? [];
 		},
 		get pagination() {
-			return result.current.data?.pagination ?? { page: store.page, pageSize: store.pageSize, total: 0 };
+			return (
+				result.current.data?.pagination ?? { page: store.page, pageSize: store.pageSize, total: 0 }
+			);
 		},
 		get isLoading() {
 			return result.current.isLoading;
@@ -134,5 +142,7 @@ export function useListQuery<TData, Filters extends Record<string, unknown>>(
 	};
 }
 
-export type ListQueryResult<TData> = ReturnType<typeof useListQuery<TData, Record<string, unknown>>>;
+export type ListQueryResult<TData> = ReturnType<
+	typeof useListQuery<TData, Record<string, unknown>>
+>;
 export type { ApiListEnvelope };

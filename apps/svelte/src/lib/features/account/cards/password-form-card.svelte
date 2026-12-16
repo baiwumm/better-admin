@@ -1,9 +1,6 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
-	import {
-		getAccountErrorMessage,
-		updateAccountPassword
-	} from '../account-api.js';
+	import { getAccountErrorMessage, updateAccountPassword } from '../account-api.js';
 	import PasswordField from '#lib/components/common/password-field.svelte';
 	import PasswordStrength from '#lib/components/common/password-strength.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -79,9 +76,7 @@
 				label={t('features.account.currentPassword')}
 				placeholder={t('features.account.currentPasswordPlaceholder')}
 				autoComplete="current-password"
-				error={errors.currentPassword
-					? t('features.account.currentPasswordRequired')
-					: undefined}
+				error={errors.currentPassword ? t('features.account.currentPasswordRequired') : undefined}
 				bind:value={currentPassword}
 			/>
 			<div class="flex flex-col gap-1">

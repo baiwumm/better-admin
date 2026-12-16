@@ -9,15 +9,15 @@ Svelte 版本是 **纯前端 SPA**：用 SvelteKit 的 **SPA 模式**（关闭 S
 
 ## 当前进度
 
-| 里程碑 | 范围 | 状态（2026-12-15） |
+| 里程碑 | 范围 | 状态（2026-12-16） |
 | --- | --- | --- |
-| **M0** | 工程基建与骨架：全站 i18n、主题系统、错误页、异常页菜单、路由权限守卫 | 自检通过，待首次上线转 ✅ |
-| **M1** | 认证、演示模式、我的账户、用户 / 角色 / 权限 / 菜单 / 字典 / 日志管理 + GUI 冒烟 | 已实现并通过本地自检，待验收与首次上线 |
-| M2 | 组织中心 8 项 + Dashboard | 未开始（首次上线验证通过后启动） |
+| **M0** | 工程基建与骨架：全站 i18n、主题系统、错误页、异常页菜单、路由权限守卫 | 自检通过并完成验收修复，待阶段三首次上线转 ✅ |
+| **M1** | 认证、演示模式、我的账户、用户 / 角色 / 权限 / 菜单 / 字典 / 日志管理 + GUI 冒烟 | 已实现并通过本地自检与验收修复，待随阶段三统一验收与首次上线 |
+| M2 | 组织中心 8 项 + Dashboard | 未开始（待用户指令，同分支） |
 | M3 | 偏好设置、多标签页、DataTable 列设置、命令面板、路由过渡动画 | 未开始 |
 | M4 | Playground（可选）与文档收尾 | 未开始 |
 
-Svelte 端按功能矩阵分批对齐：M0 + M1 交付后首次上线 `svelte.better-admin.cc`，线上验证通过后再做 M2–M4 并第二次上线。
+Svelte 端按功能矩阵分批对齐：阶段三（上）M0 + M1 与（下）M2–M4 在同一分支 `feat/svelte-frontend` 连续推进，全部完成后一次验收、一次合入 `main`、一次部署上线到 `svelte.better-admin.cc`。
 
 ## 技术栈
 
@@ -88,4 +88,4 @@ Svelte 端公开变量**不带前缀**（SvelteKit 3 无前缀机制，`AGENTS.m
 
 ## 线上部署
 
-腾讯云 EdgeOne Makers（静态 SPA），根目录 `apps/svelte`，产物 `build/`，SPA 深链回退由 `apps/svelte/edgeone.json` 的 `rewrites: /* → /200.html` 提供；生产分支 `svelte-release` 由 `deploy-svelte.yml` 按目录镜像维护。首次上线前需在 EdgeOne 环境变量显式配置 `API_BASE_URL=https://api.better-admin.cc/api`，并在 Nest 的 `CORS_ORIGINS` 追加 `https://svelte.better-admin.cc`（当前待首次上线，详见仓库 `docs/launch-runbook.md` §8）。
+腾讯云 EdgeOne Makers（静态 SPA），根目录 `apps/svelte`，产物 `build/`，SPA 深链回退由 `apps/svelte/edgeone.json` 的 `rewrites: /* → /200.html` 提供；生产分支 `svelte-release` 由 `deploy-svelte.yml` 按目录镜像维护。首次上线前需在 EdgeOne 环境变量显式配置 `API_BASE_URL=https://api.better-admin.cc/api`，并在 Nest 的 `CORS_ORIGINS` 追加 `https://svelte.better-admin.cc`（随阶段三合入后首次上线，详见仓库 `docs/launch-runbook.md` §8）。

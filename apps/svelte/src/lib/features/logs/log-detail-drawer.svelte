@@ -24,7 +24,11 @@
 </script>
 
 <Sheet.Root bind:open>
-	<Sheet.Content side="right" class="w-104 max-w-[85vw] sm:max-w-none">
+	<Sheet.Content
+		side="right"
+		class="w-104 max-w-[85vw] sm:max-w-none"
+		closeLabel={t('common.close')}
+	>
 		{#if log}
 			<Sheet.Header>
 				<Sheet.Title class="flex items-center gap-2">
@@ -44,7 +48,7 @@
 				</div>
 				<div class="flex flex-col gap-1">
 					<span class="text-xs text-muted-foreground">{t('features.logs.column.action')}</span>
-					<p class="break-all text-sm">{log.action}</p>
+					<p class="text-sm break-all">{log.action}</p>
 				</div>
 				<div class="flex flex-col gap-1">
 					<span class="text-xs text-muted-foreground">{t('features.logs.column.ip')}</span>
@@ -52,7 +56,7 @@
 				</div>
 				<div class="flex flex-col gap-1">
 					<span class="text-xs text-muted-foreground">{t('features.logs.detail.userAgent')}</span>
-					<p class="break-all text-xs text-muted-foreground">{log.userAgent ?? '—'}</p>
+					<p class="text-xs break-all text-muted-foreground">{log.userAgent ?? '—'}</p>
 				</div>
 				<div class="flex flex-col gap-1">
 					<span class="text-xs text-muted-foreground">{t('common.column.createdAt')}</span>

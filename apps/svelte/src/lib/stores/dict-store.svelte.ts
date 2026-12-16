@@ -19,9 +19,7 @@ class DictStore {
 		this.loadingByCode = { ...this.loadingByCode, [typeCode]: true };
 
 		try {
-			const items = await fetchApi<DictItem[]>(
-				`/dict/types/${encodeURIComponent(typeCode)}/items`
-			);
+			const items = await fetchApi<DictItem[]>(`/dict/types/${encodeURIComponent(typeCode)}/items`);
 
 			this.itemsByCode = { ...this.itemsByCode, [typeCode]: items };
 			this.loadingByCode = { ...this.loadingByCode, [typeCode]: false };

@@ -11,7 +11,11 @@ const APPS: { dir: string; icon: StackKey; role: string }[] = [
   { dir: "apps/vue", icon: "vue", role: "Nuxt UI v4 复刻" },
   { dir: "apps/next", icon: "nextjs", role: "独立全栈" },
   { dir: "apps/nuxt", icon: "nuxt", role: "独立全栈" },
-  { dir: "apps/svelte", icon: "svelte", role: "纯前端 SPA（M0+M1）" },
+  {
+    dir: "apps/svelte",
+    icon: "svelte",
+    role: "纯前端 SPA（M0+M1 已实现，M2–M4 未开始）",
+  },
   { dir: "apps/nest", icon: "nestjs", role: "REST API" },
 ];
 

@@ -19,12 +19,30 @@ let routeEndTimerId: ReturnType<typeof setTimeout> | null = null;
 /** 路由过渡收尾延迟：等新页面完成渲染 */
 const ROUTE_SETTLE_DELAY_MS = 50;
 
+/** 展示延迟：短导航 / 快速接口全程不闪进度条（对齐 React START_DELAY_MS = 200） */
+const SHOW_DELAY_MS = 200;
+let showTimerId: ReturnType<typeof setTimeout> | null = null;
+
 function sync() {
 	const next = pendingCount > 0 || routePending;
 
-	if (next !== progressState.active) {
-		progressState.active = next;
+	if (next) {
+		if (progressState.active || showTimerId !== null) return;
+
+		showTimerId = setTimeout(() => {
+			showTimerId = null;
+			if (pendingCount > 0 || routePending) progressState.active = true;
+		}, SHOW_DELAY_MS);
+
+		return;
 	}
+
+	if (showTimerId !== null) {
+		clearTimeout(showTimerId);
+		showTimerId = null;
+	}
+
+	if (progressState.active) progressState.active = false;
 }
 
 /** 业务请求开始（api-client 调用；引用计数，并发安全）。 */

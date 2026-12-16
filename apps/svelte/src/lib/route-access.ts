@@ -9,7 +9,7 @@
  */
 
 /** 「登录即可访问」的路径白名单：不参与菜单权限校验（后端不管理这些页面）。 */
-export const LOGIN_REQUIRED_PATHS = ["/", "/account", "/my-notices"] as const;
+export const LOGIN_REQUIRED_PATHS = ['/', '/account', '/my-notices'] as const;
 
 /**
  * 「登录即可访问」的动态路由前缀：仅需登录态，不走菜单权限校验。
@@ -19,12 +19,12 @@ export const LOGIN_REQUIRED_PATHS = ["/", "/account", "/my-notices"] as const;
  * 校验（super_admin / SEARCH 位 / 发布范围内，NestJS 与 Next 端同款）。
  * 前缀带尾斜杠，列表页 /org/notices 不在豁免范围（仍走菜单权限门卫）。
  */
-export const LOGIN_REQUIRED_PREFIXES = ["/org/notices/"] as const;
+export const LOGIN_REQUIRED_PREFIXES = ['/org/notices/'] as const;
 
 /** 登录可达判定：精确白名单路径，或命中动态前缀（通知消费路由）。 */
 export function isLoginRequiredPath(pathname: string): boolean {
-  return (
-    (LOGIN_REQUIRED_PATHS as readonly string[]).includes(pathname) ||
-    LOGIN_REQUIRED_PREFIXES.some((prefix) => pathname.startsWith(prefix))
-  );
+	return (
+		(LOGIN_REQUIRED_PATHS as readonly string[]).includes(pathname) ||
+		LOGIN_REQUIRED_PREFIXES.some((prefix) => pathname.startsWith(prefix))
+	);
 }

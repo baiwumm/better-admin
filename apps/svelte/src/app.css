@@ -1,7 +1,7 @@
 @import 'tailwindcss';
-@import "tw-animate-css";
-@import "shadcn-svelte/tailwind.css";
-@import "@fontsource-variable/inter";
+@import 'tw-animate-css';
+@import 'shadcn-svelte/tailwind.css';
+@import '@fontsource-variable/inter';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -128,7 +128,6 @@
 		@apply font-sans;
 	}
 }
-
 
 /* Maple Mono CN —— 自托管子集字体（与 React / Vue 同源同 MD5，由 build-assets.py 校验一致性） */
 @font-face {

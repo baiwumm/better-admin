@@ -123,7 +123,12 @@
 </script>
 
 <Dialog.Root bind:open>
-	<Dialog.Content class="sm:max-w-md">
+	<Dialog.Content
+		class="sm:max-w-md"
+		closeLabel={t('common.close')}
+		onEscapeKeydown={(event: KeyboardEvent) => event.preventDefault()}
+		onInteractOutside={(event: PointerEvent) => event.preventDefault()}
+	>
 		<Dialog.Header>
 			<Dialog.Title>
 				{t(isEdit ? 'features.roles.form.title.edit' : 'features.roles.form.title.create')}
@@ -131,7 +136,10 @@
 		</Dialog.Header>
 		<form id={formId} class="flex flex-col gap-4" novalidate onsubmit={handleSubmit}>
 			<Field.Field data-invalid={Boolean(errors.code)}>
-				<Field.Label for={`${formId}-code`}>{t('features.roles.form.code')}</Field.Label>
+				<Field.Label for={`${formId}-code`}>
+					{t('features.roles.form.code')}
+					<span class="text-destructive" aria-hidden="true">*</span>
+				</Field.Label>
 				<InputGroup.Root>
 					<InputGroup.Input
 						id={`${formId}-code`}
@@ -157,7 +165,10 @@
 			</Field.Field>
 
 			<Field.Field data-invalid={Boolean(errors.name)}>
-				<Field.Label for={`${formId}-name`}>{t('features.roles.form.name')}</Field.Label>
+				<Field.Label for={`${formId}-name`}>
+					{t('features.roles.form.name')}
+					<span class="text-destructive" aria-hidden="true">*</span>
+				</Field.Label>
 				<InputGroup.Root>
 					<InputGroup.Input
 						id={`${formId}-name`}
@@ -196,7 +207,9 @@
 
 			<SortField bind:value={sort} />
 
-			<div class="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2">
+			<div
+				class="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2"
+			>
 				<Field.Label for={`${formId}-enabled`}>{t('features.roles.form.enabled')}</Field.Label>
 				<Switch
 					id={`${formId}-enabled`}

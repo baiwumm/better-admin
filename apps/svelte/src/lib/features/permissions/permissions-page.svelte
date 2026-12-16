@@ -9,7 +9,7 @@
 	import { appTableFeatures } from '#lib/components/common/data-table/table-types.js';
 	import { usePermissions } from '#lib/hooks/use-permissions.svelte.js';
 	import { t } from '#lib/i18n/index.js';
-	import { getMenuIcon } from '#lib/icon-map.js';
+	import MenuIcon from '#lib/components/menu-icon.svelte';
 
 	/**
 	 * 权限管理页（只读展示，对齐 React 端 PermissionsPage）：
@@ -126,8 +126,7 @@
 		</span>
 	{:else if cell.column.id === 'icon'}
 		{#if item.icon}
-			{@const Icon = getMenuIcon(item.icon)}
-			<Icon class="size-4 text-muted-foreground" />
+			<MenuIcon name={item.icon} class="size-4 text-muted-foreground" />
 		{:else}
 			<span class="text-muted-foreground">—</span>
 		{/if}

@@ -21,7 +21,7 @@ Better Admin 是一个**同一套产品、同一套 UI、同一套业务逻辑�
 | `apps/vue` | 按 React 复刻，Nuxt UI v4 | → NestJS REST API |
 | `apps/next` | 独立全栈，**不依赖 NestJS** | → PostgreSQL 直连 |
 | `apps/nuxt` | 独立全栈，**不依赖 NestJS** | → PostgreSQL 直连 |
-| `apps/svelte` | 纯前端 SPA，按 React 复刻，shadcn-svelte（M0 + M1 已交付，待首次上线） | → NestJS REST API |
+| `apps/svelte` | 纯前端 SPA，按 React 复刻，shadcn-svelte（阶段三推进中：M0 + M1 已实现并完成验收修复，M2–M4 未开始） | → NestJS REST API |
 | `apps/nest` | 独立 REST 后端，服务 React / Vue / Svelte | → PostgreSQL |
 
 各个应用都能**独立运行、独立构建、独立部署**。仓库不引入 pnpm workspace，也不因为放在同一目录而产生依赖耦合。
@@ -54,7 +54,7 @@ API 设计**先定义 Contract，再动手实现**。契约真源是 `apps/nest/
 
 ## 当前状态
 
-首批四个前端（React / Vue / Next.js / Nuxt）的功能对齐度为 **30 / 30（100%）**，只剩两处有意保留的架构差异；**六个应用已上线**，线上即演示环境（只读演示模式，登录页可快捷登录）。**Svelte 端**已交付 M0 + M1（认证、我的账户与用户 / 角色 / 权限 / 菜单 / 字典 / 日志六个核心管理模块），M2–M4 待开发，首次上线待阶段三（上）验收合入后执行：
+首批四个前端（React / Vue / Next.js / Nuxt）的功能对齐度为 **30 / 30（100%）**，只剩两处有意保留的架构差异；**六个应用已上线**，线上即演示环境（只读演示模式，登录页可快捷登录）。**Svelte 端**阶段三（上）M0 + M1 已实现并完成验收修复（认证、我的账户与用户 / 角色 / 权限 / 菜单 / 字典 / 日志六个核心管理模块），M2–M4 未开始；阶段三全部完成后一次验收、合入并首次上线：
 
 | 站点 | 地址 | 平台 |
 | --- | --- | --- |
@@ -63,7 +63,7 @@ API 设计**先定义 Contract，再动手实现**。契约真源是 `apps/nest/
 | Vue | [vue.better-admin.cc](https://vue.better-admin.cc) | 腾讯云 EdgeOne Makers（静态 SPA） |
 | Next.js | [next.better-admin.cc](https://next.better-admin.cc) | Vercel |
 | Nuxt | [nuxt.better-admin.cc](https://nuxt.better-admin.cc) | Vercel |
-| Svelte | [svelte.better-admin.cc](https://svelte.better-admin.cc)（待首次上线） | 腾讯云 EdgeOne Makers（静态 SPA） |
+| Svelte | [svelte.better-admin.cc](https://svelte.better-admin.cc)（随阶段三合入后首次上线） | 腾讯云 EdgeOne Makers（静态 SPA） |
 | NestJS API | [api.better-admin.cc](https://api.better-admin.cc) | Render |
 
 <FeatureMatrixDiagram />

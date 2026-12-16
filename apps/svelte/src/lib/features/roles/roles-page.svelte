@@ -22,12 +22,7 @@
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
-	import {
-		ROLES_QUERY_KEY,
-		deleteRole,
-		getRoleErrorMessage,
-		updateRole
-	} from './role-api.js';
+	import { ROLES_QUERY_KEY, deleteRole, getRoleErrorMessage, updateRole } from './role-api.js';
 	import RoleFormDialog from './role-form-dialog.svelte';
 	import RoleGrantDrawer from './role-grant-drawer.svelte';
 	import RoleMembersDrawer from './role-members-drawer.svelte';
@@ -131,8 +126,7 @@
 		},
 		onPaginationChange: (updater: Updater<PaginationState>) => {
 			const current: PaginationState = { pageIndex: page - 1, pageSize };
-			const next: PaginationState =
-				typeof updater === 'function' ? updater(current) : updater;
+			const next: PaginationState = typeof updater === 'function' ? updater(current) : updater;
 
 			if (next.pageSize !== pageSize) {
 				rolesListStore.setPageSize(next.pageSize);
@@ -247,16 +241,13 @@
 		cell={rowCell}
 	/>
 
-	<RoleFormDialog
-		bind:open={formOpen}
-		mode={formMode}
-		role={formRole}
-		onSaved={invalidateList}
-	/>
+	<RoleFormDialog bind:open={formOpen} mode={formMode} role={formRole} onSaved={invalidateList} />
 
 	<RoleGrantDrawer
 		bind:open={grantOpen}
-		role={grantOpen && grantRole ? { id: grantRole.id, name: grantRole.name, code: grantRole.code } : null}
+		role={grantOpen && grantRole
+			? { id: grantRole.id, name: grantRole.name, code: grantRole.code }
+			: null}
 		onSaved={handleGrantSaved}
 	/>
 
@@ -372,9 +363,7 @@
 							<Power
 								class={role.enabled ? 'size-4 text-destructive' : 'size-4 text-muted-foreground'}
 							/>
-							{t(
-								role.enabled ? 'features.roles.action.disable' : 'features.roles.action.enable'
-							)}
+							{t(role.enabled ? 'features.roles.action.disable' : 'features.roles.action.enable')}
 						</DropdownMenu.Item>
 					{/if}
 					{#if canDeleteRow}

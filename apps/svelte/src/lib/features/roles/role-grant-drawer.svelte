@@ -24,7 +24,7 @@
 	import { usePermissions } from '#lib/hooks/use-permissions.svelte.js';
 	import { SUPER_ADMIN_ROLE_CODE } from '#lib/constants.js';
 	import { getMenuLabel } from '#lib/menu-i18n.js';
-	import { getMenuIcon } from '#lib/icon-map.js';
+	import MenuIcon from '#lib/components/menu-icon.svelte';
 	import { t } from '#lib/i18n/index.js';
 	import { queryClient } from '#lib/query-client.js';
 	import { cn } from '#lib/utils.js';
@@ -67,11 +67,13 @@
 	const permissionsQuery = usePermissions();
 	const permissionItems = $derived<PermissionItem[]>(permissionsQuery.data ?? []);
 
-	const menusQuery = createQuery({
+	const menusQueryOptions = toStore(() => ({
 		queryKey: [...MENUS_TREE_QUERY_KEY, ''],
 		queryFn: () => fetchManageMenuTree(),
-		staleTime: 0
-	});
+		staleTime: 0,
+		enabled: open
+	}));
+	const menusQuery = createQuery(menusQueryOptions);
 	const menusState = fromStore(menusQuery);
 	const menuTree = $derived<MenuNode[]>(menusState.current.data ?? []);
 
@@ -357,7 +359,11 @@
 </script>
 
 <Sheet.Root bind:open>
-	<Sheet.Content side="right" class="w-152 max-w-[85vw] sm:max-w-none">
+	<Sheet.Content
+		side="right"
+		class="w-152 max-w-[85vw] sm:max-w-none"
+		closeLabel={t('common.close')}
+	>
 		<Sheet.Header>
 			<Sheet.Title class="flex items-center gap-2">
 				<KeyRound class="size-5 text-muted-foreground" />
@@ -381,7 +387,10 @@
 			{#if loading}
 				<div class="flex flex-col gap-2 py-1">
 					{#each [0, 1, 1, 2, 2, 2, 1, 2] as indent, index (index)}
-						<div class="flex items-center gap-2.5 py-1" style={`padding-inline-start: ${indent * 20}px`}>
+						<div
+							class="flex items-center gap-2.5 py-1"
+							style={`padding-inline-start: ${indent * 20}px`}
+						>
 							<Skeleton class="size-4 rounded-md" />
 							<Skeleton class="h-3.5 rounded-md" style={`width: ${88 - indent * 12}px`} />
 						</div>
@@ -402,7 +411,6 @@
 					{#each flatRows as row (row.kind === 'node' ? row.node.id : `${row.node.id}:${row.item.value}`)}
 						{#if row.kind === 'node'}
 							{@const name = getMenuLabel(row.node, t)}
-							{@const Icon = getMenuIcon(row.node.icon)}
 							<div
 								class="flex items-center gap-2.5 py-1.5"
 								style={`padding-inline-start: ${row.depth * 20}px`}
@@ -413,16 +421,15 @@
 										size="icon-xs"
 										class="size-6 shrink-0"
 										aria-label={t(
-											row.expanded ? 'features.roles.grant.collapse' : 'features.roles.grant.expand',
+											row.expanded
+												? 'features.roles.grant.collapse'
+												: 'features.roles.grant.expand',
 											{ name }
 										)}
 										onclick={() => toggleExpanded(row.node.id)}
 									>
 										<ChevronRight
-											class={cn(
-												'size-3.5 transition-transform',
-												row.expanded && 'rotate-90'
-											)}
+											class={cn('size-3.5 transition-transform', row.expanded && 'rotate-90')}
 										/>
 									</Button>
 								{:else}
@@ -435,7 +442,7 @@
 									onCheckedChange={() => toggleMaster(row.node)}
 								/>
 								{#if row.node.icon}
-									<Icon class="size-4 shrink-0 text-muted-foreground" />
+									<MenuIcon name={row.node.icon} class="size-4 shrink-0 text-muted-foreground" />
 								{/if}
 								<span class="shrink-0 text-sm font-medium">{name}</span>
 								{#if !row.node.enabled}
@@ -452,12 +459,10 @@
 								<span aria-hidden="true" class="size-6 shrink-0"></span>
 								<Checkbox
 									checked={row.checked}
-									onCheckedChange={(checked: boolean) =>
-										toggleBit(row.node, row.item, checked)}
+									onCheckedChange={(checked: boolean) => toggleBit(row.node, row.item, checked)}
 								/>
 								{#if row.item.icon}
-									{@const PermIcon = getMenuIcon(row.item.icon)}
-									<PermIcon class="size-3.5 text-muted-foreground" />
+									<MenuIcon name={row.item.icon} class="size-3.5 text-muted-foreground" />
 								{/if}
 								<span class="text-xs text-muted-foreground">
 									{getPermissionName(row.item)}

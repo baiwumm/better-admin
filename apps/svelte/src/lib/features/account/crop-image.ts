@@ -41,6 +41,30 @@ export function coverScaleOf(naturalWidth: number, naturalHeight: number, viewpo
 	return Math.max(viewportSize / naturalWidth, viewportSize / naturalHeight);
 }
 
+/**
+ * 平移边界钳制（对齐 react-easy-crop 的 restrictPosition 语义）：
+ * 图片旋转后的外接矩形必须始终覆盖整个裁剪视口，偏移量不得把图片边缘拖进视口内。
+ */
+export function clampCropOffset(
+	transform: Pick<CropTransform, 'x' | 'y' | 'zoom' | 'rotation' | 'viewportSize'>,
+	naturalWidth: number,
+	naturalHeight: number
+): { x: number; y: number } {
+	const rad = (transform.rotation * Math.PI) / 180;
+	const cos = Math.abs(Math.cos(rad));
+	const sin = Math.abs(Math.sin(rad));
+	const rotatedWidth = naturalWidth * cos + naturalHeight * sin;
+	const rotatedHeight = naturalWidth * sin + naturalHeight * cos;
+	const scale = coverScaleOf(naturalWidth, naturalHeight, transform.viewportSize) * transform.zoom;
+	const maxX = Math.max(0, (rotatedWidth * scale - transform.viewportSize) / 2);
+	const maxY = Math.max(0, (rotatedHeight * scale - transform.viewportSize) / 2);
+
+	return {
+		x: Math.min(maxX, Math.max(-maxX, transform.x)),
+		y: Math.min(maxY, Math.max(-maxY, transform.y))
+	};
+}
+
 /** 与裁剪弹窗预览完全相同的变换序列，合成 256×256 WebP Blob */
 export async function getCroppedWebpBlob(
 	image: HTMLImageElement,

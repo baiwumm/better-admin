@@ -109,11 +109,7 @@
 				if (Number.isFinite(next) && next !== pageSize) onPageSizeChange?.(next);
 			}}
 		>
-			<Select.Trigger
-				class="min-w-30"
-				aria-label={t('common.datatable.pageSizeLabel')}
-				size="sm"
-			>
+			<Select.Trigger class="min-w-30" aria-label={t('common.datatable.pageSizeLabel')} size="sm">
 				<Select.Value placeholder={String(pageSize)} />
 			</Select.Trigger>
 			<Select.Content>

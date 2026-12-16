@@ -4,7 +4,12 @@ import type { DictItem, LogType } from '#lib/api-types.js';
  * 日志类型元信息（对齐 React 端 features/logs/log-type.ts）：
  * 显示名以字典管理 log_type 为真源，字典不可用时回退内置 dict.log_type.*。
  */
-export const LOG_TYPE_VALUES = ['operation', 'login', 'api', 'error'] as const satisfies readonly LogType[];
+export const LOG_TYPE_VALUES = [
+	'operation',
+	'login',
+	'api',
+	'error'
+] as const satisfies readonly LogType[];
 
 const LOG_TYPE_VALUE_SET = new Set<string>(LOG_TYPE_VALUES);
 

@@ -89,9 +89,15 @@
 	const columns = $derived<AppColumnDef<User>[]>([
 		{ id: 'select', enableSorting: false, enableHiding: false, header: '' },
 		{ id: 'user', enableSorting: false, header: t('features.users.column.user') },
-		{ id: 'username', enableSorting: false, header: t('features.users.column.username') },
+		{
+			id: 'username',
+			accessorFn: (row: User) => row.username,
+			enableSorting: true,
+			header: t('features.users.column.username')
+		},
 		{
 			id: 'status',
+			accessorFn: (row: User) => row.status,
 			enableSorting: true,
 			meta: { align: 'center' },
 			header: t('features.users.column.status')
@@ -123,7 +129,8 @@
 		},
 		{
 			id: 'createdAt',
-			enableSorting: false,
+			accessorFn: (row: User) => row.createdAt,
+			enableSorting: true,
 			meta: { align: 'center' },
 			header: t('common.column.createdAt')
 		},
@@ -161,8 +168,7 @@
 		},
 		onPaginationChange: (updater: Updater<PaginationState>) => {
 			const current: PaginationState = { pageIndex: page - 1, pageSize };
-			const next: PaginationState =
-				typeof updater === 'function' ? updater(current) : updater;
+			const next: PaginationState = typeof updater === 'function' ? updater(current) : updater;
 
 			if (next.pageSize !== pageSize) {
 				usersListStore.setPageSize(next.pageSize);
@@ -350,12 +356,7 @@
 		{/if}
 	</DataTableBulkActions>
 
-	<UserFormDialog
-		bind:open={formOpen}
-		mode={formMode}
-		user={formUser}
-		onSaved={invalidateList}
-	/>
+	<UserFormDialog bind:open={formOpen} mode={formMode} user={formUser} onSaved={invalidateList} />
 
 	<UserResetPasswordDialog
 		bind:open={resetOpen}
@@ -418,7 +419,7 @@
 {#snippet rowCell({ cell, row }: { cell: { column: { id: string } }; row: { original: User } })}
 	{@const user = row.original}
 	{#if cell.column.id === 'user'}
-		<UserInfo class="min-w-0" user={user} />
+		<UserInfo class="min-w-0" {user} />
 	{:else if cell.column.id === 'username'}
 		<span class="text-sm font-medium">{user.username}</span>
 	{:else if cell.column.id === 'status'}
@@ -430,11 +431,7 @@
 	{:else if cell.column.id === 'gender'}
 		<span class="text-sm">
 			{user.gender
-				? t(
-						user.gender === 'male'
-							? 'features.users.gender.male'
-							: 'features.users.gender.female'
-					)
+				? t(user.gender === 'male' ? 'features.users.gender.male' : 'features.users.gender.female')
 				: '—'}
 		</span>
 	{:else if cell.column.id === 'deptName'}

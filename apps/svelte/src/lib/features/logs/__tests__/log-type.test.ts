@@ -21,7 +21,11 @@ describe('log-type', () => {
 		const tWithBuiltin = (key: string) => (key === 'dict.log_type.login' ? '登录' : key);
 
 		expect(
-			logTypeLabel('login', [{ value: 'login', label: '登录', i18nKey: 'dict.log_type.login' } as never], tWithBuiltin)
+			logTypeLabel(
+				'login',
+				[{ value: 'login', label: '登录', i18nKey: 'dict.log_type.login' } as never],
+				tWithBuiltin
+			)
 		).toBe('登录');
 		expect(
 			logTypeLabel('login', [{ value: 'login', label: '登录', i18nKey: '' } as never], tWithBuiltin)

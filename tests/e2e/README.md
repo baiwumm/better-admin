@@ -11,7 +11,7 @@
   演示池 → Nest（演示模式）+ React / Vue / Svelte（构建期内联 API 地址，`vite preview`）+
   Next / Nuxt（各自服务端）），再跑 `pnpm exec playwright test --config e2e/playwright.config.ts`
 - 线上只读冒烟：`.github/workflows/e2e-prod-smoke.yml`（**手动触发**，不默认开定时；
-  `e2e/playwright.prod.config.ts` 仅把 baseURL 换成五个演示站、关闭重试；Svelte 首次上线后可用）。用例与 CI 完全同一份，
+  `e2e/playwright.prod.config.ts` 仅把 baseURL 换成五个演示站、关闭重试；Svelte 随阶段三合入上线后可用）。用例与 CI 完全同一份，
   因为显示名等易变信息一律从响应里取（见下）。本机可直接跑线上配置：
   `pnpm exec playwright test --config e2e/playwright.prod.config.ts`
 - 本机跑 CI 配置则需先手动拉起五个前端与 Nest（本机无数据库时不可用，走 CI）

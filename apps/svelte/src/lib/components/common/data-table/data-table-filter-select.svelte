@@ -34,7 +34,7 @@
 		onValueChange={(next: string) => onChange(next === '' ? null : next)}
 	>
 		<Select.Trigger class="min-w-0 flex-1" aria-label={ariaLabel ?? placeholder} size="sm">
-			<Select.Value placeholder={placeholder} />
+			<Select.Value {placeholder} />
 		</Select.Trigger>
 		<Select.Content>
 			{#each options as option (option.value)}

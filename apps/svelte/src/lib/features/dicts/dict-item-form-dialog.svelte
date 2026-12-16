@@ -12,6 +12,7 @@
 	import { Switch } from '#lib/components/ui/switch/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import SortField from '#lib/components/common/sort-field.svelte';
+	import { sortFieldSchema } from '#lib/validation.js';
 	import { t } from '#lib/i18n/index.js';
 
 	type DictItemFormMode = 'create' | 'edit';
@@ -27,7 +28,8 @@
 			.string()
 			.trim()
 			.max(I18N_KEY_MAX_LENGTH)
-			.refine((value) => value === '' || I18N_KEY_PATTERN.test(value))
+			.refine((value) => value === '' || I18N_KEY_PATTERN.test(value)),
+		sort: sortFieldSchema
 	});
 
 	let {
@@ -71,7 +73,7 @@
 		event.preventDefault();
 		if (isPending) return;
 
-		const parsed = itemFormSchema.safeParse({ value, label, i18nKey });
+		const parsed = itemFormSchema.safeParse({ value, label, i18nKey, sort });
 
 		if (!parsed.success) {
 			const next: Record<string, string> = {};
@@ -79,7 +81,9 @@
 			for (const issue of parsed.error.issues) {
 				const field = String(issue.path[0] ?? '');
 
-				if (field && !next[field]) next[field] = issue.message;
+				if (field && !next[field]) {
+					next[field] = field === 'sort' ? `${t('common.column.sort')} 0–999` : issue.message;
+				}
 			}
 
 			errors = next;
@@ -90,12 +94,11 @@
 		errors = {};
 		isPending = true;
 
-		const normalizedSort = Math.min(999, Math.max(0, Math.trunc(Number(sort) || 0)));
 		const input: DictItemSaveInput = {
 			value: parsed.data.value,
 			label: parsed.data.label,
 			i18nKey: parsed.data.i18nKey,
-			sort: normalizedSort,
+			sort: parsed.data.sort,
 			enabled
 		};
 		const promise = (async () => {
@@ -128,17 +131,23 @@
 </script>
 
 <Dialog.Root bind:open>
-	<Dialog.Content class="sm:max-w-md">
+	<Dialog.Content
+		class="sm:max-w-md"
+		closeLabel={t('common.close')}
+		onEscapeKeydown={(event: KeyboardEvent) => event.preventDefault()}
+		onInteractOutside={(event: PointerEvent) => event.preventDefault()}
+	>
 		<Dialog.Header>
 			<Dialog.Title>
-				{t(
-					isEdit ? 'features.dicts.form.title.editItem' : 'features.dicts.form.title.createItem'
-				)}
+				{t(isEdit ? 'features.dicts.form.title.editItem' : 'features.dicts.form.title.createItem')}
 			</Dialog.Title>
 		</Dialog.Header>
 		<form id={formId} class="flex flex-col gap-4" novalidate onsubmit={handleSubmit}>
 			<Field.Field data-invalid={Boolean(errors.value)}>
-				<Field.Label for={`${formId}-value`}>{t('features.dicts.form.value')}</Field.Label>
+				<Field.Label for={`${formId}-value`}>
+					{t('features.dicts.form.value')}
+					<span class="text-destructive" aria-hidden="true">*</span>
+				</Field.Label>
 				<InputGroup.Root>
 					<InputGroup.Input
 						id={`${formId}-value`}
@@ -157,7 +166,10 @@
 			</Field.Field>
 
 			<Field.Field data-invalid={Boolean(errors.label)}>
-				<Field.Label for={`${formId}-label`}>{t('features.dicts.form.label')}</Field.Label>
+				<Field.Label for={`${formId}-label`}>
+					{t('features.dicts.form.label')}
+					<span class="text-destructive" aria-hidden="true">*</span>
+				</Field.Label>
 				<InputGroup.Root>
 					<InputGroup.Input
 						id={`${formId}-label`}
@@ -196,11 +208,17 @@
 				{/if}
 			</Field.Field>
 
-			<SortField bind:value={sort} />
+			<SortField bind:value={sort} error={errors.sort} />
 
-			<div class="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2">
+			<div
+				class="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2"
+			>
 				<Field.Label for={`${formId}-enabled`}>{t('features.dicts.form.enabled')}</Field.Label>
-				<Switch id={`${formId}-enabled`} aria-label={t('features.dicts.form.enabled')} bind:checked={enabled} />
+				<Switch
+					id={`${formId}-enabled`}
+					aria-label={t('features.dicts.form.enabled')}
+					bind:checked={enabled}
+				/>
 			</div>
 		</form>
 		<Dialog.Footer>

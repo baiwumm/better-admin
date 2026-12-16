@@ -149,7 +149,9 @@
 						type="button"
 						variant="ghost"
 						size="icon-xs"
-						aria-label={showPassword ? t('auth.signIn.hidePassword') : t('auth.signIn.showPassword')}
+						aria-label={showPassword
+							? t('auth.signIn.hidePassword')
+							: t('auth.signIn.showPassword')}
 						onclick={() => (showPassword = !showPassword)}
 					>
 						{#if showPassword}

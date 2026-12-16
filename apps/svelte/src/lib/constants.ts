@@ -1,10 +1,10 @@
 /** 项目级业务常量（跨模块共用的字面量统一收敛于此，禁止散落硬编码）。 */
 
 /** 系统内置超级管理员角色 code（角色页按钮门控 / 表单锁定 / 授权抽屉保护统一引用）。 */
-export const SUPER_ADMIN_ROLE_CODE = "super_admin";
+export const SUPER_ADMIN_ROLE_CODE = 'super_admin';
 
 /** 系统内置管理员用户名（用户写操作保护统一引用）。 */
-export const BUILTIN_ADMIN_USERNAME = "admin";
+export const BUILTIN_ADMIN_USERNAME = 'admin';
 
 /**
  * i18n 键格式校验正则（点分隔，如 dict.user_status.enabled）。

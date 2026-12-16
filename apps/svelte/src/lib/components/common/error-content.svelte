@@ -17,7 +17,10 @@
 </script>
 
 <div
-	class={cn('flex flex-col items-center justify-center gap-2 py-20 text-muted-foreground', className)}
+	class={cn(
+		'flex flex-col items-center justify-center gap-2 py-20 text-muted-foreground',
+		className
+	)}
 	role="alert"
 >
 	<TriangleAlert aria-hidden class="size-10 text-destructive" />

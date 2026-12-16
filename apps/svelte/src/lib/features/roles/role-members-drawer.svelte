@@ -44,7 +44,7 @@
 </script>
 
 <Sheet.Root bind:open>
-	<Sheet.Content side="right" class="w-105 max-w-full sm:max-w-none">
+	<Sheet.Content side="right" class="w-105 max-w-full sm:max-w-none" closeLabel={t('common.close')}>
 		<Sheet.Header>
 			<Sheet.Title class="truncate">
 				{role

@@ -9,7 +9,7 @@
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
 	import * as Avatar from '#lib/components/ui/avatar/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
-	
+
 	import UserInfo from '#lib/components/user-info.svelte';
 	import { t } from '#lib/i18n/index.js';
 	import { buildProfileLinks, openExternalLink } from '#lib/profile-links.js';
@@ -46,7 +46,7 @@
 	<DropdownMenu.Root>
 		<DropdownMenu.Trigger
 			aria-label={collapsed ? displayName : undefined}
-			class="flex w-full items-center gap-2 rounded-md px-2 py-2 text-start text-sm hover:bg-sidebar-accent hover:text-sidebar-accent-foreground group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
+			class="flex w-full items-center gap-2 rounded-md px-2 py-2 text-start text-sm group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
 		>
 			{#if collapsed}
 				{#key user?.avatar ?? 'fallback'}
@@ -58,7 +58,10 @@
 					</Avatar.Root>
 				{/key}
 			{:else}
-				<UserInfo user={user ?? { username: t('layout.user.notSignedIn') }} class="min-w-0 flex-1" />
+				<UserInfo
+					user={user ?? { username: t('layout.user.notSignedIn') }}
+					class="min-w-0 flex-1"
+				/>
 				<ChevronsUpDown class="size-4 shrink-0 text-muted-foreground" />
 			{/if}
 		</DropdownMenu.Trigger>

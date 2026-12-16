@@ -18,7 +18,7 @@ tests/
 - 每个目标（Nest / Next / Nuxt）起**两个实例**：主实例关闭演示模式与限流跑主流程；守卫实例两者都开，跑只读守卫与 429 用例（演示模式与限流都是进程级开关，黑盒只能靠「怎么启动实例」控制）。
 - 同一个 PostgreSQL 容器里每个目标一个数据库，互不干扰；夹具（受限角色、普通用户）一律走 API 创建，不直写数据库，唯一例外是演示池（种子级 SQL，API 无法构造演示角色）。
 - CI 里由环境搭建脚本拉起 Nest、Next、Nuxt 与数据库（与 A3 共用），对应 `.github/workflows/ci.yml` 的 `contract` job（A2）与 `e2e-smoke` job（A3）。两个 job 失败时都会上传现场产物（服务日志 + 覆盖报告 / Playwright HTML 报告），产物名带 `run_id` 与 `run_attempt`，重跑不冲突。
-- 线上演示站的只读冒烟：`.github/workflows/e2e-prod-smoke.yml`（**手动触发**，不默认开定时——对线上反复登录演示账号会产生会话与日志记录；计划 §10.2 第 16 项）。用例与 CI 同一份 `e2e/smoke.spec.ts`，仅 baseURL 换成五个演示站（Svelte 随首次上线纳入）。**验证方式**：2026-12-13 本机用同一份线上配置（`playwright.prod.config.ts`）对原有四个演示站实跑，四端全绿；workflow 自身要等本文件合入默认分支后才能被 `workflow_dispatch` 触发（GitHub 只认默认分支上的 workflow 文件）。
+- 线上演示站的只读冒烟：`.github/workflows/e2e-prod-smoke.yml`（**手动触发**，不默认开定时——对线上反复登录演示账号会产生会话与日志记录；计划 §10.2 第 16 项）。用例与 CI 同一份 `e2e/smoke.spec.ts`，仅 baseURL 换成五个演示站（Svelte 随阶段三合入上线后纳入）。**验证方式**：2026-12-13 本机用同一份线上配置（`playwright.prod.config.ts`）对原有四个演示站实跑，四端全绿；workflow 自身要等本文件合入默认分支后才能被 `workflow_dispatch` 触发（GitHub 只认默认分支上的 workflow 文件）。
 - 本机无 PostgreSQL / Docker，契约测试一律靠 CI 迭代；GUI 冒烟可用线上配置在本机跑（`pnpm exec playwright test --config e2e/playwright.prod.config.ts`）。
 
 ## 当前状态

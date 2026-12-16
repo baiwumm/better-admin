@@ -50,7 +50,7 @@ const STACKS: {
   {
     name: "Svelte",
     icon: "svelte",
-    role: "纯前端 SPA，按 React 复刻（M0 + M1 已交付）",
+    role: "纯前端 SPA，按 React 复刻（M0 + M1 已实现，M2–M4 未开始）",
     stack: "Svelte 5 · SvelteKit 3 · shadcn-svelte",
     url: "https://svelte.better-admin.cc",
     actionLabel: "首次上线后可用",
@@ -140,7 +140,7 @@ export function Stacks() {
             <div className="flex items-baseline gap-2">
               <span className="font-mono text-lg tabular-nums">30 / 30</span>
               <Typography color="muted" type="body-xs">
-                首批四端功能已全部对齐 · Svelte M0 + M1 待首次上线
+                首批四端功能已全部对齐 · Svelte M0 + M1 已实现，待阶段三首次上线
               </Typography>
             </div>
             <Link

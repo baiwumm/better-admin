@@ -20,11 +20,16 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
-	import { MENUS_TREE_QUERY_KEY, deleteMenu, fetchManageMenuTree, getMenuErrorMessage } from './menu-api.js';
+	import {
+		MENUS_TREE_QUERY_KEY,
+		deleteMenu,
+		fetchManageMenuTree,
+		getMenuErrorMessage
+	} from './menu-api.js';
 	import MenuFormDialog from './menu-form-dialog.svelte';
 	import { MENUS_QUERY_KEY } from '#lib/menu-fetch.js';
 	import { useMenuPermissions, usePermissions } from '#lib/hooks/use-permissions.svelte.js';
-	import { getMenuIcon } from '#lib/icon-map.js';
+	import MenuIcon from '#lib/components/menu-icon.svelte';
 	import { t } from '#lib/i18n/index.js';
 	import { queryClient } from '#lib/query-client.js';
 	import { cn } from '#lib/utils.js';
@@ -198,7 +203,7 @@
 			onsubmit={applySearch}
 		/>
 		<DataTableSearchReset
-			canReset={canReset}
+			{canReset}
 			isFetching={treeState.current.isFetching}
 			onReset={resetSearch}
 			onSearch={applySearch}
@@ -259,7 +264,6 @@
 	};
 })}
 	{@const node = row.original}
-	{@const Icon = getMenuIcon(node.icon || 'circle')}
 	{#if cell.column.id === 'label'}
 		<span class="flex items-center gap-2" style={`padding-inline-start: ${row.depth * 12}px`}>
 			{#if row.getCanExpand()}
@@ -283,7 +287,7 @@
 				<span class="inline-block size-8 shrink-0"></span>
 			{/if}
 			<span class="grid size-4 shrink-0 place-items-center">
-				<Icon class="size-4 text-muted-foreground" />
+				<MenuIcon name={node.icon || 'circle'} class="size-4 text-muted-foreground" />
 			</span>
 			<span class="font-medium">{node.label}</span>
 		</span>
@@ -315,11 +319,7 @@
 						? 'features.menus.form.enabled'
 						: 'features.menus.form.defaultOpen'}
 		<div class="flex justify-center">
-			<Checkbox
-				disabled
-				aria-label={t(labelKey)}
-				checked={Boolean(node[cell.column.id])}
-			/>
+			<Checkbox disabled aria-label={t(labelKey)} checked={Boolean(node[cell.column.id])} />
 		</div>
 	{:else if cell.column.id === 'sort'}
 		<Badge variant="secondary">{node.sort}</Badge>

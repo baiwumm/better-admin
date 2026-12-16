@@ -105,9 +105,7 @@
 				label={t('features.account.currentPassword')}
 				placeholder={t('features.account.currentPasswordPlaceholder')}
 				autoComplete="current-password"
-				error={errors.currentPassword
-					? t('features.account.currentPasswordRequired')
-					: undefined}
+				error={errors.currentPassword ? t('features.account.currentPasswordRequired') : undefined}
 				bind:value={currentPassword}
 			/>
 		</form>

@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from 'zod';
 
 /**
  * 密码策略（契约 v1.8.0）前端预检——与 Nest 端 src/common/validators/password-policy.ts
@@ -21,47 +21,40 @@ const PRINTABLE_ASCII_PATTERN = /^[\x21-\x7E]+$/;
 
 /** 校验失败原因，即 i18n 文案 key 的末段（调用方按所在模块拼前缀，如 features.users.form.password.*） */
 export type PasswordErrorKey =
-  | "tooShort"
-  | "tooLong"
-  | "invalidChars"
-  | "missingLetterOrDigit"
-  | "containsUsername";
+	'tooShort' | 'tooLong' | 'invalidChars' | 'missingLetterOrDigit' | 'containsUsername';
 
 /** 用户名 ≥3 位时做不区分大小写的包含检查（服务端断言与前端预检共用） */
-export function passwordContainsUsername(
-  password: string,
-  username?: string | null,
-): boolean {
-  if (!username || username.length < PASSWORD_USERNAME_CHECK_MIN_LENGTH) {
-    return false;
-  }
+export function passwordContainsUsername(password: string, username?: string | null): boolean {
+	if (!username || username.length < PASSWORD_USERNAME_CHECK_MIN_LENGTH) {
+		return false;
+	}
 
-  return password.toLowerCase().includes(username.toLowerCase());
+	return password.toLowerCase().includes(username.toLowerCase());
 }
 
 /** 返回首个不满足的规则，全部满足返回 null */
 export function getPasswordError(
-  password: string,
-  username?: string | null,
+	password: string,
+	username?: string | null
 ): PasswordErrorKey | null {
-  if (password.length < PASSWORD_MIN_LENGTH) return "tooShort";
-  if (password.length > PASSWORD_MAX_LENGTH) return "tooLong";
-  if (!PRINTABLE_ASCII_PATTERN.test(password)) return "invalidChars";
-  if (!/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
-    return "missingLetterOrDigit";
-  }
-  if (passwordContainsUsername(password, username)) return "containsUsername";
+	if (password.length < PASSWORD_MIN_LENGTH) return 'tooShort';
+	if (password.length > PASSWORD_MAX_LENGTH) return 'tooLong';
+	if (!PRINTABLE_ASCII_PATTERN.test(password)) return 'invalidChars';
+	if (!/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
+		return 'missingLetterOrDigit';
+	}
+	if (passwordContainsUsername(password, username)) return 'containsUsername';
 
-  return null;
+	return null;
 }
 
 /** 新密码字段 schema：issue.message 即 PasswordErrorKey，表单据此取对应文案 */
 export function buildPasswordSchema(username?: string | null) {
-  return z.string().superRefine((value, ctx) => {
-    const error = getPasswordError(value, username);
+	return z.string().superRefine((value, ctx) => {
+		const error = getPasswordError(value, username);
 
-    if (error) {
-      ctx.addIssue({ code: "custom", message: error });
-    }
-  });
+		if (error) {
+			ctx.addIssue({ code: 'custom', message: error });
+		}
+	});
 }

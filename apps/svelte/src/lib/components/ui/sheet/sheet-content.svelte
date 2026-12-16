@@ -3,6 +3,8 @@
 </script>
 
 <script lang="ts">
+	// 本项目修改（AGENTS §22）：新增 closeLabel 可选 prop，供业务侧本地化右上角
+	// 关闭按钮的可访问名称（默认 'Close' 不变），其余行为与 shadcn-svelte 原版一致。
 	import { Dialog as SheetPrimitive } from "bits-ui";
 	import XIcon from '@lucide/svelte/icons/x';
 	import { Button } from "#lib/components/ui/button/index.js";
@@ -17,6 +19,7 @@
 		class: className,
 		side = "right",
 		showCloseButton = true,
+		closeLabel = 'Close',
 		portalProps,
 		children,
 		...restProps
@@ -24,6 +27,7 @@
 		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof SheetPortal>>;
 		side?: Side;
 		showCloseButton?: boolean;
+		closeLabel?: string;
 		children: Snippet;
 	} = $props();
 </script>
@@ -46,7 +50,7 @@
 				{#snippet child({ props })}
 					<Button variant="ghost" class="absolute top-4 right-4" size="icon-sm" {...props}>
 						<XIcon  />
-						<span class="sr-only">Close</span>
+						<span class="sr-only">{closeLabel}</span>
 					</Button>
 				{/snippet}
 			</SheetPrimitive.Close>

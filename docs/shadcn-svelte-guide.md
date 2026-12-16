@@ -3,7 +3,7 @@
 > 本文档是 Svelte 端使用 **shadcn-svelte** 的操作性指引；硬性规则真源见 [`AGENTS.md`](../AGENTS.md) §22。
 > API 事实来源：shadcn-svelte 官方文档 https://shadcn-svelte.com/docs 与 Svelte / SvelteKit 官方文档 https://svelte.dev/docs 。**禁止凭记忆或猜测使用 Svelte / SvelteKit / shadcn-svelte API**，动手前必须查官方文档或已安装 Skill（见 §7）。
 > UI 对齐基准：React 端（页面结构 / 交互行为）；组件视觉直接使用 shadcn-svelte 默认风格。
-> **状态**：Svelte 端于 2026-12-13 决策新增；**M0 工程基建已完成自检（2026-12-15）**，§8 的 13 项实测已回写结论，反直觉项见 `mechanisms.md` §59；**M1（认证 / 我的账户 / 六模块）已实现并通过本地自检（2026-12-15）**，补充见 §8.1，待验收与首次上线。§1–§7 是已核实的选型与官方事实（除标注外版本号为实际安装锁定版本）。
+> **状态**：Svelte 端于 2026-12-13 决策新增；**M0 工程基建已完成自检（2026-12-15）并通过验收修复（2026-12-16）**，§8 的 13 项实测已回写结论，反直觉项见 `mechanisms.md` §59 / §61；**M1（认证 / 我的账户 / 六模块）已实现并通过本地自检与验收修复（2026-12-16）**，补充见 §8.1 / §8.2；**阶段三（下）M2–M4 未开始、待用户指令**，阶段三（上）+（下）同分支 `feat/svelte-frontend` 全部完成后一次验收、一次合入、一次上线。§1–§7 是已核实的选型与官方事实（除标注外版本号为实际安装锁定版本）。
 
 ---
 
@@ -135,6 +135,14 @@ shadcn-svelte 只覆盖基础组件，其余能力的选型如下（版本号为
 - **SvelteKit 3 导航 API**：`goto(..., { replace: true })`——`replaceState` 是旧写法，本项目已修正（详见 `mechanisms.md` §60）。
 - **M1 新增拷入件**：`Switch` / `Tooltip` / `Popover` / `Collapsible` / `Breadcrumb` / `ScrollArea` / `InputGroup` / `Label` / `Command` 等（均经 CLI 添加，保持 vendor 纪律）。
 
+## 8.2 验收修复补充（2026-12-16）
+
+- **vendor 件唯一改动（关闭按钮可访问名本地化）**：`ui/dialog/dialog-content.svelte` 与 `ui/sheet/sheet-content.svelte` 新增可选 prop `closeLabel`（默认 `'Close'`），右上角关闭按钮的 `sr-only` 文本由业务侧传 `t('common.close')`；两文件头已按 AGENTS §22 注明「改了什么、为什么」。其余 vendor 件零改动。
+- **表单弹窗禁用 ESC / 点遮罩关闭**：业务侧在 `Dialog.Content` 透传 `onEscapeKeydown={(event: KeyboardEvent) => event.preventDefault()}` 与 `onInteractOutside={(event: PointerEvent) => event.preventDefault()}`（bits-ui 2.20 在 `EscapeLayer` / `DismissibleLayer` 回调里检测 `defaultPrevented`），对齐 React 表单弹窗；注意回调参数需显式类型标注以过 ESLint `no-unsafe-*`。
+- **`Field.Label` 必填星号**：React 端 `isRequired` 的字段在 Svelte 表单对应 `Field.Label` 内追加 `<span class="text-destructive" aria-hidden="true">*</span>`（用户用户名 / 姓名 / 邮箱、角色 code / 名称、菜单 label / i18nKey / icon、字典类型 code / 名称、字典项 value / 显示名）。
+- **必填校验与错误展示**：`SortField` 接收 `error` 并在字段下方渲染 `Field.Error`；排序值按 `sortFieldSchema`（0-999 整数）报错 `排序 0–999`；用户邮箱校验改用 `z.email().max(100)` 并保持原值提交（对齐 React 基准，不再 trim）。
+- **Prettier 忽略范围**：`.prettierignore` 增加 `src/lib/components/ui/`（vendor）与 `src/lib/i18n/locales/`（sync 复制产物）；业务源码统一执行 `pnpm format`（`format:check` 通过），修复 M1 期间 57 个未格式化业务文件。
+
 ## 9. 变更记录
 
 | 日期 | 版本 | 说明 |
@@ -145,3 +153,4 @@ shadcn-svelte 只覆盖基础组件，其余能力的选型如下（版本号为
 | 2026-12-15 | v0.4 | §4 弹窗行「三者」更正为「四者」（该行列了 Dialog / AlertDialog / Sheet / Drawer 四个组件）；其余选型与 M0 清单不变，待 M0 实测后回写 §8 |
 | 2026-12-15 | v0.5 | M0 实测结论回写：§8 由「待实测清单」改为 13 项结论与证据（CLI `#lib` 可行、SPA fallback `200.html`、表单定稿 Zod + `Field` 不引 `sveltekit-superforms`、暗色定稿 `mode-watcher`、i18next 响应式桥、命令面板中文评分 + keywords 拼音、保活 `mount()` 实例池方案、路由过渡 `onNavigate` + View Transition、svelte-table v9、偏好九项、演示场默认 ⬜、`defineEnvVars` 内联、5175 端口与 CORS）；§6 选型状态同步定稿与安装版本 |
 | 2026-12-15 | v0.6 | 新增 §8.1 M1 实现补充：头像裁剪方案（原生 Pointer Events + Canvas，无新增依赖）、DataTable v9 组合件与列表 query/store、表单/Toast 本地化、SvelteKit 3 `goto` 选项；状态改为 M1 已实现并通过本地自检，待验收与首次上线 |
+| 2026-12-16 | v0.7 | 新增 §8.2 验收修复补充：vendor 件 `Dialog` / `Sheet` 增加可选 `closeLabel` 本地化关闭按钮文案；表单弹窗禁用 ESC / 遮罩关闭的透传写法与事件类型；`Field.Label` 必填星号、`SortField` 错误展示、邮箱 z.email 校验；Prettier 忽略 vendor 与语言包并全量格式化业务源码。状态同步为 M0 + M1 已实现并完成验收修复，M2–M4 未开始 |

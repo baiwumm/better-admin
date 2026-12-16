@@ -37,6 +37,7 @@
 
 	let isPending = $state(false);
 	let keywordInput = $state('');
+	const keywordInputId = $props.id();
 
 	$effect(() => {
 		if (open) {
@@ -72,11 +73,9 @@
 		</AlertDialog.Header>
 		{#if confirmKeyword}
 			<Field.Field class="mt-1">
-				<Field.Label for="confirm-dialog-keyword">
-					{keywordLabel ?? t('common.confirmDialog.keywordHint', { keyword: confirmKeyword })}
-				</Field.Label>
 				<Input
-					id="confirm-dialog-keyword"
+					id={keywordInputId}
+					aria-label={keywordLabel ?? confirmKeyword}
 					autocomplete="off"
 					placeholder={confirmKeyword}
 					bind:value={keywordInput}

@@ -21,6 +21,7 @@
 	import { Switch } from '#lib/components/ui/switch/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import SortField from '#lib/components/common/sort-field.svelte';
+	import { sortFieldSchema } from '#lib/validation.js';
 	import { t } from '#lib/i18n/index.js';
 
 	type MenuFormMode = 'create' | 'addChild' | 'edit';
@@ -44,9 +45,8 @@
 			.string()
 			.trim()
 			.max(TO_MAX_LENGTH)
-			.refine(
-				(value) => value === '' || value.startsWith('/') || value.startsWith('https://')
-			)
+			.refine((value) => value === '' || value.startsWith('/') || value.startsWith('https://')),
+		sort: sortFieldSchema
 	});
 
 	let {
@@ -108,7 +108,9 @@
 		}
 	});
 
-	const excludedIds = $derived(isEdit && node ? collectSelfAndDescendantIds(node) : new Set<string>());
+	const excludedIds = $derived(
+		isEdit && node ? collectSelfAndDescendantIds(node) : new Set<string>()
+	);
 	const parentOptions = $derived(
 		flattenParentOptions(tree).filter((option) => !excludedIds.has(option.id))
 	);
@@ -130,7 +132,10 @@
 	});
 
 	const permissionSelectItems = $derived(
-		permissionItems.map((item) => ({ value: item.value, label: permissionLabels[item.value] ?? item.value }))
+		permissionItems.map((item) => ({
+			value: item.value,
+			label: permissionLabels[item.value] ?? item.value
+		}))
 	);
 
 	const selectedPermissionValues = $derived(
@@ -166,7 +171,7 @@
 		event.preventDefault();
 		if (isPending) return;
 
-		const parsed = menuFormSchema.safeParse({ parentId, label, i18nKey, icon, to });
+		const parsed = menuFormSchema.safeParse({ parentId, label, i18nKey, icon, to, sort });
 
 		if (!parsed.success) {
 			const next: Record<string, string> = {};
@@ -174,7 +179,9 @@
 			for (const issue of parsed.error.issues) {
 				const field = String(issue.path[0] ?? '');
 
-				if (field && !next[field]) next[field] = issue.message;
+				if (field && !next[field]) {
+					next[field] = field === 'sort' ? `${t('common.column.sort')} 0–999` : issue.message;
+				}
 			}
 
 			errors = next;
@@ -186,7 +193,7 @@
 		isPending = true;
 
 		const values = parsed.data;
-		const normalizedSort = Math.min(999, Math.max(0, Math.trunc(Number(sort) || 0)));
+		const normalizedSort = values.sort;
 		const payload: MenuSaveInput = {
 			label: values.label,
 			i18nKey: values.i18nKey || null,
@@ -233,7 +240,12 @@
 </script>
 
 <Dialog.Root bind:open>
-	<Dialog.Content class="sm:max-w-xl">
+	<Dialog.Content
+		class="sm:max-w-xl"
+		closeLabel={t('common.close')}
+		onEscapeKeydown={(event: KeyboardEvent) => event.preventDefault()}
+		onInteractOutside={(event: PointerEvent) => event.preventDefault()}
+	>
 		<Dialog.Header>
 			<Dialog.Title>{t(titleKey)}</Dialog.Title>
 		</Dialog.Header>
@@ -268,7 +280,10 @@
 
 			<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<Field.Field data-invalid={Boolean(errors.label)}>
-					<Field.Label for={`${formId}-label`}>{t('features.menus.form.label')}</Field.Label>
+					<Field.Label for={`${formId}-label`}>
+						{t('features.menus.form.label')}
+						<span class="text-destructive" aria-hidden="true">*</span>
+					</Field.Label>
 					<InputGroup.Root>
 						<InputGroup.Input
 							id={`${formId}-label`}
@@ -287,7 +302,10 @@
 				</Field.Field>
 
 				<Field.Field data-invalid={Boolean(errors.i18nKey)}>
-					<Field.Label for={`${formId}-i18n`}>{t('features.menus.form.i18nKey')}</Field.Label>
+					<Field.Label for={`${formId}-i18n`}>
+						{t('features.menus.form.i18nKey')}
+						<span class="text-destructive" aria-hidden="true">*</span>
+					</Field.Label>
 					<InputGroup.Root>
 						<InputGroup.Input
 							id={`${formId}-i18n`}
@@ -312,7 +330,10 @@
 
 			<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<Field.Field data-invalid={Boolean(errors.icon)}>
-					<Field.Label for={`${formId}-icon`}>{t('features.menus.form.icon')}</Field.Label>
+					<Field.Label for={`${formId}-icon`}>
+						{t('features.menus.form.icon')}
+						<span class="text-destructive" aria-hidden="true">*</span>
+					</Field.Label>
 					<InputGroup.Root>
 						<InputGroup.Input
 							id={`${formId}-icon`}
@@ -380,18 +401,24 @@
 				</Select.Root>
 			</Field.Field>
 
-			<SortField bind:value={sort} />
+			<SortField bind:value={sort} error={errors.sort} />
 
 			<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-				<div class="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2">
-					<Field.Label for={`${formId}-keepalive`}>{t('features.menus.form.keepAlive')}</Field.Label>
+				<div
+					class="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2"
+				>
+					<Field.Label for={`${formId}-keepalive`}>
+						{t('features.menus.form.keepAlive')}
+					</Field.Label>
 					<Switch
 						id={`${formId}-keepalive`}
 						aria-label={t('features.menus.form.keepAlive')}
 						bind:checked={keepAlive}
 					/>
 				</div>
-				<div class="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2">
+				<div
+					class="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2"
+				>
 					<Field.Label for={`${formId}-hide`}>{t('features.menus.form.hideInMenu')}</Field.Label>
 					<Switch
 						id={`${formId}-hide`}
@@ -399,7 +426,9 @@
 						bind:checked={hideInMenu}
 					/>
 				</div>
-				<div class="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2">
+				<div
+					class="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2"
+				>
 					<Field.Label for={`${formId}-enabled`}>{t('features.menus.form.enabled')}</Field.Label>
 					<Switch
 						id={`${formId}-enabled`}
@@ -407,7 +436,9 @@
 						bind:checked={enabled}
 					/>
 				</div>
-				<div class="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2">
+				<div
+					class="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2"
+				>
 					<Field.Label for={`${formId}-default-open`}>
 						{t('features.menus.form.defaultOpen')}
 					</Field.Label>
