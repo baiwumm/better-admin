@@ -17,6 +17,7 @@
 	import DataTableSearch from '#lib/components/common/data-table/data-table-search.svelte';
 	import DataTableSearchReset from '#lib/components/common/data-table/data-table-search-reset.svelte';
 	import DataTableToolbar from '#lib/components/common/data-table/data-table-toolbar.svelte';
+	import { buildColumnSettingKey } from '#lib/components/common/data-table/column-setting.js';
 	import type { AppColumnDef } from '#lib/components/common/data-table/table-types.js';
 	import { appTableFeatures } from '#lib/components/common/data-table/table-types.js';
 	import UserInfo from '#lib/components/user-info.svelte';
@@ -238,6 +239,10 @@
 		}
 	]);
 
+	const columnSettingKey = $derived(
+		authStore.user ? buildColumnSettingKey(authStore.user.id, '/org/notices') : undefined
+	);
+
 	const table = createTable({
 		features: appTableFeatures,
 		get columns() {
@@ -279,7 +284,7 @@
 </script>
 
 <div class="flex w-full flex-col pb-8">
-	<DataTableToolbar>
+	<DataTableToolbar {table} {columnSettingKey}>
 		<DataTableFilterSelect
 			ariaLabel={t('features.notices.filter.status')}
 			options={statusOptions}

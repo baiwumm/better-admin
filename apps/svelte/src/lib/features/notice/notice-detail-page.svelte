@@ -16,6 +16,7 @@
 	import { collectMenuPaths } from '#lib/menu-utils.js';
 	import { formatDateTime } from '#lib/format-date.js';
 	import { languageStore } from '#lib/stores/language-store.svelte.js';
+	import { tabsStore } from '#lib/stores/tabs-store.svelte.js';
 	import { fetchNoticeDetail } from './notice-api.js';
 	import { sanitizeNoticeHtml } from './sanitize.js';
 
@@ -47,6 +48,20 @@
 	const detailState = fromStore(detailQuery);
 	const notice = $derived<NoticeDetail | null>(detailState.current.data ?? null);
 	const sanitizedContent = $derived(sanitizeNoticeHtml(notice?.content ?? ''));
+
+	// 动态标签标题 + 面包屑父级（对齐 React NoticeDetailPage：公告标题原文不翻译）
+	$effect(() => {
+		const current = notice;
+
+		if (!current) return;
+
+		tabsStore.syncMeta({
+			[`/org/notices/${noticeId}`]: {
+				title: current.title,
+				parentTitle: t('features.notices.detail.titleFallback')
+			}
+		});
+	});
 
 	function goBack() {
 		void goto(canAccessList ? '/org/notices' : '/');

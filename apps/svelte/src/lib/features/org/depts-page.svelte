@@ -10,6 +10,9 @@
 	import type { Dept, DeptSortItem, DeptTreeNode } from '#lib/api-types.js';
 	import ConfirmDialog from '#lib/components/common/confirm-dialog.svelte';
 	import DataTable from '#lib/components/common/data-table/data-table.svelte';
+	import { buildColumnSettingKey } from '#lib/components/common/data-table/column-setting.js';
+	import DataTableViewOptions from '#lib/components/common/data-table/data-table-view-options.svelte';
+	import { authStore } from '#lib/stores/auth-store.svelte.js';
 	import type { AppColumnDef } from '#lib/components/common/data-table/table-types.js';
 	import { appTableFeatures } from '#lib/components/common/data-table/table-types.js';
 	import EmptyContent from '#lib/components/common/empty-content.svelte';
@@ -162,6 +165,10 @@
 		}
 	]);
 
+	const columnSettingKey = $derived(
+		authStore.user ? buildColumnSettingKey(authStore.user.id, '/org/depts') : undefined
+	);
+
 	const table = createTable({
 		features: appTableFeatures,
 		get columns() {
@@ -254,6 +261,7 @@
 										{t('common.delete')}
 									</Button>
 								{/if}
+								<DataTableViewOptions {table} storageKey={columnSettingKey} />
 							</div>
 						</div>
 						<div class="flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted-foreground">

@@ -2,6 +2,7 @@ import { type AuthUser, type DemoLoginKind, type LoginResponse } from '#lib/api-
 import { ApiClientError, bindAuthSnapshot, fetchApi } from '#lib/api-client.js';
 import { fetchMenus, MENUS_QUERY_KEY } from '#lib/menu-fetch.js';
 import { queryClient } from '#lib/query-client.js';
+import { tabsStore } from '#lib/stores/tabs-store.svelte.js';
 
 /**
  * 当前用户快照（/auth/me）查询 key。
@@ -199,9 +200,10 @@ class AuthStore {
 		this.rememberMe = false;
 		this.isAuthenticated = false;
 		this.persist();
-		// 会话结束同时清空用户级缓存：/auth/me 快照与菜单树
+		// 会话结束同时清空用户级缓存：/auth/me 快照、菜单树与多标签页
 		queryClient.removeQueries({ queryKey: AUTH_ME_QUERY_KEY });
 		queryClient.removeQueries({ queryKey: MENUS_QUERY_KEY });
+		tabsStore.resetTabs();
 	};
 
 	resetAuth = () => {
@@ -217,7 +219,6 @@ class AuthStore {
 }
 
 export const authStore = new AuthStore();
-
 /**
  * 绑定 auth-store 快照给 api-client（解耦：api-client 不直接依赖 store 单例实现）。
  */

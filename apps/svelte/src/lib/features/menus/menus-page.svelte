@@ -14,6 +14,8 @@
 	import DataTableSearch from '#lib/components/common/data-table/data-table-search.svelte';
 	import DataTableSearchReset from '#lib/components/common/data-table/data-table-search-reset.svelte';
 	import DataTableToolbar from '#lib/components/common/data-table/data-table-toolbar.svelte';
+	import { authStore } from '#lib/stores/auth-store.svelte.js';
+	import { buildColumnSettingKey } from '#lib/components/common/data-table/column-setting.js';
 	import type { AppColumnDef } from '#lib/components/common/data-table/table-types.js';
 	import { appTableFeatures } from '#lib/components/common/data-table/table-types.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
@@ -115,6 +117,10 @@
 		}
 	]);
 
+	const columnSettingKey = $derived(
+		authStore.user ? buildColumnSettingKey(authStore.user.id, '/settings/menus') : undefined
+	);
+
 	const table = createTable({
 		features: appTableFeatures,
 		get columns() {
@@ -194,7 +200,7 @@
 </script>
 
 <div class="flex w-full flex-col pb-8">
-	<DataTableToolbar>
+	<DataTableToolbar {table} {columnSettingKey}>
 		<DataTableSearch
 			class="w-64"
 			bind:value={searchInput}

@@ -7,19 +7,23 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Separator } from '#lib/components/ui/separator/index.js';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
+	import CommandPalette from '#lib/components/command-palette.svelte';
 	import LanguageSwitcher from '#lib/components/language-switcher.svelte';
 	import NoticeBell from '#lib/components/notice-bell.svelte';
 	import ThemeModeSwitcher from '#lib/components/theme-mode-switcher.svelte';
+	import ThemeSettingsDrawer from '#lib/components/theme-settings-drawer.svelte';
 	import { useMenus } from '#lib/hooks/use-menus.js';
 	import { t } from '#lib/i18n/index.js';
 	import { getMenuLabel } from '#lib/menu-i18n.js';
 	import { findActivePath, getBreadcrumbNodes } from '#lib/menu-utils.js';
 	import { filterHiddenMenus } from '#lib/permission.js';
 	import { findRouteStaticMeta } from '#lib/route-meta.js';
+	import { tabsStore } from '#lib/stores/tabs-store.svelte.js';
 
 	const menusQuery = useMenus();
 	const menuTree = $derived($menusQuery.data ?? []);
 	const pathname = $derived(page.url.pathname);
+	let commandOpen = $state(false);
 
 	const sidebar = Sidebar.useSidebar();
 	const triggerLabel = $derived(
@@ -64,6 +68,18 @@
 			}));
 		}
 
+		// 非菜单路由（公告详情等）：优先 tabs meta（动态标题 + parentTitle 两级面包屑），再静态兜底
+		const snapshot = tabsStore.meta[pathname];
+
+		if (snapshot?.title) {
+			return snapshot.parentTitle
+				? [
+						{ id: `${pathname}#parent`, label: snapshot.parentTitle },
+						{ id: pathname, label: snapshot.title }
+					]
+				: [{ id: pathname, label: snapshot.title }];
+		}
+
 		const meta = findRouteStaticMeta(pathname);
 
 		return meta ? [{ id: pathname, label: t(meta.titleKey) }] : [];
@@ -103,10 +119,14 @@
 			size="sm"
 			class="hidden w-44 justify-start gap-2 text-muted-foreground sm:inline-flex"
 			aria-label={t('layout.search.label')}
-			disabled
+			aria-keyshortcuts="Meta+K Control+K"
+			onclick={() => (commandOpen = true)}
 		>
 			<Search class="size-4" />
 			<span class="truncate">{t('layout.search.placeholder')}</span>
+			<kbd class="ms-auto rounded border border-border px-1.5 py-0.5 text-[10px] font-medium">
+				Ctrl K
+			</kbd>
 		</Button>
 		<NoticeBell />
 		<Button
@@ -123,5 +143,8 @@
 		</Button>
 		<LanguageSwitcher />
 		<ThemeModeSwitcher />
+		<ThemeSettingsDrawer />
 	</div>
 </header>
+
+<CommandPalette bind:open={commandOpen} />

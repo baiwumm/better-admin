@@ -372,3 +372,473 @@
 		transition: none;
 	}
 }
+
+/* ============ M3 设计偏好：主题色色板 / 圆角 / 色彩模式（shadcn-svelte 语义变量） ============ */
+
+html[data-design-theme='sky']:not(.dark) {
+	--primary: oklch(78% 0.16 225);
+	--primary-foreground: oklch(15% 0.03 225);
+	--ring: oklch(78% 0.16 225);
+	--sidebar-primary: oklch(78% 0.16 225);
+	--sidebar-primary-foreground: oklch(15% 0.03 225);
+}
+
+html[data-design-theme='sky'].dark {
+	--primary: oklch(78% 0.16 225);
+	--primary-foreground: oklch(15% 0.03 225);
+	--ring: oklch(78% 0.16 225);
+	--sidebar-primary: oklch(78% 0.16 225);
+}
+
+html[data-design-theme='lavender']:not(.dark) {
+	--primary: oklch(77% 0.13 305);
+	--primary-foreground: oklch(15% 0.026 305);
+	--ring: oklch(77% 0.13 305);
+	--sidebar-primary: oklch(77% 0.13 305);
+	--sidebar-primary-foreground: oklch(15% 0.026 305);
+}
+
+html[data-design-theme='lavender'].dark {
+	--primary: oklch(77% 0.13 305);
+	--primary-foreground: oklch(15% 0.026 305);
+	--ring: oklch(77% 0.13 305);
+	--sidebar-primary: oklch(77% 0.13 305);
+}
+
+html[data-design-theme='mint']:not(.dark) {
+	--primary: oklch(82% 0.12 155);
+	--primary-foreground: oklch(15% 0.024 155);
+	--ring: oklch(82% 0.12 155);
+	--sidebar-primary: oklch(82% 0.12 155);
+	--sidebar-primary-foreground: oklch(15% 0.024 155);
+}
+
+html[data-design-theme='mint'].dark {
+	--primary: oklch(82% 0.12 155);
+	--primary-foreground: oklch(15% 0.024 155);
+	--ring: oklch(82% 0.12 155);
+	--sidebar-primary: oklch(82% 0.12 155);
+}
+
+html[data-design-theme='netflix']:not(.dark),
+html[data-design-theme='netflix'].dark {
+	--primary: oklch(58.14% 0.2349 27.99);
+	--primary-foreground: oklch(99.11% 0 0);
+	--ring: oklch(58.14% 0.2349 27.99);
+	--sidebar-primary: oklch(58.14% 0.2349 27.99);
+	--sidebar-primary-foreground: oklch(99.11% 0 0);
+}
+
+html[data-design-theme='uber']:not(.dark) {
+	--primary: oklch(0 0 0);
+	--primary-foreground: oklch(99.11% 0 0);
+	--ring: oklch(0 0 0);
+	--sidebar-primary: oklch(0 0 0);
+	--sidebar-primary-foreground: oklch(99.11% 0 0);
+}
+
+html[data-design-theme='uber'].dark {
+	--primary: oklch(0.9848 0 0);
+	--primary-foreground: oklch(15% 0 0);
+	--ring: oklch(0.9848 0 0);
+	--sidebar-primary: oklch(0.9848 0 0);
+	--sidebar-primary-foreground: oklch(15% 0 0);
+}
+
+html[data-design-theme='spotify']:not(.dark),
+html[data-design-theme='spotify'].dark {
+	--primary: oklch(76.97% 0.2124 148.67);
+	--primary-foreground: oklch(15% 0.03 148.67);
+	--ring: oklch(76.97% 0.2124 148.67);
+	--sidebar-primary: oklch(76.97% 0.2124 148.67);
+	--sidebar-primary-foreground: oklch(15% 0.03 148.67);
+}
+
+html[data-design-theme='coinbase']:not(.dark),
+html[data-design-theme='coinbase'].dark {
+	--primary: oklch(52.82% 0.2628 262.87);
+	--primary-foreground: oklch(99.11% 0 0);
+	--ring: oklch(52.82% 0.2628 262.87);
+	--sidebar-primary: oklch(52.82% 0.2628 262.87);
+	--sidebar-primary-foreground: oklch(99.11% 0 0);
+}
+
+html[data-design-theme='airbnb']:not(.dark),
+html[data-design-theme='airbnb'].dark {
+	--primary: oklch(65.79% 0.2309 17.07);
+	--primary-foreground: oklch(99.11% 0 0);
+	--ring: oklch(65.79% 0.2309 17.07);
+	--sidebar-primary: oklch(65.79% 0.2309 17.07);
+	--sidebar-primary-foreground: oklch(99.11% 0 0);
+}
+
+html[data-design-theme='discord']:not(.dark),
+html[data-design-theme='discord'].dark {
+	--primary: oklch(57.74% 0.2091 273.85);
+	--primary-foreground: oklch(99.11% 0 0);
+	--ring: oklch(57.74% 0.2091 273.85);
+	--sidebar-primary: oklch(57.74% 0.2091 273.85);
+	--sidebar-primary-foreground: oklch(99.11% 0 0);
+}
+
+html[data-design-theme='rabbit']:not(.dark),
+html[data-design-theme='rabbit'].dark {
+	--primary: oklch(66.78% 0.2232 36.66);
+	--primary-foreground: oklch(15% 0.03 36.66);
+	--ring: oklch(66.78% 0.2232 36.66);
+	--sidebar-primary: oklch(66.78% 0.2232 36.66);
+	--sidebar-primary-foreground: oklch(15% 0.03 36.66);
+}
+
+html[data-radius='none'] {
+	--radius: 0rem;
+}
+
+html[data-radius='small'] {
+	--radius: 0.25rem;
+}
+
+html[data-radius='large'] {
+	--radius: 0.75rem;
+}
+
+html[data-color-vision='grayscale'] {
+	filter: grayscale(100%);
+}
+
+html[data-color-vision='color-weak'] {
+	filter: url('#better-admin-color-weak');
+}
+
+/* ============ M3 路由过渡动画：9 预设 / 3 档速度 / 方向反转 / reduced-motion ============ */
+
+.route-vt-main {
+	view-transition-name: main-content;
+}
+
+::view-transition-old(root),
+::view-transition-new(root),
+::view-transition-old(main-content),
+::view-transition-new(main-content) {
+	animation: none;
+	mix-blend-mode: normal;
+}
+
+:root {
+	--rt-speed: 1;
+	--rt-duration: calc(420ms * var(--rt-speed));
+	--rt-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+	--rt-dir-x: 1;
+	--rt-exit: calc(var(--rt-duration) * 0.6);
+	--rt-enter: calc(var(--rt-duration) * 0.65);
+	--rt-stagger: calc(var(--rt-duration) * 0.35);
+}
+
+html[data-rt-speed='slow'] {
+	--rt-speed: 1.45;
+}
+
+html[data-rt-speed='fast'] {
+	--rt-speed: 0.65;
+}
+
+html[data-rt-direction='back'] {
+	--rt-dir-x: -1;
+}
+
+html[data-route-vt]::view-transition-group(main-content) {
+	overflow: clip;
+}
+
+html[data-route-vt][data-route-transition='fade']::view-transition-old(main-content) {
+	animation: rt-fade-out var(--rt-duration) var(--rt-ease) both;
+}
+
+html[data-route-vt][data-route-transition='fade']::view-transition-new(main-content) {
+	animation: rt-fade-in var(--rt-duration) var(--rt-ease) both;
+}
+
+html[data-route-vt][data-route-transition='glide']::view-transition-old(main-content) {
+	animation: rt-glide-out var(--rt-exit) var(--rt-ease) both;
+}
+
+html[data-route-vt][data-route-transition='glide']::view-transition-new(main-content) {
+	animation: rt-glide-in var(--rt-enter) var(--rt-ease) var(--rt-stagger) both;
+}
+
+html[data-route-vt][data-route-transition='rise']::view-transition-old(main-content) {
+	animation: rt-rise-out var(--rt-exit) var(--rt-ease) both;
+}
+
+html[data-route-vt][data-route-transition='rise']::view-transition-new(main-content) {
+	animation: rt-rise-in var(--rt-enter) var(--rt-ease) var(--rt-stagger) both;
+}
+
+html[data-route-vt][data-route-transition='zoom']::view-transition-old(main-content) {
+	animation: rt-zoom-out var(--rt-exit) var(--rt-ease) both;
+}
+
+html[data-route-vt][data-route-transition='zoom']::view-transition-new(main-content) {
+	animation: rt-zoom-in var(--rt-enter) var(--rt-ease) var(--rt-stagger) both;
+}
+
+html[data-route-vt][data-route-transition='reveal']::view-transition-old(main-content) {
+	animation: rt-reveal-dim var(--rt-duration) var(--rt-ease) both;
+}
+
+html[data-route-vt][data-route-transition='reveal']::view-transition-new(main-content) {
+	animation: rt-reveal-in var(--rt-duration) var(--rt-ease) both;
+}
+
+html[data-route-vt][data-route-transition='cover']::view-transition-old(main-content) {
+	animation: rt-cover-out var(--rt-duration) var(--rt-ease) both;
+}
+
+html[data-route-vt][data-route-transition='cover']::view-transition-new(main-content) {
+	animation: rt-cover-in var(--rt-duration) var(--rt-ease) both;
+}
+
+html[data-route-vt][data-route-transition='circle']::view-transition-old(main-content) {
+	animation: rt-reveal-dim var(--rt-duration) var(--rt-ease) both;
+}
+
+html[data-route-vt][data-route-transition='circle']::view-transition-new(main-content) {
+	animation: rt-circle-in var(--rt-duration) var(--rt-ease) both;
+}
+
+html[data-route-vt][data-route-transition='blur']::view-transition-old(main-content) {
+	animation: rt-blur-out var(--rt-exit) var(--rt-ease) both;
+}
+
+html[data-route-vt][data-route-transition='blur']::view-transition-new(main-content) {
+	animation: rt-blur-in var(--rt-enter) var(--rt-ease) var(--rt-stagger) both;
+}
+
+html[data-rt-direction='back'][data-route-transition='cover']::view-transition-new(main-content) {
+	animation-name: rt-cover-in-reverse;
+}
+
+@keyframes rt-fade-out {
+	from {
+		opacity: 1;
+	}
+	to {
+		opacity: 0;
+	}
+}
+
+@keyframes rt-fade-in {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+
+@keyframes rt-glide-out {
+	from {
+		opacity: 1;
+		transform: translateX(0);
+	}
+	to {
+		opacity: 0;
+		transform: translateX(calc(-4% * var(--rt-dir-x)));
+	}
+}
+
+@keyframes rt-glide-in {
+	from {
+		opacity: 0.3;
+		transform: translateX(calc(5% * var(--rt-dir-x)));
+	}
+	to {
+		opacity: 1;
+		transform: translateX(0);
+	}
+}
+
+@keyframes rt-rise-out {
+	from {
+		opacity: 1;
+		transform: translateY(0);
+	}
+	to {
+		opacity: 0;
+		transform: translateY(-6px);
+	}
+}
+
+@keyframes rt-rise-in {
+	from {
+		opacity: 0;
+		transform: translateY(10px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+@keyframes rt-zoom-out {
+	from {
+		opacity: 1;
+		transform: scale(1);
+	}
+	to {
+		opacity: 0;
+		transform: scale(1.02);
+	}
+}
+
+@keyframes rt-zoom-in {
+	from {
+		opacity: 0;
+		transform: scale(0.99);
+	}
+	to {
+		opacity: 1;
+		transform: scale(1);
+	}
+}
+
+@keyframes rt-reveal-dim {
+	from {
+		opacity: 1;
+	}
+	to {
+		opacity: 0.85;
+	}
+}
+
+@keyframes rt-reveal-in {
+	from {
+		clip-path: inset(0 100% 0 0);
+	}
+	to {
+		clip-path: inset(0 0 0 0);
+	}
+}
+
+@keyframes rt-cover-out {
+	from {
+		opacity: 1;
+	}
+	to {
+		opacity: 0.6;
+	}
+}
+
+@keyframes rt-cover-in {
+	from {
+		clip-path: inset(0 0 0 100%);
+	}
+	to {
+		clip-path: inset(0 0 0 0);
+	}
+}
+
+@keyframes rt-cover-in-reverse {
+	from {
+		clip-path: inset(0 100% 0 0);
+	}
+	to {
+		clip-path: inset(0 0 0 0);
+	}
+}
+
+@keyframes rt-circle-in {
+	from {
+		opacity: 1;
+		clip-path: circle(0% at 50% 46%);
+	}
+	to {
+		opacity: 1;
+		clip-path: circle(142% at 50% 46%);
+	}
+}
+
+@keyframes rt-blur-out {
+	from {
+		opacity: 1;
+		filter: blur(0);
+	}
+	to {
+		opacity: 0;
+		filter: blur(8px);
+	}
+}
+
+@keyframes rt-blur-in {
+	from {
+		opacity: 0;
+		filter: blur(8px);
+	}
+	to {
+		opacity: 1;
+		filter: blur(0);
+	}
+}
+
+/* 主题色 / 模式揭示切换：临时把 main-content 并入 root 组，从 --tt-from 裁剪揭示 */
+html[data-theme-transition] .route-vt-main {
+	view-transition-name: none !important;
+}
+
+html[data-theme-transition]::view-transition-old(root),
+html[data-theme-transition]::view-transition-new(root) {
+	animation: none;
+	mix-blend-mode: normal;
+}
+
+html[data-theme-transition]::view-transition-new(root) {
+	animation: theme-reveal 700ms ease-in-out both;
+}
+
+@keyframes theme-reveal {
+	from {
+		clip-path: var(--tt-from, inset(0 100% 0 0));
+	}
+	to {
+		clip-path: inset(0);
+	}
+}
+
+/* ============ M3 多标签页进场动画 ============ */
+
+@keyframes tab-enter {
+	from {
+		opacity: 0;
+		transform: translateX(calc(10px * var(--rt-dir-x, 1)));
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+[data-tab-enter='true'] {
+	animation: tab-enter 220ms var(--rt-ease, ease-out) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:root,
+	html[data-rt-speed],
+	html[data-rt-speed='slow'],
+	html[data-rt-speed='fast'] {
+		--rt-duration: 0.01ms;
+		--rt-exit: 0.01ms;
+		--rt-enter: 0.01ms;
+		--rt-stagger: 0ms;
+	}
+
+	::view-transition-old(main-content),
+	::view-transition-new(main-content),
+	[data-tab-enter='true'] {
+		animation: none !important;
+	}
+
+	html[data-theme-transition]::view-transition-new(root) {
+		animation: none !important;
+	}
+}

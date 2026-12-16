@@ -11,8 +11,7 @@ import { expect, test, type Page } from '@playwright/test';
  * - 不写死登录用户的显示名：快捷登录的 admin 池是「随机一人」，显示名以本次
  *   /auth/demo-login 的响应为准——同一套用例因此可以同时跑 CI 本地全栈与线上演示站
  * - 每一步都是硬断言，没有静默跳过的步骤
- * - Svelte 端在 M0/M1 阶段没有 Ctrl+K 命令面板（完整命令面板属 M3），深色切换走
- *   M0 已实现的页头主题入口（主题模式按钮 → 深色菜单项），硬断言不变
+ * - 五端统一经 Ctrl+K 命令面板切换深色（Svelte 端 M3-4 补齐命令面板后不再走页头主题菜单）
  */
 
 const SIGN_IN_HEADING = /欢迎回来/;
@@ -22,7 +21,7 @@ const MENU_USERS = /用户管理/;
 const MENU_ROLES = /角色管理/;
 const USERS_PATH = '/settings/users';
 const ROLES_PATH = '/settings/roles';
-/** 命令面板（及 Svelte 主题菜单）里主题项的文案（layout.prefs.themeMode.dark） */
+/** 命令面板里主题项的文案（layout.prefs.themeMode.dark） */
 const THEME_DARK_OPTION = '深色';
 const SIGN_OUT = /退出登录/;
 const CONFIRM_SIGN_OUT = /确认退出/;
@@ -76,25 +75,19 @@ async function openMenu(page: Page, label: RegExp, path: string): Promise<void> 
 }
 
 /**
- * 切到深色。React / Next / Vue / Nuxt 走命令面板（Ctrl+K，主题项 role=option）；
- * Svelte 走页头「主题模式」按钮 + 菜单项 role=menuitem（完整命令面板在 M3 补齐）。
+ * 切到深色：五端统一走命令面板（Ctrl+K，主题项 role=option）。
  * 选中后面板菜单自行关闭，并经主题 store 写入 <html> 的 dark 类（异步，用轮询等待）。
  */
-async function switchToDark(page: Page, projectName: string): Promise<void> {
-  if (projectName === 'svelte') {
-    await page.getByRole('button', { name: '主题模式' }).click();
-    await page.getByRole('menuitem', { name: THEME_DARK_OPTION, exact: true }).click();
-  } else {
-    await page.keyboard.press('Control+k');
-    // 面板内容是懒加载的（线上首次打开要取 chunk），给足等待
-    await page.getByRole('option', { name: THEME_DARK_OPTION, exact: true }).click({ timeout: 15_000 });
-  }
+async function switchToDark(page: Page): Promise<void> {
+  await page.keyboard.press('Control+k');
+  // 面板内容是懒加载的（线上首次打开要取 chunk），给足等待
+  await page.getByRole('option', { name: THEME_DARK_OPTION, exact: true }).click({ timeout: 15_000 });
   await expect
     .poll(() => page.evaluate(() => document.documentElement.classList.contains('dark')), { timeout: 10_000 })
     .toBe(true);
 }
 
-test('冒烟：登录 → 首屏 → 模块页 → 切深色 → 登出', async ({ page }, testInfo) => {
+test('冒烟：登录 → 首屏 → 模块页 → 切深色 → 登出', async ({ page }) => {
   // 1) 未登录访问受保护路由 → 登录页（路由守卫）
   await page.goto('/');
   await expectSignIn(page);
@@ -112,8 +105,8 @@ test('冒烟：登录 → 首屏 → 模块页 → 切深色 → 登出', async 
   // 5) 模块页二：角色管理
   await openMenu(page, MENU_ROLES, ROLES_PATH);
 
-  // 6) 主题切换：命令面板 → 深色（Svelte 走页头主题入口）
-  await switchToDark(page, testInfo.project.name);
+  // 6) 主题切换：命令面板 → 深色
+  await switchToDark(page);
 
   // 7) 登出：用户下拉（触发器文案含显示名与邮箱）→ 退出登录 → 二次确认 → 回登录页
   await page.getByRole('button', { name: displayName }).first().click({ timeout: 20_000 });

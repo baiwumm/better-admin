@@ -16,6 +16,15 @@
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">
+		<!-- 色弱模式滤镜（对齐 React index.html；零尺寸但不可 display:none，否则 filter 引用失效） -->
+		<svg width="0" height="0" class="absolute" aria-hidden="true">
+			<filter id="better-admin-color-weak" color-interpolation-filters="sRGB">
+				<feColorMatrix
+					type="matrix"
+					values="0.625 0.375 0 0 0  0.7 0.3 0 0 0  0 0.3 0.7 0 0  0 0 0 1 0"
+				/>
+			</filter>
+		</svg>
 		<div style="display: contents">%sveltekit.body%</div>
 	</body>
 </html>

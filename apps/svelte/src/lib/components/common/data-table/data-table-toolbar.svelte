@@ -1,15 +1,25 @@
-<script lang="ts">
+<script lang="ts" generics="TData extends RowData">
 	import type { Snippet } from 'svelte';
+	import type { RowData } from '@tanstack/svelte-table';
+	import DataTableViewOptions from './data-table-view-options.svelte';
+	import type { AppTable } from './table-types.js';
 	import { cn } from '#lib/utils.js';
 
-	/** 表格工具栏（纯布局壳）：左侧 children + 右侧 end 追加插槽（列设置留到 M3）。 */
+	/**
+	 * 表格工具栏（纯布局壳）：左侧 children + 右侧列设置（table + columnSettingKey）
+	 * 与 end 追加插槽；列设置按 column-setting:{userId}:{routePath} 持久化。
+	 */
 	let {
 		children,
 		end,
+		table,
+		columnSettingKey,
 		class: className
 	}: {
 		children?: Snippet;
 		end?: Snippet;
+		table?: AppTable<TData>;
+		columnSettingKey?: string;
 		class?: string;
 	} = $props();
 </script>
@@ -25,5 +35,8 @@
 	</div>
 	<div class="flex items-center gap-2">
 		{@render end?.()}
+		{#if table}
+			<DataTableViewOptions {table} storageKey={columnSettingKey} />
+		{/if}
 	</div>
 </div>

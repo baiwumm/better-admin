@@ -3,7 +3,7 @@
 > 本文档是 Svelte 端使用 **shadcn-svelte** 的操作性指引；硬性规则真源见 [`AGENTS.md`](../AGENTS.md) §22。
 > API 事实来源：shadcn-svelte 官方文档 https://shadcn-svelte.com/docs 与 Svelte / SvelteKit 官方文档 https://svelte.dev/docs 。**禁止凭记忆或猜测使用 Svelte / SvelteKit / shadcn-svelte API**，动手前必须查官方文档或已安装 Skill（见 §7）。
 > UI 对齐基准：React 端（页面结构 / 交互行为）；组件视觉直接使用 shadcn-svelte 默认风格。
-> **状态**：Svelte 端于 2026-12-13 决策新增；**M0 工程基建已完成自检（2026-12-15）并通过验收修复（2026-12-16）**，§8 的 13 项实测已回写结论，反直觉项见 `mechanisms.md` §59 / §61；**M1（认证 / 我的账户 / 六模块）已实现并通过本地自检与验收修复（2026-12-16）**，补充见 §8.1 / §8.2；**M2（组织中心 / 公告 / Dashboard）已实现并通过本地七门禁与文档回写（2026-12-16，10/10）**，补充见 §8.3；**M3–M4 未开始**，阶段三（上）+（下）同分支 `feat/svelte-frontend` 全部完成后一次验收、一次合入、一次上线。§1–§7 是已核实的选型与官方事实（除标注外版本号为实际安装锁定版本）。
+> **状态**：Svelte 端于 2026-12-13 决策新增；**M0 工程基建已完成自检（2026-12-15）并通过验收修复（2026-12-16）**，§8 的 13 项实测已回写结论，反直觉项见 `mechanisms.md` §59 / §61；**M1（认证 / 我的账户 / 六模块）已实现并通过本地自检与验收修复（2026-12-16）**，补充见 §8.1 / §8.2；**M2（组织中心 / 公告 / Dashboard）已实现并通过本地七门禁与文档回写（2026-12-16，10/10）**，补充见 §8.3；**M3（偏好 / 多标签 / 列设置 / 命令面板 / 路由过渡）已实现并通过本地七门禁与文档回写（2026-12-16，6/6）**，补充见 §8.4；**M4 未开始**，阶段三（上）+（下）同分支 `feat/svelte-frontend` 全部完成后一次验收、一次合入、一次上线。§1–§7 是已核实的选型与官方事实（除标注外版本号为实际安装锁定版本）。
 
 ---
 
@@ -158,6 +158,15 @@ shadcn-svelte 只覆盖基础组件，其余能力的选型如下（版本号为
 - **站点行为与 ESLint 兼容**：`SvelteSet` / `SvelteURLSearchParams`（`svelte/reactivity`）替代组件内可变 `Set` / `URLSearchParams`；`{@html}` 处按行加 `<!-- eslint-disable-next-line svelte/no-at-html-tags -- 原因 -->`；模板内组件回调参数与 snippet 参数显式类型标注；共享数据类型放独立 `.ts`（`scope-types.ts` / `org-chart-types.ts`）；注意组件内不要声明名为 `state` 的变量（svelte2tsx 会把 `$state` 误解析为 store 订阅）。
 - **M2 验证（2026-12-16）**：七门禁全绿（lint / check / check-locales / check:api-types / test 14 文件 76 用例 / build / format:check）；`svelte-autofixer` 36 个改动 / 新增组件 issues 0；反直觉项详见 `mechanisms.md` §62。
 
+## 8.4 M3 实现补充（2026-12-16）
+
+- **偏好设置抽屉（`theme-settings-drawer.svelte`）**：`Sheet` 右侧抽屉 + 本地选项数组渲染 9 项（主题色 11 色板网格含随机换色、模式 3、色彩模式 3、方向 4、路由动画 9、速度 3、圆角 4、多标签 `Switch`、重置 `Button destructive`）；主题色块用数据驱动内联 `background-color`（色板 hex 为配置数据，不写死语义 token），其余全用语义类；`Button` 用 `variant` 表达选中态 + `aria-pressed`；重置等待 `designTheme.resetPreferences()` 完成后 `toast.success`。
+- **CSS 变量与 `data-*` 落地**：`app.css` 新增 10 个 `html[data-design-theme="<id>"]` 覆写 `--primary`/`--primary-foreground`/`--ring`/`--sidebar-primary`（暗色单独 `.dark` 规则，`uber` 亮黑 / 暗近白）、`html[data-radius]` 覆写 `--radius`、`html[data-color-vision]` 灰度 / SVG 滤镜；`app.html` 内联零尺寸 `<filter id="better-admin-color-weak">`（不能 `display:none`）；主题揭示 `theme-reveal` 与路由 9 预设 keyframes（`--rt-*` 变量、`.route-vt-main { view-transition-name: main-content }`、reduced-motion）同文件收口。
+- **多标签与保活组件**：`tags-bar.svelte` 用原生 HTML5 DnD 排序（不引入 dnd-kit / svelte-dnd-action，与组织树拖拽一致）；右键菜单用受控 `DropdownMenu.Root` + 固定在鼠标坐标的 1px 透明 Trigger；`keep-alive-outlet.svelte` / `keep-alive-pane.svelte` 用 Svelte 5 `mount(component, { target, context })` / `unmount()` 管理实例，`import.meta.glob` 解析静态路由组件，隐藏仅切父容器 class；`refreshSeq` 变化经 `{#key}` 重建实例。
+- **命令面板（`command-palette.svelte`）**：复用 vendor `Command.Dialog`（`title`/`description` 必须显式本地化，不保留默认英文），`shouldFilter={false}` 由 `command-model.ts` 自过滤（含拼音 keywords 前缀）；`Command.Group` 传 `heading` 与唯一 `value`；主题项图标外包 `aria-hidden` 保证可访问名称精确；Ctrl+K / Cmd+K 全局监听用 `<svelte:window onkeydown>`。
+- **列设置（`data-table-view-options.svelte`）**：`Popover` + `Checkbox` + 原生 DnD 列表（行 `role="listitem"` 父容器 `role="list"` 满足 a11y），重置用 WAAPI FLIP（200ms，reduced-motion 跳过）；`DataTableToolbar` 增泛型 `table` 与 `columnSettingKey` props 透传列设置组件。
+- **M3 验证（2026-12-16）**：七门禁全绿（lint / check / check-locales / check:api-types / test 18 文件 144 用例 / build / format:check）；23 个改动 / 新增 `.svelte` 文件 `svelte-autofixer` 均 `issues: []`；反直觉项详见 `mechanisms.md` §63。
+
 ## 9. 变更记录
 
 | 日期 | 版本 | 说明 |
@@ -170,3 +179,4 @@ shadcn-svelte 只覆盖基础组件，其余能力的选型如下（版本号为
 | 2026-12-15 | v0.6 | 新增 §8.1 M1 实现补充：头像裁剪方案（原生 Pointer Events + Canvas，无新增依赖）、DataTable v9 组合件与列表 query/store、表单/Toast 本地化、SvelteKit 3 `goto` 选项；状态改为 M1 已实现并通过本地自检，待验收与首次上线 |
 | 2026-12-16 | v0.7 | 新增 §8.2 验收修复补充：vendor 件 `Dialog` / `Sheet` 增加可选 `closeLabel` 本地化关闭按钮文案；表单弹窗禁用 ESC / 遮罩关闭的透传写法与事件类型；`Field.Label` 必填星号、`SortField` 错误展示、邮箱 z.email 校验；Prettier 忽略 vendor 与语言包并全量格式化业务源码。状态同步为 M0 + M1 已实现并完成验收修复，M2–M4 未开始 |
 | 2026-12-16 | v0.8 | 新增 §8.3 M2 实现补充（Tiptap v3 原生包装、DOMPurify 消毒、范围多选组件、`@xyflow/svelte` 图谱、`write-excel-file` 导出、Unovis / NumberFlow Dashboard、`SvelteSet` / `SvelteURLSearchParams` 等）；§6 补 Tiptap / DOMPurify / `@xyflow/svelte` / `write-excel-file` / `@number-flow/svelte` / `jsdom` 与 `@unovis/ts` 版本与依据；§1 部署口径改为随阶段三整体上线；状态同步为 M2 已实现并通过本地门禁，M3–M4 未开始 |
+| 2026-12-16 | v0.9 | 新增 §8.4 M3 实现补充（偏好抽屉九项与 CSS 变量 / `data-*`、多标签 TagsBar 原生 DnD、`mount()` 保活组件、命令面板 `Command.Dialog` 自过滤与本地化、列设置 Popover/FLIP、路由过渡 9 预设 CSS）；状态同步为 M2、M3 已实现并通过本地门禁，M4 未开始 |

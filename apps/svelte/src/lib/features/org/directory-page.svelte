@@ -15,6 +15,8 @@
 	import DataTableSearch from '#lib/components/common/data-table/data-table-search.svelte';
 	import DataTableSearchReset from '#lib/components/common/data-table/data-table-search-reset.svelte';
 	import DataTableToolbar from '#lib/components/common/data-table/data-table-toolbar.svelte';
+	import { authStore } from '#lib/stores/auth-store.svelte.js';
+	import { buildColumnSettingKey } from '#lib/components/common/data-table/column-setting.js';
 	import type { AppColumnDef } from '#lib/components/common/data-table/table-types.js';
 	import { appTableFeatures } from '#lib/components/common/data-table/table-types.js';
 	import UserInfo from '#lib/components/user-info.svelte';
@@ -210,6 +212,10 @@
 		}
 	]);
 
+	const columnSettingKey = $derived(
+		authStore.user ? buildColumnSettingKey(authStore.user.id, '/org/directory') : undefined
+	);
+
 	const table = createTable({
 		features: appTableFeatures,
 		get columns() {
@@ -276,7 +282,7 @@
 
 		<!-- 右栏：人员列表 -->
 		<div class="flex min-w-0 flex-col">
-			<DataTableToolbar>
+			<DataTableToolbar {table} {columnSettingKey}>
 				<DataTableSearch
 					class="w-56"
 					placeholder={t('features.directory.search.placeholder')}

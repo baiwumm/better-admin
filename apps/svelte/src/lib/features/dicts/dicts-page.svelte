@@ -14,6 +14,8 @@
 	import DataTableSearch from '#lib/components/common/data-table/data-table-search.svelte';
 	import DataTableSearchReset from '#lib/components/common/data-table/data-table-search-reset.svelte';
 	import DataTableToolbar from '#lib/components/common/data-table/data-table-toolbar.svelte';
+	import { authStore } from '#lib/stores/auth-store.svelte.js';
+	import { buildColumnSettingKey } from '#lib/components/common/data-table/column-setting.js';
 	import type { AppColumnDef } from '#lib/components/common/data-table/table-types.js';
 	import { appTableFeatures } from '#lib/components/common/data-table/table-types.js';
 	import ErrorContent from '#lib/components/common/error-content.svelte';
@@ -131,6 +133,10 @@
 			header: t('common.actions')
 		}
 	]);
+
+	const columnSettingKey = $derived(
+		authStore.user ? buildColumnSettingKey(authStore.user.id, '/settings/dicts') : undefined
+	);
 
 	const table = createTable({
 		features: appTableFeatures,
@@ -310,7 +316,7 @@
 		</div>
 
 		<div class="flex min-w-0 flex-col">
-			<DataTableToolbar>
+			<DataTableToolbar {table} {columnSettingKey}>
 				<DataTableSearch
 					class="w-64"
 					bind:value={itemSearchInput}

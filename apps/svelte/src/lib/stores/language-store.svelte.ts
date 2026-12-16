@@ -1,4 +1,5 @@
 import { i18n, isLanguage, type Language } from '#lib/i18n/index.js';
+import { tabsStore } from '#lib/stores/tabs-store.svelte.js';
 
 const LANGUAGE_KEY = 'better-admin-language';
 
@@ -29,6 +30,8 @@ class LanguageStore {
 
 		document.documentElement.lang = valid;
 		void i18n.changeLanguage(valid);
+		// 对齐 React：语言切换清空标签标题快照，由布局按新语言重新回填
+		tabsStore.clearTabsCache();
 	};
 }
 

@@ -1,6 +1,6 @@
 # Svelte 前端开发执行文档（阶段 C · Phase 9）
 
-> **状态（2026-12-16）**：阶段一、二均已完成验收并合入 `main`；**阶段三（按 2026-12-16 用户口径改为一次交付）：阶段三（上，M0 + M1）已完成实现、本地自检与验收修复（M0 11/11，M1-1～M1-12 完成；M1-13 改为阶段三全部完成后统一验收、首次合入与上线）；阶段三（下）M2 已完成实现、本地六门禁与文档回写（10/10），M3–M4 未开始；上下半阶段在同一分支 `feat/svelte-frontend` 全部完成后一次验收、一次合入 `main`、一次部署上线**。Svelte 部署未执行。
+> **状态（2026-12-16）**：阶段一、二均已完成验收并合入 `main`；**阶段三（按 2026-12-16 用户口径改为一次交付）：阶段三（上，M0 + M1）已完成实现、本地自检与验收修复（M0 11/11，M1-1～M1-12 完成；M1-13 改为阶段三全部完成后统一验收、首次合入与上线）；阶段三（下）M2、M3 已完成实现、本地门禁与文档回写（10/10、6/6），M4 未开始；上下半阶段在同一分支 `feat/svelte-frontend` 全部完成后一次验收、一次合入 `main`、一次部署上线**。Svelte 部署未执行。
 > **当前分支**：`feat/svelte-frontend`（2026-12-15 从 `main@cf709793` 切出），阶段三（上）+（下）全阶段共用；原计划的 `feat/svelte-m2-m4` 不再新建。
 > **规则真源**：`AGENTS.md` §7 / §13 / §15 / §16 / §17 / §18 / §22；`docs/plan-java-svelte.md` §6 / §7 / §10；`docs/shadcn-svelte-guide.md`；`docs/feature-matrix.md`。与规则文档冲突时以规则文档为准。
 > **用途**：细化阶段 C（M0–M4）的任务清单与验证证据；阶段完成情况、分支与合入安排以 [`plan-java-svelte.md`](plan-java-svelte.md) §3.1 / §3.2 为准，功能完成状态以 [`feature-matrix.md`](feature-matrix.md) 为准。**每个任务完成后同步勾选并填证据**；每次只按本阶段范围验收，线上收尾在合入后记录。
@@ -71,7 +71,7 @@ cd /e/personal-project/better-admin
 | 阶段三（上）：M0 + M1（合并交付） | 功能自检、共用门禁与 Svelte GUI 冒烟通过；验收报告问题修复完成；首发文档与部署配置完成（已达成，2026-12-16） | 随阶段三（下）完成后统一首次部署 `svelte.better-admin.cc`（不再单独上线） | 同分支继续 M2–M4（待用户指令），不单独合入 / 上线 |
 | 阶段三（下）：M2–M4（合并交付） | 阶段三（上）+（下）全部功能自检与共用门禁通过；CI 五个前端 GUI 冒烟通过（含 Svelte M3 命令面板）；贯穿测试与最终功能矩阵核对完成（默认演示场 ⬜，其余 29 项完成）；收尾文档完成；用户验收并明确授权合入 | 一次部署 `svelte.better-admin.cc`；深链刷新、登录 / 演示登录 / 会话恢复 / 登出、主题切换与线上只读冒烟通过；复跑五个前端线上只读冒烟；功能矩阵累计 14 行（M0+M1）及 M2–M4 行转 ✅；记录部署与验证证据 | 全计划完成后按 AGENTS §13 归档过程文档 |
 
-**当前完成情况**：阶段三（上）M0 + M1 已完成实现、本地自检与验收修复（2026-12-16）；阶段三（下）M2 已完成实现、本地门禁与文档回写（2026-12-16，10/10），M3–M4 未开始。按 2026-12-16 口径，阶段三（上）+（下）全部完成后一次验收、一次合入、一次上线；Svelte 验收、合入、上线均未开始。
+**当前完成情况**：阶段三（上）M0 + M1 已完成实现、本地自检与验收修复（2026-12-16）；阶段三（下）M2、M3 已完成实现、本地门禁与文档回写（2026-12-16，M2 10/10、M3 6/6），M4 未开始。按 2026-12-16 口径，阶段三（上）+（下）全部完成后一次验收、一次合入、一次上线；Svelte 验收、合入、上线均未开始。
 
 ---
 
@@ -82,7 +82,7 @@ cd /e/personal-project/better-admin
 | 阶段一 | A0–A3 契约基建 | ✅ 全部完成 | 已验收并合入 `main@b1687468`（2026-12-13），部署与线上冒烟完成 |
 | 阶段二 | B0–B5 Java 后端及验收补修 | ✅ 全部完成 | 已验收并合入 `main@cf709793`（2026-12-15）；Java 不部署 |
 | 阶段三（上） | M0 + M1 | ✅ 实现、自检与验收修复完成（2026-12-16；M1-1～M1-12 完成，M1-13 随阶段三统一次验收 / 上线） | 不单独验收 / 合入 / 上线；与阶段三（下）合并交付 |
-| 阶段三（下） | M2–M4 | 🔧 M2 完成（10/10）；M3–M4 未开始（0/11） | 与阶段三（上）一起一次验收 / 合入 / 上线 |
+| 阶段三（下） | M2–M4 | 🔧 M2、M3 完成（16/17）；M4 未开始（0/5） | 与阶段三（上）一起一次验收 / 合入 / 上线 |
 
 下表追踪 Svelte 的具体任务；交付阶段安排见主计划 §3.1。
 
@@ -91,13 +91,13 @@ cd /e/personal-project/better-admin
 | **M0** | 工程基建与骨架 + 13 项技术验证 | 11 | 11 | ✅ 自检通过并完成验收修复（2026-12-16；功能矩阵 5 行 🔧 待阶段三首次上线转 ✅） |
 | **M1** | 认证、我的账户、六个核心管理模块 + GUI 冒烟 + 首次上线（并入阶段三统一次上线） | 13 | 12 | 🔧 M1-1～M1-12 已实现、自检并完成验收修复（2026-12-16）；M1-13 待阶段三全部完成后统一验收、合入与首次上线 |
 | **M2** | 组织中心 8 项 + Dashboard | 10 | 10 | 🔧 已实现并通过本地六门禁（2026-12-16，10/10；功能矩阵 9 行 🔧 待阶段三整体上线转 ✅） |
-| **M3** | 偏好设置、多标签、列设置、命令面板、路由过渡、门禁回写 | 6 | 0 | ⬜ 未开始 |
-| **M4** | Playground（可选）、文档收尾、第二次上线与最终验收 | 5 | 0 | ⬜ 未开始 |
-| **合计** | | **45** | **33** | |
+| **M3** | 偏好设置、多标签、列设置、命令面板、路由过渡、门禁回写 | 6 | 6 | 🔧 已实现并通过本地七门禁（2026-12-16，6/6；功能矩阵 5 行 🔧 待阶段三整体上线转 ✅） |
+| **M4** | Playground（可选）、文档收尾、上线准备与最终验收 | 5 | 0 | ⬜ 未开始 |
+| **合计** | | **45** | **39** | |
 | **贯穿** | 前端纯逻辑回归测试 / 文档与进度同步 / 依赖评审（持续） | — | — | 持续 |
 
 > Svelte 功能矩阵目标：M0 完成 5 项 → M1 后 14 项 → M2 后 23 项 → M3 后 28 项 → M4 后终态除演示场（允许 ⬜）外全部 ✅（`docs/feature-matrix.md` 口径）。
-> 当前里程碑：**阶段三（下）M2 已完成（2026-12-16，10/10，本地七门禁全绿）**，下一步 M3（偏好 / 多标签 / 列设置 / 命令面板 / 路由过渡）；M1-13 改为阶段三全部完成后统一验收、首次合入与上线；M2 功能行在 `feature-matrix.md` 登记 🔧（已实现待上线）。M0 对保活、命令面板、路由过渡等只做了验证与结论，完整功能仍在 M3 实现，不提前标为已完成。
+> 当前里程碑：**阶段三（下）M3 已完成（2026-12-16，6/6，本地七门禁全绿）**，下一步 M4（演示场标 ⬜、下半阶段文档与全仓现状复核、上线准备核对、整体验收）；M1-13 改为阶段三全部完成后统一验收、首次合入与上线；M2 / M3 功能行在 `feature-matrix.md` 登记 🔧（已实现待上线）。M0 对保活、命令面板、路由过渡等只做了验证与结论，完整功能仍在 M3 实现，不提前标为已完成。
 
 ---
 
@@ -188,12 +188,12 @@ M1-11 的主题步骤通过 M0 已有的主题入口完成深色硬断言，并�
 
 | 编号 | 任务 | 状态 | 验收 / 证据 |
 | --- | --- | --- | --- |
-| M3-1 | **偏好设置抽屉**：九项全部落地（主题色含随机换色 + Black / 模式 / 色彩模式正常灰色彩弱 / 动画方向 / 路由动画 9 预设 / 速度 3 档 / 圆角 4 档 / 多标签显隐 / 重置）；落到 shadcn-svelte CSS 变量；持久化与首屏恢复；与路由动画/多标签/列设置联动 | [ ] | 九项逐项生效并持久化；重置恢复默认；M0 验证结论落实 |
-| M3-2 | **多标签页与页面保活**：移植 `tabs-model` 及单测（32 用例口径参考 Vue/React）；tabs store（sessionStorage 持久化 + 标题快照/动态标题）；TagsBar（固定控制台、关闭热区/中键、右键菜单、横向滚动/拖拽/键盘可达视 React 口径）；保活按 M0 结论实现真实保活，或按计划登记已知差异并在 feature-matrix 标注；显隐开关接偏好 | [ ] | 标签打开/关闭/刷新/持久化/动态标题；保活行为与登记一致；tabs-model 单测通过 |
-| M3-3 | **DataTable 列设置**：列可见性勾选 + 拖拽排序（`column-setting:{userId}:{routePath}` 持久化 key，与其它端互读格式一致）；10 个列表页接入；重置/回退动画按 React 基准；Popover/拖拽组件按 shadcn 组件规则实现 | [ ] | 列显隐/排序/重置/持久化/跨端 key 兼容；10 页接入 |
-| M3-4 | **命令面板**：`Command` 组件实现；Ctrl+K 打开；菜单树按顶层分组（以 React 端 command-menu 口径为准；注意 Vue/Nuxt 钻取是有意差异，以 React 基准对齐）；中文/拼音前缀搜索（M0 验证）；快捷链接组；主题组（走 design-theme-store 切换，带揭示动画）；懒加载 chunk 与可访问名称对齐 GUI 冒烟 | [ ] | Ctrl+K/搜索/分组/主题切换/快捷链接；GUI 冒烟主题步骤经命令面板可完成 |
-| M3-5 | **路由过渡动画**：用 SvelteKit `onNavigate` + `document.startViewTransition` 实现；复用 `themes/route-transitions.ts` 的 9 预设 / 3 档速度 / 方向反转 / `prefers-reduced-motion` 降级；偏好设置驱动；KeepAlive 刷新重播若适用；不引入第三方动画库 | [ ] | 9 预设与速度生效、方向感知、降级无动画但导航正常；与 React 动画口径一致 |
-| M3-6 | **M3 门禁与文档回写**：全门禁 + CI；`feature-matrix.md` M3 5 行 ✅（累计 28/30）；progress/mechanisms 更新 | [ ] | 5 行标记与统计正确；文档回写 |
+| M3-1 | **偏好设置抽屉**：九项全部落地（主题色含随机换色 + Black / 模式 / 色彩模式正常灰色彩弱 / 动画方向 / 路由动画 9 预设 / 速度 3 档 / 圆角 4 档 / 多标签显隐 / 重置）；落到 shadcn-svelte CSS 变量；持久化与首屏恢复；与路由动画/多标签/列设置联动 | [x] | 2026-12-16 本地自检通过（待阶段三统一验收上线）：`lib/themes/design-theme.ts`、`lib/stores/design-theme-store.svelte.ts`（8 项偏好 + 重置 + `runViewTransition` 揭示）、`lib/components/theme-settings-drawer.svelte`（主题色 11 色板 + 随机换色含极客黑、模式 3、色彩模式 3、方向 4、路由动画 9、速度 3、圆角 4、多标签开关、重置）、`app.css` 色板/圆角/色彩模式 CSS、`app.html` 色弱滤镜；`initDesignTheme` 在根布局启动恢复；`theme-mode-switcher` 改走该 store；`lib/__tests__/design-theme.test.ts` 5 用例 |
+| M3-2 | **多标签页与页面保活**：移植 `tabs-model` 及单测（32 用例口径参考 Vue/React）；tabs store（sessionStorage 持久化 + 标题快照/动态标题）；TagsBar（固定控制台、关闭热区/中键、右键菜单、横向滚动/拖拽/键盘可达视 React 口径）；保活按 M0 结论实现真实保活，或按计划登记已知差异并在 feature-matrix 标注；显隐开关接偏好 | [x] | 2026-12-16 本地自检通过：`lib/tabs-model.ts` + 39 用例（对齐 React 现行完整口径，含 `allowPrefixes`）、`lib/keepalive-pool.ts` + 16 用例；`lib/stores/tabs-store.svelte.ts`（`better-admin-tabs` sessionStorage + `refreshSeq`）；`lib/components/tags-bar.svelte`（固定 `/`、关闭/中键、右键菜单、拖拽排序、横向滚动、Shift+F10）；布局常驻登记/菜单清理/标题快照，语言切换与登出清缓存；`keep-alive-outlet.svelte` + `keep-alive-pane.svelte` 用 `mount()/unmount()` 实例池（keepAlive 菜单精确保活，上限 10，刷新重建）；公告详情动态标题 + parentTitle 写入 meta、面包屑两级兜底 |
+| M3-3 | **DataTable 列设置**：列可见性勾选 + 拖拽排序（`column-setting:{userId}:{routePath}` 持久化 key，与其它端互读格式一致）；10 个列表页接入；重置/回退动画按 React 基准；Popover/拖拽组件按 shadcn 组件规则实现 | [x] | 2026-12-16 本地自检通过：`data-table/column-setting.ts`（v2 `{hidden, order}` + 兼容 v1；9 用例）与 `data-table-view-options.svelte`（勾选至少保留 1 列、原生 HTML5 拖拽排序、重置 200ms FLIP、reduced-motion 跳过）；`data-table-toolbar.svelte` 扩展 `table`/`columnSettingKey`；9 页经工具栏 + 组织页详情卡操作区 + 字典页右栏接入，共 10 个列表页；全默认不落存储；排序偏移基线按挂载默认顺序（不复制 React 纯排序不落盘 quirk，记入 mechanisms §63） |
+| M3-4 | **命令面板**：`Command` 组件实现；Ctrl+K 打开；菜单树按顶层分组（以 React 端 command-menu 口径为准；注意 Vue/Nuxt 钻取是有意差异，以 React 基准对齐）；中文/拼音前缀搜索（M0 验证）；快捷链接组；主题组（走 design-theme-store 切换，带揭示动画）；懒加载 chunk 与可访问名称对齐 GUI 冒烟 | [x] | 2026-12-16 本地自检通过：`features/command/command-model.ts`（按顶层分组拍平 + 祖先链 searchText + 菜单 i18nKey 拼音全拼/首字母 keywords）、`components/command-palette.svelte`（bits-ui `Command.Dialog`、`shouldFilter=false` 自过滤、快捷链接组、主题组走 `designTheme.setThemeMode` 揭示动画、`title/description/aria-label` 本地化）；`app-header.svelte` 搜索按钮改命令面板入口；`tests/e2e/smoke.spec.ts` 五端统一 Ctrl+K + 深色 option 硬断言 |
+| M3-5 | **路由过渡动画**：用 SvelteKit `onNavigate` + `document.startViewTransition` 实现；复用 `themes/route-transitions.ts` 的 9 预设 / 3 档速度 / 方向反转 / `prefers-reduced-motion` 降级；偏好设置驱动；KeepAlive 刷新重播若适用；不引入第三方动画库 | [x] | 2026-12-16 本地自检通过：`lib/route-vt.ts`（`canRouteVt`/`startRouteVt` seq 门控/`applyRouteDirection` 菜单深度/`resetMainScroll`）、`app-root.svelte` `onNavigate` 仅 admin 布局内 pathname 变化播放并等待 `navigation.complete` + `tick()`；`app.css` 9 预设 keyframes + 变量 + `data-route-transition`/`data-route-vt`/`data-rt-speed`/`data-rt-direction` + reduced-motion；保活刷新按 `refreshSeq` 重建并重播动画；主题揭示 CSS 与路由 CSS 互斥 |
+| M3-6 | **M3 门禁与文档回写**：全门禁 + CI；`feature-matrix.md` M3 5 行 ✅（累计 28/30）；progress/mechanisms 更新 | [x] | 2026-12-16：本地七门禁全绿（`lint` 0 error、`check` 0 error 0 warning、`check-locales` 14 文件一致、`check:api-types` 无 diff、`test` 18 文件 144 用例、`build` 通过、`format:check` 通过）；改动组件 `svelte-autofixer` 无 issues；功能矩阵 M3 5 行 + 回归测试行登记 🔧（待阶段三整体上线转 ✅，累计 28 项已实现）；progress/mechanisms §63/指引 §8.4/AGENTS/requirements 已回写 |
 
 ---
 

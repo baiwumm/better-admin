@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { SvelteSet } from 'svelte/reactivity';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { createQuery } from '@tanstack/svelte-query';
@@ -8,15 +9,24 @@
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import AppHeader from '#lib/components/app-header.svelte';
 	import AppSidebar from '#lib/components/app-sidebar.svelte';
+	import KeepAliveOutlet from '#lib/components/keep-alive-outlet.svelte';
+	import TagsBar from '#lib/components/tags-bar.svelte';
 	import { useMenus } from '#lib/hooks/use-menus.js';
 	import { MENUS_QUERY_KEY } from '#lib/menu-fetch.js';
 	import { queryClient } from '#lib/query-client.js';
 	import { t } from '#lib/i18n/index.js';
-	import { collectMenuPaths } from '#lib/menu-utils.js';
-	import { isLoginRequiredPath } from '#lib/route-access.js';
+	import { collectMenuPaths, flattenLeafMenus } from '#lib/menu-utils.js';
+	import { getMenuLabel } from '#lib/menu-i18n.js';
+	import {
+		LOGIN_REQUIRED_PATHS,
+		LOGIN_REQUIRED_PREFIXES,
+		isLoginRequiredPath
+	} from '#lib/route-access.js';
 	import { fetchApi } from '#lib/api-client.js';
 	import { AUTH_ME_QUERY_KEY, authStore } from '#lib/stores/auth-store.svelte.js';
-	import type { AuthUser } from '#lib/api-types.js';
+	import { designTheme } from '#lib/stores/design-theme-store.svelte.js';
+	import { tabsStore } from '#lib/stores/tabs-store.svelte.js';
+	import type { AuthUser, MenuNode } from '#lib/api-types.js';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -78,9 +88,41 @@
 
 	$effect(() => {
 		if (forbidden) {
+			// 标签登记子效果可能已记录当前无权路径，先撤销再替换跳转 403
+			tabsStore.closePath(pathname, pathname);
 			void goto('/403', { replace: true });
 		}
 	});
+
+	// 路由进入即登记到多标签页（pathname 为键；固定控制台由 store 保证存在）
+	$effect(() => {
+		tabsStore.openPath(pathname, pathname);
+	});
+
+	// 菜单就绪后按权限清理失效标签，并把全部菜单叶子标题快照写入 tabs meta
+	const liveMetaEntries = $derived.by(() => {
+		const tree: MenuNode[] = menuTree ?? [];
+		const entries: Record<string, { title: string; icon: string }> = {};
+
+		for (const node of flattenLeafMenus(tree)) {
+			if (!node.to) continue;
+			entries[node.to] = { title: getMenuLabel(node, t), icon: node.icon };
+		}
+
+		return entries;
+	});
+
+	$effect(() => {
+		if (!menuTree) return;
+
+		tabsStore.pruneTabs(
+			new SvelteSet([...collectMenuPaths(menuTree), ...LOGIN_REQUIRED_PATHS]),
+			LOGIN_REQUIRED_PREFIXES
+		);
+		tabsStore.syncMeta(liveMetaEntries);
+	});
+
+	const showTabs = $derived(designTheme.showTabs);
 
 	const FULL_WIDTH_ROUTES = [
 		'/org/chart',
@@ -100,8 +142,11 @@
 	<AppSidebar />
 	<Sidebar.Inset class="min-h-0 overflow-hidden">
 		<AppHeader />
+		{#if showTabs}
+			<TagsBar menuTree={menuTree ?? []} {pathname} />
+		{/if}
 		<div
-			class="min-h-0 flex-1 overflow-y-auto {isFullWidthPage ? '' : 'p-4 md:p-6'}"
+			class="route-vt-main min-h-0 flex-1 overflow-y-auto {isFullWidthPage ? '' : 'p-4 md:p-6'}"
 			data-vt-name="main-content"
 		>
 			{#if showOverlay}
@@ -132,7 +177,9 @@
 					</div>
 				{/if}
 			{:else}
-				{@render children()}
+				<KeepAliveOutlet {pathname} menuTree={menuTree ?? []}>
+					{@render children()}
+				</KeepAliveOutlet>
 			{/if}
 		</div>
 	</Sidebar.Inset>
