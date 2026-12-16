@@ -2,6 +2,15 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### Svelte 端 M2：组织中心 8 项 + 公告 / 站内信 / Dashboard 自检通过（2026-12-16）
+
+- **做了什么（分支 `feat/svelte-frontend`，M2 10/10）**：组织中心 8 项——组织管理（`dept-tree*` 递归树 + 原生 HTML5 DnD 同级拖拽 + 键盘步进重排 + `dept-form-dialog` 负责人滚动加载 + `depts-page` 左树右表 / 搜索 / 筛选 / 分页 / 三态）、岗位管理（CRUD + 组织树筛选 + `post-members-drawer` 分页成员抽屉）、人员通讯录（组织树 + 关键词 + 在职状态 + 服务端分页、`?deptId=` URL 双向同步、主岗 / 部门路径）、公告管理（`rich-text-editor.svelte` Tiptap v3 + `notice-scope-selector` 三粒度多选 + `notice-form-dialog` 定时发布 / 编辑回填 + `notice-detail-drawer` 已读未读名单分页加载更多 / 一键催办 + `notices-page` 头像叠放 / 已读率 / 操作可见性）、我的公告（双栏 `my-notices-page`、`?noticeId=` 同步、自动选中首条、已读失效联动、`notice-detail-page` 独立详情路由）、站内信通知（`notice-bell.svelte` 铃铛 + 未读 Badge `99+` + 未读 / 全部 Tabs + 全部已读 + 跳转，60s 轮询）、架构图谱（`@xyflow/svelte` 2.1.0 + `org-chart-layout.ts` 手写紧凑树布局 + 平移 / 缩放 / Fit View / 折叠展开 + 语义 token 暗色）、通讯录 Excel 导出（`write-excel-file/browser` 动态 import + 串行分页 + 上限 10000 + 品牌表头 / 斑马纹 / 状态高亮 / 冻结首行 + EXPORT 位门控）；Dashboard 概览（`GET /stats/overview` 单 query `staleTime 60s`、NumberFlow 4.0.2 KPI 卡 + 内联 sparkline + 环比 badge、Unovis 登录趋势面积图 + 角色占比环形图 + Crosshair/Tooltip、欢迎横幅、7/30 日 Tabs 本地截取、最近动态 / 最新公告 `viewAll` 菜单过滤、骨架 / 错误重试 / stagger 入场 / reduced-motion）。
+- **依赖评审（AGENTS §15 / §18.10）**：M2 新增 `@tiptap/core` / `@tiptap/starter-kit` / `@tiptap/pm` 3.34.0（框架无关核心 + 原生 Svelte 5 组件包装）、`dompurify` 3.5.0、`@xyflow/svelte` 2.1.0、`write-excel-file` 4.1.1、`@unovis/svelte` / `@unovis/ts` 1.8.1、`@number-flow/svelte` 0.4.2（全部精确锁版），dev 新增 `jsdom` 30.0.1；理由 / 替代方案 / 跨端一致性影响写入 `requirements.md` §7.3、`shadcn-svelte-guide.md` §6 / §8.3 与 `mechanisms.md` §62。
+- **测试补齐**：新增纯逻辑回归 `notice-datetime`（6 用例含负时区）、`read-stats-paging`、`sanitize`（jsdom）、`dept-tree-utils`、`org-chart-layout`；Vitest 由 9 文件 / 48 用例增至 **14 文件 / 76 用例**。
+- **验证（2026-12-16）**：`apps/svelte` 七门禁全绿——`lint` 0 error、`check` 0 error 0 warning、`check-locales` 14 文件一致、`check:api-types` 无 diff、`test` 14 文件 76 用例、`build` 通过、`format:check` 通过；`svelte-autofixer` 覆盖 36 个改动 / 新增 `.svelte` 文件 issues 0（仅 `$effect` 状态写入的常规建议，均为弹窗重置 / 编辑回填 / Tiptap 生命周期 / 分页拉取）。
+- **文档与状态**：`feature-matrix.md` M2 9 行 + 前端纯逻辑回归测试共 10 行置 🔧（累计 24 行 🔧，统计仍 0/30）；`svelte-dev-plan.md` M2 10/10 勾选与证据、阶段三（下）10/21；`shadcn-svelte-guide.md` §6 / §8.3 / v0.8；`mechanisms.md` §62；`requirements.md` §7.3 / 修订记录；`AGENTS.md` §19 同步。
+- **未做 / 待后续**：M3（偏好九项 / 多标签保活 / 列设置 / 命令面板 / 路由过渡）与 M4 未开始；公告详情页动态标题 / tabs meta 待 M3-2 tabs store 接入；`directory-page` 列设置键待 M3-3；M3 拖拽排序组件选型待定（组织树已用原生 HTML5 DnD）。
+
 ### Svelte 端阶段三（上）验收修复完成；交付口径改为一次验收 / 合入 / 上线（2026-12-16）
 
 - **背景**：对 M0 + M1 实现做验收发现 4 个阻塞项（M1 代码未提交 / 未推送、CI 未验证 Svelte、外链菜单点击抛错、用户列表三列排序失效、错误页未登录直出）及若干与 React 基准的对齐差异；用户 2026-12-16 明确指示按验收报告修复，并把口径改为：**阶段三（上）+（下）在同一分支 `feat/svelte-frontend` 全部做完、验收没问题后再一次部署合入**，不提前上线；并暂不开始阶段三（下）M2–M4、等用户指令。

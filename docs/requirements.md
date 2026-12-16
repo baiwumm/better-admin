@@ -567,6 +567,7 @@ Vue / Nuxt 表单统一 **UForm + Zod**（Nuxt UI 表单容器 + zod schema 校�
 - 硬性规则与操作指引见 `AGENTS.md` §21 与 [`nuxt-ui-guide.md`](nuxt-ui-guide.md)。
 - Svelte 以 **shadcn-svelte 为唯一组件库**（M0 已落地，M1 已实现并通过本地自检与验收修复）：组件以源码拷入仓库（`src/lib/components/ui/`，导入别名 `#lib`），运行形态为 SvelteKit SPA 模式（`ssr = false` + `adapter-static` fallback `200.html`）；硬性规则与操作指引见 `AGENTS.md` §22 与 [`shadcn-svelte-guide.md`](shadcn-svelte-guide.md)。
 - Svelte 表单与暗色（M0 定稿）：表单校验用 **Zod 4 + shadcn-svelte `Field`**（`data-invalid` / `aria-invalid` / `Field.Error` 校验态）——`sveltekit-superforms` 面向 SvelteKit form actions 与服务端校验，纯 SPA 无服务端承载点，不引入；暗色切换器定稿 **`mode-watcher` 1.1.0**（system / light / dark 三态，`.dark` 类）。服务端状态 `@tanstack/svelte-query` 5.90.2，表格 `@tanstack/svelte-table` 9.3.2。
+- Svelte M2 配套依赖评审（2026-12-16，AGENTS §15 / §18.10）：公告富文本选 **Tiptap v3**（`@tiptap/core` + `@tiptap/starter-kit` + `@tiptap/pm` 3.34.0，框架无关核心 + 原生 Svelte 5 编辑器组件包装，无官方 Svelte 绑定；Vue 端同源 Tiptap）+ **DOMPurify 3.5.0** 做渲染前消毒（对齐 React / Vue `sanitizeNoticeHtml` 白名单）；架构图谱选 **`@xyflow/svelte` 2.1.0**（对齐 Vue 端 `@vue-flow/core` 的节点 / 平移 / 缩放能力；树布局 `org-chart-layout.ts` 自实现，不引 d3-hierarchy）；通讯录 Excel 导出用 **`write-excel-file` 4.1.1**（与 React / Vue 同库，浏览器入口动态 import）；Dashboard 图表用 **`@unovis/svelte` + `@unovis/ts` 1.8.1**（与 Vue 端同引擎同版本），KPI 数字滚动用 **`@number-flow/svelte` 0.4.2**（与 React 端 `@number-flow/react` 等价）；测试环境新增 dev 依赖 **`jsdom` 30.0.1** 承载 DOMPurify 消毒回归。均精确锁版本，记录见 `shadcn-svelte-guide.md` §6 / §8.3 与 `mechanisms.md` §62。
 
 ---
 
@@ -1023,7 +1024,7 @@ Better Admin 不仅是一个 Admin 模板，也不是对某个开源模板的简
 - Next.js / Nuxt 全栈开发
 - NestJS 后端开发
 - Java / Spring Boot 后端开发（阶段二已交付）
-- Svelte / SvelteKit 前端开发（阶段三推进中：M0 + M1 已实现并完成验收修复，M2–M4 未开始）
+- Svelte / SvelteKit 前端开发（阶段三推进中：M0 + M1 已实现并完成验收修复，M2 已实现并通过本地门禁与文档回写，M3–M4 未开始）
 - Hero UI Design（项目级 Design Tokens 以其为参考基准）
 - PostgreSQL
 - TypeScript
@@ -1045,3 +1046,4 @@ Better Admin 不仅是一个 Admin 模板，也不是对某个开源模板的简
 | 2026-12-15 | 阶段二 Java 后端交付（B0–B5，分支 `feat/java-backend`）：§4.6 现状改为已交付（契约测试 77/77 操作全绿、与 Nest 令牌 / 密码互认）；§2 / §9 / §10 / §12.2 / §14.3 / §15 / §16 / §17 的「Java 规划中」表述同步为已交付；Phase 9（Svelte）仍规划中未开始 |
 | 2026-12-15 | 阶段二已验收合入 `main@cf709793`；阶段三 Svelte 按用户要求拆为 M0 + M1 首次验收 / 合入 / 上线，线上验证后再做 M2–M4 并第二次合入上线。Svelte 仍未开始实现 |
 | 2026-12-16 | 阶段三（上）M0 + M1 完成实现、本地自检与验收修复；按用户 2026-12-16 口径改为一次交付：阶段三（上）+（下）在同一分支 `feat/svelte-frontend` 全部完成（M0–M4）后一次验收、一次合入 `main`、一次部署上线；§2 / §4.7 / §7.3 / §10 / §13 / §14.1 / §15 / §16 / §17 的 Svelte 现状同步 |
+| 2026-12-16 | 阶段三（下）M2（组织中心 8 项 + Dashboard + 公告富文本 / 架构图 / Excel 导出选型）完成实现并通过本地七门禁：§7.3 追加 Svelte M2 配套依赖评审记录（Tiptap v3 + DOMPurify、`@xyflow/svelte`、`write-excel-file`、`@unovis/svelte`、`@number-flow/svelte`、`jsdom`）；§17 现状同步为 M2 已完成、M3–M4 未开始 |

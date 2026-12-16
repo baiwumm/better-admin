@@ -49,11 +49,20 @@
 	},
 	"dependencies": {
 		"@lucide/svelte": "1.91.0",
+		"@number-flow/svelte": "0.4.2",
 		"@tanstack/svelte-query": "5.90.2",
 		"@tanstack/svelte-table": "9.3.2",
+		"@tiptap/core": "3.34.0",
+		"@tiptap/pm": "3.34.0",
+		"@tiptap/starter-kit": "3.34.0",
+		"@unovis/svelte": "1.8.1",
+		"@unovis/ts": "1.8.1",
+		"@xyflow/svelte": "2.1.0",
+		"dompurify": "3.5.0",
 		"i18next": "27.2.12",
 		"mode-watcher": "1.1.0",
 		"svelte-sonner": "1.2.3",
+		"write-excel-file": "4.1.1",
 		"zod": "4.6.7"
 	},
 	"devDependencies": {
@@ -71,6 +80,7 @@
 		"eslint-config-prettier": "10.2.0",
 		"eslint-plugin-svelte": "3.24.1",
 		"globals": "17.15.0",
+		"jsdom": "30.0.1",
 		"openapi-typescript": "7.13.0",
 		"prettier": "3.10.3",
 		"prettier-plugin-svelte": "4.2.0",

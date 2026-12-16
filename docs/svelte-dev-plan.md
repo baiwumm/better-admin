@@ -1,6 +1,6 @@
 # Svelte 前端开发执行文档（阶段 C · Phase 9）
 
-> **状态（2026-12-16）**：阶段一、二均已完成验收并合入 `main`；**阶段三（按 2026-12-16 用户口径改为一次交付）：阶段三（上，M0 + M1）已完成实现、本地自检与验收修复（M0 11/11，M1-1～M1-12 完成；M1-13 改为阶段三全部完成后统一验收、首次合入与上线），阶段三（下，M2–M4）未开始、待用户指令；上下半阶段在同一分支 `feat/svelte-frontend` 全部完成后一次验收、一次合入 `main`、一次部署上线**。Svelte 部署未执行。
+> **状态（2026-12-16）**：阶段一、二均已完成验收并合入 `main`；**阶段三（按 2026-12-16 用户口径改为一次交付）：阶段三（上，M0 + M1）已完成实现、本地自检与验收修复（M0 11/11，M1-1～M1-12 完成；M1-13 改为阶段三全部完成后统一验收、首次合入与上线）；阶段三（下）M2 已完成实现、本地六门禁与文档回写（10/10），M3–M4 未开始；上下半阶段在同一分支 `feat/svelte-frontend` 全部完成后一次验收、一次合入 `main`、一次部署上线**。Svelte 部署未执行。
 > **当前分支**：`feat/svelte-frontend`（2026-12-15 从 `main@cf709793` 切出），阶段三（上）+（下）全阶段共用；原计划的 `feat/svelte-m2-m4` 不再新建。
 > **规则真源**：`AGENTS.md` §7 / §13 / §15 / §16 / §17 / §18 / §22；`docs/plan-java-svelte.md` §6 / §7 / §10；`docs/shadcn-svelte-guide.md`；`docs/feature-matrix.md`。与规则文档冲突时以规则文档为准。
 > **用途**：细化阶段 C（M0–M4）的任务清单与验证证据；阶段完成情况、分支与合入安排以 [`plan-java-svelte.md`](plan-java-svelte.md) §3.1 / §3.2 为准，功能完成状态以 [`feature-matrix.md`](feature-matrix.md) 为准。**每个任务完成后同步勾选并填证据**；每次只按本阶段范围验收，线上收尾在合入后记录。
@@ -71,7 +71,7 @@ cd /e/personal-project/better-admin
 | 阶段三（上）：M0 + M1（合并交付） | 功能自检、共用门禁与 Svelte GUI 冒烟通过；验收报告问题修复完成；首发文档与部署配置完成（已达成，2026-12-16） | 随阶段三（下）完成后统一首次部署 `svelte.better-admin.cc`（不再单独上线） | 同分支继续 M2–M4（待用户指令），不单独合入 / 上线 |
 | 阶段三（下）：M2–M4（合并交付） | 阶段三（上）+（下）全部功能自检与共用门禁通过；CI 五个前端 GUI 冒烟通过（含 Svelte M3 命令面板）；贯穿测试与最终功能矩阵核对完成（默认演示场 ⬜，其余 29 项完成）；收尾文档完成；用户验收并明确授权合入 | 一次部署 `svelte.better-admin.cc`；深链刷新、登录 / 演示登录 / 会话恢复 / 登出、主题切换与线上只读冒烟通过；复跑五个前端线上只读冒烟；功能矩阵累计 14 行（M0+M1）及 M2–M4 行转 ✅；记录部署与验证证据 | 全计划完成后按 AGENTS §13 归档过程文档 |
 
-**当前完成情况**：阶段三（上）M0 + M1 已完成实现、本地自检与验收修复（2026-12-16）；阶段三（下）M2–M4 未开始、待用户指令。按 2026-12-16 口径，阶段三（上）+（下）全部完成后一次验收、一次合入、一次上线；Svelte 验收、合入、上线均未开始。
+**当前完成情况**：阶段三（上）M0 + M1 已完成实现、本地自检与验收修复（2026-12-16）；阶段三（下）M2 已完成实现、本地门禁与文档回写（2026-12-16，10/10），M3–M4 未开始。按 2026-12-16 口径，阶段三（上）+（下）全部完成后一次验收、一次合入、一次上线；Svelte 验收、合入、上线均未开始。
 
 ---
 
@@ -82,7 +82,7 @@ cd /e/personal-project/better-admin
 | 阶段一 | A0–A3 契约基建 | ✅ 全部完成 | 已验收并合入 `main@b1687468`（2026-12-13），部署与线上冒烟完成 |
 | 阶段二 | B0–B5 Java 后端及验收补修 | ✅ 全部完成 | 已验收并合入 `main@cf709793`（2026-12-15）；Java 不部署 |
 | 阶段三（上） | M0 + M1 | ✅ 实现、自检与验收修复完成（2026-12-16；M1-1～M1-12 完成，M1-13 随阶段三统一次验收 / 上线） | 不单独验收 / 合入 / 上线；与阶段三（下）合并交付 |
-| 阶段三（下） | M2–M4 | ❌ 未开始，0/21 任务完成（待用户指令，同分支） | 与阶段三（上）一起一次验收 / 合入 / 上线 |
+| 阶段三（下） | M2–M4 | 🔧 M2 完成（10/10）；M3–M4 未开始（0/11） | 与阶段三（上）一起一次验收 / 合入 / 上线 |
 
 下表追踪 Svelte 的具体任务；交付阶段安排见主计划 §3.1。
 
@@ -90,14 +90,14 @@ cd /e/personal-project/better-admin
 | --- | --- | --- | --- | --- |
 | **M0** | 工程基建与骨架 + 13 项技术验证 | 11 | 11 | ✅ 自检通过并完成验收修复（2026-12-16；功能矩阵 5 行 🔧 待阶段三首次上线转 ✅） |
 | **M1** | 认证、我的账户、六个核心管理模块 + GUI 冒烟 + 首次上线（并入阶段三统一次上线） | 13 | 12 | 🔧 M1-1～M1-12 已实现、自检并完成验收修复（2026-12-16）；M1-13 待阶段三全部完成后统一验收、合入与首次上线 |
-| **M2** | 组织中心 8 项 + Dashboard | 10 | 0 | ⬜ 未开始 |
-| **M3** | 偏好设置、多标签、列设置、命令面板、路由过渡 | 6 | 0 | ⬜ 未开始 |
+| **M2** | 组织中心 8 项 + Dashboard | 10 | 10 | 🔧 已实现并通过本地六门禁（2026-12-16，10/10；功能矩阵 9 行 🔧 待阶段三整体上线转 ✅） |
+| **M3** | 偏好设置、多标签、列设置、命令面板、路由过渡、门禁回写 | 6 | 0 | ⬜ 未开始 |
 | **M4** | Playground（可选）、文档收尾、第二次上线与最终验收 | 5 | 0 | ⬜ 未开始 |
-| **合计** | | **45** | **23** | |
+| **合计** | | **45** | **33** | |
 | **贯穿** | 前端纯逻辑回归测试 / 文档与进度同步 / 依赖评审（持续） | — | — | 持续 |
 
 > Svelte 功能矩阵目标：M0 完成 5 项 → M1 后 14 项 → M2 后 23 项 → M3 后 28 项 → M4 后终态除演示场（允许 ⬜）外全部 ✅（`docs/feature-matrix.md` 口径）。
-> 当前里程碑：**阶段三（上）M0 + M1 已实现、自检并通过验收修复（2026-12-16）**，下一步待用户指令进入阶段三（下）M2–M4（同分支）；M1-13 改为阶段三全部完成后统一验收、首次合入与上线。M0 对保活、命令面板、路由过渡等只做了验证与结论，完整功能仍在 M3 实现，不提前标为已完成。
+> 当前里程碑：**阶段三（下）M2 已完成（2026-12-16，10/10，本地七门禁全绿）**，下一步 M3（偏好 / 多标签 / 列设置 / 命令面板 / 路由过渡）；M1-13 改为阶段三全部完成后统一验收、首次合入与上线；M2 功能行在 `feature-matrix.md` 登记 🔧（已实现待上线）。M0 对保活、命令面板、路由过渡等只做了验证与结论，完整功能仍在 M3 实现，不提前标为已完成。
 
 ---
 
@@ -165,20 +165,20 @@ M1-11 的主题步骤通过 M0 已有的主题入口完成深色硬断言，并�
 
 ## 4. M2 — 组织中心 8 项 + Dashboard（10 项任务）
 
-**里程碑验收**：功能矩阵 Svelte 列累计 23 行 ✅；全门禁与 CI 绿；组织中心与 Dashboard 逐页对照 React 基准（含 M2 选型评审记录）。
+**里程碑验收**：功能矩阵 Svelte 列 M2 9 行登记 🔧（累计 23 项已实现，待阶段三整体上线转 ✅）；全门禁与 CI 绿；组织中心与 Dashboard 逐页对照 React 基准（含 M2 选型评审记录）。
 
 | 编号 | 任务 | 状态 | 验收 / 证据 |
 | --- | --- | --- | --- |
-| M2-1 | **组织管理**：左树右表（`/org/depts` 树 + 列表）、CRUD、拖拽排序（`PATCH /org/depts/sort`）、负责人选择、搜索/筛选/分页、全宽/空态/三态对齐 React | [ ] | 树/表/排序/表单/错误码对齐；组织树交互按 shadcn 组件或项目级组件实现 |
-| M2-2 | **岗位管理**：CRUD（所属组织/分类/职级/状态）、组织树筛选、在职成员穿透抽屉（`GET /org/posts/{id}/members` 分页） | [ ] | 列表/筛选/成员抽屉对齐；错误映射一致 |
-| M2-3 | **人员通讯录**：组织树筛选 + 关键词 + 在职状态筛选 + 服务端分页；`?deptId=` URL Query 双向同步；主岗/部门路径展示；三态 | [ ] | URL 双向同步、筛选/分页/字段对齐 |
-| M2-4 | **公告管理**：富文本编辑（Svelte 选型先评审并记录：优先框架无关实现或官方 Svelte 集成；不使用替代 UI 组件库）、范围选择三粒度（部门/岗位/人员）、定时发布、撤回、详情抽屉、已读人员头像堆叠列、已读/未读名单（分页/加载更多）、一键催办、错误码映射 | [ ] | 完整业务闭环对齐 React；选型记录在 `mechanisms.md`/`requirements.md` 或 progress |
-| M2-5 | **我的公告**：左列表右详情（`?noticeId=` 驱动选中）、阅读状态筛选 + 标题搜索 + 分页、置顶标签、发布人 UserInfo、进入详情记已读、动态标题/tab 标题规则对齐 React | [ ] | URL 驱动选中、筛选/搜索/分页/已读与 React 一致 |
-| M2-6 | **站内信通知**：Header 铃铛 + 未读数（60s 轮询）、未读/全部筛选、类型图标/未读点、标记已读/全部已读、链接跳转 `/org/notices/:id`（登录可达的消费路由，不走菜单权限） | [ ] | 铃铛/未读数/筛选/已读/跳转全链路；轮询按 React 口径 |
-| M2-7 | **架构图谱**：只读组织架构可视化（平移/缩放/Fit View/折叠展开），复用组织树接口；实现方式先选型（可自定义 SVG/Canvas 或评审后引入轻量库）；样式跟随主题语义 token | [ ] | 平移/缩放/Fit/折叠/节点展示对齐 React；暗色适配 |
-| M2-8 | **通讯录 Excel 导出**：`write-excel-file` 动态加载（或评审等价方案）、串行分页批量、`total` 超限拦截（上限 10000）、企业级样式（品牌色表头/斑马纹/状态高亮/冻结首行）、`EXPORT` 权限位门控与 loading | [ ] | 导出文件内容/列/样式/上限/门控对齐 React（可在浏览器手工验证） |
-| M2-9 | **Dashboard 概览**：`GET /stats/overview` 取数；KPI 卡（数字滚动可用 `@number-flow/svelte` 或等价、sparkline、环比 badge）；登录趋势面积图 + 角色占比环形图（`@unovis/svelte`，口径对齐 Vue 端；主色分类色、Tooltip、7/30 日 Tabs 本地 slice、最近动态/公告、骨架/错误重试/入场动画/reduced-motion）；数据口径与契约 v1.12.0 一致 | [ ] | 页面 7/30 Tabs、图表、KPI、最近动态/公告与 React/Vue 信息口径一致；无多余请求 |
-| M2-10 | **M2 门禁与文档回写**：全门禁 + CI；`feature-matrix.md` M2 9 行 ✅（累计 23/30）；progress/mechanisms/shared logic tests 更新 | [ ] | 9 行标记与统计正确；CI 绿；文档回写 |
+| M2-1 | **组织管理**：左树右表（`/org/depts` 树 + 列表）、CRUD、拖拽排序（`PATCH /org/depts/sort`）、负责人选择、搜索/筛选/分页、全宽/空态/三态对齐 React | [x] | 2026-12-16 本地自检通过（待阶段三统一验收上线）：`features/org/dept-tree*.svelte`（递归树 + 原生 HTML5 DnD 同级拖拽 + 键盘步进重排 + 停用置灰）、`dept-form-dialog.svelte`（负责人滚动加载 / 父子防环 / 校验）、`depts-page.svelte`（左树右表 / 搜索 / 筛选 / 分页 / 三态 / `DEPT_*` 错误映射）；`dept-tree-utils.test.ts` 8 用例通过 |
+| M2-2 | **岗位管理**：CRUD（所属组织/分类/职级/状态）、组织树筛选、在职成员穿透抽屉（`GET /org/posts/{id}/members` 分页） | [x] | 2026-12-16 本地自检通过：`features/org/post*.svelte`（CRUD、类别三选一、职级、组织树筛选、`DeptTreeSelect`、`post-members-drawer.svelte` 分页成员抽屉、`POST_*` 错误映射） |
+| M2-3 | **人员通讯录**：组织树筛选 + 关键词 + 在职状态筛选 + 服务端分页；`?deptId=` URL Query 双向同步；主岗/部门路径展示；三态 | [x] | 2026-12-16 本地自检通过：`directory-page.svelte`（组织树 + 关键词 + 在职状态 + 服务端分页；`SvelteURLSearchParams` 回写 `?deptId=`；主岗 / 部门路径；三态）；导出按钮按 EXPORT 位门控（导出实现见 M2-8） |
+| M2-4 | **公告管理**：富文本编辑（Svelte 选型先评审并记录：优先框架无关实现或官方 Svelte 集成；不使用替代 UI 组件库）、范围选择三粒度（部门/岗位/人员）、定时发布、撤回、详情抽屉、已读人员头像堆叠列、已读/未读名单（分页/加载更多）、一键催办、错误码映射 | [x] | 2026-12-16 本地自检通过：选型 Tiptap v3（`@tiptap/core` / `starter-kit` / `pm` 3.34.0）+ DOMPurify 3.5.0，记录见 §7 / 指引 §6 / `requirements.md` §7.3；`rich-text-editor.svelte`、`notice-scope-selector.svelte` + `scope-picker.svelte`（Tabs 三粒度多选 / 停用禁选 / 分页加载更多）、`notice-form-dialog.svelte`（zod 校验 / 定时发布 / 编辑回填）、`notice-detail-drawer.svelte`（已读未读名单分页加载更多 / 一键催办 / 消毒后 `{@html}`）、`notices-page.svelte`（已读人员头像叠放 ≤3 + `+N`、已读率、操作可见性）；`NOTICE_*` 错误映射；`sanitize.test.ts` / `read-stats-paging.test.ts` / `notice-datetime.test.ts` 通过 |
+| M2-5 | **我的公告**：左列表右详情（`?noticeId=` 驱动选中）、阅读状态筛选 + 标题搜索 + 分页、置顶标签、发布人 UserInfo、进入详情记已读、动态标题/tab 标题规则对齐 React | [x] | 2026-12-16 本地自检通过：`my-notices-page.svelte`（双栏 / `?noticeId=` URL 双向同步 / 自动选中首条 / 已读后失效 `['my-notices']` 与 `['notifications']` / prev-next / 分页）；`notice-detail-page.svelte`（独立详情路由 `/org/notices/:id`）；**动态标题 / tabs meta 同步待 M3-2 tabs store 完成后接入**（当前页面标题随路由静态键） |
+| M2-6 | **站内信通知**：Header 铃铛 + 未读数（60s 轮询）、未读/全部筛选、类型图标/未读点、标记已读/全部已读、链接跳转 `/org/notices/:id`（登录可达的消费路由，不走菜单权限） | [x] | 2026-12-16 本地自检通过：`notice-bell.svelte`（铃铛 + 未读 Badge `99+` + Sheet 抽屉；未读 / 全部 Tabs、骨架屏、空态、条目点击标记已读并按 link 跳转、全部已读、查看我的公告；60s 轮询对齐 React 口径）；已接入 `app-header.svelte` 搜索与全屏之间 |
+| M2-7 | **架构图谱**：只读组织架构可视化（平移/缩放/Fit View/折叠展开），复用组织树接口；实现方式先选型（可自定义 SVG/Canvas 或评审后引入轻量库）；样式跟随主题语义 token | [x] | 2026-12-16 本地自检通过：选型 `@xyflow/svelte@2.1.0`（记录见 §7 / 指引 §6）；`org-chart*.svelte`（手写紧凑树布局 `org-chart-layout.ts`、平移 / 缩放 / Fit View / 折叠展开、自定义节点卡片、语义 token 适配暗色）；`org-chart-layout.test.ts` 6 用例通过 |
+| M2-8 | **通讯录 Excel 导出**：`write-excel-file` 动态加载（或评审等价方案）、串行分页批量、`total` 超限拦截（上限 10000）、企业级样式（品牌色表头/斑马纹/状态高亮/冻结首行）、`EXPORT` 权限位门控与 loading | [x] | 2026-12-16 本地自检通过：`directory-export.ts`（动态 `import('write-excel-file/browser')` 4.1.1、串行分页、上限 10000 拦截、品牌色表头 / 斑马纹 / 状态高亮 / 冻结首行、`toFile`）；`directory-page.svelte` 按 EXPORT 位门控与 loading；导出内容 / 样式待浏览器手工核对 |
+| M2-9 | **Dashboard 概览**：`GET /stats/overview` 取数；KPI 卡（数字滚动可用 `@number-flow/svelte` 或等价、sparkline、环比 badge）；登录趋势面积图 + 角色占比环形图（`@unovis/svelte`，口径对齐 Vue 端；主色分类色、Tooltip、7/30 日 Tabs 本地 slice、最近动态/公告、骨架/错误重试/入场动画/reduced-motion）；数据口径与契约 v1.12.0 一致 | [x] | 2026-12-16 本地自检通过：`features/dashboard/*`（单 query `staleTime 60s`；`kpi-card.svelte` NumberFlow 4.0.2 + 内联 sparkline + 语义 badge；`login-trend-chart.svelte` Unovis 面积图 + 双轴 + Crosshair/Tooltip；`role-distribution-chart.svelte` Unovis 环形图 + `oklch(from var(--primary) ...)` 分类色轮转 + 图例；`welcome-banner.svelte` 欢迎横幅；7/30 Tabs 本地截取；最近动态 / 最新公告 `viewAll` 按可见菜单过滤；骨架 / 错误重试 / stagger 入场 / reduced-motion）；`sparkline.ts` 纯逻辑 |
+| M2-10 | **M2 门禁与文档回写**：全门禁 + CI；`feature-matrix.md` M2 9 行登记 🔧（累计 23 项已实现，上线后转 ✅）；progress/mechanisms/shared logic tests 更新 | [x] | 2026-12-16：本地七门禁全绿——`lint` 0 error、`check` 0 error 0 warning、`check-locales` 14 文件一致、`check:api-types` 无 diff、`test` 14 文件 / 76 用例、`build` 通过、`format:check` 通过；`svelte-autofixer` 覆盖 36 个改动 / 新增 `.svelte` 文件 issues 0；`feature-matrix.md` 9 行置 🔧、`progress.md` 置顶条目、`mechanisms.md` §62、`shadcn-svelte-guide.md` §6 / §8.3、`requirements.md` §7.3、`AGENTS.md` §19 已回写；CI 随分支推送确认 |
 
 ---
 
@@ -221,8 +221,8 @@ M1-11 的主题步骤通过 M0 已有的主题入口完成深色硬断言，并�
 | DNSPod CNAME | 阶段三全部完成后上线前；M4 复核 | 为 `svelte` 添加 CNAME 指向 EdgeOne 提供的接入值 | ❗ 待操作 |
 | `svelte-release` 分支 | 阶段三最终部署前 | 初始化该分支后关联 EdgeOne；生产代码由 `deploy-svelte.yml` 在阶段三合入 `main` 后更新。后续阶段继续复用该分支，不能直接提交业务代码 | ❗ 待操作（配置在 M0-10 准备） |
 | Playground 三依赖 | M4-1 | 无 Svelte 版，沿用计划默认标 ⬜；用户另有指示时再评估补包 | 已定默认方案，尚未执行 |
-| M2 选型（公告富文本 / 架构图 / Excel 导出） | M2 开始前 | 优先框架无关/可评审实现（如 Tiptap 需确认 Svelte 集成、架构图自定义 SVG/Canvas 或评审库、`write-excel-file` 直接使用需确认浏览器 API）；选型结论记录评审 | ⏳ M2 决策 |
-| 表单库/暗色切换器 | M0-3 | 候选 `sveltekit-superforms` / `mode-watcher`（版本已确认可用）；M0 实测定稿并登记 `requirements.md` §7.3 | ⏳ M0 内定 |
+| M2 选型（公告富文本 / 架构图 / Excel 导出） | M2 开始前 | 优先框架无关/可评审实现（如 Tiptap 需确认 Svelte 集成、架构图自定义 SVG/Canvas 或评审库、`write-excel-file` 直接使用需确认浏览器 API）；选型结论记录评审 | ✅ 已定：Tiptap v3（`@tiptap/core` / `starter-kit` / `pm` 3.34.0）+ DOMPurify 3.5.0；架构图 `@xyflow/svelte@2.1.0`；导出 `write-excel-file@4.1.1`（浏览器动态 import）；Dashboard `@unovis/svelte` / `@unovis/ts` 1.8.1 + `@number-flow/svelte@0.4.2`；测试环境 `jsdom@30.0.1`；记录见 `requirements.md` §7.3 / 指引 §6 |
+| 表单库/暗色切换器 | M0-3 | 候选 `sveltekit-superforms` / `mode-watcher`（版本已确认可用）；M0 实测定稿并登记 `requirements.md` §7.3 | ✅ 已定：Zod 4 + `Field`（不引 superforms）；`mode-watcher@1.1.0` |
 
 ---
 

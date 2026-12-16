@@ -8,6 +8,7 @@
 	import { Separator } from '#lib/components/ui/separator/index.js';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
 	import LanguageSwitcher from '#lib/components/language-switcher.svelte';
+	import NoticeBell from '#lib/components/notice-bell.svelte';
 	import ThemeModeSwitcher from '#lib/components/theme-mode-switcher.svelte';
 	import { useMenus } from '#lib/hooks/use-menus.js';
 	import { t } from '#lib/i18n/index.js';
@@ -107,6 +108,7 @@
 			<Search class="size-4" />
 			<span class="truncate">{t('layout.search.placeholder')}</span>
 		</Button>
+		<NoticeBell />
 		<Button
 			variant="ghost"
 			size="icon-sm"

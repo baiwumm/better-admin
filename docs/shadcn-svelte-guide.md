@@ -3,7 +3,7 @@
 > 本文档是 Svelte 端使用 **shadcn-svelte** 的操作性指引；硬性规则真源见 [`AGENTS.md`](../AGENTS.md) §22。
 > API 事实来源：shadcn-svelte 官方文档 https://shadcn-svelte.com/docs 与 Svelte / SvelteKit 官方文档 https://svelte.dev/docs 。**禁止凭记忆或猜测使用 Svelte / SvelteKit / shadcn-svelte API**，动手前必须查官方文档或已安装 Skill（见 §7）。
 > UI 对齐基准：React 端（页面结构 / 交互行为）；组件视觉直接使用 shadcn-svelte 默认风格。
-> **状态**：Svelte 端于 2026-12-13 决策新增；**M0 工程基建已完成自检（2026-12-15）并通过验收修复（2026-12-16）**，§8 的 13 项实测已回写结论，反直觉项见 `mechanisms.md` §59 / §61；**M1（认证 / 我的账户 / 六模块）已实现并通过本地自检与验收修复（2026-12-16）**，补充见 §8.1 / §8.2；**阶段三（下）M2–M4 未开始、待用户指令**，阶段三（上）+（下）同分支 `feat/svelte-frontend` 全部完成后一次验收、一次合入、一次上线。§1–§7 是已核实的选型与官方事实（除标注外版本号为实际安装锁定版本）。
+> **状态**：Svelte 端于 2026-12-13 决策新增；**M0 工程基建已完成自检（2026-12-15）并通过验收修复（2026-12-16）**，§8 的 13 项实测已回写结论，反直觉项见 `mechanisms.md` §59 / §61；**M1（认证 / 我的账户 / 六模块）已实现并通过本地自检与验收修复（2026-12-16）**，补充见 §8.1 / §8.2；**M2（组织中心 / 公告 / Dashboard）已实现并通过本地七门禁与文档回写（2026-12-16，10/10）**，补充见 §8.3；**M3–M4 未开始**，阶段三（上）+（下）同分支 `feat/svelte-frontend` 全部完成后一次验收、一次合入、一次上线。§1–§7 是已核实的选型与官方事实（除标注外版本号为实际安装锁定版本）。
 
 ---
 
@@ -20,7 +20,7 @@ SvelteKit 官方的 SPA 模式（https://svelte.dev/docs/kit/single-page-apps �
 
 后端：默认连接 NestJS API（2026-12-13 用户确认），API 地址经构建期公开环境变量配置。**写法与 React / Vue 的 `VITE_*` 不同**：SvelteKit 3 用 `src/env.ts` 里导出的 `defineEnvVars({ ... })` 声明变量，`public: true` 表示可被浏览器代码访问、`static: true` 表示构建期内联，`schema` 可选（Standard Schema 或返回值的函数，校验失败则启动或构建失败）；业务代码从 `$app/env/public` 导入。官方把 `$env/*` 系列模块标为 **SvelteKit 3 已废弃、SvelteKit 4 移除**，不得使用。变量命名约定见 [`plan-java-svelte.md`](plan-java-svelte.md) §10 第 18 项（已确认）。
 
-部署形态与 React / Vue 相同（静态 SPA，线上域名 `svelte.better-admin.cc`，M1 验收合入后首次上线，当前待上线），深链回退规则见 `AGENTS.md` §17 与 `launch-runbook.md` §8。
+部署形态与 React / Vue 相同（静态 SPA，线上域名 `svelte.better-admin.cc`，随阶段三整体验收合入 `main` 后首次上线，当前待上线），深链回退规则见 `AGENTS.md` §17 与 `launch-runbook.md` §8。
 
 ## 2. 组件优先级（硬性）
 
@@ -87,7 +87,12 @@ shadcn-svelte 只覆盖基础组件，其余能力的选型如下（版本号为
 | 路由 | SvelteKit 内置 | `@sveltejs/kit` 3.5.2 | 见 §1 | 已定（M0 安装） |
 | 服务端状态 | `@tanstack/svelte-query` | 5.90.2（**不是** `latest`） | 其余前端用的都是 TanStack Query 5.x，这里取 5.x 线的最新版以保持同一大版本；registry 的 `latest` 已是 6.4.10，不采用 | 已定（M0 安装） |
 | 表格 | `@tanstack/svelte-table` | 9.3.2 | 与 React 端 `react-table` 同为 v9；v9 API 为 `createTable` + `tableFeatures` + `FlexRender`（与 v8 不同，包内 `skills/` 有官方迁移文档） | 已定（M0 安装；M1-4 落地） |
-| 图表 | `@unovis/svelte` | 1.8.1 | 与 Vue 端 `@unovis/vue` 同版本同引擎，Dashboard 两图口径一致 | 已定（M2 安装） |
+| 图表 | `@unovis/svelte` + `@unovis/ts` | 1.8.1 / 1.8.1 | 与 Vue 端 `@unovis/vue` 同版本同引擎，Dashboard 两图口径一致；需显式容器高度、CSS 变量覆盖暗色 token | 已定（M2 安装并落地） |
+| 富文本编辑 | `@tiptap/core` + `@tiptap/starter-kit` + `@tiptap/pm` | 3.34.0 | 框架无关核心 + 原生 Svelte 5 编辑器组件包装（无官方 Svelte 绑定；与 Vue 端 Tiptap 同源）；渲染前用 `dompurify` 3.5.0 消毒 | 已定（M2 安装并落地） |
+| 架构图谱 | `@xyflow/svelte` | 2.1.0 | 对齐 Vue 端 `@vue-flow/core` 的节点 / 平移 / 缩放 / Fit View 能力；树布局自实现（`org-chart-layout.ts`），不引 d3-hierarchy | 已定（M2 安装并落地） |
+| Excel 导出 | `write-excel-file` | 4.1.1 | 与 React / Vue 端同库；浏览器入口 `write-excel-file/browser` 动态 import | 已定（M2 安装并落地） |
+| 数字滚动 | `@number-flow/svelte` | 0.4.2 | 与 React 端 `@number-flow/react` 等价 | 已定（M2 安装并落地） |
+| 测试 DOM 环境 | `jsdom`（dev） | 30.0.1 | 仅 `sanitize.test.ts` 的 `@vitest-environment jsdom` 使用 | 已定（M2 安装） |
 | 图标 | `@lucide/svelte` | 1.91.0 | 官方安装文档的图标库 | 已定（M0 安装） |
 | i18n | `i18next` | 27.2.12 | 框架无关，语言包格式与 React / Next 一致，可复用同步脚本 | 已定（M0 安装；响应式封装 §8 #5） |
 | Toast | `svelte-sonner` | 1.2.3 | `shadcn-svelte` Skill 的约定 | 已定（M0 安装） |
@@ -143,6 +148,16 @@ shadcn-svelte 只覆盖基础组件，其余能力的选型如下（版本号为
 - **必填校验与错误展示**：`SortField` 接收 `error` 并在字段下方渲染 `Field.Error`；排序值按 `sortFieldSchema`（0-999 整数）报错 `排序 0–999`；用户邮箱校验改用 `z.email().max(100)` 并保持原值提交（对齐 React 基准，不再 trim）。
 - **Prettier 忽略范围**：`.prettierignore` 增加 `src/lib/components/ui/`（vendor）与 `src/lib/i18n/locales/`（sync 复制产物）；业务源码统一执行 `pnpm format`（`format:check` 通过），修复 M1 期间 57 个未格式化业务文件。
 
+## 8.3 M2 实现补充（2026-12-16）
+
+- **公告富文本（Tiptap v3，原生 Svelte 5 组件包装）**：无官方 Svelte 绑定，`features/notice/rich-text-editor.svelte` 在 `$effect` 中命令式创建 `Editor`（`StarterKit` 扩展，工具栏加粗 / 斜体 / 删除线 / 标题 2 / 无序 / 有序 / 引用 / 撤销 / 重做），cleanup 调 `destroy()`；`setContent(html, { emitUpdate: false })` 做外部值同步，避免回环；激活态用 `revision` 计数 + `$derived.by` 读取 `editor.isActive()`。输出与 `{@html}` 渲染统一走 `sanitizeNoticeHtml`（DOMPurify 3.5.0，白名单与 React 端一致），编辑区与渲染共用 `app.css` 的 `.notice-prose` 排版。
+- **公告范围多选（项目级自定义组件）**：shadcn-svelte `Select` 仅支持单选，`features/notice/scope-picker.svelte`（Popover + Checkbox 列表 + 本地搜索 + 加载更多）与 `notice-scope-selector.svelte`（Tabs 三页签：组织「└ 」前缀层级多选 / 岗位 / 人员，停用禁选）作为项目级组件实现三粒度并集，共享类型放 `scope-types.ts`（`.svelte` 实例脚本不导出类型）。
+- **架构图谱（`@xyflow/svelte` 2.1.0）**：`org-chart.svelte` 承载 `SvelteFlow`（`class="h-full w-full"`，`nodeTypes` 为模块级常量，类型放 `org-chart-types.ts`），`org-chart-view.svelte` 负责 `SvelteSet` 折叠状态 + `filterVisibleTree` 可见树重排；`org-chart-layout.ts` 手写「子树宽度先序分配」紧凑树布局（节点 240×112、同层间距 36、层间 100），默认折叠深度 ≥ 1 的节点；自定义节点卡片 `org-chart-node.svelte` 用语义 token，暗色随 `.dark` 自动生效。
+- **通讯录 Excel 导出（`write-excel-file` 4.1.1）**：`features/org/directory-export.ts` 动态 `import('write-excel-file/browser')`，`getSheetData` + 列定义生成工作表；串行分页拉取全部在职 / 全部匹配记录，`total > 10000` 拉取前拦截并 toast 提示；企业级样式（品牌色表头 / 斑马纹 / 状态高亮 / 冻结首行），按钮按 EXPORT 权限位门控并带 loading。
+- **Dashboard（Unovis 1.8.1 + NumberFlow 0.4.2）**：`login-trend-chart.svelte`（`VisXYContainer` + `VisArea` + 双 `VisAxis` + `VisCrosshair` + `VisTooltip`）与 `role-distribution-chart.svelte`（`VisSingleContainer` + `VisDonut` + `VisTooltip`）均动态 import 分包；Unovis 样式变量在 `app.css` 的 `.dashboard-trend-chart` / `.dashboard-donut` 语义类内覆盖（其内置暗色选择器不含 `.dark`）；环形图分类色用 `oklch(from var(--primary) ...)` 轮转；KPI 卡 `kpi-card.svelte` 用 `<NumberFlow>` + 内联 SVG sparkline（`$props.id()` 唯一 gradient id）+ 语义色 Badge；`welcome-banner.svelte` 取代 React 的 Chip 为 Badge；`dashboard-page.svelte` 单 query（`staleTime 60_000`）7/30 日 Tabs 本地截取，`viewAll` 按可见菜单过滤，含骨架 / 错误重试 / stagger 入场 / `prefers-reduced-motion` 降级。
+- **站点行为与 ESLint 兼容**：`SvelteSet` / `SvelteURLSearchParams`（`svelte/reactivity`）替代组件内可变 `Set` / `URLSearchParams`；`{@html}` 处按行加 `<!-- eslint-disable-next-line svelte/no-at-html-tags -- 原因 -->`；模板内组件回调参数与 snippet 参数显式类型标注；共享数据类型放独立 `.ts`（`scope-types.ts` / `org-chart-types.ts`）；注意组件内不要声明名为 `state` 的变量（svelte2tsx 会把 `$state` 误解析为 store 订阅）。
+- **M2 验证（2026-12-16）**：七门禁全绿（lint / check / check-locales / check:api-types / test 14 文件 76 用例 / build / format:check）；`svelte-autofixer` 36 个改动 / 新增组件 issues 0；反直觉项详见 `mechanisms.md` §62。
+
 ## 9. 变更记录
 
 | 日期 | 版本 | 说明 |
@@ -154,3 +169,4 @@ shadcn-svelte 只覆盖基础组件，其余能力的选型如下（版本号为
 | 2026-12-15 | v0.5 | M0 实测结论回写：§8 由「待实测清单」改为 13 项结论与证据（CLI `#lib` 可行、SPA fallback `200.html`、表单定稿 Zod + `Field` 不引 `sveltekit-superforms`、暗色定稿 `mode-watcher`、i18next 响应式桥、命令面板中文评分 + keywords 拼音、保活 `mount()` 实例池方案、路由过渡 `onNavigate` + View Transition、svelte-table v9、偏好九项、演示场默认 ⬜、`defineEnvVars` 内联、5175 端口与 CORS）；§6 选型状态同步定稿与安装版本 |
 | 2026-12-15 | v0.6 | 新增 §8.1 M1 实现补充：头像裁剪方案（原生 Pointer Events + Canvas，无新增依赖）、DataTable v9 组合件与列表 query/store、表单/Toast 本地化、SvelteKit 3 `goto` 选项；状态改为 M1 已实现并通过本地自检，待验收与首次上线 |
 | 2026-12-16 | v0.7 | 新增 §8.2 验收修复补充：vendor 件 `Dialog` / `Sheet` 增加可选 `closeLabel` 本地化关闭按钮文案；表单弹窗禁用 ESC / 遮罩关闭的透传写法与事件类型；`Field.Label` 必填星号、`SortField` 错误展示、邮箱 z.email 校验；Prettier 忽略 vendor 与语言包并全量格式化业务源码。状态同步为 M0 + M1 已实现并完成验收修复，M2–M4 未开始 |
+| 2026-12-16 | v0.8 | 新增 §8.3 M2 实现补充（Tiptap v3 原生包装、DOMPurify 消毒、范围多选组件、`@xyflow/svelte` 图谱、`write-excel-file` 导出、Unovis / NumberFlow Dashboard、`SvelteSet` / `SvelteURLSearchParams` 等）；§6 补 Tiptap / DOMPurify / `@xyflow/svelte` / `write-excel-file` / `@number-flow/svelte` / `jsdom` 与 `@unovis/ts` 版本与依据；§1 部署口径改为随阶段三整体上线；状态同步为 M2 已实现并通过本地门禁，M3–M4 未开始 |
