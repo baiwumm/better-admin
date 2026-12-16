@@ -27,7 +27,7 @@
 </script>
 
 <Card.Root
-	class="group/node relative gap-2 transition-all duration-200 hover:-translate-y-1 {isDisabled
+	class="group/node relative gap-2 overflow-visible p-3 transition-all duration-200 hover:-translate-y-1 {isDisabled
 		? 'opacity-70 saturate-50'
 		: ''}"
 	style="width: {CHART_NODE_WIDTH}px; height: {CHART_NODE_HEIGHT}px"

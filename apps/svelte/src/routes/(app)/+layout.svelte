@@ -94,9 +94,12 @@
 		}
 	});
 
-	// 路由进入即登记到多标签页（pathname 为键；固定控制台由 store 保证存在）
+	// 路由进入即登记到多标签页（pathname 为键；固定控制台由 store 保证存在）。
+	// untrack：store 内部会读写 tabsStore 状态，不能让它成为本 effect 的依赖（否则自触发循环）
 	$effect(() => {
-		tabsStore.openPath(pathname, pathname);
+		const path = pathname;
+
+		untrack(() => tabsStore.openPath(path, path));
 	});
 
 	// 菜单就绪后按权限清理失效标签，并把全部菜单叶子标题快照写入 tabs meta
@@ -113,13 +116,21 @@
 	});
 
 	$effect(() => {
-		if (!menuTree) return;
+		const tree = menuTree;
 
-		tabsStore.pruneTabs(
-			new SvelteSet([...collectMenuPaths(menuTree), ...LOGIN_REQUIRED_PATHS]),
-			LOGIN_REQUIRED_PREFIXES
-		);
-		tabsStore.syncMeta(liveMetaEntries);
+		if (!tree) return;
+
+		const entries = liveMetaEntries;
+
+		// untrack：pruneTabs / syncMeta 会读写 tabsStore.paths / meta，避免 effect 追踪
+		// 自身写入的 store 状态导致 effect_update_depth_exceeded 无限循环
+		untrack(() => {
+			tabsStore.pruneTabs(
+				new SvelteSet([...collectMenuPaths(tree), ...LOGIN_REQUIRED_PATHS]),
+				LOGIN_REQUIRED_PREFIXES
+			);
+			tabsStore.syncMeta(entries);
+		});
 	});
 
 	const showTabs = $derived(designTheme.showTabs);

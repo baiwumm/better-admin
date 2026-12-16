@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { createQuery, keepPreviousData } from '@tanstack/svelte-query';
+	import { createQuery } from '@tanstack/svelte-query';
 	import { fromStore, toStore } from 'svelte/store';
 	import { toast } from 'svelte-sonner';
 	import BellRing from '@lucide/svelte/icons/bell-ring';
@@ -75,7 +75,6 @@
 		queryKey: ['notices', 'detail', notice?.id ?? ''],
 		queryFn: () => fetchNoticeDetail(notice?.id ?? ''),
 		enabled: Boolean(notice) && open,
-		placeholderData: keepPreviousData,
 		staleTime: 0
 	}));
 	const detailQuery = createQuery(detailOptions);
@@ -114,16 +113,23 @@
 		activeBucket.page * NOTICE_READ_STATS_PAGE_SIZE < activeBucket.total
 	);
 
-	// 公告切换时重置名单缓存
+	// 公告切换或重新打开时重置名单缓存；generation 用于丢弃在途旧请求
 	let lastNoticeId: string | null = null;
+	let lastOpen = false;
+	let statsGeneration = 0;
 
 	$effect(() => {
 		const id = notice?.id ?? null;
+		const isOpen = open;
 
-		if (id !== lastNoticeId) {
+		if (id !== lastNoticeId || (isOpen && !lastOpen)) {
 			lastNoticeId = id;
+			statsGeneration += 1;
 			stats = createBuckets();
+			if (isOpen) readTab = 'unread';
 		}
+
+		lastOpen = isOpen;
 	});
 
 	async function loadStats(tab: ReadTab, page: number) {
@@ -140,8 +146,11 @@
 			stats = { ...stats, [tab]: { ...bucket, loadingMore: true } };
 		}
 
+		const generation = statsGeneration;
+
 		try {
 			const result = await fetchNoticeReadStats(noticeId, tab, page, NOTICE_READ_STATS_PAGE_SIZE);
+			if (generation !== statsGeneration || notice?.id !== noticeId) return;
 			const prev = stats[tab];
 
 			stats = {
@@ -157,6 +166,7 @@
 				}
 			};
 		} catch {
+			if (generation !== statsGeneration || notice?.id !== noticeId) return;
 			const prev = stats[tab];
 
 			stats = {
@@ -189,6 +199,7 @@
 		reminding = true;
 		const promise = remindNotice(noticeId).then((result) => {
 			// 催办后未读名单与统计刷新（提示反馈统一由 toast.promise 呈现）
+			statsGeneration += 1;
 			stats = createBuckets();
 			if (readTab !== 'unread') readTab = 'unread';
 
@@ -234,7 +245,13 @@
 					{#if detail.isTop}
 						<Badge variant="secondary">{t('features.notices.status.top')}</Badge>
 					{/if}
-					<Badge variant={detail.status === 'published' ? 'secondary' : 'destructive'}>
+					<Badge
+						variant={detail.status === 'published'
+							? 'secondary'
+							: detail.status === 'withdrawn'
+								? 'destructive'
+								: 'outline'}
+					>
 						{statusLabel(detail.status)}
 					</Badge>
 					<span class="text-xs text-muted-foreground">

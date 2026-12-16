@@ -115,6 +115,16 @@
 
 	<div class="flex flex-1 items-center justify-end gap-1.5">
 		<Button
+			variant="ghost"
+			size="icon-sm"
+			class="sm:hidden"
+			aria-label={t('layout.search.label')}
+			aria-keyshortcuts="Meta+K Control+K"
+			onclick={() => (commandOpen = true)}
+		>
+			<Search class="size-4" />
+		</Button>
+		<Button
 			variant="outline"
 			size="sm"
 			class="hidden w-44 justify-start gap-2 text-muted-foreground sm:inline-flex"

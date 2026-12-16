@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { createQuery, keepPreviousData } from '@tanstack/svelte-query';
+	import { createQuery } from '@tanstack/svelte-query';
 	import { fromStore, toStore } from 'svelte/store';
 	import { goto } from '$app/navigation';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
@@ -41,7 +41,6 @@
 	const detailOptions = toStore(() => ({
 		queryKey: ['notices', 'detail', noticeId],
 		queryFn: () => fetchNoticeDetail(noticeId),
-		placeholderData: keepPreviousData,
 		staleTime: 0
 	}));
 	const detailQuery = createQuery(detailOptions);

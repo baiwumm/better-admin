@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { z } from 'zod';
+	import { sortFieldSchema } from '#lib/validation.js';
 	import { toast } from 'svelte-sonner';
 	import type { Dept, DeptTreeNode, User } from '#lib/api-types.js';
 	import { createDept, getDeptErrorMessage, updateDept } from './dept-api.js';
@@ -34,7 +35,7 @@
 		code: z.string().trim().max(CODE_MAX_LENGTH),
 		parentId: z.string(),
 		leaderId: z.string(),
-		sort: z.number().int().min(0).max(999),
+		sort: sortFieldSchema,
 		status: z.enum(['enabled', 'disabled'])
 	});
 
@@ -159,7 +160,9 @@
 			for (const issue of parsed.error.issues) {
 				const field = String(issue.path[0] ?? '');
 
-				if (field && !next[field]) next[field] = issue.message;
+				if (field && !next[field]) {
+					next[field] = field === 'sort' ? `${t('common.column.sort')} 0–999` : issue.message;
+				}
 			}
 
 			errors = next;

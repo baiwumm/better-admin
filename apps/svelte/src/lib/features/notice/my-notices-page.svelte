@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { createQuery, keepPreviousData } from '@tanstack/svelte-query';
+	import { createQuery } from '@tanstack/svelte-query';
 	import { fromStore, toStore } from 'svelte/store';
 	import { goto } from '$app/navigation';
 	import { page as appPage } from '$app/state';
@@ -54,6 +54,7 @@
 	// 搜索输入框：可写 derived 跟随列表 store 的 search（用户输入覆盖，store 变化时回填）
 	let searchInput = $derived(search);
 	let isDetailClosed = $state(false);
+	let pendingNoticeId: string | null | undefined = undefined;
 
 	const isMyNoticesRoute = $derived(appPage.url.pathname === '/my-notices');
 	const urlNoticeId = $derived(isMyNoticesRoute ? appPage.url.searchParams.get('noticeId') : null);
@@ -83,6 +84,7 @@
 		if (appPage.url.pathname !== '/my-notices') return;
 
 		isDetailClosed = noticeId === null;
+		pendingNoticeId = noticeId;
 		const params = new SvelteURLSearchParams(appPage.url.searchParams.toString());
 
 		if (noticeId) {
@@ -97,12 +99,18 @@
 			replace: true,
 			shallow: true,
 			reset: false
+		}).finally(() => {
+			if (pendingNoticeId === noticeId) pendingNoticeId = undefined;
 		});
 	}
 
 	// URL Query 与自动选中同步
 	$effect(() => {
 		if (appPage.url.pathname !== '/my-notices') return;
+		// 首次列表尚未返回时不要用空数据清掉 URL 中有效的 noticeId
+		if (list.isLoading) return;
+		// goto 的 URL 更新是异步的：选中的同步回写尚未落定前跳过，避免被旧 URL 反向覆盖
+		if (pendingNoticeId !== undefined) return;
 
 		if (notices.length === 0) {
 			if (urlNoticeId) updateSelectedNotice(null);
@@ -120,7 +128,6 @@
 		queryKey: ['notices', 'detail', selectedNoticeId ?? ''],
 		queryFn: () => fetchNoticeDetail(selectedNoticeId ?? ''),
 		enabled: Boolean(selectedNoticeId),
-		placeholderData: keepPreviousData,
 		staleTime: 0
 	}));
 	const detailQuery = createQuery(detailOptions);
@@ -147,6 +154,11 @@
 
 	function applySearch() {
 		myNoticesListStore.setSearch(searchInput.trim());
+	}
+
+	function clearSearch() {
+		searchInput = '';
+		myNoticesListStore.setSearch('');
 	}
 
 	const totalPages = $derived(
@@ -210,6 +222,7 @@
 					ariaLabel={t('features.myNotices.search.placeholder')}
 					bind:value={searchInput}
 					onsubmit={applySearch}
+					onclear={clearSearch}
 				/>
 			</div>
 

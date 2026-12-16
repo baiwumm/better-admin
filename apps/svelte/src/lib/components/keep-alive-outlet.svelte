@@ -33,7 +33,19 @@
 	} = $props();
 
 	const keepAlivePaths = $derived(collectKeepAlivePaths(menuTree));
-	let pool = $state<PoolEntry[]>([]);
+
+	// 首帧同步登记当前路由，避免首次进入 keepAlive 页面先渲染 children 再卸载重挂载
+	function initialPool(): PoolEntry[] {
+		const opened = new SvelteSet(tabsStore.paths);
+		let next = commitNavigation([], pathname, keepAlivePaths, opened);
+
+		next = registerDisplayed(next, pathname, pathname, keepAlivePaths);
+		next = reconcileWithTabs(next, opened, pathname, keepAlivePaths);
+
+		return next;
+	}
+
+	let pool = $state<PoolEntry[]>(initialPool());
 	let appliedSeq = $state<Record<string, number>>({ ...tabsStore.refreshSeq });
 
 	$effect(() => {
@@ -72,10 +84,12 @@
 			keep.has(path)
 		) {
 			document.documentElement.removeAttribute('data-rt-direction');
-			startRouteVt(async () => {
+			const transition = startRouteVt(async () => {
 				commit();
 				await tick();
 			});
+
+			if (!transition) commit();
 		} else {
 			commit();
 		}
@@ -102,5 +116,7 @@
 {/each}
 
 {#if !activeKeepalive}
-	{@render children?.()}
+	{#key appliedSeq[pathname] ?? 0}
+		{@render children?.()}
+	{/key}
 {/if}

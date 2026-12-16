@@ -62,7 +62,8 @@ function applyThemeModeToDOM(resolved: ResolvedTheme): void {
 
 	root.classList.remove('light', 'dark');
 	root.classList.add(resolved);
-	root.setAttribute('data-theme', resolved);
+	// 用自有属性名而非 data-theme：Unovis 内置暗色主题选择器匹配 html[data-theme="dark"] 会覆盖语义 token
+	root.setAttribute('data-design-mode', resolved);
 }
 
 function applyColorVisionToDOM(mode: ColorVisionMode): void {
@@ -151,7 +152,7 @@ async function runViewTransition(
  * 设计偏好状态（Svelte 5 runes，对齐 React design-theme-store）：
  * 8 项持久化偏好 + 1 项重置；写入时机 = state + DOM + localStorage 同步完成。
  * 主题模式经 mode-watcher 的 setMode 同步其 mode store（侧栏 logo / sonner 依赖），
- * 同时由本 store 同步落 `.dark` / `data-theme`，保证揭示动画内新帧立即可见。
+ * 同时由本 store 同步落 `.dark` / `data-design-mode`，保证揭示动画内新帧立即可见。
  */
 class DesignThemeStore {
 	designThemeId = $state<string>(DEFAULT_PREFERENCES.designThemeId);

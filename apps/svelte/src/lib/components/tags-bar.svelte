@@ -94,16 +94,26 @@
 		updateScrollState();
 
 		const onScroll = () => updateScrollState();
+		// 标签增减只改变内容 ul 的宽度、不改变外层容器尺寸，需同时观察内容元素
+		const onWheel = (event: WheelEvent) => {
+			if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+			if (el.scrollWidth <= el.clientWidth) return;
+			event.preventDefault();
+			el.scrollLeft += event.deltaY;
+		};
 
 		el.addEventListener('scroll', onScroll, { passive: true });
+		el.addEventListener('wheel', onWheel, { passive: false });
 		window.addEventListener('resize', onScroll);
 
 		const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(onScroll) : null;
 
 		observer?.observe(el);
+		if (el.firstElementChild instanceof Element) observer?.observe(el.firstElementChild);
 
 		return () => {
 			el.removeEventListener('scroll', onScroll);
+			el.removeEventListener('wheel', onWheel);
 			window.removeEventListener('resize', onScroll);
 			observer?.disconnect();
 		};

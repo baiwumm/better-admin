@@ -249,7 +249,8 @@
 	animation-delay: 240ms;
 }
 
-.dashboard-chart-tooltip {
+/* html body 前缀提高特异度：Unovis 运行时注入的 tooltip 样式表晚于打包 CSS 加载 */
+html body .dashboard-chart-tooltip {
 	border-radius: 10px;
 	border: 1px solid var(--border);
 	background: color-mix(in oklch, var(--popover) 82%, transparent);
@@ -258,7 +259,7 @@
 	padding: 8px 12px;
 }
 
-.dark .dashboard-chart-tooltip {
+html.dark body .dashboard-chart-tooltip {
 	box-shadow: 0 8px 24px 0 rgb(0 0 0 / 0.3);
 }
 
@@ -284,6 +285,8 @@
 	--vis-axis-grid-color: var(--border);
 	--vis-axis-grid-line-dasharray: 3 3;
 	--vis-axis-tick-color: var(--muted-foreground);
+	--vis-axis-tick-label-color: var(--muted-foreground);
+	--vis-crosshair-line-stroke-color: var(--border);
 	--vis-axis-domain-color: transparent;
 	--vis-axis-font-size: 11px;
 	--vis-axis-label-font-size: 11px;
@@ -388,6 +391,7 @@ html[data-design-theme='sky'].dark {
 	--primary-foreground: oklch(15% 0.03 225);
 	--ring: oklch(78% 0.16 225);
 	--sidebar-primary: oklch(78% 0.16 225);
+	--sidebar-primary-foreground: oklch(15% 0.03 225);
 }
 
 html[data-design-theme='lavender']:not(.dark) {
@@ -403,6 +407,7 @@ html[data-design-theme='lavender'].dark {
 	--primary-foreground: oklch(15% 0.026 305);
 	--ring: oklch(77% 0.13 305);
 	--sidebar-primary: oklch(77% 0.13 305);
+	--sidebar-primary-foreground: oklch(15% 0.026 305);
 }
 
 html[data-design-theme='mint']:not(.dark) {
@@ -418,6 +423,7 @@ html[data-design-theme='mint'].dark {
 	--primary-foreground: oklch(15% 0.024 155);
 	--ring: oklch(82% 0.12 155);
 	--sidebar-primary: oklch(82% 0.12 155);
+	--sidebar-primary-foreground: oklch(15% 0.024 155);
 }
 
 html[data-design-theme='netflix']:not(.dark),

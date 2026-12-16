@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { mount, unmount } from 'svelte';
+	import { getQueryClientContext } from '@tanstack/svelte-query';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import { findRouteLoader } from '#lib/keepalive-routes.js';
 	import { createRouteContext } from '#lib/route-context.js';
@@ -12,6 +13,8 @@
 
 	let el = $state<HTMLDivElement | null>(null);
 	let loading = $state(true);
+	// 取当前 Provider 的 QueryClient：mount() 创建的组件根不继承外层 Svelte context
+	const queryClient = getQueryClientContext();
 
 	$effect(() => {
 		const target = el;
@@ -31,7 +34,7 @@
 
 			instance = mount(module.default, {
 				target: el,
-				context: createRouteContext(path)
+				context: createRouteContext(path, queryClient)
 			});
 			loading = false;
 		});

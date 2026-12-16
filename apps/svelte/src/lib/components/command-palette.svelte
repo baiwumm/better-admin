@@ -105,6 +105,10 @@
 		}
 	});
 
+	function handleStateChange(state: Readonly<{ search: string }>) {
+		query = state.search;
+	}
+
 	function handleKeydown(event: KeyboardEvent) {
 		if (event.key.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey)) {
 			event.preventDefault();
@@ -141,8 +145,8 @@
 
 <Command.Dialog
 	bind:open
-	bind:value={query}
 	shouldFilter={false}
+	onStateChange={handleStateChange}
 	title={t('layout.command.palette')}
 	description={t('layout.command.search')}
 >
@@ -159,7 +163,7 @@
 			{#each filteredSections as section (section.id)}
 				<Command.Group heading={section.title} value={`menu-section-${section.id}`}>
 					{#each section.entries as entry (entry.id)}
-						<Command.Item value={`menu-${entry.to}`} onselect={() => handleMenuSelect(entry)}>
+						<Command.Item value={`menu-${entry.to}`} onSelect={() => handleMenuSelect(entry)}>
 							<MenuIcon name={entry.icon} class="size-4 shrink-0" />
 							{#if lastTrail(entry)}
 								<span class="truncate text-muted-foreground">
@@ -178,7 +182,7 @@
 			{#if quickLinks.length > 0}
 				<Command.Group heading={t('layout.command.quickLinks')} value="command-quick-links-section">
 					{#each quickLinks as link (link.id)}
-						<Command.Item value={link.id} onselect={() => handleLinkSelect(link.href)}>
+						<Command.Item value={link.id} onSelect={() => handleLinkSelect(link.href)}>
 							<span aria-hidden="true" class="contents">
 								{#if link.kind === 'github'}
 									<BrandIcon name="github" class="size-4 shrink-0" />
@@ -197,7 +201,7 @@
 			{#if themeEntries.length > 0}
 				<Command.Group heading={t('layout.command.themeGroup')} value="command-theme-section">
 					{#each themeEntries as entry (entry.id)}
-						<Command.Item value={entry.id} onselect={() => handleThemeSelect(entry.mode)}>
+						<Command.Item value={entry.id} onSelect={() => handleThemeSelect(entry.mode)}>
 							<span aria-hidden="true" class="contents">
 								{#if entry.mode === 'light'}
 									<Sun class="size-4 shrink-0" />

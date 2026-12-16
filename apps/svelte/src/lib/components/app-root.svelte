@@ -13,8 +13,22 @@
 
 	let { children }: { children?: Snippet } = $props();
 
-	afterNavigate(() => {
+	afterNavigate((navigation) => {
 		progressRouteBegin();
+
+		// 无路由动画（偏好 none / reduced-motion / 浏览器不支持 VT）时 onNavigate 会提前返回，
+		// 主体滚动容器需在此补回顶（SvelteKit 只管理 window 滚动）
+		const fromPath = navigation.from?.url.pathname;
+		const toPath = navigation.to?.url.pathname;
+
+		if (
+			fromPath &&
+			toPath &&
+			fromPath !== toPath &&
+			(designTheme.routeTransition === 'none' || !canRouteVt())
+		) {
+			void tick().then(() => resetMainScroll());
+		}
 	});
 
 	// 路由过渡动画（M3-5，对齐 React KeepAliveOutlet / Vue route-vt 编排）：

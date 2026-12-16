@@ -1,7 +1,9 @@
 import type { Component } from 'svelte';
 
+// 注意：glob 模式不能包含 `(app)` 路由组（会被 Vite 当作扩展语法而匹配 0 个文件），
+// 改为匹配全部 +page.svelte 后再按路由组过滤
 const pageModules = import.meta.glob<{ default: Component<Record<string, never>> }>(
-	'/src/routes/(app)/**/+page.svelte'
+	'/src/routes/**/+page.svelte'
 );
 
 interface RouteEntry {
@@ -24,6 +26,9 @@ function toRoutePath(file: string): string | null {
 const routeEntries: RouteEntry[] = [];
 
 for (const [file, loader] of Object.entries(pageModules)) {
+	// 仅 admin 布局内页面参与 KeepAlive（登录页/错误页等不在池中）
+	if (!file.includes('/(app)/')) continue;
+
 	const routePath = toRoutePath(file);
 
 	if (routePath !== null) routeEntries.push({ path: routePath, loader });

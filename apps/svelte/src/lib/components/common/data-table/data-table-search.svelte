@@ -12,12 +12,14 @@
 		placeholder,
 		ariaLabel,
 		onsubmit,
+		onclear,
 		class: className
 	}: {
 		value?: string;
 		placeholder?: string;
 		ariaLabel?: string;
 		onsubmit?: () => void;
+		onclear?: () => void;
 		class?: string;
 	} = $props();
 </script>
@@ -46,7 +48,10 @@
 					variant="ghost"
 					size="icon-xs"
 					aria-label={t('common.close')}
-					onclick={() => (value = '')}
+					onclick={() => {
+						value = '';
+						onclear?.();
+					}}
 				>
 					<X class="size-4" />
 				</Button>

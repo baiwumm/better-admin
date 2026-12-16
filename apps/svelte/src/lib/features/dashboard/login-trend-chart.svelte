@@ -77,6 +77,7 @@
 			numTicks={4}
 			tickPadding={10}
 			tickTextFontSize="11px"
+			tickFormat={(tick: number | Date) => String(Math.round(Number(tick)))}
 		/>
 		<VisCrosshair x={xAccessor} y={yAccessor} color="var(--border)" template={tooltipTemplate} />
 		<VisTooltip className="dashboard-chart-tooltip" />

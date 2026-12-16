@@ -3,6 +3,13 @@ import { ApiClientError, bindAuthSnapshot, fetchApi } from '#lib/api-client.js';
 import { fetchMenus, MENUS_QUERY_KEY } from '#lib/menu-fetch.js';
 import { queryClient } from '#lib/query-client.js';
 import { tabsStore } from '#lib/stores/tabs-store.svelte.js';
+import { usersListStore } from '#lib/features/users/users-list-store.svelte.js';
+import { rolesListStore } from '#lib/features/roles/roles-list-store.svelte.js';
+import { logsListStore } from '#lib/features/logs/logs-list-store.svelte.js';
+import { postsListStore } from '#lib/features/org/posts-list-store.svelte.js';
+import { directoryListStore } from '#lib/features/org/directory-list-store.svelte.js';
+import { noticesListStore } from '#lib/features/notice/notices-list-store.svelte.js';
+import { myNoticesListStore } from '#lib/features/notice/my-notices-list-store.svelte.js';
 
 /**
  * 当前用户快照（/auth/me）查询 key。
@@ -193,6 +200,19 @@ class AuthStore {
 		this.persist();
 	};
 
+	/** 会话结束 / 切换账号时清空所有用户级缓存与列表单例，避免跨账号串数据 */
+	clearUserScopedState = () => {
+		queryClient.clear();
+		tabsStore.resetTabs();
+		usersListStore.reset();
+		rolesListStore.reset();
+		logsListStore.reset();
+		postsListStore.reset();
+		directoryListStore.reset();
+		noticesListStore.reset();
+		myNoticesListStore.reset();
+	};
+
 	clearSession = () => {
 		this.user = null;
 		this.accessToken = null;
@@ -200,10 +220,7 @@ class AuthStore {
 		this.rememberMe = false;
 		this.isAuthenticated = false;
 		this.persist();
-		// 会话结束同时清空用户级缓存：/auth/me 快照、菜单树与多标签页
-		queryClient.removeQueries({ queryKey: AUTH_ME_QUERY_KEY });
-		queryClient.removeQueries({ queryKey: MENUS_QUERY_KEY });
-		tabsStore.resetTabs();
+		this.clearUserScopedState();
 	};
 
 	resetAuth = () => {
@@ -213,8 +230,7 @@ class AuthStore {
 		this.rememberMe = false;
 		this.isAuthenticated = false;
 		this.persist();
-		queryClient.removeQueries({ queryKey: AUTH_ME_QUERY_KEY });
-		queryClient.removeQueries({ queryKey: MENUS_QUERY_KEY });
+		this.clearUserScopedState();
 	};
 }
 

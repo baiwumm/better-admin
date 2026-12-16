@@ -1,5 +1,6 @@
 import { createQuery } from '@tanstack/svelte-query';
 import { page } from '$app/state';
+import { getInstancePathname } from '#lib/route-context.js';
 import { fromStore } from 'svelte/store';
 
 import type { PermissionItem } from '#lib/api-types.js';
@@ -69,13 +70,16 @@ export interface MenuPermissions {
 export function useMenuPermissions(): MenuPermissions {
 	const menusQuery = fromStore(useMenus());
 	const permissionsQuery = usePermissions();
+	// 保活实例使用 mount() 时注入的自身 pathname；普通渲染回退到全局 page
+	const instancePathname = getInstancePathname();
 
 	const currentMenuPermissions = $derived.by<string | null>(() => {
 		const menuTree = menusQuery.current.data;
 
 		if (!menuTree) return null;
 
-		const currentMenu = flattenLeafMenus(menuTree).find((m) => m.to === page.url.pathname);
+		const pathname = instancePathname ?? page.url.pathname;
+		const currentMenu = flattenLeafMenus(menuTree).find((m) => m.to === pathname);
 
 		return currentMenu?.userPermissions ?? null;
 	});

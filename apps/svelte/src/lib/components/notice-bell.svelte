@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { createQuery, keepPreviousData } from '@tanstack/svelte-query';
+	import { createQuery } from '@tanstack/svelte-query';
 	import { fromStore, toStore } from 'svelte/store';
 	import { goto } from '$app/navigation';
 	import AlarmClock from '@lucide/svelte/icons/alarm-clock';
@@ -64,7 +64,6 @@
 				unreadOnly: activeTab === 'unread'
 			}),
 		enabled: open,
-		placeholderData: keepPreviousData,
 		staleTime: 0
 	}));
 	const listQuery = createQuery(listOptions);

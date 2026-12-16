@@ -146,7 +146,7 @@
 							onclick={() => designTheme.setDesignTheme(palette.id)}
 						>
 							{#if active}
-								<Check class="size-4 text-white drop-shadow" />
+								<Check class="size-4 text-primary-foreground drop-shadow" />
 							{/if}
 						</button>
 					{/each}

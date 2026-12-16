@@ -83,11 +83,17 @@
 	const searchDirty = $derived(searchInput.trim() !== search);
 
 	// URL Query → 列表 store（图谱跳转 / 刷新 / 前进后退恢复组织筛选）；
-	// 仅在当前路由为通讯录页时响应（保活实例不跟随其它路由的 URL）
+	// 仅在当前路由为通讯录页时响应（保活实例不跟随其它路由的 URL）。
+	// pendingDeptId 标记由页面 UI 发起、goto 尚未落定 URL 的同步，避免 effect 用旧 URL 反向覆盖。
+	let pendingDeptId: string | null | undefined = undefined;
+
 	$effect(() => {
 		if (appPage.url.pathname !== '/org/directory') return;
 
-		const urlDeptId = appPage.url.searchParams.get('deptId');
+		const rawDeptId = appPage.url.searchParams.get('deptId');
+		const urlDeptId = rawDeptId || null;
+
+		if (pendingDeptId !== undefined) return;
 
 		if (directoryListStore.filters.deptId !== urlDeptId) {
 			directoryListStore.setFilters({ deptId: urlDeptId });
@@ -104,11 +110,14 @@
 		}
 
 		const qs = params.toString();
+		pendingDeptId = deptId;
 
 		void goto(`/org/directory${qs ? `?${qs}` : ''}`, {
 			replace: true,
 			shallow: true,
 			reset: false
+		}).finally(() => {
+			if (pendingDeptId === deptId) pendingDeptId = undefined;
 		});
 	}
 

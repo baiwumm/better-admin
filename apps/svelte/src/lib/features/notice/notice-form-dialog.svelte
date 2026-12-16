@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { z } from 'zod';
 	import { toast } from 'svelte-sonner';
-	import { createQuery, keepPreviousData } from '@tanstack/svelte-query';
+	import { createQuery } from '@tanstack/svelte-query';
 	import { fromStore, toStore } from 'svelte/store';
 	import type { DeptTreeNode, NoticeDetail, NoticeScope, Post, User } from '#lib/api-types.js';
 	import { createNotice, fetchNoticeDetail, updateNotice } from './notice-api.js';
@@ -87,7 +87,6 @@
 		queryKey: ['notices', 'detail', noticeId ?? ''],
 		queryFn: () => fetchNoticeDetail(noticeId ?? ''),
 		enabled: isEdit && open && Boolean(noticeId),
-		placeholderData: keepPreviousData,
 		staleTime: 0
 	}));
 	const detailQuery = createQuery(detailOptions);
@@ -176,6 +175,9 @@
 
 	// 弹窗打开时重置表单与候选状态
 	$effect(() => {
+		void noticeId;
+		void mode;
+
 		if (!open) return;
 
 		title = '';
@@ -198,7 +200,7 @@
 
 	// 详情异步到达后一次性回填
 	$effect(() => {
-		if (!open || !detail || prefilled) return;
+		if (!open || !isEdit || !detail || !noticeId || detail.id !== noticeId || prefilled) return;
 		prefilled = true;
 		title = detail.title;
 		content = detail.content ?? '';
@@ -353,6 +355,9 @@
 							placeholder={t('features.notices.form.titlePlaceholder')}
 							aria-invalid={Boolean(errors.title)}
 							bind:value={title}
+							oninput={() => {
+								if (errors.title) errors = { ...errors, title: '' };
+							}}
 						/>
 						<InputGroup.Addon align="inline-end" class="text-xs text-muted-foreground">
 							{title.length}/{TITLE_MAX_LENGTH}

@@ -105,7 +105,27 @@ class TabsStore {
 	syncMeta = (entries: Record<string, TabMetaSnapshot>) => {
 		if (Object.keys(entries).length === 0) return;
 
-		this.meta = { ...this.meta, ...entries };
+		// 仅在快照实际变化时写回，避免菜单刷新 / 语言切换反复触发无意义的状态更新
+		const next = { ...this.meta };
+		let changed = false;
+
+		for (const [path, snapshot] of Object.entries(entries)) {
+			const current = this.meta[path];
+
+			if (
+				!current ||
+				current.title !== snapshot.title ||
+				current.icon !== snapshot.icon ||
+				current.parentTitle !== snapshot.parentTitle
+			) {
+				next[path] = snapshot;
+				changed = true;
+			}
+		}
+
+		if (!changed) return;
+
+		this.meta = next;
 		this.persist();
 	};
 

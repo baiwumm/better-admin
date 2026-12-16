@@ -94,7 +94,7 @@
 	const pageSize = $derived(noticesListStore.pageSize);
 	const search = $derived(noticesListStore.search);
 
-	let searchInput = $state('');
+	let searchInput = $state(noticesListStore.search);
 	const searchDirty = $derived(searchInput.trim() !== search);
 
 	// 状态字典驱动（notice_status：draft/published/withdrawn）
@@ -375,7 +375,13 @@
 				: null}
 		/>
 	{:else if cell.column.id === 'status'}
-		<Badge variant={notice.status === 'published' ? 'secondary' : 'outline'}>
+		<Badge
+			variant={notice.status === 'published'
+				? 'secondary'
+				: notice.status === 'withdrawn'
+					? 'destructive'
+					: 'outline'}
+		>
 			{statusLabel(notice.status)}
 		</Badge>
 	{:else if cell.column.id === 'scopes'}

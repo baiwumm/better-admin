@@ -43,7 +43,9 @@
 	 * Unovis 把原始数据点绑定在扇区节点上（d3 pie 的 arc datum 即扇区对象本身）。
 	 */
 	function sliceTooltip(datum: unknown): HTMLElement {
-		const entry = datum as ChartSlice;
+		// Unovis 的 Donut 扇区绑定的是 d3 PieArcDatum 包装对象：原始切片在 .data（与 Vue 端同坑）
+		const raw = datum as { data?: ChartSlice };
+		const entry = (raw.data ?? datum) as ChartSlice;
 		const wrapper = document.createElement('div');
 		wrapper.className = 'flex flex-col gap-0.5';
 		const name = document.createElement('span');
@@ -68,7 +70,10 @@
 			centralLabel={String(total)}
 			centralSubLabel={t('features.dashboard.chart.totalMembers')}
 		/>
-		<VisTooltip triggers={{ [Donut.selectors.segment]: sliceTooltip }} />
+		<VisTooltip
+			className="dashboard-chart-tooltip"
+			triggers={{ [Donut.selectors.segment]: sliceTooltip }}
+		/>
 	</VisSingleContainer>
 
 	<ul class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5">
