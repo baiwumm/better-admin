@@ -100,7 +100,7 @@
 </script>
 
 <div
-	class="w-full max-w-sm rounded-2xl border border-border bg-card p-6 text-card-foreground shadow-sm sm:max-w-md sm:p-8"
+	class="sign-in-card w-full max-w-sm rounded-3xl border border-border bg-card/80 p-6 text-card-foreground shadow-sm backdrop-blur sm:max-w-md sm:p-8"
 >
 	<div class="mb-7 flex flex-col gap-2">
 		<h1 class="text-2xl font-bold tracking-tight">{t('auth.signIn.welcome')}</h1>
@@ -108,7 +108,7 @@
 	</div>
 
 	<form class="flex flex-col gap-4" novalidate onsubmit={handleSubmit}>
-		<Field.Field data-invalid={Boolean(usernameError)}>
+		<Field.Field class="sign-in-field" data-invalid={Boolean(usernameError)}>
 			<Field.Label for="signin-username">{t('auth.signIn.username')}</Field.Label>
 			<InputGroup.Root>
 				<InputGroup.Addon>
@@ -129,7 +129,7 @@
 			{/if}
 		</Field.Field>
 
-		<Field.Field data-invalid={Boolean(passwordError)}>
+		<Field.Field class="sign-in-field" data-invalid={Boolean(passwordError)}>
 			<Field.Label for="signin-password">{t('auth.signIn.password')}</Field.Label>
 			<InputGroup.Root>
 				<InputGroup.Addon>
@@ -167,7 +167,7 @@
 			{/if}
 		</Field.Field>
 
-		<div class="flex items-center text-sm">
+		<div class="sign-in-field flex items-center text-sm">
 			<label class="flex cursor-pointer items-center gap-2">
 				<Checkbox bind:checked={remember} name="remember" />
 				{t('auth.signIn.rememberMe')}
@@ -180,7 +180,7 @@
 
 		<Button
 			type="submit"
-			class="w-full"
+			class="sign-in-submit w-full"
 			disabled={isLoading && demoKind !== null}
 			aria-busy={isLoading && demoKind === null}
 		>
@@ -192,7 +192,7 @@
 			{/if}
 		</Button>
 
-		<div class="mt-2 flex items-center gap-3 text-xs text-muted-foreground">
+		<div class="sign-in-field mt-2 flex items-center gap-3 text-xs text-muted-foreground">
 			<Separator class="flex-1" />
 			<span>{t('auth.signIn.or')}</span>
 			<Separator class="flex-1" />
@@ -202,7 +202,7 @@
 			<Button
 				type="button"
 				variant="outline"
-				class="w-full"
+				class="sign-in-field sign-in-demo w-full"
 				disabled={isLoading && demoKind !== 'admin'}
 				onclick={() => void handleDemoLogin('admin')}
 			>
@@ -216,7 +216,7 @@
 			<Button
 				type="button"
 				variant="outline"
-				class="w-full"
+				class="sign-in-field sign-in-demo w-full"
 				disabled={isLoading && demoKind !== 'random'}
 				onclick={() => void handleDemoLogin('random')}
 			>

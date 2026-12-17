@@ -10,7 +10,6 @@
 	import CommandPalette from '#lib/components/command-palette.svelte';
 	import LanguageSwitcher from '#lib/components/language-switcher.svelte';
 	import NoticeBell from '#lib/components/notice-bell.svelte';
-	import ThemeModeSwitcher from '#lib/components/theme-mode-switcher.svelte';
 	import ThemeSettingsDrawer from '#lib/components/theme-settings-drawer.svelte';
 	import { useMenus } from '#lib/hooks/use-menus.js';
 	import { t } from '#lib/i18n/index.js';
@@ -152,7 +151,6 @@
 			{/if}
 		</Button>
 		<LanguageSwitcher />
-		<ThemeModeSwitcher />
 		<ThemeSettingsDrawer />
 	</div>
 </header>

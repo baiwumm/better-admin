@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { mode } from 'mode-watcher';
 	import LanguageSwitcher from '#lib/components/language-switcher.svelte';
-	import ThemeModeSwitcher from '#lib/components/theme-mode-switcher.svelte';
+	import ThemeSettingsDrawer from '#lib/components/theme-settings-drawer.svelte';
 	import { t } from '#lib/i18n/index.js';
 	import { ENV } from '#lib/env.js';
 	import type { LayoutProps } from './$types';
@@ -16,14 +16,25 @@
 	] as const;
 </script>
 
-<div class="relative flex min-h-svh w-full flex-col overflow-hidden bg-background text-foreground">
+<!-- 唯一高度容器：锁定 h-dvh（100dvh 不支持时回退 100vh）+ overflow-hidden，
+     整页任何断点都不出现滚动条；页面级格子底纹由 .sign-in-page 统一绘制（对齐 React） -->
+<div
+	class="sign-in-page relative flex h-screen w-full flex-col overflow-hidden bg-background text-foreground supports-[height:100dvh]:h-dvh"
+>
+	<!-- 氛围光晕：2 个柔光球（缓慢呼吸漂移），基于整页绝对定位 -->
+	<div aria-hidden="true" class="sign-in-glow sign-in-glow--a"></div>
+	<div aria-hidden="true" class="sign-in-glow sign-in-glow--b"></div>
+
+	<!-- 右上角入口组：语言切换 + 偏好设置（对齐 React (auth)/route.tsx） -->
 	<div class="absolute top-4 right-4 z-30 flex items-center gap-2">
 		<LanguageSwitcher />
-		<ThemeModeSwitcher />
+		<ThemeSettingsDrawer />
 	</div>
 
-	<div class="grid min-h-0 flex-1 grid-rows-[auto_1fr] lg:grid-cols-2 lg:grid-rows-1">
-		<aside class="relative flex min-h-0 w-full flex-col justify-between gap-6 p-6 sm:p-8 lg:p-12">
+	<div class="grid min-h-0 w-full flex-1 grid-rows-[auto_1fr] lg:grid-cols-2 lg:grid-rows-1">
+		<aside
+			class="sign-in-fade-up relative flex min-h-0 w-full flex-col justify-between gap-6 p-6 sm:p-8 lg:p-12"
+		>
 			<div class="relative z-10 flex items-center gap-2.5">
 				<img
 					alt={ENV.appName}
@@ -45,7 +56,7 @@
 				<div class="mt-8 flex flex-wrap gap-2">
 					{#each BRAND_CHIPS as labelKey (labelKey)}
 						<span
-							class="inline-flex items-center rounded-full border border-border bg-muted/50 px-2.5 py-0.5 text-xs font-medium text-muted-foreground"
+							class="inline-flex items-center rounded-full border border-border bg-card/60 px-2.5 py-0.5 text-xs font-medium text-muted-foreground backdrop-blur"
 						>
 							{t(labelKey)}
 						</span>
@@ -58,7 +69,7 @@
 			</div>
 		</aside>
 
-		<main class="relative flex min-h-0 w-full flex-col p-6 sm:p-8 lg:p-12">
+		<main class="sign-in-scroll-area relative flex min-h-0 w-full flex-col p-6 sm:p-8 lg:p-12">
 			<div class="relative z-10 flex flex-1 items-center justify-center">
 				{@render children()}
 			</div>

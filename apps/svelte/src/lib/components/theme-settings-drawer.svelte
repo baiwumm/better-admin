@@ -15,6 +15,7 @@
 	import Focus from '@lucide/svelte/icons/focus';
 	import Gauge from '@lucide/svelte/icons/gauge';
 	import Glasses from '@lucide/svelte/icons/glasses';
+	import Info from '@lucide/svelte/icons/info';
 	import Monitor from '@lucide/svelte/icons/monitor';
 	import Moon from '@lucide/svelte/icons/moon';
 	import MoveHorizontal from '@lucide/svelte/icons/move-horizontal';
@@ -33,8 +34,11 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Sheet from '#lib/components/ui/sheet/index.js';
 	import { Switch } from '#lib/components/ui/switch/index.js';
+	import * as Tooltip from '#lib/components/ui/tooltip/index.js';
+	import ThemePreview from '#lib/components/theme-preview.svelte';
 	import { t } from '#lib/i18n/index.js';
 	import { designTheme } from '#lib/stores/design-theme-store.svelte.js';
+	import { cn } from '#lib/utils.js';
 	import {
 		COLOR_VISION_IDS,
 		RADIUS_IDS,
@@ -106,198 +110,252 @@
 	}
 </script>
 
+<!-- 配置项标题：标题 + Info 图标 Tooltip 说明（对齐 React PickerLabel，减少抽屉内常驻描述噪音） -->
+{#snippet pickerLabel(labelKey: string, tooltipKey: string)}
+	{@const label = t(labelKey)}
+	<div class="flex items-center gap-1">
+		<h3 class="text-sm font-medium">{label}</h3>
+		<Tooltip.Root delayDuration={150}>
+			<Tooltip.Trigger class="flex shrink-0" aria-label={`${label}${t('layout.prefs.ariaHint')}`}>
+				<Info
+					aria-hidden="true"
+					class="size-3.5 text-muted-foreground transition-colors hover:text-foreground"
+				/>
+			</Tooltip.Trigger>
+			<Tooltip.Content>{t(tooltipKey)}</Tooltip.Content>
+		</Tooltip.Root>
+	</div>
+{/snippet}
+
 <Sheet.Root bind:open>
-	<Sheet.Trigger
-		class="inline-flex size-8 items-center justify-center rounded-md hover:bg-muted"
-		aria-label={t('layout.prefs.title')}
-	>
-		<PaintBucket class="size-4" />
+	<Sheet.Trigger>
+		{#snippet child({ props })}
+			<!-- 与顶栏其它图标按钮一致：shadcn Button ghost + icon-sm（对齐 React ThemeSettingsDrawer） -->
+			<Button {...props} variant="ghost" size="icon-sm" aria-label={t('layout.prefs.title')}>
+				<PaintBucket class="size-4" />
+			</Button>
+		{/snippet}
 	</Sheet.Trigger>
 	<Sheet.Content side="right" closeLabel={t('common.close')} class="sm:max-w-sm">
 		<Sheet.Header>
 			<Sheet.Title>{t('layout.prefs.title')}</Sheet.Title>
 		</Sheet.Header>
-		<div class="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4">
-			<!-- 1. 主题色 -->
-			<section class="flex flex-col gap-2.5">
-				<div class="flex items-center justify-between gap-2">
-					<h3 class="text-sm font-medium">{t('layout.prefs.themeColor.label')}</h3>
-					<Button
-						variant="ghost"
-						size="icon-sm"
-						aria-label={t('layout.prefs.themeColor.random')}
-						onclick={() => designTheme.randomDesignTheme()}
+		<Tooltip.Provider delayDuration={150}>
+			<div class="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4">
+				<!-- 1. 主题色 -->
+				<section class="flex flex-col gap-2.5">
+					<div class="flex items-center justify-between gap-2">
+						{@render pickerLabel(
+							'layout.prefs.themeColor.label',
+							'layout.prefs.themeColor.tooltip'
+						)}
+						<Button
+							variant="ghost"
+							size="icon-sm"
+							aria-label={t('layout.prefs.themeColor.random')}
+							onclick={() => designTheme.randomDesignTheme()}
+						>
+							<Shuffle class="size-4" />
+						</Button>
+					</div>
+					<div class="grid grid-cols-6 gap-2">
+						{#each THEME_PALETTES as palette (palette.id)}
+							{@const active = designTheme.designThemeId === palette.id}
+							<button
+								type="button"
+								class="flex size-8 items-center justify-center rounded-full border border-border transition-transform hover:scale-110 {active
+									? 'ring-2 ring-ring ring-offset-2 ring-offset-background'
+									: ''}"
+								style={`background-color: ${palette.accentHex}`}
+								aria-label={t(palette.labelKey)}
+								title={t(palette.labelKey)}
+								aria-pressed={active}
+								onclick={() => designTheme.setDesignTheme(palette.id)}
+							>
+								{#if active}
+									<Check class="size-4 text-primary-foreground drop-shadow" />
+								{/if}
+							</button>
+						{/each}
+					</div>
+				</section>
+
+				<!-- 2. 主题模式（对齐 React ThemeModePicker：外观预览卡片 + 右上角单选指示器） -->
+				<section class="flex flex-col gap-2.5">
+					{@render pickerLabel('layout.prefs.themeMode.label', 'layout.prefs.themeMode.tooltip')}
+					<div
+						role="radiogroup"
+						aria-label={t('layout.prefs.themeMode.label')}
+						class="grid grid-cols-3 gap-x-3"
 					>
-						<Shuffle class="size-4" />
-					</Button>
-				</div>
-				<div class="grid grid-cols-6 gap-2">
-					{#each THEME_PALETTES as palette (palette.id)}
-						{@const active = designTheme.designThemeId === palette.id}
-						<button
-							type="button"
-							class="flex size-8 items-center justify-center rounded-full border border-border transition-transform hover:scale-110 {active
-								? 'ring-2 ring-ring ring-offset-2 ring-offset-background'
-								: ''}"
-							style={`background-color: ${palette.accentHex}`}
-							aria-label={t(palette.labelKey)}
-							title={t(palette.labelKey)}
-							aria-pressed={active}
-							onclick={() => designTheme.setDesignTheme(palette.id)}
-						>
-							{#if active}
-								<Check class="size-4 text-primary-foreground drop-shadow" />
-							{/if}
-						</button>
-					{/each}
-				</div>
-			</section>
-
-			<!-- 2. 主题模式 -->
-			<section class="flex flex-col gap-2.5">
-				<h3 class="text-sm font-medium">{t('layout.prefs.themeMode.label')}</h3>
-				<div class="grid grid-cols-3 gap-2">
-					{#each THEME_MODE_IDS as mode (mode)}
-						{@const OptionIcon = MODE_ICONS[mode]}
-						{@const active = designTheme.themeMode === mode}
-						<Button
-							variant={active ? 'default' : 'outline'}
-							size="sm"
-							class="h-auto flex-col gap-1.5 py-2.5"
-							aria-pressed={active}
-							onclick={() => designTheme.setThemeMode(mode)}
-						>
-							<OptionIcon class="size-4" />
-							<span class="text-xs">{t(`layout.prefs.themeMode.${mode}`)}</span>
-						</Button>
-					{/each}
-				</div>
-			</section>
-
-			<!-- 3. 色彩模式 -->
-			<section class="flex flex-col gap-2.5">
-				<h3 class="text-sm font-medium">{t('layout.prefs.colorVision.label')}</h3>
-				<div class="grid grid-cols-3 gap-2">
-					{#each COLOR_VISION_IDS as mode (mode)}
-						{@const OptionIcon = VISION_ICONS[mode]}
-						{@const active = designTheme.colorVision === mode}
-						<Button
-							variant={active ? 'default' : 'outline'}
-							size="sm"
-							class="h-auto flex-col gap-1.5 py-2.5"
-							aria-pressed={active}
-							onclick={() => designTheme.setColorVision(mode)}
-						>
-							<OptionIcon class="size-4" />
-							<span class="truncate text-xs">
-								{t(
-									mode === 'color-weak'
-										? 'layout.prefs.colorVision.colorWeak'
-										: `layout.prefs.colorVision.${mode}`
+						{#each THEME_MODE_IDS as mode (mode)}
+							{@const OptionIcon = MODE_ICONS[mode]}
+							{@const active = designTheme.themeMode === mode}
+							<!-- 原生 radio（sr-only）承载单选语义与方向键切换；外观为预览卡片（项目级自定义形态） -->
+							<label
+								class={cn(
+									'relative mt-2 flex cursor-pointer flex-col rounded-lg border transition-all hover:scale-105 has-[:focus-visible]:border-primary has-[:focus-visible]:bg-primary/10',
+									active ? 'border-primary bg-primary/10' : 'border-border'
 								)}
-							</span>
-						</Button>
-					{/each}
-				</div>
-			</section>
+							>
+								<input
+									type="radio"
+									name="theme-mode"
+									value={mode}
+									checked={active}
+									class="sr-only"
+									onchange={() => designTheme.setThemeMode(mode)}
+								/>
+								<span
+									class={cn(
+										'absolute top-1 right-1 z-1 flex size-4 items-center justify-center rounded-full border transition-colors',
+										active
+											? 'border-primary bg-primary text-primary-foreground'
+											: 'border-border bg-background'
+									)}
+								>
+									{#if active}
+										<Check class="size-3" />
+									{/if}
+								</span>
+								<ThemePreview {mode} class="w-full rounded-lg" />
+								<span class="my-1 flex w-full items-center justify-center gap-1">
+									<OptionIcon class="size-4 text-muted-foreground" />
+									<span class="text-xs">{t(`layout.prefs.themeMode.${mode}`)}</span>
+								</span>
+							</label>
+						{/each}
+					</div>
+				</section>
 
-			<!-- 4. 主题动画方向 -->
-			<section class="flex flex-col gap-2.5">
-				<h3 class="text-sm font-medium">{t('layout.prefs.direction.label')}</h3>
-				<div class="grid grid-cols-4 gap-2">
-					{#each TRANSITION_DIRECTIONS as direction (direction)}
-						{@const OptionIcon = DIRECTION_ICONS[direction]}
-						{@const active = designTheme.transitionDirection === direction}
-						<Button
-							variant={active ? 'default' : 'outline'}
-							size="sm"
-							class="h-auto flex-col gap-1.5 py-2"
-							aria-pressed={active}
-							onclick={() => designTheme.setTransitionDirection(direction)}
-						>
-							<OptionIcon class="size-4" />
-							<span class="text-xs">{t(`layout.prefs.direction.${direction}`)}</span>
-						</Button>
-					{/each}
-				</div>
-			</section>
+				<!-- 3. 色彩模式 -->
+				<section class="flex flex-col gap-2.5">
+					{@render pickerLabel(
+						'layout.prefs.colorVision.label',
+						'layout.prefs.colorVision.tooltip'
+					)}
+					<div class="grid grid-cols-3 gap-2">
+						{#each COLOR_VISION_IDS as mode (mode)}
+							{@const OptionIcon = VISION_ICONS[mode]}
+							{@const active = designTheme.colorVision === mode}
+							<Button
+								variant={active ? 'default' : 'outline'}
+								size="sm"
+								class="h-auto w-full min-w-0 gap-1 px-1 py-2"
+								aria-pressed={active}
+								onclick={() => designTheme.setColorVision(mode)}
+							>
+								<OptionIcon class="size-3.5 shrink-0" />
+								<span class="truncate text-xs">
+									{t(
+										mode === 'color-weak'
+											? 'layout.prefs.colorVision.colorWeak'
+											: `layout.prefs.colorVision.${mode}`
+									)}
+								</span>
+							</Button>
+						{/each}
+					</div>
+				</section>
 
-			<!-- 5. 页面切换动画 -->
-			<section class="flex flex-col gap-2.5">
-				<h3 class="text-sm font-medium">{t('layout.prefs.routeTransition.label')}</h3>
-				<div class="grid grid-cols-3 gap-2">
-					{#each ROUTE_TRANSITION_IDS as id (id)}
-						{@const OptionIcon = ROUTE_ICONS[id]}
-						{@const active = designTheme.routeTransition === id}
-						<Button
-							variant={active ? 'default' : 'outline'}
-							size="sm"
-							class="h-auto flex-col gap-1.5 py-2.5"
-							aria-pressed={active}
-							onclick={() => designTheme.setRouteTransition(id)}
-						>
-							<OptionIcon class="size-4" />
-							<span class="truncate text-xs">{t(`layout.prefs.routeTransition.${id}`)}</span>
-						</Button>
-					{/each}
-				</div>
-			</section>
+				<!-- 4. 主题动画方向 -->
+				<section class="flex flex-col gap-2.5">
+					{@render pickerLabel('layout.prefs.direction.label', 'layout.prefs.direction.tooltip')}
+					<div class="grid grid-cols-4 gap-2">
+						{#each TRANSITION_DIRECTIONS as direction (direction)}
+							{@const OptionIcon = DIRECTION_ICONS[direction]}
+							{@const active = designTheme.transitionDirection === direction}
+							<Button
+								variant={active ? 'default' : 'outline'}
+								size="sm"
+								class="h-auto w-full min-w-0 gap-1 px-1 py-2"
+								aria-pressed={active}
+								onclick={() => designTheme.setTransitionDirection(direction)}
+							>
+								<OptionIcon class="size-3.5 shrink-0" />
+								<span class="truncate text-xs">{t(`layout.prefs.direction.${direction}`)}</span>
+							</Button>
+						{/each}
+					</div>
+				</section>
 
-			<!-- 6. 页面切换速度 -->
-			<section class="flex flex-col gap-2.5">
-				<h3 class="text-sm font-medium">{t('layout.prefs.speed.label')}</h3>
-				<div class="grid grid-cols-3 gap-2">
-					{#each ROUTE_TRANSITION_SPEED_IDS as speed (speed)}
-						{@const OptionIcon = SPEED_ICONS[speed]}
-						{@const active = designTheme.routeTransitionSpeed === speed}
-						<Button
-							variant={active ? 'default' : 'outline'}
-							size="sm"
-							class="h-auto flex-col gap-1.5 py-2.5"
-							aria-pressed={active}
-							onclick={() => designTheme.setRouteTransitionSpeed(speed)}
-						>
-							<OptionIcon class="size-4" />
-							<span class="text-xs">{t(`layout.prefs.speed.${speed}`)}</span>
-						</Button>
-					{/each}
-				</div>
-			</section>
+				<!-- 5. 页面切换动画 -->
+				<section class="flex flex-col gap-2.5">
+					{@render pickerLabel(
+						'layout.prefs.routeTransition.label',
+						'layout.prefs.routeTransition.tooltip'
+					)}
+					<div class="grid grid-cols-3 gap-2">
+						{#each ROUTE_TRANSITION_IDS as id (id)}
+							{@const OptionIcon = ROUTE_ICONS[id]}
+							{@const active = designTheme.routeTransition === id}
+							<Button
+								variant={active ? 'default' : 'outline'}
+								size="sm"
+								class="h-auto w-full min-w-0 gap-1 px-1 py-2"
+								aria-pressed={active}
+								onclick={() => designTheme.setRouteTransition(id)}
+							>
+								<OptionIcon class="size-3.5 shrink-0" />
+								<span class="truncate text-xs">{t(`layout.prefs.routeTransition.${id}`)}</span>
+							</Button>
+						{/each}
+					</div>
+				</section>
 
-			<!-- 7. 圆角 -->
-			<section class="flex flex-col gap-2.5">
-				<h3 class="text-sm font-medium">{t('layout.prefs.radius.label')}</h3>
-				<div class="grid grid-cols-4 gap-2">
-					{#each RADIUS_IDS as radius (radius)}
-						{@const OptionIcon = RADIUS_ICONS[radius]}
-						{@const active = designTheme.radius === radius}
-						<Button
-							variant={active ? 'default' : 'outline'}
-							size="sm"
-							class="h-auto flex-col gap-1.5 py-2"
-							aria-pressed={active}
-							onclick={() => designTheme.setRadius(radius)}
-						>
-							<OptionIcon class="size-4" />
-							<span class="text-xs">{t(`layout.prefs.radius.${radius}`)}</span>
-						</Button>
-					{/each}
-				</div>
-			</section>
+				<!-- 6. 页面切换速度 -->
+				<section class="flex flex-col gap-2.5">
+					{@render pickerLabel('layout.prefs.speed.label', 'layout.prefs.speed.tooltip')}
+					<div class="grid grid-cols-3 gap-2">
+						{#each ROUTE_TRANSITION_SPEED_IDS as speed (speed)}
+							{@const OptionIcon = SPEED_ICONS[speed]}
+							{@const active = designTheme.routeTransitionSpeed === speed}
+							<Button
+								variant={active ? 'default' : 'outline'}
+								size="sm"
+								class="h-auto w-full min-w-0 gap-1 px-1 py-2"
+								aria-pressed={active}
+								onclick={() => designTheme.setRouteTransitionSpeed(speed)}
+							>
+								<OptionIcon class="size-3.5 shrink-0" />
+								<span class="truncate text-xs">{t(`layout.prefs.speed.${speed}`)}</span>
+							</Button>
+						{/each}
+					</div>
+				</section>
 
-			<!-- 8. 显示多标签页 -->
-			<section class="flex items-center justify-between gap-4 rounded-xl border border-border p-3">
-				<div class="flex min-w-0 flex-col gap-0.5">
-					<span class="text-sm font-medium">{t('layout.prefs.showTabs.label')}</span>
-					<span class="text-xs text-muted-foreground">{t('layout.prefs.showTabs.tooltip')}</span>
-				</div>
-				<Switch
-					checked={designTheme.showTabs}
-					aria-label={t('layout.prefs.showTabs.label')}
-					onCheckedChange={(checked: boolean) => designTheme.setShowTabs(checked)}
-				/>
-			</section>
-		</div>
+				<!-- 7. 圆角 -->
+				<section class="flex flex-col gap-2.5">
+					{@render pickerLabel('layout.prefs.radius.label', 'layout.prefs.radius.tooltip')}
+					<div class="grid grid-cols-4 gap-2">
+						{#each RADIUS_IDS as radius (radius)}
+							{@const OptionIcon = RADIUS_ICONS[radius]}
+							{@const active = designTheme.radius === radius}
+							<Button
+								variant={active ? 'default' : 'outline'}
+								size="sm"
+								class="h-auto w-full min-w-0 gap-1 px-1 py-2"
+								aria-pressed={active}
+								onclick={() => designTheme.setRadius(radius)}
+							>
+								<OptionIcon class="size-3.5 shrink-0" />
+								<span class="truncate text-xs">{t(`layout.prefs.radius.${radius}`)}</span>
+							</Button>
+						{/each}
+					</div>
+				</section>
+
+				<!-- 8. 显示多标签页 -->
+				<section class="flex items-center justify-between gap-4">
+					{@render pickerLabel('layout.prefs.showTabs.label', 'layout.prefs.showTabs.tooltip')}
+					<Switch
+						checked={designTheme.showTabs}
+						aria-label={t('layout.prefs.showTabs.label')}
+						onCheckedChange={(checked: boolean) => designTheme.setShowTabs(checked)}
+					/>
+				</section>
+			</div>
+		</Tooltip.Provider>
 		<Sheet.Footer>
 			<Button variant="destructive" class="w-full" disabled={resetting} onclick={handleReset}>
 				<RotateCcw class="size-4" />
