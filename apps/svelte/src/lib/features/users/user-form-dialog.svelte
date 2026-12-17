@@ -1,4 +1,11 @@
 <script lang="ts">
+	import {
+		DateFormatter,
+		getLocalTimeZone,
+		parseDate,
+		type DateValue
+	} from '@internationalized/date';
+	import CalendarIcon from '@lucide/svelte/icons/calendar';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { fromStore, toStore } from 'svelte/store';
 	import { toast } from 'svelte-sonner';
@@ -15,10 +22,12 @@
 	import { fetchPosts } from '#lib/features/org/post-api.js';
 	import DeptTreeSelect from '#lib/components/common/dept-tree-select.svelte';
 	import PasswordField from '#lib/components/common/password-field.svelte';
+	import { Calendar } from '#lib/components/ui/calendar/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';
 	import * as InputGroup from '#lib/components/ui/input-group/index.js';
+	import * as Popover from '#lib/components/ui/popover/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
 	import { Switch } from '#lib/components/ui/switch/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
@@ -26,6 +35,8 @@
 	import { SUPER_ADMIN_ROLE_CODE } from '#lib/constants.js';
 	import { isProtectedUser, isSuperAdminOperator } from '#lib/user-protection.js';
 	import { authStore } from '#lib/stores/auth-store.svelte.js';
+	import { languageStore } from '#lib/stores/language-store.svelte.js';
+	import { cn } from '#lib/utils.js';
 	import { t } from '#lib/i18n/index.js';
 
 	type UserFormMode = 'create' | 'edit';
@@ -106,6 +117,7 @@
 	let deptId = $state('');
 	let employeeNo = $state('');
 	let entryDate = $state('');
+	let entryDatePickerOpen = $state(false);
 	let employmentStatus = $state<'employed' | 'resigned'>('employed');
 	let gender = $state('');
 	let postIds = $state<string[]>([]);
@@ -125,6 +137,7 @@
 		deptId = user?.deptId ?? '';
 		employeeNo = user?.employeeNo ?? '';
 		entryDate = user?.entryDate ?? '';
+		entryDatePickerOpen = false;
 		employmentStatus = user?.employmentStatus ?? 'employed';
 		gender = user?.gender ?? '';
 		postIds = user?.posts.map((post) => post.id) ?? [];
@@ -138,6 +151,25 @@
 		if (mainPostId && !postIds.includes(mainPostId)) {
 			mainPostId = '';
 		}
+	});
+
+	// 表单字段 entryDate 始终是 YYYY-MM-DD 字符串（或空串），Date Picker 用 DateValue：
+	// 两侧经 parseDate / toString 桥接，空串即未设置
+	const entryDateValue = $derived.by<DateValue | undefined>(() => {
+		if (!entryDate) return undefined;
+
+		try {
+			return parseDate(entryDate);
+		} catch {
+			return undefined;
+		}
+	});
+	const entryDateText = $derived.by(() => {
+		if (!entryDateValue) return t('features.users.form.entryDatePlaceholder');
+
+		const formatter = new DateFormatter(languageStore.language, { dateStyle: 'medium' });
+
+		return formatter.format(entryDateValue.toDate(getLocalTimeZone()));
 	});
 
 	const roleSelectItems = $derived(
@@ -488,14 +520,54 @@
 					<Field.Label for={`${formId}-entryDate`}>
 						{t('features.users.form.entryDate')}
 					</Field.Label>
-					<InputGroup.Root>
-						<InputGroup.Input
-							id={`${formId}-entryDate`}
-							type="date"
-							aria-invalid={Boolean(errors.entryDate)}
-							bind:value={entryDate}
-						/>
-					</InputGroup.Root>
+					<Popover.Root bind:open={entryDatePickerOpen}>
+						<Popover.Trigger>
+							{#snippet child({ props })}
+								<Button
+									{...props}
+									id={`${formId}-entryDate`}
+									type="button"
+									variant="outline"
+									aria-invalid={Boolean(errors.entryDate)}
+									class={cn(
+										'w-full justify-start font-normal',
+										!entryDateValue && 'text-muted-foreground'
+									)}
+								>
+									<CalendarIcon data-icon="inline-start" />
+									{entryDateText}
+								</Button>
+							{/snippet}
+						</Popover.Trigger>
+						<Popover.Content class="w-auto gap-0 overflow-hidden p-0" align="start">
+							<Calendar
+								type="single"
+								value={entryDateValue}
+								locale={languageStore.language}
+								captionLayout="dropdown"
+								onValueChange={(value: DateValue | undefined) => {
+									entryDate = value ? value.toString() : '';
+									entryDatePickerOpen = false;
+								}}
+							/>
+							{#if entryDateValue}
+								<div class="border-t border-border p-1">
+									<Button
+										type="button"
+										variant="ghost"
+										size="sm"
+										class="w-full"
+										onclick={() => {
+											entryDate = '';
+											entryDatePickerOpen = false;
+										}}
+									>
+										{t('features.users.form.entryDateClear')}
+									</Button>
+								</div>
+							{/if}
+						</Popover.Content>
+					</Popover.Root>
 					{#if errors.entryDate}
 						<Field.Error>{t('features.users.form.entryDateInvalid')}</Field.Error>
 					{/if}

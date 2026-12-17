@@ -52,6 +52,7 @@ shadcn-svelte 以源码形式提供组件：每个组件一个文件夹，多部
 | 命令面板 | `Command` | Item 放在 `Command.Group` 内 |
 | 表单布局 | `Field`（`Field.FieldGroup` / `Field.Field`） | 表单不用裸 `div` + `space-y-*`；校验态走 `data-invalid` + `aria-invalid` |
 | 输入组 | `InputGroup` | 用 `InputGroup.Input` / `InputGroup.Textarea`，不用裸 `Input` |
+| 日期选择 | `Popover` + `Calendar`（官方 Date Picker 无独立根组件） | 表单值 `YYYY-MM-DD` 经 `parseDate` / `DateValue.toString()` 桥接；`Calendar` 的 `locale` 必须显式传当前语言（vendor wrapper 默认 `en-US`）；`captionLayout="dropdown"` 提供月份 / 年份下拉；选中后手动关闭弹层，可空字段在弹层底部放 `Button` 清除 |
 | 卡片 / 标签页 | `Card` / `Tabs` | 用完整的 `Card.Header` / `Title` / `Description` / `Content` / `Footer`；`Tabs.Trigger` 必须在 `Tabs.List` 内 |
 | 提示 / 空态 / 加载 | `Alert` / `Empty` / `Skeleton` / `Spinner` / `Separator` | 提示块用 `Alert`、空态用 `Empty`，不手写带样式的 `div`；分隔用 `Separator` |
 | Toast | Sonner 组件 + `svelte-sonner` 的 `toast()` | 官方约定，不另引 toast 库 |
@@ -68,6 +69,8 @@ shadcn-svelte 以源码形式提供组件：每个组件一个文件夹，多部
 | 按钮 | `Button` | `UButton` | `Button` |
 | 输入 | `TextField` + `InputGroup` | `UInput` | `Input` / `InputGroup` |
 | 下拉 / 选择 | `Dropdown` / `Select` | `UDropdownMenu` / `USelect` | `DropdownMenu` / `Select` |
+| 开关 | `Switch` | `USwitch` | `Switch` |
+| 日期选择 | `DatePicker` + `DateField` + `Calendar` | `UInputDate` / `UCalendar` | `Popover` + `Calendar` |
 | 弹窗 | `Modal` | `UModal` | `Dialog` / `AlertDialog` |
 | 抽屉 | `Drawer` | `UDrawer` / `USlideover` | `Sheet` / `Drawer` |
 | 标签页 / 卡片 | `Tabs` / `Card` | `UTabs` / `UCard` | `Tabs` / `Card` |
@@ -76,7 +79,7 @@ shadcn-svelte 以源码形式提供组件：每个组件一个文件夹，多部
 | 侧边栏 | HeroUI 双栏 + 自研导航 | `UDashboardSidebar` | `Sidebar.*` |
 | 浮层开合状态 | `useOverlayState()` | 组件 `v-model:open` | 根节点 `bind:open` |
 
-Switch、日期选择等控件未在本次核实范围内，M0 核对后补入本表。
+Switch 与日期选择控件已补入本表。
 
 ## 6. 配套选型与依据
 
@@ -179,6 +182,11 @@ shadcn-svelte 只覆盖基础组件，其余能力的选型如下（版本号为
 - **偏好设置抽屉对齐 React（2026-12-16）**：各选项按钮改为横向「图标 `size-3.5` + 文字 `truncate`」；每个配置项标题用局部 `pickerLabel` snippet（标题 + `Info` 图标 + `Tooltip.Root delayDuration={150}` 展示 `layout.prefs.*.tooltip`，`aria-label` 为「<标题>说明」），8 项（含「显示多标签页」）统一接入；bits-ui 的 `Tooltip.Root` 必须有 `Tooltip.Provider` 祖先（抽屉内容区自包 `Tooltip.Provider`，否则登录页无 `Sidebar.Provider` 时抛 `Context "Tooltip.Provider" not found`）；主题模式选择器用 `theme-preview.svelte`（平移 React `theme-preview.tsx` 的三态 SVG 预览，`clipPath` id 经 `$props.id()` 唯一化）+ 原生 `sr-only` radio 的预览卡片形态（对齐 React `ThemeModePicker`），其余配置项仍为按钮网格。
 - **验证（2026-12-16）**：七门禁全绿（lint / check 0 error 0 warning / check-locales 14 文件 / check:api-types 无 diff / test 19 文件 152 用例 / build / format:check）；新增 `command-model` 8 用例。
 
+### 8.6 用户表单日期选择补充（2026-12-17）
+
+- **入职日期改用 shadcn-svelte Date Picker**：`user-form-dialog.svelte` 入职日期由原生 `<input type="date">` 换成官方 Date Picker 组合（`Popover` + `Calendar`，CLI 新增 vendor `calendar` 组件），`Calendar` 设置 `captionLayout="dropdown"` 支持月份 / 年份下拉；表单字段 `entryDate` 仍是 `YYYY-MM-DD` 字符串，经 `parseDate` / `DateValue.toString()` 与 `DateValue` 双向桥接；`Calendar` 的 `locale` 显式传 `languageStore.language`（vendor wrapper 默认 `en-US`，不传则不随中英文切换）；选中日期后关闭弹层，底部附「清除日期」按钮保留可空字段的清除能力；按钮显示文本用 `DateFormatter(language, { dateStyle: 'medium' })`，跟随语言切换。占位 / 清除文案 `features.users.form.entryDatePlaceholder` / `features.users.form.entryDateClear` 加在 React 源语言包后经 `sync-locales` 同步到 Svelte。
+- **验证（2026-12-17）**：七门禁全绿（lint / check 0 error 0 warning / check-locales 14 文件 / check:api-types 无 diff / test 19 文件 152 用例 / build / format:check）；本地 Playwright 验证选择 / 清除 / 提交 payload / 编辑回填定位 / 年月下拉 / 中英文切换均通过，无 console / page error；`svelte-autofixer` `issues: []`。
+
 ## 9. 变更记录
 
 | 日期 | 版本 | 说明 |
@@ -194,3 +202,4 @@ shadcn-svelte 只覆盖基础组件，其余能力的选型如下（版本号为
 | 2026-12-16 | v0.9 | 新增 §8.4 M3 实现补充（偏好抽屉九项与 CSS 变量 / `data-*`、多标签 TagsBar 原生 DnD、`mount()` 保活组件、命令面板 `Command.Dialog` 自过滤与本地化、列设置 Popover/FLIP、路由过渡 9 预设 CSS）；状态同步为 M2、M3 已实现并通过本地门禁，M4 未开始 |
 | 2026-12-16 | v0.10 | 新增 §8.5 验收修复补充（effect `untrack`、Command 搜索/onSelect、`mount()` 注入 `$$_queryClient`、保活 glob 过滤 `(app)`、编辑回填 guard、主题 `data-design-mode`、Unovis Tooltip/datum 解包、深色 sidebar token）；状态同步为 M0–M4 实现与收尾完成、待 M4-4 合入 / 上线 |
 | 2026-12-16 | v0.11 | §8.5 补登录页与顶栏对齐 React 的验收修复（`--font-sans` 改回 Maple Mono CN、登录页格子底纹 / 光晕 / 入场动效、浮层触发器统一 `Button ghost icon-sm`、登录页与顶栏统一「语言 + 偏好设置抽屉」并移除独立主题模式按钮）；补偏好设置抽屉横向选项按钮 + 标题 Tooltip 说明（需 `Tooltip.Provider`） |
+| 2026-12-17 | v0.12 | 新增 §8.6 用户表单入职日期改用 shadcn-svelte Date Picker（`Popover` + `Calendar` 组合，CLI 新增 vendor `calendar`；`Calendar` 的 `locale` 显式传当前语言）；§4 / §5 补日期选择与 `Switch` 对照 |
