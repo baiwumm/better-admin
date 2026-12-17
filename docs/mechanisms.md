@@ -1398,3 +1398,13 @@ beUI（<https://beui.dev>）是 shadcn registry，取用的是**逐字源码**�
 - **命令面板**：使用 vendor `Command.Dialog`（bits-ui 2.20.0）+ `shouldFilter={false}` 自过滤，避免 bits-ui 动态评分改变 React 基准的「拍平 + 子串包含」顺序；`command-model.ts` 复刻 React `collectMenuSections`（顶层分组、目录自身不成为可选项、叶子 searchText 含祖先链 + 顶层标题，仅 `filterHiddenMenus` 过滤隐藏菜单）并补充 `menu.i18nKey → 拼音全拼/首字母` 静态 keywords 表（祖先 keywords 向下继承，`matchesCommandQuery` 支持子串或 keywords 前缀）；主题组文案 `light/dark/system auto` 无空格拼接过滤；主题项图标包 `aria-hidden` 保证可访问名称精确为「深色」供冒烟 `getByRole('option', { name: '深色', exact: true })`；`Command.Dialog` 的 `title`/`description`/输入 `aria-label`/列表 `aria-label` 全部显式本地化（不保留默认英文）。
 - **DataTable 列设置**：`column-setting.ts` 平移 Vue/Nuxt 纯函数（v2 `{hidden, order}` + v1 字符串数组兼容；`mergeColumnOrder` 固定列原位）；`data-table-view-options.svelte` 用 `defaultOrderIds` 挂载基线判断「全默认」，因此纯拖拽排序也能持久化（有意不复刻 React 因 `getAllLeafColumns()` 随 columnOrder 变化导致纯排序不落盘的 quirk）；表格至少保留 1 个可隐藏列可见；重置用 WAAPI FLIP（200ms ease-out，reduced-motion 跳过）；拖拽为原生 HTML5 DnD，行加 `role="listitem"` 满足 a11y；`data-table-toolbar.svelte` 增泛型 `table` / `columnSettingKey` props，10 个列表页传 `buildColumnSettingKey(authStore.user.id, routePath)`（无 userId 时仅会话内生效）；组织页因无工具栏放在详情卡操作区。
 - **验证（2026-12-16）**：`apps/svelte` 七门禁全绿——lint 0 error、svelte-check 0 error 0 warning、check-locales 14 文件一致、check:api-types 无 diff、Vitest 18 文件 / 144 用例（新增 tabs-model 39、keepalive-pool 16、column-setting 9、design-theme 5）、build 通过、format:check 通过；23 个改动/新增 `.svelte` 文件 `svelte-autofixer` 全部 `issues: []`。
+
+## 64. SvelteKit 3 浅路由 `goto(..., { shallow: true })` 不更新 `page.url`：用户可见地址在 `page.shallow.url`（Svelte 端，我的公告 / 人员通讯录，2026-12-16）
+
+- **机制（读 `@sveltejs/kit@3.5.2` 源码取证）**：`goto(url, { shallow: true })` 走 `update_state`（`runtime/client/client.js`），只执行 `history.replaceState` 并 `update_page({ state, shallow: { params, route, url } })`；`page.url` 仍是上一次完整导航的地址。普通导航才 `update_page` 全量 `props.page`（`url: new URL(url)`、`shallow: null`）。
+- **三个用途要分清**：
+  1. 判断当前实际渲染路由（保活实例守卫 / 回写前校验）用 `page.url.pathname`（浅路由不改 pathname）；
+  2. 读写含浅路由 query 的用户可见 URL 用 `page.shallow?.url ?? page.url`（首次进入非浅路由时 `page.shallow` 为 `null`，此时 `page.url` 自带完整查询串）；
+  3. `page.shallow.url` 与 `page.url` 同为 `$state.raw`，派生读取即可响应变化，不需要轮询 `location.search`。
+- **现象与修复**：我的公告与人员通讯录原先从 `appPage.url.searchParams` 读 `noticeId` / `deptId`，浅路由写入后 `page.url` 不变 → 读回的值始终是旧 URL（多为 `null`）→ 我的公告选中态永远回退 `notices[0]`、点击列表 / 上一条下一条无反应，通讯录点击组织节点后 URL query 反向被清 / 不生效。两处统一改为派生 `visibleUrl = $derived(appPage.shallow?.url ?? appPage.url)` 后读写 query；专项验证：我的公告点击第 2 条 / 下一条 / 上一条 / 关闭 / 重选第 4 条 / 深链整页加载均正确切换详情与 URL 且无 console 错误，通讯录点击组织节点写入 `deptId`、清除筛选移除 `deptId`。
+- ⚠️ 同类浅路由 URL 同步后续一律以 `page.shallow?.url ?? page.url` 为读取口径，不要再直接读 `page.url.searchParams`。

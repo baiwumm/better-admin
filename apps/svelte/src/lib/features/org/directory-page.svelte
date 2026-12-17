@@ -87,10 +87,14 @@
 	// pendingDeptId 标记由页面 UI 发起、goto 尚未落定 URL 的同步，避免 effect 用旧 URL 反向覆盖。
 	let pendingDeptId: string | null | undefined = undefined;
 
+	// SvelteKit 3 浅路由语义：page.url 始终是实际渲染页面的地址，
+	// goto(..., { shallow: true }) 后的用户可见地址在 page.shallow.url（未进入浅路由时为 null）
+	const visibleUrl = $derived(appPage.shallow?.url ?? appPage.url);
+
 	$effect(() => {
 		if (appPage.url.pathname !== '/org/directory') return;
 
-		const rawDeptId = appPage.url.searchParams.get('deptId');
+		const rawDeptId = visibleUrl.searchParams.get('deptId');
 		const urlDeptId = rawDeptId || null;
 
 		if (pendingDeptId !== undefined) return;
@@ -101,7 +105,7 @@
 	});
 
 	function syncDeptIdToUrl(deptId: string | null) {
-		const params = new SvelteURLSearchParams(appPage.url.searchParams.toString());
+		const params = new SvelteURLSearchParams(visibleUrl.searchParams.toString());
 
 		if (deptId) {
 			params.set('deptId', deptId);

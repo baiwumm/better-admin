@@ -56,8 +56,11 @@
 	let isDetailClosed = $state(false);
 	let pendingNoticeId: string | null | undefined = undefined;
 
-	const isMyNoticesRoute = $derived(appPage.url.pathname === '/my-notices');
-	const urlNoticeId = $derived(isMyNoticesRoute ? appPage.url.searchParams.get('noticeId') : null);
+	// SvelteKit 3 浅路由语义：page.url 始终是实际渲染页面的地址，
+	// goto(..., { shallow: true }) 后的用户可见地址在 page.shallow.url（未进入浅路由时为 null）
+	const visibleUrl = $derived(appPage.shallow?.url ?? appPage.url);
+	const isMyNoticesRoute = $derived(visibleUrl.pathname === '/my-notices');
+	const urlNoticeId = $derived(isMyNoticesRoute ? visibleUrl.searchParams.get('noticeId') : null);
 
 	$effect(() => {
 		if (urlNoticeId) {
@@ -85,7 +88,7 @@
 
 		isDetailClosed = noticeId === null;
 		pendingNoticeId = noticeId;
-		const params = new SvelteURLSearchParams(appPage.url.searchParams.toString());
+		const params = new SvelteURLSearchParams(visibleUrl.searchParams.toString());
 
 		if (noticeId) {
 			params.set('noticeId', noticeId);
