@@ -36,6 +36,7 @@
 </script>
 
 <div class="flex h-full min-h-0 flex-col">
+	<!-- 图谱容器卡仅承载画布区域，无标题，属记录在案的例外 -->
 	<Card.Root class="min-h-120 flex-1 overflow-hidden">
 		{#if treeState.current.isLoading}
 			<div class="flex h-full flex-col items-center justify-center gap-3 p-6">

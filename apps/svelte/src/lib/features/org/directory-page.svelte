@@ -287,7 +287,7 @@
 						aria-label={t('features.directory.filter.showAll')}
 						onclick={clearDeptFilter}
 					>
-						<FilterX class="size-4" />
+						<FilterX />
 					</Button>
 				{/if}
 			{/snippet}
@@ -323,9 +323,9 @@
 				{#if permissions.canExport}
 					<Button size="sm" variant="outline" disabled={isExporting} onclick={handleExport}>
 						{#if isExporting}
-							<Spinner class="size-4" />
+							<Spinner data-icon="inline-start" />
 						{:else}
-							<Download class="size-4" />
+							<Download data-icon="inline-start" />
 						{/if}
 						{t('features.directory.export.button')}
 					</Button>

@@ -3,6 +3,7 @@
 </script>
 
 {#if progressState.active}
+	<!-- 非浮层 z-index：全局顶部进度条固定在页面内容之上（z-[100]） -->
 	<div
 		aria-hidden="true"
 		class="pointer-events-none fixed inset-x-0 top-0 z-[100] h-0.5 overflow-hidden bg-primary/20"

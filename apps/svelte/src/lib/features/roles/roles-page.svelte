@@ -37,6 +37,7 @@
 	import { formatDateTime } from '#lib/format-date.js';
 	import { languageStore } from '#lib/stores/language-store.svelte.js';
 	import { queryClient } from '#lib/query-client.js';
+	import { cn } from '#lib/utils.js';
 
 	/**
 	 * 角色管理页（对齐 React 端 RolesPage）：服务端分页列表（page/pageSize/search/enabled）
@@ -225,7 +226,7 @@
 		/>
 		{#if permissions.canAdd}
 			<Button size="sm" variant="outline" onclick={() => openForm('create', null)}>
-				<Plus class="size-4" />
+				<Plus data-icon="inline-start" />
 				{t('features.roles.action.add')}
 			</Button>
 		{/if}
@@ -347,43 +348,45 @@
 					<MoreHorizontal class="size-4" />
 				</DropdownMenu.Trigger>
 				<DropdownMenu.Content align="end">
-					{#if canGrantRow}
-						<DropdownMenu.Item
-							onSelect={() => {
-								grantRole = role;
-								grantOpen = true;
-							}}
-						>
-							<KeyRound class="size-4 text-muted-foreground" />
-							{t('features.roles.action.grant')}
-						</DropdownMenu.Item>
-					{/if}
-					{#if permissions.canEdit}
-						<DropdownMenu.Item onSelect={() => openForm('edit', role)}>
-							<Pencil class="size-4 text-muted-foreground" />
-							{t('common.edit')}
-						</DropdownMenu.Item>
-					{/if}
-					{#if canToggle}
-						<DropdownMenu.Item onSelect={() => toggleStatus(role)}>
-							<Power
-								class={role.enabled ? 'size-4 text-destructive' : 'size-4 text-muted-foreground'}
-							/>
-							{t(role.enabled ? 'features.roles.action.disable' : 'features.roles.action.enable')}
-						</DropdownMenu.Item>
-					{/if}
-					{#if canDeleteRow}
-						<DropdownMenu.Item
-							variant="destructive"
-							onSelect={() => {
-								deleteTarget = role;
-								deleteOpen = true;
-							}}
-						>
-							<Trash2 class="size-4" />
-							{t('common.delete')}
-						</DropdownMenu.Item>
-					{/if}
+					<DropdownMenu.Group>
+						{#if canGrantRow}
+							<DropdownMenu.Item
+								onSelect={() => {
+									grantRole = role;
+									grantOpen = true;
+								}}
+							>
+								<KeyRound class="size-4 text-muted-foreground" />
+								{t('features.roles.action.grant')}
+							</DropdownMenu.Item>
+						{/if}
+						{#if permissions.canEdit}
+							<DropdownMenu.Item onSelect={() => openForm('edit', role)}>
+								<Pencil class="size-4 text-muted-foreground" />
+								{t('common.edit')}
+							</DropdownMenu.Item>
+						{/if}
+						{#if canToggle}
+							<DropdownMenu.Item onSelect={() => toggleStatus(role)}>
+								<Power
+									class={cn('size-4', role.enabled ? 'text-destructive' : 'text-muted-foreground')}
+								/>
+								{t(role.enabled ? 'features.roles.action.disable' : 'features.roles.action.enable')}
+							</DropdownMenu.Item>
+						{/if}
+						{#if canDeleteRow}
+							<DropdownMenu.Item
+								variant="destructive"
+								onSelect={() => {
+									deleteTarget = role;
+									deleteOpen = true;
+								}}
+							>
+								<Trash2 class="size-4" />
+								{t('common.delete')}
+							</DropdownMenu.Item>
+						{/if}
+					</DropdownMenu.Group>
 				</DropdownMenu.Content>
 			</DropdownMenu.Root>
 		{/if}

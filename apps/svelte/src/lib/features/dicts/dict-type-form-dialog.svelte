@@ -114,7 +114,7 @@
 
 <Dialog.Root bind:open>
 	<Dialog.Content
-		class="sm:max-w-md"
+		class="max-h-[90vh] grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-md"
 		closeLabel={t('common.close')}
 		onEscapeKeydown={(event: KeyboardEvent) => event.preventDefault()}
 		onInteractOutside={(event: PointerEvent) => event.preventDefault()}
@@ -124,81 +124,90 @@
 				{t(isEdit ? 'features.dicts.form.title.editType' : 'features.dicts.form.title.createType')}
 			</Dialog.Title>
 		</Dialog.Header>
-		<form id={formId} class="flex flex-col gap-4" novalidate onsubmit={handleSubmit}>
-			<Field.Field data-invalid={Boolean(errors.code)}>
-				<Field.Label for={`${formId}-code`}>
-					{t('features.dicts.form.code')}
-					<span class="text-destructive" aria-hidden="true">*</span>
-				</Field.Label>
-				<InputGroup.Root>
-					<InputGroup.Input
-						id={`${formId}-code`}
-						maxlength={CODE_MAX_LENGTH}
-						placeholder="user_status"
-						disabled={isEdit}
-						aria-invalid={Boolean(errors.code)}
-						bind:value={code}
-					/>
-					<InputGroup.Addon align="inline-end" class="text-xs text-muted-foreground">
-						{code.length}/{CODE_MAX_LENGTH}
-					</InputGroup.Addon>
-				</InputGroup.Root>
-				{#if errors.code}
-					<Field.Error>
-						{!code.trim()
-							? t('features.dicts.form.codeRequired')
-							: t('features.dicts.form.codeFormat')}
-					</Field.Error>
-				{:else}
-					<Field.Description>{t('features.dicts.form.codeHint')}</Field.Description>
-				{/if}
-			</Field.Field>
+		<form
+			id={formId}
+			class="-mx-4 no-scrollbar flex min-h-0 flex-col gap-4 overflow-y-auto px-4"
+			novalidate
+			onsubmit={handleSubmit}
+		>
+			<Field.FieldGroup class="gap-4">
+				<Field.Field data-invalid={Boolean(errors.code)}>
+					<Field.FieldLabel for={`${formId}-code`}>
+						{t('features.dicts.form.code')}
+						<span class="text-destructive" aria-hidden="true">*</span>
+					</Field.FieldLabel>
+					<InputGroup.Root>
+						<InputGroup.Input
+							id={`${formId}-code`}
+							maxlength={CODE_MAX_LENGTH}
+							placeholder="user_status"
+							disabled={isEdit}
+							aria-invalid={Boolean(errors.code)}
+							bind:value={code}
+						/>
+						<InputGroup.Addon align="inline-end" class="text-xs text-muted-foreground">
+							{code.length}/{CODE_MAX_LENGTH}
+						</InputGroup.Addon>
+					</InputGroup.Root>
+					{#if errors.code}
+						<Field.Error>
+							{!code.trim()
+								? t('features.dicts.form.codeRequired')
+								: t('features.dicts.form.codeFormat')}
+						</Field.Error>
+					{:else}
+						<Field.Description>{t('features.dicts.form.codeHint')}</Field.Description>
+					{/if}
+				</Field.Field>
 
-			<Field.Field data-invalid={Boolean(errors.name)}>
-				<Field.Label for={`${formId}-name`}>
-					{t('features.dicts.form.name')}
-					<span class="text-destructive" aria-hidden="true">*</span>
-				</Field.Label>
-				<InputGroup.Root>
-					<InputGroup.Input
-						id={`${formId}-name`}
-						maxlength={NAME_MAX_LENGTH}
-						placeholder={t('features.dicts.form.namePlaceholder')}
-						aria-invalid={Boolean(errors.name)}
-						bind:value={name}
-					/>
-					<InputGroup.Addon align="inline-end" class="text-xs text-muted-foreground">
-						{name.length}/{NAME_MAX_LENGTH}
-					</InputGroup.Addon>
-				</InputGroup.Root>
-				{#if errors.name}
-					<Field.Error>{t('features.dicts.form.nameInvalid')}</Field.Error>
-				{/if}
-			</Field.Field>
+				<Field.Field data-invalid={Boolean(errors.name)}>
+					<Field.FieldLabel for={`${formId}-name`}>
+						{t('features.dicts.form.name')}
+						<span class="text-destructive" aria-hidden="true">*</span>
+					</Field.FieldLabel>
+					<InputGroup.Root>
+						<InputGroup.Input
+							id={`${formId}-name`}
+							maxlength={NAME_MAX_LENGTH}
+							placeholder={t('features.dicts.form.namePlaceholder')}
+							aria-invalid={Boolean(errors.name)}
+							bind:value={name}
+						/>
+						<InputGroup.Addon align="inline-end" class="text-xs text-muted-foreground">
+							{name.length}/{NAME_MAX_LENGTH}
+						</InputGroup.Addon>
+					</InputGroup.Root>
+					{#if errors.name}
+						<Field.Error>{t('features.dicts.form.nameInvalid')}</Field.Error>
+					{/if}
+				</Field.Field>
 
-			<Field.Field data-invalid={Boolean(errors.description)}>
-				<Field.Label for={`${formId}-desc`}>{t('features.dicts.form.description')}</Field.Label>
-				<Textarea
-					id={`${formId}-desc`}
-					maxlength={DESCRIPTION_MAX_LENGTH}
-					rows={3}
-					placeholder={t('features.dicts.form.descriptionPlaceholder')}
-					aria-invalid={Boolean(errors.description)}
-					bind:value={description}
-				/>
-				<span class="self-end text-xs text-muted-foreground">
-					{description.length}/{DESCRIPTION_MAX_LENGTH}
-				</span>
-				{#if errors.description}
-					<Field.Error>{t('features.dicts.form.descriptionInvalid')}</Field.Error>
-				{/if}
-			</Field.Field>
+				<Field.Field data-invalid={Boolean(errors.description)}>
+					<Field.FieldLabel for={`${formId}-desc`}>
+						{t('features.dicts.form.description')}
+					</Field.FieldLabel>
+					<Textarea
+						id={`${formId}-desc`}
+						maxlength={DESCRIPTION_MAX_LENGTH}
+						rows={3}
+						placeholder={t('features.dicts.form.descriptionPlaceholder')}
+						aria-invalid={Boolean(errors.description)}
+						bind:value={description}
+					/>
+					<span class="self-end text-xs text-muted-foreground">
+						{description.length}/{DESCRIPTION_MAX_LENGTH}
+					</span>
+					{#if errors.description}
+						<Field.Error>{t('features.dicts.form.descriptionInvalid')}</Field.Error>
+					{/if}
+				</Field.Field>
+			</Field.FieldGroup>
 		</form>
 		<Dialog.Footer>
 			<Button variant="outline" onclick={() => (open = false)}>{t('common.cancel')}</Button>
 			<Button type="submit" form={formId} disabled={isPending}>
 				{#if isPending}
-					<Spinner class="size-4" />
+					<Spinner data-icon="inline-start" />
 					{t('features.dicts.form.saving')}
 				{:else}
 					{t('common.confirm')}

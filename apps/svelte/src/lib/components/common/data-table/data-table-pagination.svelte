@@ -51,7 +51,7 @@
 			disabled={page <= 1}
 			onclick={() => go(1)}
 		>
-			<ChevronsLeft class="size-4" />
+			<ChevronsLeft />
 		</Button>
 		<Button
 			variant="ghost"
@@ -60,7 +60,7 @@
 			disabled={page <= 1}
 			onclick={() => go(page - 1)}
 		>
-			<ChevronLeft class="size-4" />
+			<ChevronLeft />
 		</Button>
 		{#each pageItems as item, index (item === 'ellipsis' ? `e-${index}` : item)}
 			{#if item === 'ellipsis'}
@@ -84,7 +84,7 @@
 			disabled={page >= pageCount}
 			onclick={() => go(page + 1)}
 		>
-			<ChevronRight class="size-4" />
+			<ChevronRight />
 		</Button>
 		<Button
 			variant="ghost"
@@ -94,7 +94,7 @@
 			disabled={page >= pageCount}
 			onclick={() => go(pageCount)}
 		>
-			<ChevronsRight class="size-4" />
+			<ChevronsRight />
 		</Button>
 	</div>
 
@@ -113,9 +113,11 @@
 				<Select.Value placeholder={String(pageSize)} />
 			</Select.Trigger>
 			<Select.Content>
-				{#each sizeItems as item (item.value)}
-					<Select.Item value={item.value} label={item.label}>{item.label}</Select.Item>
-				{/each}
+				<Select.Group>
+					{#each sizeItems as item (item.value)}
+						<Select.Item value={item.value} label={item.label}>{item.label}</Select.Item>
+					{/each}
+				</Select.Group>
 			</Select.Content>
 		</Select.Root>
 	</div>

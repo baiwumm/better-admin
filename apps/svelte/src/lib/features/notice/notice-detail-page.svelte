@@ -71,6 +71,9 @@
 	{#if detailState.current.isLoading}
 		<!-- 加载骨架：与最终卡片同形（信息栏 + 大标题 + 元信息 + 正文块） -->
 		<Card.Root class="rounded-3xl shadow-sm">
+			<Card.Header class="sr-only">
+				<Card.Title>{t('features.notices.detail.titleFallback')}</Card.Title>
+			</Card.Header>
 			<Card.Content class="flex flex-col gap-5 p-6 md:p-8">
 				<Skeleton class="h-6 w-28 rounded-full" />
 				<Skeleton class="h-9 w-2/3 rounded-xl" />
@@ -93,11 +96,14 @@
 		</div>
 	{:else}
 		<Card.Root class="rounded-3xl shadow-sm">
+			<Card.Header class="sr-only">
+				<Card.Title>{notice.title}</Card.Title>
+			</Card.Header>
 			<Card.Content class="flex flex-col gap-5 p-6 md:p-8">
 				<!-- 返回入口：有公告菜单权限 → 返回列表；否则降级回控制台 -->
 				<div>
 					<Button size="sm" variant="ghost" onclick={goBack}>
-						<ArrowLeft class="size-4" />
+						<ArrowLeft data-icon="inline-start" />
 						{canAccessList
 							? t('features.notices.detail.backToList')
 							: t('features.notices.detail.backToConsole')}

@@ -241,7 +241,7 @@
 
 <Dialog.Root bind:open>
 	<Dialog.Content
-		class="sm:max-w-xl"
+		class="max-h-[90vh] grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-xl"
 		closeLabel={t('common.close')}
 		onEscapeKeydown={(event: KeyboardEvent) => event.preventDefault()}
 		onInteractOutside={(event: PointerEvent) => event.preventDefault()}
@@ -249,212 +249,229 @@
 		<Dialog.Header>
 			<Dialog.Title>{t(titleKey)}</Dialog.Title>
 		</Dialog.Header>
-		<form id={formId} class="flex flex-col gap-4" novalidate onsubmit={handleSubmit}>
-			<Field.Field>
-				<Field.Label>{t('features.menus.form.parent')}</Field.Label>
-				<Select.Root
-					type="single"
-					value={parentId}
-					items={parentSelectItems}
-					disabled={mode === 'addChild'}
-					allowDeselect
-					onValueChange={(next: string) => (parentId = next ?? '')}
-				>
-					<Select.Trigger
-						class="w-full"
-						aria-label={t('features.menus.form.parent')}
+		<form
+			id={formId}
+			class="-mx-4 no-scrollbar flex min-h-0 flex-col gap-4 overflow-y-auto px-4"
+			novalidate
+			onsubmit={handleSubmit}
+		>
+			<Field.FieldGroup class="gap-4">
+				<Field.Field>
+					<Field.FieldLabel>{t('features.menus.form.parent')}</Field.FieldLabel>
+					<Select.Root
+						type="single"
+						value={parentId}
+						items={parentSelectItems}
 						disabled={mode === 'addChild'}
+						allowDeselect
+						onValueChange={(next: string) => (parentId = next ?? '')}
 					>
-						<Select.Value placeholder={t('features.menus.form.parentPlaceholder')} />
-					</Select.Trigger>
-					<Select.Content>
-						{#each parentOptions as option (option.id)}
-							<Select.Item value={option.id} label={option.label.trim()}>
-								{option.label}
-							</Select.Item>
-						{/each}
-					</Select.Content>
-				</Select.Root>
-				<Field.Description>{t('features.menus.form.parentHint')}</Field.Description>
-			</Field.Field>
-
-			<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-				<Field.Field data-invalid={Boolean(errors.label)}>
-					<Field.Label for={`${formId}-label`}>
-						{t('features.menus.form.label')}
-						<span class="text-destructive" aria-hidden="true">*</span>
-					</Field.Label>
-					<InputGroup.Root>
-						<InputGroup.Input
-							id={`${formId}-label`}
-							maxlength={LABEL_MAX_LENGTH}
-							placeholder={t('features.menus.form.labelPlaceholder')}
-							aria-invalid={Boolean(errors.label)}
-							bind:value={label}
-						/>
-						<InputGroup.Addon align="inline-end" class="text-xs text-muted-foreground">
-							{label.length}/{LABEL_MAX_LENGTH}
-						</InputGroup.Addon>
-					</InputGroup.Root>
-					{#if errors.label}
-						<Field.Error>{t('features.menus.form.labelInvalid')}</Field.Error>
-					{/if}
+						<Select.Trigger
+							class="w-full"
+							aria-label={t('features.menus.form.parent')}
+							disabled={mode === 'addChild'}
+						>
+							<Select.Value placeholder={t('features.menus.form.parentPlaceholder')} />
+						</Select.Trigger>
+						<Select.Content>
+							<Select.Group>
+								{#each parentOptions as option (option.id)}
+									<Select.Item value={option.id} label={option.label.trim()}>
+										{option.label}
+									</Select.Item>
+								{/each}
+							</Select.Group>
+						</Select.Content>
+					</Select.Root>
+					<Field.Description>{t('features.menus.form.parentHint')}</Field.Description>
 				</Field.Field>
 
-				<Field.Field data-invalid={Boolean(errors.i18nKey)}>
-					<Field.Label for={`${formId}-i18n`}>
-						{t('features.menus.form.i18nKey')}
-						<span class="text-destructive" aria-hidden="true">*</span>
-					</Field.Label>
-					<InputGroup.Root>
-						<InputGroup.Input
-							id={`${formId}-i18n`}
-							maxlength={I18N_KEY_MAX_LENGTH}
-							placeholder={t('features.menus.form.i18nKeyPlaceholder')}
-							aria-invalid={Boolean(errors.i18nKey)}
-							bind:value={i18nKey}
-						/>
-						<InputGroup.Addon align="inline-end" class="text-xs text-muted-foreground">
-							{i18nKey.length}/{I18N_KEY_MAX_LENGTH}
-						</InputGroup.Addon>
-					</InputGroup.Root>
-					{#if errors.i18nKey}
-						<Field.Error>
-							{!i18nKey.trim()
-								? t('features.menus.form.i18nKeyRequired')
-								: t('features.menus.form.i18nKeyFormat')}
-						</Field.Error>
-					{/if}
+				<Field.FieldGroup class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+					<Field.Field data-invalid={Boolean(errors.label)}>
+						<Field.FieldLabel for={`${formId}-label`}>
+							{t('features.menus.form.label')}
+							<span class="text-destructive" aria-hidden="true">*</span>
+						</Field.FieldLabel>
+						<InputGroup.Root>
+							<InputGroup.Input
+								id={`${formId}-label`}
+								maxlength={LABEL_MAX_LENGTH}
+								placeholder={t('features.menus.form.labelPlaceholder')}
+								aria-invalid={Boolean(errors.label)}
+								bind:value={label}
+							/>
+							<InputGroup.Addon align="inline-end" class="text-xs text-muted-foreground">
+								{label.length}/{LABEL_MAX_LENGTH}
+							</InputGroup.Addon>
+						</InputGroup.Root>
+						{#if errors.label}
+							<Field.Error>{t('features.menus.form.labelInvalid')}</Field.Error>
+						{/if}
+					</Field.Field>
+
+					<Field.Field data-invalid={Boolean(errors.i18nKey)}>
+						<Field.FieldLabel for={`${formId}-i18n`}>
+							{t('features.menus.form.i18nKey')}
+							<span class="text-destructive" aria-hidden="true">*</span>
+						</Field.FieldLabel>
+						<InputGroup.Root>
+							<InputGroup.Input
+								id={`${formId}-i18n`}
+								maxlength={I18N_KEY_MAX_LENGTH}
+								placeholder={t('features.menus.form.i18nKeyPlaceholder')}
+								aria-invalid={Boolean(errors.i18nKey)}
+								bind:value={i18nKey}
+							/>
+							<InputGroup.Addon align="inline-end" class="text-xs text-muted-foreground">
+								{i18nKey.length}/{I18N_KEY_MAX_LENGTH}
+							</InputGroup.Addon>
+						</InputGroup.Root>
+						{#if errors.i18nKey}
+							<Field.Error>
+								{!i18nKey.trim()
+									? t('features.menus.form.i18nKeyRequired')
+									: t('features.menus.form.i18nKeyFormat')}
+							</Field.Error>
+						{/if}
+					</Field.Field>
+				</Field.FieldGroup>
+
+				<Field.FieldGroup class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+					<Field.Field data-invalid={Boolean(errors.icon)}>
+						<Field.FieldLabel for={`${formId}-icon`}>
+							{t('features.menus.form.icon')}
+							<span class="text-destructive" aria-hidden="true">*</span>
+						</Field.FieldLabel>
+						<InputGroup.Root>
+							<InputGroup.Input
+								id={`${formId}-icon`}
+								maxlength={ICON_MAX_LENGTH}
+								list={`${formId}-icon-options`}
+								placeholder={t('features.menus.form.iconPlaceholder')}
+								aria-label={t('features.menus.form.icon')}
+								aria-invalid={Boolean(errors.icon)}
+								bind:value={icon}
+							/>
+							<InputGroup.Addon align="inline-end" class="text-xs text-muted-foreground">
+								{icon.length}/{ICON_MAX_LENGTH}
+							</InputGroup.Addon>
+						</InputGroup.Root>
+						<datalist id={`${formId}-icon-options`}>
+							{#each MENU_ICON_OPTIONS as option (option)}
+								<option value={option}></option>
+							{/each}
+						</datalist>
+						{#if errors.icon}
+							<Field.Error>{t('features.menus.form.iconRequired')}</Field.Error>
+						{/if}
+					</Field.Field>
+
+					<Field.Field data-invalid={Boolean(errors.to)}>
+						<Field.FieldLabel for={`${formId}-to`}>
+							{t('features.menus.form.route')}
+						</Field.FieldLabel>
+						<InputGroup.Root>
+							<InputGroup.Input
+								id={`${formId}-to`}
+								maxlength={TO_MAX_LENGTH}
+								placeholder={t('features.menus.form.routePlaceholder')}
+								aria-invalid={Boolean(errors.to)}
+								bind:value={to}
+							/>
+							<InputGroup.Addon align="inline-end" class="text-xs text-muted-foreground">
+								{to.length}/{TO_MAX_LENGTH}
+							</InputGroup.Addon>
+						</InputGroup.Root>
+						{#if errors.to}
+							<Field.Error>{t('features.menus.form.routeFormat')}</Field.Error>
+						{:else}
+							<Field.Description>{t('features.menus.form.routeHint')}</Field.Description>
+						{/if}
+					</Field.Field>
+				</Field.FieldGroup>
+
+				<Field.Field>
+					<Field.FieldLabel>{t('features.menus.form.permissions')}</Field.FieldLabel>
+					<Select.Root
+						type="multiple"
+						value={selectedPermissionValues}
+						items={permissionSelectItems}
+						onValueChange={(next: string[]) => handlePermissionChange(next)}
+					>
+						<Select.Trigger class="w-full" aria-label={t('features.menus.form.permissions')}>
+							<Select.Value placeholder={t('features.menus.form.permissionsPlaceholder')} />
+						</Select.Trigger>
+						<Select.Content>
+							<Select.Group>
+								{#each permissionSelectItems as option (option.value)}
+									<Select.Item value={option.value} label={option.label}>
+										{option.label}
+									</Select.Item>
+								{/each}
+							</Select.Group>
+						</Select.Content>
+					</Select.Root>
 				</Field.Field>
-			</div>
 
-			<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-				<Field.Field data-invalid={Boolean(errors.icon)}>
-					<Field.Label for={`${formId}-icon`}>
-						{t('features.menus.form.icon')}
-						<span class="text-destructive" aria-hidden="true">*</span>
-					</Field.Label>
-					<InputGroup.Root>
-						<InputGroup.Input
-							id={`${formId}-icon`}
-							maxlength={ICON_MAX_LENGTH}
-							list={`${formId}-icon-options`}
-							placeholder={t('features.menus.form.iconPlaceholder')}
-							aria-label={t('features.menus.form.icon')}
-							aria-invalid={Boolean(errors.icon)}
-							bind:value={icon}
+				<SortField bind:value={sort} error={errors.sort} />
+
+				<Field.FieldGroup class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+					<div
+						class="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2"
+					>
+						<Field.FieldLabel for={`${formId}-keepalive`}>
+							{t('features.menus.form.keepAlive')}
+						</Field.FieldLabel>
+						<Switch
+							id={`${formId}-keepalive`}
+							aria-label={t('features.menus.form.keepAlive')}
+							bind:checked={keepAlive}
 						/>
-						<InputGroup.Addon align="inline-end" class="text-xs text-muted-foreground">
-							{icon.length}/{ICON_MAX_LENGTH}
-						</InputGroup.Addon>
-					</InputGroup.Root>
-					<datalist id={`${formId}-icon-options`}>
-						{#each MENU_ICON_OPTIONS as option (option)}
-							<option value={option}></option>
-						{/each}
-					</datalist>
-					{#if errors.icon}
-						<Field.Error>{t('features.menus.form.iconRequired')}</Field.Error>
-					{/if}
-				</Field.Field>
-
-				<Field.Field data-invalid={Boolean(errors.to)}>
-					<Field.Label for={`${formId}-to`}>{t('features.menus.form.route')}</Field.Label>
-					<InputGroup.Root>
-						<InputGroup.Input
-							id={`${formId}-to`}
-							maxlength={TO_MAX_LENGTH}
-							placeholder={t('features.menus.form.routePlaceholder')}
-							aria-invalid={Boolean(errors.to)}
-							bind:value={to}
+					</div>
+					<div
+						class="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2"
+					>
+						<Field.FieldLabel for={`${formId}-hide`}>
+							{t('features.menus.form.hideInMenu')}
+						</Field.FieldLabel>
+						<Switch
+							id={`${formId}-hide`}
+							aria-label={t('features.menus.form.hideInMenu')}
+							bind:checked={hideInMenu}
 						/>
-						<InputGroup.Addon align="inline-end" class="text-xs text-muted-foreground">
-							{to.length}/{TO_MAX_LENGTH}
-						</InputGroup.Addon>
-					</InputGroup.Root>
-					{#if errors.to}
-						<Field.Error>{t('features.menus.form.routeFormat')}</Field.Error>
-					{:else}
-						<Field.Description>{t('features.menus.form.routeHint')}</Field.Description>
-					{/if}
-				</Field.Field>
-			</div>
-
-			<Field.Field>
-				<Field.Label>{t('features.menus.form.permissions')}</Field.Label>
-				<Select.Root
-					type="multiple"
-					value={selectedPermissionValues}
-					items={permissionSelectItems}
-					onValueChange={(next: string[]) => handlePermissionChange(next)}
-				>
-					<Select.Trigger class="w-full" aria-label={t('features.menus.form.permissions')}>
-						<Select.Value placeholder={t('features.menus.form.permissionsPlaceholder')} />
-					</Select.Trigger>
-					<Select.Content>
-						{#each permissionSelectItems as option (option.value)}
-							<Select.Item value={option.value} label={option.label}>
-								{option.label}
-							</Select.Item>
-						{/each}
-					</Select.Content>
-				</Select.Root>
-			</Field.Field>
-
-			<SortField bind:value={sort} error={errors.sort} />
-
-			<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-				<div
-					class="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2"
-				>
-					<Field.Label for={`${formId}-keepalive`}>
-						{t('features.menus.form.keepAlive')}
-					</Field.Label>
-					<Switch
-						id={`${formId}-keepalive`}
-						aria-label={t('features.menus.form.keepAlive')}
-						bind:checked={keepAlive}
-					/>
-				</div>
-				<div
-					class="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2"
-				>
-					<Field.Label for={`${formId}-hide`}>{t('features.menus.form.hideInMenu')}</Field.Label>
-					<Switch
-						id={`${formId}-hide`}
-						aria-label={t('features.menus.form.hideInMenu')}
-						bind:checked={hideInMenu}
-					/>
-				</div>
-				<div
-					class="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2"
-				>
-					<Field.Label for={`${formId}-enabled`}>{t('features.menus.form.enabled')}</Field.Label>
-					<Switch
-						id={`${formId}-enabled`}
-						aria-label={t('features.menus.form.enabled')}
-						bind:checked={enabled}
-					/>
-				</div>
-				<div
-					class="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2"
-				>
-					<Field.Label for={`${formId}-default-open`}>
-						{t('features.menus.form.defaultOpen')}
-					</Field.Label>
-					<Switch
-						id={`${formId}-default-open`}
-						aria-label={t('features.menus.form.defaultOpen')}
-						bind:checked={defaultOpen}
-					/>
-				</div>
-			</div>
+					</div>
+					<div
+						class="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2"
+					>
+						<Field.FieldLabel for={`${formId}-enabled`}>
+							{t('features.menus.form.enabled')}
+						</Field.FieldLabel>
+						<Switch
+							id={`${formId}-enabled`}
+							aria-label={t('features.menus.form.enabled')}
+							bind:checked={enabled}
+						/>
+					</div>
+					<div
+						class="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2"
+					>
+						<Field.FieldLabel for={`${formId}-default-open`}>
+							{t('features.menus.form.defaultOpen')}
+						</Field.FieldLabel>
+						<Switch
+							id={`${formId}-default-open`}
+							aria-label={t('features.menus.form.defaultOpen')}
+							bind:checked={defaultOpen}
+						/>
+					</div>
+				</Field.FieldGroup>
+			</Field.FieldGroup>
 		</form>
 		<Dialog.Footer>
 			<Button variant="outline" onclick={() => (open = false)}>{t('common.cancel')}</Button>
 			<Button type="submit" form={formId} disabled={isPending}>
 				{#if isPending}
-					<Spinner class="size-4" />
+					<Spinner data-icon="inline-start" />
 					{t('features.menus.form.saving')}
 				{:else}
 					{t('common.confirm')}

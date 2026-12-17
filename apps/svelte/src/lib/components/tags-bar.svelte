@@ -10,7 +10,9 @@
 	import SquareX from '@lucide/svelte/icons/square-x';
 	import X from '@lucide/svelte/icons/x';
 	import MenuIcon from '#lib/components/menu-icon.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
+	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import { t } from '#lib/i18n/index.js';
 	import { flattenLeafMenus } from '#lib/menu-utils.js';
 	import { getMenuLabel } from '#lib/menu-i18n.js';
@@ -274,15 +276,17 @@
 	class="flex h-10 shrink-0 items-center gap-1 border-b border-border bg-card px-2"
 	aria-label={t('layout.prefs.showTabs.label')}
 >
-	<button
+	<Button
 		type="button"
-		class="hidden size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40 md:flex"
+		variant="ghost"
+		size="icon-xs"
+		class="hidden shrink-0 text-muted-foreground disabled:opacity-40 md:inline-flex"
 		aria-label={t('layout.tags.scrollLeft')}
 		disabled={!canLeft}
 		onclick={() => scrollByStep(-1)}
 	>
-		<ChevronLeft class="size-4" />
-	</button>
+		<ChevronLeft />
+	</Button>
 
 	<div
 		bind:this={scrollEl}
@@ -318,19 +322,21 @@
 						)}
 						data-tab-active={active}
 					>
-						<button
+						<Button
 							type="button"
-							class="flex h-full min-w-0 items-center gap-1.5 rounded-md px-2.5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+							variant="ghost"
+							size="sm"
+							class="h-full min-w-0 gap-1.5 rounded-md px-2.5 hover:bg-transparent"
 							aria-current={active ? 'page' : undefined}
 							onclick={() => handleSelect(path)}
-							onkeydown={(event) => handleTabKeydown(event, path)}
-							onauxclick={(event) => {
+							onkeydown={(event: KeyboardEvent) => handleTabKeydown(event, path)}
+							onauxclick={(event: MouseEvent) => {
 								if (event.button === 1 && !pinned) {
 									event.preventDefault();
 									handleClose(path);
 								}
 							}}
-							oncontextmenu={(event) => handleContextMenu(event, path)}
+							oncontextmenu={(event: MouseEvent) => handleContextMenu(event, path)}
 						>
 							{#if icon}
 								<MenuIcon name={icon} class="size-3.5 shrink-0" />
@@ -338,27 +344,29 @@
 							{#if title !== null}
 								<span class="truncate text-xs">{title}</span>
 							{:else}
-								<span class="h-3 w-14 animate-pulse rounded-full bg-muted"></span>
+								<Skeleton class="h-3 w-14 rounded-full" />
 							{/if}
-						</button>
+						</Button>
 						{#if pinned}
 							<span class="flex items-center pe-2 text-muted-foreground">
 								<Pin class="size-3.5 shrink-0" />
 							</span>
 						{:else if title !== null}
-							<button
+							<Button
 								type="button"
-								class="-ms-1 me-1 flex size-4 shrink-0 items-center justify-center rounded-full opacity-50 transition-opacity hover:bg-muted hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+								variant="ghost"
+								size="icon-xs"
+								class="-ms-1 me-1 size-4 min-w-0 rounded-full p-0 opacity-50 transition-opacity hover:bg-muted hover:opacity-100 focus-visible:opacity-100"
 								aria-label={t('layout.tags.closeNamed', { title })}
 								data-tab-close="true"
-								onpointerdown={(event) => event.stopPropagation()}
-								onpointerup={(event) => event.stopPropagation()}
-								onclick={(event) => {
+								onpointerdown={(event: PointerEvent) => event.stopPropagation()}
+								onpointerup={(event: PointerEvent) => event.stopPropagation()}
+								onclick={(event: MouseEvent) => {
 									event.preventDefault();
 									event.stopPropagation();
 									handleClose(path);
 								}}
-								onkeydown={(event) => {
+								onkeydown={(event: KeyboardEvent) => {
 									if (event.key === 'Enter' || event.key === ' ') {
 										event.preventDefault();
 										event.stopPropagation();
@@ -366,8 +374,8 @@
 									}
 								}}
 							>
-								<X class="size-3" />
-							</button>
+								<X />
+							</Button>
 						{/if}
 					</div>
 				</li>
@@ -375,15 +383,17 @@
 		</ul>
 	</div>
 
-	<button
+	<Button
 		type="button"
-		class="hidden size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40 md:flex"
+		variant="ghost"
+		size="icon-xs"
+		class="hidden shrink-0 text-muted-foreground disabled:opacity-40 md:inline-flex"
 		aria-label={t('layout.tags.scrollRight')}
 		disabled={!canRight}
 		onclick={() => scrollByStep(1)}
 	>
-		<ChevronRight class="size-4" />
-	</button>
+		<ChevronRight />
+	</Button>
 </nav>
 
 <DropdownMenu.Root bind:open={ctxOpen}>
@@ -394,40 +404,52 @@
 		style={`left: ${ctxPos.x}px; top: ${ctxPos.y}px;`}
 	></DropdownMenu.Trigger>
 	<DropdownMenu.Content class="min-w-40" align="start">
-		<DropdownMenu.Item disabled={!ctxAbility?.refresh} onSelect={() => handleMenuAction('refresh')}>
-			<RefreshCw class="size-4" />
-			{t('layout.tags.refresh')}
-		</DropdownMenu.Item>
-		<DropdownMenu.Item disabled={!ctxAbility?.left} onSelect={() => handleMenuAction('close-left')}>
-			<ArrowLeftToLine class="size-4" />
-			{t('layout.tags.closeLeft')}
-		</DropdownMenu.Item>
-		<DropdownMenu.Item
-			disabled={!ctxAbility?.right}
-			onSelect={() => handleMenuAction('close-right')}
-		>
-			<ArrowRightToLine class="size-4" />
-			{t('layout.tags.closeRight')}
-		</DropdownMenu.Item>
-		<DropdownMenu.Item
-			disabled={!ctxAbility?.others}
-			onSelect={() => handleMenuAction('close-others')}
-		>
-			<SquareX class="size-4" />
-			{t('layout.tags.closeOthers')}
-		</DropdownMenu.Item>
-		<DropdownMenu.Item disabled={!ctxAbility?.all} onSelect={() => handleMenuAction('close-all')}>
-			<CircleX class="size-4" />
-			{t('layout.tags.closeAll')}
-		</DropdownMenu.Item>
+		<DropdownMenu.Group>
+			<DropdownMenu.Item
+				disabled={!ctxAbility?.refresh}
+				onSelect={() => handleMenuAction('refresh')}
+			>
+				<RefreshCw class="size-4" />
+				{t('layout.tags.refresh')}
+			</DropdownMenu.Item>
+			<DropdownMenu.Item
+				disabled={!ctxAbility?.left}
+				onSelect={() => handleMenuAction('close-left')}
+			>
+				<ArrowLeftToLine class="size-4" />
+				{t('layout.tags.closeLeft')}
+			</DropdownMenu.Item>
+			<DropdownMenu.Item
+				disabled={!ctxAbility?.right}
+				onSelect={() => handleMenuAction('close-right')}
+			>
+				<ArrowRightToLine class="size-4" />
+				{t('layout.tags.closeRight')}
+			</DropdownMenu.Item>
+			<DropdownMenu.Item
+				disabled={!ctxAbility?.others}
+				onSelect={() => handleMenuAction('close-others')}
+			>
+				<SquareX class="size-4" />
+				{t('layout.tags.closeOthers')}
+			</DropdownMenu.Item>
+			<DropdownMenu.Item disabled={!ctxAbility?.all} onSelect={() => handleMenuAction('close-all')}>
+				<CircleX class="size-4" />
+				{t('layout.tags.closeAll')}
+			</DropdownMenu.Item>
+		</DropdownMenu.Group>
+
 		<DropdownMenu.Separator />
-		<DropdownMenu.Item
-			variant="destructive"
-			disabled={!ctxAbility?.close}
-			onSelect={() => handleMenuAction('close')}
-		>
-			<X class="size-4" />
-			{t('layout.tags.close')}
-		</DropdownMenu.Item>
+
+		<DropdownMenu.Group>
+			<DropdownMenu.Item
+				variant="destructive"
+				disabled={!ctxAbility?.close}
+				onSelect={() => handleMenuAction('close')}
+			>
+				<X class="size-4" />
+				{t('layout.tags.close')}
+			</DropdownMenu.Item>
+		</DropdownMenu.Group>
 	</DropdownMenu.Content>
 </DropdownMenu.Root>

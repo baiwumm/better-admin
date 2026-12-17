@@ -16,6 +16,7 @@
 	import * as Avatar from '#lib/components/ui/avatar/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import * as ScrollArea from '#lib/components/ui/scroll-area/index.js';
 	import * as Sheet from '#lib/components/ui/sheet/index.js';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
@@ -238,144 +239,151 @@
 				{detail?.title ?? t('features.notices.detail.titleFallback')}
 			</Sheet.Title>
 		</Sheet.Header>
-		<div class="flex flex-1 flex-col gap-4 overflow-y-auto px-4 pb-2">
-			{#if detail}
-				<!-- 公告信息 -->
-				<div class="flex flex-wrap items-center gap-2">
-					{#if detail.isTop}
-						<Badge variant="secondary">{t('features.notices.status.top')}</Badge>
-					{/if}
-					<Badge
-						variant={detail.status === 'published'
-							? 'secondary'
-							: detail.status === 'withdrawn'
-								? 'destructive'
-								: 'outline'}
-					>
-						{statusLabel(detail.status)}
-					</Badge>
-					<span class="text-xs text-muted-foreground">
-						{t('features.notices.detail.publisher', {
-							name: detail.publisherName ?? '—',
-							time: formatDateTime(detail.publishTime, languageStore.language)
-						})}
-					</span>
-				</div>
-
-				<!-- 已读率 -->
-				<div class="flex flex-col gap-1 rounded-lg border border-border px-3 py-2">
-					<div class="flex items-center justify-between">
-						<span class="text-xs text-muted-foreground">
-							{t('features.notices.detail.readRate')}
-						</span>
-						<span class="text-xs">
-							{readRatePercent === null
-								? '—'
-								: `${readRatePercent}%（${detail.readCount}/${detail.totalCount}）`}
-						</span>
-					</div>
-					{#if readRatePercent !== null}
-						<div
-							role="progressbar"
-							aria-label={t('features.notices.detail.readRate')}
-							aria-valuenow={readRatePercent}
-							aria-valuemin={0}
-							aria-valuemax={100}
-							class="h-2 w-full overflow-hidden rounded-full bg-muted"
+		<ScrollArea.Root class="min-h-0 flex-1">
+			<div class="flex flex-col gap-4 px-4 pb-2">
+				{#if detail}
+					<!-- 公告信息 -->
+					<div class="flex flex-wrap items-center gap-2">
+						{#if detail.isTop}
+							<Badge variant="secondary">{t('features.notices.status.top')}</Badge>
+						{/if}
+						<Badge
+							variant={detail.status === 'published'
+								? 'secondary'
+								: detail.status === 'withdrawn'
+									? 'destructive'
+									: 'outline'}
 						>
-							<div class="h-full bg-primary transition-all" style="width: {readRatePercent}%"></div>
+							{statusLabel(detail.status)}
+						</Badge>
+						<span class="text-xs text-muted-foreground">
+							{t('features.notices.detail.publisher', {
+								name: detail.publisherName ?? '—',
+								time: formatDateTime(detail.publishTime, languageStore.language)
+							})}
+						</span>
+					</div>
+
+					<!-- 已读率 -->
+					<div class="flex flex-col gap-1 rounded-lg border border-border px-3 py-2">
+						<div class="flex items-center justify-between">
+							<span class="text-xs text-muted-foreground">
+								{t('features.notices.detail.readRate')}
+							</span>
+							<span class="text-xs">
+								{readRatePercent === null
+									? '—'
+									: `${readRatePercent}%（${detail.readCount}/${detail.totalCount}）`}
+							</span>
 						</div>
+						{#if readRatePercent !== null}
+							<div
+								role="progressbar"
+								aria-label={t('features.notices.detail.readRate')}
+								aria-valuenow={readRatePercent}
+								aria-valuemin={0}
+								aria-valuemax={100}
+								class="h-2 w-full overflow-hidden rounded-full bg-muted"
+							>
+								<div
+									class="h-full bg-primary transition-all"
+									style="width: {readRatePercent}%"
+								></div>
+							</div>
+						{/if}
+					</div>
+
+					<!-- 富文本内容（DOMPurify 消毒渲染，阻断存储型 XSS） -->
+					{#if detailState.current.isLoading}
+						<div
+							aria-hidden="true"
+							class="flex flex-col gap-2 rounded-lg border border-border px-4 py-3"
+						>
+							<Skeleton class="h-4 w-3/4 rounded-md" />
+							<Skeleton class="h-4 w-full rounded-md" />
+							<Skeleton class="h-4 w-5/6 rounded-md" />
+							<Skeleton class="h-4 w-2/3 rounded-md" />
+						</div>
+					{:else}
+						<ScrollArea.Root
+							class="rounded-lg border border-border [&_[data-slot=scroll-area-viewport]]:max-h-96"
+						>
+							<div class="notice-prose px-4 py-3 text-sm">
+								<!-- eslint-disable-next-line svelte/no-at-html-tags -- 内容来自 Tiptap 编辑并经 DOMPurify 消毒（sanitizeNoticeHtml） -->
+								{@html sanitizedContent}
+							</div>
+						</ScrollArea.Root>
 					{/if}
-				</div>
 
-				<!-- 富文本内容（DOMPurify 消毒渲染，阻断存储型 XSS） -->
-				{#if detailState.current.isLoading}
-					<div
-						aria-hidden="true"
-						class="flex flex-col gap-2 rounded-lg border border-border px-4 py-3"
-					>
-						<Skeleton class="h-4 w-3/4 rounded-md" />
-						<Skeleton class="h-4 w-full rounded-md" />
-						<Skeleton class="h-4 w-5/6 rounded-md" />
-						<Skeleton class="h-4 w-2/3 rounded-md" />
-					</div>
-				{:else}
-					<div
-						class="notice-prose max-h-96 overflow-y-auto rounded-lg border border-border px-4 py-3 text-sm"
-					>
-						<!-- eslint-disable-next-line svelte/no-at-html-tags -- 内容来自 Tiptap 编辑并经 DOMPurify 消毒（sanitizeNoticeHtml） -->
-						{@html sanitizedContent}
-					</div>
-				{/if}
+					<!-- 已读/未读 Tab（催办按钮见 Footer） -->
+					<Tabs.Root bind:value={readTab}>
+						<Tabs.List aria-label={t('features.notices.detail.readTabs')}>
+							<Tabs.Trigger value="unread">{t('features.notices.detail.unreadTab')}</Tabs.Trigger>
+							<Tabs.Trigger value="read">{t('features.notices.detail.readTab')}</Tabs.Trigger>
+						</Tabs.List>
+					</Tabs.Root>
 
-				<!-- 已读/未读 Tab（催办按钮见 Footer） -->
-				<Tabs.Root bind:value={readTab}>
-					<Tabs.List aria-label={t('features.notices.detail.readTabs')}>
-						<Tabs.Trigger value="unread">{t('features.notices.detail.unreadTab')}</Tabs.Trigger>
-						<Tabs.Trigger value="read">{t('features.notices.detail.readTab')}</Tabs.Trigger>
-					</Tabs.List>
-				</Tabs.Root>
-
-				<div class="flex min-h-40 flex-col gap-1">
-					{#if activeBucket.loading}
-						<div aria-hidden="true" class="flex flex-col gap-2">
-							{#each Array.from({ length: 4 }, (_, index) => index) as index (index)}
-								<div class="flex items-center gap-3 rounded-lg px-2 py-1.5">
-									<Skeleton class="size-8 rounded-full" />
-									<div class="flex flex-1 flex-col gap-1">
-										<Skeleton class="h-3 w-24 rounded-md" />
-										<Skeleton class="h-2.5 w-32 rounded-md" />
+					<div class="flex min-h-40 flex-col gap-1">
+						{#if activeBucket.loading}
+							<div aria-hidden="true" class="flex flex-col gap-2">
+								{#each Array.from({ length: 4 }, (_, index) => index) as index (index)}
+									<div class="flex items-center gap-3 rounded-lg px-2 py-1.5">
+										<Skeleton class="size-8 rounded-full" />
+										<div class="flex flex-1 flex-col gap-1">
+											<Skeleton class="h-3 w-24 rounded-md" />
+											<Skeleton class="h-2.5 w-32 rounded-md" />
+										</div>
+										<Skeleton class="h-2.5 w-20 rounded-md" />
 									</div>
-									<Skeleton class="h-2.5 w-20 rounded-md" />
+								{/each}
+							</div>
+						{:else if entries.length === 0}
+							<EmptyContent class="py-8" title={t('features.notices.detail.emptyMembers')} />
+						{:else}
+							{#each entries as entry (entry.userId)}
+								<div class="flex items-center gap-3 rounded-lg px-2 py-1.5">
+									{#key entry.avatar ?? 'fallback'}
+										<Avatar.Root size="sm" class="shrink-0">
+											{#if entry.avatar}
+												<Avatar.Image alt={entry.displayName} src={entry.avatar} />
+											{/if}
+											<Avatar.Fallback>{entry.displayName.slice(0, 1)}</Avatar.Fallback>
+										</Avatar.Root>
+									{/key}
+									<div class="min-w-0 flex-1">
+										<p class="truncate text-sm font-medium">{entry.displayName}</p>
+										<p class="truncate text-xs text-muted-foreground">
+											{entry.deptPath ?? entry.username}
+										</p>
+									</div>
+									<span class="shrink-0 text-xs text-muted-foreground">
+										{entry.readAt ? formatDateTime(entry.readAt, languageStore.language) : '—'}
+									</span>
 								</div>
 							{/each}
-						</div>
-					{:else if entries.length === 0}
-						<EmptyContent class="py-8" title={t('features.notices.detail.emptyMembers')} />
-					{:else}
-						{#each entries as entry (entry.userId)}
-							<div class="flex items-center gap-3 rounded-lg px-2 py-1.5">
-								{#key entry.avatar ?? 'fallback'}
-									<Avatar.Root size="sm" class="shrink-0">
-										{#if entry.avatar}
-											<Avatar.Image alt={entry.displayName} src={entry.avatar} />
-										{/if}
-										<Avatar.Fallback>{entry.displayName.slice(0, 1)}</Avatar.Fallback>
-									</Avatar.Root>
-								{/key}
-								<div class="min-w-0 flex-1">
-									<p class="truncate text-sm font-medium">{entry.displayName}</p>
-									<p class="truncate text-xs text-muted-foreground">
-										{entry.deptPath ?? entry.username}
-									</p>
-								</div>
-								<span class="shrink-0 text-xs text-muted-foreground">
-									{entry.readAt ? formatDateTime(entry.readAt, languageStore.language) : '—'}
-								</span>
-							</div>
-						{/each}
-					{/if}
-				</div>
-
-				{#if hasMoreStats}
-					<Button
-						variant="outline"
-						class="w-full"
-						disabled={activeBucket.loadingMore}
-						onclick={loadMore}
-					>
-						{#if activeBucket.loadingMore}
-							<Spinner class="size-4" />
 						{/if}
-						{t('features.notices.detail.loadMore')}
-					</Button>
+					</div>
+
+					{#if hasMoreStats}
+						<Button
+							variant="outline"
+							class="w-full"
+							disabled={activeBucket.loadingMore}
+							onclick={loadMore}
+						>
+							{#if activeBucket.loadingMore}
+								<Spinner data-icon="inline-start" />
+							{/if}
+							{t('features.notices.detail.loadMore')}
+						</Button>
+					{/if}
+				{:else}
+					<p class="text-sm text-muted-foreground">
+						{t('features.notices.detail.titleFallback')}
+					</p>
 				{/if}
-			{:else}
-				<p class="text-sm text-muted-foreground">
-					{t('features.notices.detail.titleFallback')}
-				</p>
-			{/if}
-		</div>
+			</div>
+		</ScrollArea.Root>
 
 		<!-- Footer 恒显「关闭」（可编辑权限时与一键催办两列并排） -->
 		<Sheet.Footer>
@@ -388,10 +396,10 @@
 				{#if permissions.canEdit}
 					<Button variant="outline" class="w-full" disabled={!canRemind} onclick={handleRemind}>
 						{#if reminding}
-							<Spinner class="size-4" />
+							<Spinner data-icon="inline-start" />
 							{t('features.notices.detail.reminding')}
 						{:else}
-							<BellRing class="size-4" />
+							<BellRing data-icon="inline-start" />
 							{t('features.notices.detail.remind')}
 						{/if}
 					</Button>

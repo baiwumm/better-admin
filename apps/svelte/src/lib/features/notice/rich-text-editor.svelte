@@ -199,6 +199,7 @@
 </script>
 
 <div class={cn('flex flex-col gap-2', className)}>
+	<!-- 例外登记：富文本工具栏 Button 直接调用 Tiptap 命令并反映 active 状态，保留 Button + aria-pressed -->
 	<div class="flex flex-wrap items-center gap-1 rounded-lg border border-border p-1">
 		{#each toolbarButtons as button (button.key)}
 			<Button
@@ -212,23 +213,23 @@
 				onclick={button.run}
 			>
 				{#if button.key === 'bold'}
-					<Bold class="size-3.5" />
+					<Bold />
 				{:else if button.key === 'italic'}
-					<Italic class="size-3.5" />
+					<Italic />
 				{:else if button.key === 'strike'}
-					<Strikethrough class="size-3.5" />
+					<Strikethrough />
 				{:else if button.key === 'heading'}
-					<Heading2 class="size-3.5" />
+					<Heading2 />
 				{:else if button.key === 'bulletList'}
-					<List class="size-3.5" />
+					<List />
 				{:else if button.key === 'orderedList'}
-					<ListOrdered class="size-3.5" />
+					<ListOrdered />
 				{:else if button.key === 'blockquote'}
-					<Quote class="size-3.5" />
+					<Quote />
 				{:else if button.key === 'undo'}
-					<Undo2 class="size-3.5" />
+					<Undo2 />
 				{:else if button.key === 'redo'}
-					<Redo2 class="size-3.5" />
+					<Redo2 />
 				{/if}
 			</Button>
 		{/each}

@@ -255,7 +255,7 @@
 					batchDeleteOpen = true;
 				}}
 			>
-				<Trash2 class="size-4" />
+				<Trash2 data-icon="inline-start" />
 				{t('features.logs.bulk.delete')}
 			</Button>
 		{/if}
@@ -311,27 +311,29 @@
 				<MoreHorizontal class="size-4" />
 			</DropdownMenu.Trigger>
 			<DropdownMenu.Content align="end">
-				<DropdownMenu.Item
-					onSelect={() => {
-						detailLog = log;
-						detailOpen = true;
-					}}
-				>
-					<Eye class="size-4 text-muted-foreground" />
-					{t('features.logs.action.detail')}
-				</DropdownMenu.Item>
-				{#if permissions.canDelete}
+				<DropdownMenu.Group>
 					<DropdownMenu.Item
-						variant="destructive"
 						onSelect={() => {
-							deleteTarget = log;
-							deleteOpen = true;
+							detailLog = log;
+							detailOpen = true;
 						}}
 					>
-						<Trash2 class="size-4" />
-						{t('common.delete')}
+						<Eye class="size-4 text-muted-foreground" />
+						{t('features.logs.action.detail')}
 					</DropdownMenu.Item>
-				{/if}
+					{#if permissions.canDelete}
+						<DropdownMenu.Item
+							variant="destructive"
+							onSelect={() => {
+								deleteTarget = log;
+								deleteOpen = true;
+							}}
+						>
+							<Trash2 class="size-4" />
+							{t('common.delete')}
+						</DropdownMenu.Item>
+					{/if}
+				</DropdownMenu.Group>
 			</DropdownMenu.Content>
 		</DropdownMenu.Root>
 	{/if}

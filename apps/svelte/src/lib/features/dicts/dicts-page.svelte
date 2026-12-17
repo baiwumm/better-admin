@@ -226,7 +226,7 @@
 							typeDialogOpen = true;
 						}}
 					>
-						<Plus class="size-4" />
+						<Plus />
 					</Button>
 				{/if}
 			</div>
@@ -291,7 +291,7 @@
 											typeDialogOpen = true;
 										}}
 									>
-										<Pencil class="size-3.5" />
+										<Pencil />
 									</Button>
 								{/if}
 								{#if permissions.canDelete}
@@ -305,7 +305,7 @@
 											typeDeleteOpen = true;
 										}}
 									>
-										<Trash2 class="size-3.5 text-destructive" />
+										<Trash2 class="text-destructive" />
 									</Button>
 								{/if}
 							</div>
@@ -341,7 +341,7 @@
 							itemDialogOpen = true;
 						}}
 					>
-						<Plus class="size-4" />
+						<Plus data-icon="inline-start" />
 						{t('features.dicts.item.add')}
 					</Button>
 				{/if}
@@ -439,30 +439,32 @@
 					<MoreHorizontal class="size-4" />
 				</DropdownMenu.Trigger>
 				<DropdownMenu.Content align="end">
-					{#if permissions.canEdit}
-						<DropdownMenu.Item
-							onSelect={() => {
-								itemFormMode = 'edit';
-								itemFormTarget = item;
-								itemDialogOpen = true;
-							}}
-						>
-							<Pencil class="size-4 text-muted-foreground" />
-							{t('common.edit')}
-						</DropdownMenu.Item>
-					{/if}
-					{#if permissions.canDelete}
-						<DropdownMenu.Item
-							variant="destructive"
-							onSelect={() => {
-								deleteItemTarget = item;
-								itemDeleteOpen = true;
-							}}
-						>
-							<Trash2 class="size-4" />
-							{t('common.delete')}
-						</DropdownMenu.Item>
-					{/if}
+					<DropdownMenu.Group>
+						{#if permissions.canEdit}
+							<DropdownMenu.Item
+								onSelect={() => {
+									itemFormMode = 'edit';
+									itemFormTarget = item;
+									itemDialogOpen = true;
+								}}
+							>
+								<Pencil class="size-4 text-muted-foreground" />
+								{t('common.edit')}
+							</DropdownMenu.Item>
+						{/if}
+						{#if permissions.canDelete}
+							<DropdownMenu.Item
+								variant="destructive"
+								onSelect={() => {
+									deleteItemTarget = item;
+									itemDeleteOpen = true;
+								}}
+							>
+								<Trash2 class="size-4" />
+								{t('common.delete')}
+							</DropdownMenu.Item>
+						{/if}
+					</DropdownMenu.Group>
 				</DropdownMenu.Content>
 			</DropdownMenu.Root>
 		{/if}

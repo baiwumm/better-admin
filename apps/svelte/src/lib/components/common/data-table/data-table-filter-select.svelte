@@ -37,9 +37,11 @@
 			<Select.Value {placeholder} />
 		</Select.Trigger>
 		<Select.Content>
-			{#each options as option (option.value)}
-				<Select.Item value={option.value} label={option.label}>{option.label}</Select.Item>
-			{/each}
+			<Select.Group>
+				{#each options as option (option.value)}
+					<Select.Item value={option.value} label={option.label}>{option.label}</Select.Item>
+				{/each}
+			</Select.Group>
 		</Select.Content>
 	</Select.Root>
 	{#if value !== null}
@@ -49,7 +51,7 @@
 			aria-label={t('common.close')}
 			onclick={() => onChange(null)}
 		>
-			<X class="size-4" />
+			<X />
 		</Button>
 	{/if}
 </div>

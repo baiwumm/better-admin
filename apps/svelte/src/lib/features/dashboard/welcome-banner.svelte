@@ -116,6 +116,7 @@
 	const WeatherIcon = $derived(CONDITION_ICONS[weather.condition]);
 </script>
 
+<!-- 横幅卡为自定义视觉布局（问候语 + 信息 Badge + 快捷入口），无 Card.Header 结构，属记录在案的例外 -->
 <Card.Root class="dashboard-welcome relative overflow-hidden">
 	<Card.Content class="relative flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
 		<div class="flex min-w-0 flex-col gap-1">

@@ -71,21 +71,19 @@
 <Popover.Root bind:open>
 	<Popover.Trigger>
 		{#snippet child({ props })}
-			<button
+			<Button
 				{...props}
 				type="button"
+				variant="outline"
 				aria-label={ariaLabel}
 				disabled={loading}
-				class={cn(
-					'flex h-9 w-full items-center justify-between gap-2 rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-xs transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50',
-					className
-				)}
+				class={cn('w-full justify-between rounded-lg px-3 font-normal', className)}
 			>
 				<span class={cn('truncate', selected.length === 0 && 'text-muted-foreground')}>
 					{summary}
 				</span>
-				<ChevronDown class="size-4 shrink-0 opacity-60" />
-			</button>
+				<ChevronDown class="shrink-0 opacity-60" data-icon="inline-end" />
+			</Button>
 		{/snippet}
 	</Popover.Trigger>
 	<Popover.Content align="start" class="w-80 p-2">
@@ -143,7 +141,7 @@
 						onclick={onLoadMore}
 					>
 						{#if loadingMore}
-							<Spinner class="size-4" />
+							<Spinner data-icon="inline-start" />
 						{/if}
 						{t('features.notices.detail.loadMore')}
 					</Button>

@@ -82,23 +82,25 @@
 									<DataTableSelectAll {table} />
 								</div>
 							{:else if header.column.getCanSort()}
-								<button
+								<Button
 									type="button"
+									variant="ghost"
+									size="sm"
 									class={cn(
-										'inline-flex cursor-pointer items-center gap-1 font-medium hover:text-foreground',
+										'h-auto cursor-pointer gap-1 px-0 font-medium hover:bg-transparent',
 										centered && 'justify-center'
 									)}
 									onclick={() => header.column.toggleSorting(header.column.getIsSorted() === 'asc')}
 								>
 									{String(header.column.columnDef.header ?? '')}
 									{#if sorted === 'asc'}
-										<ArrowUp class="size-3.5" />
+										<ArrowUp data-icon="inline-end" />
 									{:else if sorted === 'desc'}
-										<ArrowDown class="size-3.5" />
+										<ArrowDown data-icon="inline-end" />
 									{:else}
-										<ArrowUpDown class="size-3.5 opacity-50" />
+										<ArrowUpDown class="opacity-50" data-icon="inline-end" />
 									{/if}
-								</button>
+								</Button>
 							{:else}
 								{String(header.column.columnDef.header ?? '')}
 							{/if}
@@ -185,6 +187,7 @@
 		{/if}
 	</Table.Root>
 	{#if isLoading && !showSkeleton}
+		<!-- 非浮层 z-index：加载遮罩盖在表格之上 -->
 		<div
 			class="absolute inset-0 z-10 flex items-center justify-center bg-background/40 backdrop-blur-[1px]"
 		>

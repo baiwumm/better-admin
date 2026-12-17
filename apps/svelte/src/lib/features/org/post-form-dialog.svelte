@@ -144,7 +144,7 @@
 
 <Dialog.Root bind:open>
 	<Dialog.Content
-		class="sm:max-w-md"
+		class="max-h-[90vh] grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-md"
 		closeLabel={t('common.close')}
 		onEscapeKeydown={(event: KeyboardEvent) => event.preventDefault()}
 		onInteractOutside={(event: PointerEvent) => event.preventDefault()}
@@ -154,91 +154,106 @@
 				{t(isEdit ? 'features.posts.form.title.edit' : 'features.posts.form.title.create')}
 			</Dialog.Title>
 		</Dialog.Header>
-		<form id={formId} class="flex flex-col gap-4" novalidate onsubmit={handleSubmit}>
-			<DeptTreeSelect
-				value={deptId}
-				onChange={(next: string) => (deptId = next)}
-				{tree}
-				ariaLabel={t('features.posts.form.dept')}
-				showLabel
-				label={t('features.posts.form.dept')}
-				invalid={Boolean(errors.deptId)}
-				invalidMessage={t('features.posts.form.deptRequired')}
-			/>
+		<form
+			id={formId}
+			class="-mx-4 no-scrollbar flex min-h-0 flex-col gap-4 overflow-y-auto px-4"
+			novalidate
+			onsubmit={handleSubmit}
+		>
+			<Field.FieldGroup class="gap-4">
+				<DeptTreeSelect
+					value={deptId}
+					onChange={(next: string) => (deptId = next)}
+					{tree}
+					ariaLabel={t('features.posts.form.dept')}
+					showLabel
+					label={t('features.posts.form.dept')}
+					invalid={Boolean(errors.deptId)}
+					invalidMessage={t('features.posts.form.deptRequired')}
+				/>
 
-			<Field.Field data-invalid={Boolean(errors.name)}>
-				<Field.Label for={`${formId}-name`}>
-					{t('features.posts.form.name')}
-					<span class="text-destructive" aria-hidden="true">*</span>
-				</Field.Label>
-				<InputGroup.Root>
-					<InputGroup.Input
-						id={`${formId}-name`}
-						maxlength={NAME_MAX_LENGTH}
-						placeholder={t('features.posts.form.namePlaceholder')}
-						aria-invalid={Boolean(errors.name)}
-						bind:value={name}
+				<Field.Field data-invalid={Boolean(errors.name)}>
+					<Field.FieldLabel for={`${formId}-name`}>
+						{t('features.posts.form.name')}
+						<span class="text-destructive" aria-hidden="true">*</span>
+					</Field.FieldLabel>
+					<InputGroup.Root>
+						<InputGroup.Input
+							id={`${formId}-name`}
+							maxlength={NAME_MAX_LENGTH}
+							placeholder={t('features.posts.form.namePlaceholder')}
+							aria-invalid={Boolean(errors.name)}
+							bind:value={name}
+						/>
+						<InputGroup.Addon align="inline-end" class="text-xs text-muted-foreground">
+							{name.length}/{NAME_MAX_LENGTH}
+						</InputGroup.Addon>
+					</InputGroup.Root>
+					{#if errors.name}
+						<Field.Error>{t('features.posts.form.nameInvalid')}</Field.Error>
+					{/if}
+				</Field.Field>
+
+				<Field.Field>
+					<Field.FieldLabel for={`${formId}-category`}>
+						{t('features.posts.form.category')}
+					</Field.FieldLabel>
+					<Select.Root
+						type="single"
+						value={category}
+						items={categoryItems}
+						onValueChange={(next: string) => (category = next as PostCategory)}
+					>
+						<Select.Trigger id={`${formId}-category`} class="w-full">
+							<Select.Value placeholder={t('features.posts.form.categoryPlaceholder')} />
+						</Select.Trigger>
+						<Select.Content>
+							<Select.Group>
+								{#each categoryItems as option (option.value)}
+									<Select.Item value={option.value} label={option.label}>
+										{option.label}
+									</Select.Item>
+								{/each}
+							</Select.Group>
+						</Select.Content>
+					</Select.Root>
+				</Field.Field>
+
+				<Field.Field data-invalid={Boolean(errors.rank)}>
+					<Field.FieldLabel for={`${formId}-rank`}>
+						{t('features.posts.form.rank')}
+					</Field.FieldLabel>
+					<Input
+						id={`${formId}-rank`}
+						maxlength={RANK_MAX_LENGTH}
+						placeholder={t('features.posts.form.rankPlaceholder')}
+						aria-invalid={Boolean(errors.rank)}
+						bind:value={rank}
 					/>
-					<InputGroup.Addon align="inline-end" class="text-xs text-muted-foreground">
-						{name.length}/{NAME_MAX_LENGTH}
-					</InputGroup.Addon>
-				</InputGroup.Root>
-				{#if errors.name}
-					<Field.Error>{t('features.posts.form.nameInvalid')}</Field.Error>
-				{/if}
-			</Field.Field>
+					{#if errors.rank}
+						<Field.Error>{t('features.posts.form.rankInvalid')}</Field.Error>
+					{/if}
+				</Field.Field>
 
-			<Field.Field>
-				<Field.Label for={`${formId}-category`}>{t('features.posts.form.category')}</Field.Label>
-				<Select.Root
-					type="single"
-					value={category}
-					items={categoryItems}
-					onValueChange={(next: string) => (category = next as PostCategory)}
+				<div
+					class="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2"
 				>
-					<Select.Trigger id={`${formId}-category`} class="w-full">
-						<Select.Value placeholder={t('features.posts.form.categoryPlaceholder')} />
-					</Select.Trigger>
-					<Select.Content>
-						{#each categoryItems as option (option.value)}
-							<Select.Item value={option.value} label={option.label}>
-								{option.label}
-							</Select.Item>
-						{/each}
-					</Select.Content>
-				</Select.Root>
-			</Field.Field>
-
-			<Field.Field data-invalid={Boolean(errors.rank)}>
-				<Field.Label for={`${formId}-rank`}>{t('features.posts.form.rank')}</Field.Label>
-				<Input
-					id={`${formId}-rank`}
-					maxlength={RANK_MAX_LENGTH}
-					placeholder={t('features.posts.form.rankPlaceholder')}
-					aria-invalid={Boolean(errors.rank)}
-					bind:value={rank}
-				/>
-				{#if errors.rank}
-					<Field.Error>{t('features.posts.form.rankInvalid')}</Field.Error>
-				{/if}
-			</Field.Field>
-
-			<div
-				class="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2"
-			>
-				<Field.Label for={`${formId}-status`}>{t('features.posts.form.status')}</Field.Label>
-				<Switch
-					id={`${formId}-status`}
-					aria-label={t('features.posts.form.status')}
-					bind:checked={statusEnabled}
-				/>
-			</div>
+					<Field.FieldLabel for={`${formId}-status`}>
+						{t('features.posts.form.status')}
+					</Field.FieldLabel>
+					<Switch
+						id={`${formId}-status`}
+						aria-label={t('features.posts.form.status')}
+						bind:checked={statusEnabled}
+					/>
+				</div>
+			</Field.FieldGroup>
 		</form>
 		<Dialog.Footer>
 			<Button variant="outline" onclick={() => (open = false)}>{t('common.cancel')}</Button>
 			<Button type="submit" form={formId} disabled={isPending}>
 				{#if isPending}
-					<Spinner class="size-4" />
+					<Spinner data-icon="inline-start" />
 					{t('features.posts.form.saving')}
 				{:else}
 					{t('common.confirm')}

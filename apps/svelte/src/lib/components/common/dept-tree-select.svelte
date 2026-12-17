@@ -87,9 +87,10 @@
 	const fieldLabel = $derived(label || t('features.posts.form.dept'));
 </script>
 
+<!-- 自定义字段组件：根为 Field.Field，由调用方放在 Field.FieldGroup 内使用 -->
 <Field.Field data-invalid={invalid} class={className}>
 	{#if showLabel}
-		<Field.Label>{fieldLabel}</Field.Label>
+		<Field.FieldLabel>{fieldLabel}</Field.FieldLabel>
 	{/if}
 	<div class="flex items-center gap-1.5">
 		<Select.Root
@@ -99,28 +100,30 @@
 			{disabled}
 			onValueChange={(next: string) => onChange(next)}
 		>
-			<Select.Trigger aria-label={ariaLabel} class="min-w-0 flex-1">
+			<Select.Trigger aria-label={ariaLabel} class="min-w-0 flex-1" aria-invalid={invalid}>
 				<Select.Value placeholder={t('features.org.deptTreeSelect.placeholder')} />
 				{#if isLoading}
 					<Spinner class="size-4" />
 				{/if}
 			</Select.Trigger>
 			<Select.Content>
-				{#each options as option (option.id)}
-					<Select.Item value={option.id} label={option.label} disabled={option.disabled}>
-						<span class="flex min-w-0 items-center gap-1.5">
-							{#if option.avatar}
-								<Avatar.Root size="sm" class="shrink-0">
-									{#if option.avatar.src}
-										<Avatar.Image alt={option.avatar.alt} src={option.avatar.src} />
-									{/if}
-									<Avatar.Fallback>{option.avatar.alt.slice(0, 1)}</Avatar.Fallback>
-								</Avatar.Root>
-							{/if}
-							<span class="block truncate">{option.label}</span>
-						</span>
-					</Select.Item>
-				{/each}
+				<Select.Group>
+					{#each options as option (option.id)}
+						<Select.Item value={option.id} label={option.label} disabled={option.disabled}>
+							<span class="flex min-w-0 items-center gap-1.5">
+								{#if option.avatar}
+									<Avatar.Root size="sm" class="shrink-0">
+										{#if option.avatar.src}
+											<Avatar.Image alt={option.avatar.alt} src={option.avatar.src} />
+										{/if}
+										<Avatar.Fallback>{option.avatar.alt.slice(0, 1)}</Avatar.Fallback>
+									</Avatar.Root>
+								{/if}
+								<span class="block truncate">{option.label}</span>
+							</span>
+						</Select.Item>
+					{/each}
+				</Select.Group>
 			</Select.Content>
 		</Select.Root>
 		{#if clearable && value && !disabled}
@@ -131,7 +134,7 @@
 				aria-label={t('common.close')}
 				onclick={() => onChange('')}
 			>
-				<X class="size-4" />
+				<X />
 			</Button>
 		{/if}
 	</div>

@@ -104,7 +104,7 @@
 	<Card.Footer class="justify-end border-t">
 		<Button type="submit" form={formId} size="sm" disabled={isPending}>
 			{#if isPending}
-				<Spinner class="size-4" />
+				<Spinner data-icon="inline-start" />
 				{t('features.account.password.updating')}
 			{:else}
 				{t('features.account.password.update')}

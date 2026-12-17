@@ -296,7 +296,7 @@
 		/>
 		{#if permissions.canAdd}
 			<Button size="sm" variant="outline" onclick={() => openForm('create', null)}>
-				<Plus class="size-4" />
+				<Plus data-icon="inline-start" />
 				{t('features.users.action.add')}
 			</Button>
 		{/if}
@@ -331,7 +331,7 @@
 					statusOpen = true;
 				}}
 			>
-				<Power class="size-4" />
+				<Power data-icon="inline-start" />
 				{t('features.users.bulk.enable')}
 			</Button>
 			<Button
@@ -342,7 +342,7 @@
 					statusOpen = true;
 				}}
 			>
-				<PowerOff class="size-4" />
+				<PowerOff data-icon="inline-start" />
 				{t('features.users.bulk.disable')}
 			</Button>
 		{/if}
@@ -355,7 +355,7 @@
 					batchDeleteOpen = true;
 				}}
 			>
-				<Trash2 class="size-4" />
+				<Trash2 data-icon="inline-start" />
 				{t('features.users.bulk.delete')}
 			</Button>
 		{/if}
@@ -509,54 +509,56 @@
 					<MoreHorizontal class="size-4" />
 				</DropdownMenu.Trigger>
 				<DropdownMenu.Content align="end">
-					{#if permissions.canEdit}
-						<DropdownMenu.Item onSelect={() => openForm('edit', user)}>
-							<Pencil class="size-4 text-muted-foreground" />
-							{t('common.edit')}
-						</DropdownMenu.Item>
-					{/if}
-					{#if permissions.canResetPassword && !isProtected}
-						<DropdownMenu.Item
-							onSelect={() => {
-								resetTarget = user;
-								resetOpen = true;
-							}}
-						>
-							<KeyRound class="size-4 text-muted-foreground" />
-							{t('features.users.action.resetPassword')}
-						</DropdownMenu.Item>
-					{/if}
-					{#if canToggle}
-						<DropdownMenu.Item
-							onSelect={() => {
-								statusTarget = { users: [user], next: nextStatus };
-								statusOpen = true;
-							}}
-						>
-							<Power
-								class={user.status === 'active'
-									? 'size-4 text-destructive'
-									: 'size-4 text-muted-foreground'}
-							/>
-							{t(
-								user.status === 'active'
-									? 'features.users.action.disable'
-									: 'features.users.action.enable'
-							)}
-						</DropdownMenu.Item>
-					{/if}
-					{#if permissions.canDelete && !isProtected}
-						<DropdownMenu.Item
-							variant="destructive"
-							onSelect={() => {
-								deleteTarget = user;
-								deleteOpen = true;
-							}}
-						>
-							<Trash2 class="size-4" />
-							{t('common.delete')}
-						</DropdownMenu.Item>
-					{/if}
+					<DropdownMenu.Group>
+						{#if permissions.canEdit}
+							<DropdownMenu.Item onSelect={() => openForm('edit', user)}>
+								<Pencil class="size-4 text-muted-foreground" />
+								{t('common.edit')}
+							</DropdownMenu.Item>
+						{/if}
+						{#if permissions.canResetPassword && !isProtected}
+							<DropdownMenu.Item
+								onSelect={() => {
+									resetTarget = user;
+									resetOpen = true;
+								}}
+							>
+								<KeyRound class="size-4 text-muted-foreground" />
+								{t('features.users.action.resetPassword')}
+							</DropdownMenu.Item>
+						{/if}
+						{#if canToggle}
+							<DropdownMenu.Item
+								onSelect={() => {
+									statusTarget = { users: [user], next: nextStatus };
+									statusOpen = true;
+								}}
+							>
+								<Power
+									class={user.status === 'active'
+										? 'size-4 text-destructive'
+										: 'size-4 text-muted-foreground'}
+								/>
+								{t(
+									user.status === 'active'
+										? 'features.users.action.disable'
+										: 'features.users.action.enable'
+								)}
+							</DropdownMenu.Item>
+						{/if}
+						{#if permissions.canDelete && !isProtected}
+							<DropdownMenu.Item
+								variant="destructive"
+								onSelect={() => {
+									deleteTarget = user;
+									deleteOpen = true;
+								}}
+							>
+								<Trash2 class="size-4" />
+								{t('common.delete')}
+							</DropdownMenu.Item>
+						{/if}
+					</DropdownMenu.Group>
 				</DropdownMenu.Content>
 			</DropdownMenu.Root>
 		{/if}

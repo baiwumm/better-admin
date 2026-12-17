@@ -56,7 +56,9 @@ export default defineConfig(
 			'@typescript-eslint/no-unsafe-call': 'off',
 			'@typescript-eslint/no-unsafe-member-access': 'off',
 			'@typescript-eslint/no-unsafe-return': 'off',
-			'@typescript-eslint/no-explicit-any': 'off'
+			'@typescript-eslint/no-explicit-any': 'off',
+			// 部分 CLI 生成件以 `ToggleVariants` 等 module script 类型交叉，ESLint 侧会报冗余（tsc 正常）
+			'@typescript-eslint/no-redundant-type-constituents': 'off'
 		}
 	}
 );

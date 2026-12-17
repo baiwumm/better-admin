@@ -121,7 +121,7 @@
 			aria-keyshortcuts="Meta+K Control+K"
 			onclick={() => (commandOpen = true)}
 		>
-			<Search class="size-4" />
+			<Search />
 		</Button>
 		<Button
 			variant="outline"
@@ -131,7 +131,7 @@
 			aria-keyshortcuts="Meta+K Control+K"
 			onclick={() => (commandOpen = true)}
 		>
-			<Search class="size-4" />
+			<Search data-icon="inline-start" />
 			<span class="truncate">{t('layout.search.placeholder')}</span>
 			<kbd class="ms-auto rounded border border-border px-1.5 py-0.5 text-[10px] font-medium">
 				Ctrl K
@@ -145,9 +145,9 @@
 			onclick={toggleFullscreen}
 		>
 			{#if isFullscreen}
-				<Minimize class="size-4" />
+				<Minimize />
 			{:else}
-				<Maximize class="size-4" />
+				<Maximize />
 			{/if}
 		</Button>
 		<LanguageSwitcher />

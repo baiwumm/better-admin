@@ -278,7 +278,7 @@
 
 <Dialog.Root bind:open>
 	<Dialog.Content
-		class="max-h-[90vh] overflow-y-auto sm:max-w-xl"
+		class="max-h-[90vh] grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-xl"
 		closeLabel={t('common.close')}
 		onEscapeKeydown={(event: KeyboardEvent) => event.preventDefault()}
 		onInteractOutside={(event: PointerEvent) => event.preventDefault()}
@@ -288,339 +288,372 @@
 				{t(isEdit ? 'features.users.form.title.edit' : 'features.users.form.title.create')}
 			</Dialog.Title>
 		</Dialog.Header>
-		<form id={formId} class="flex flex-col gap-4" novalidate onsubmit={handleSubmit}>
-			<Field.Field data-invalid={Boolean(errors.username)}>
-				<Field.Label for={`${formId}-username`}>
-					{t('features.users.form.username')}
-					<span class="text-destructive" aria-hidden="true">*</span>
-				</Field.Label>
-				<InputGroup.Root>
-					<InputGroup.Input
-						id={`${formId}-username`}
-						maxlength={USERNAME_MAX_LENGTH}
-						placeholder={t('features.users.form.usernamePlaceholder')}
-						disabled={isEdit}
-						aria-invalid={Boolean(errors.username)}
-						bind:value={username}
-					/>
-					<InputGroup.Addon align="inline-end" class="text-xs text-muted-foreground">
-						{username.length}/{USERNAME_MAX_LENGTH}
-					</InputGroup.Addon>
-				</InputGroup.Root>
-				{#if errors.username}
-					<Field.Error>{t('features.users.form.usernameInvalid')}</Field.Error>
-				{:else if isEdit}
-					<Field.Description>{t('features.users.form.usernameHint')}</Field.Description>
-				{/if}
-			</Field.Field>
-
-			<Field.Field data-invalid={Boolean(errors.displayName)}>
-				<Field.Label for={`${formId}-displayname`}>
-					{t('features.users.form.displayName')}
-					<span class="text-destructive" aria-hidden="true">*</span>
-				</Field.Label>
-				<InputGroup.Root>
-					<InputGroup.Input
-						id={`${formId}-displayname`}
-						maxlength={DISPLAY_NAME_MAX_LENGTH}
-						placeholder={t('features.users.form.displayNamePlaceholder')}
-						aria-invalid={Boolean(errors.displayName)}
-						bind:value={displayName}
-					/>
-					<InputGroup.Addon align="inline-end" class="text-xs text-muted-foreground">
-						{displayName.length}/{DISPLAY_NAME_MAX_LENGTH}
-					</InputGroup.Addon>
-				</InputGroup.Root>
-				{#if errors.displayName}
-					<Field.Error>{t('features.users.form.displayNameInvalid')}</Field.Error>
-				{/if}
-			</Field.Field>
-
-			<Field.Field data-invalid={Boolean(errors.email)}>
-				<Field.Label for={`${formId}-email`}>
-					{t('features.users.form.email')}
-					<span class="text-destructive" aria-hidden="true">*</span>
-				</Field.Label>
-				<InputGroup.Root>
-					<InputGroup.Input
-						id={`${formId}-email`}
-						type="email"
-						maxlength={EMAIL_MAX_LENGTH}
-						placeholder={t('features.users.form.emailPlaceholder')}
-						aria-invalid={Boolean(errors.email)}
-						bind:value={email}
-					/>
-					<InputGroup.Addon align="inline-end" class="text-xs text-muted-foreground">
-						{email.length}/{EMAIL_MAX_LENGTH}
-					</InputGroup.Addon>
-				</InputGroup.Root>
-				{#if errors.email}
-					<Field.Error>{t('features.users.form.emailInvalid')}</Field.Error>
-				{/if}
-			</Field.Field>
-
-			{#if !isEdit}
-				<PasswordField
-					label={t('features.users.form.password')}
-					placeholder={t('features.users.form.passwordPlaceholder')}
-					description={t('features.users.form.passwordHint')}
-					error={errors.password ? t(`features.users.form.password.${errors.password}`) : undefined}
-					bind:value={password}
-				/>
-				<PasswordField
-					label={t('features.users.form.confirmPassword')}
-					placeholder={t('features.users.form.confirmPassword')}
-					error={errors.confirmPassword
-						? t('features.users.form.confirmPasswordMismatch')
-						: undefined}
-					bind:value={confirmPassword}
-				/>
-			{/if}
-
-			<div
-				class="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2"
-			>
-				<Field.Label for={`${formId}-status`}>{t('features.users.form.status')}</Field.Label>
-				<Switch
-					id={`${formId}-status`}
-					aria-label={t('features.users.form.status')}
-					disabled={isStatusLocked}
-					checked={status === 'active'}
-					onCheckedChange={(checked: boolean) => (status = checked ? 'active' : 'disabled')}
-				/>
-			</div>
-
-			<Field.Field data-invalid={Boolean(errors.roleIds)}>
-				<Field.Label>{t('features.users.form.roles')}</Field.Label>
-				<Select.Root
-					type="multiple"
-					value={roleIds}
-					items={roleSelectItems}
-					onValueChange={(next: string[]) => (roleIds = next)}
-				>
-					<Select.Trigger class="w-full" aria-label={t('features.users.form.roles')}>
-						<Select.Value
-							placeholder={roleState.current.isLoading
-								? t('features.users.form.rolesPlaceholder')
-								: roleOptions.length === 0
-									? t('features.users.form.rolesEmpty')
-									: t('features.users.form.rolesPlaceholder')}
-						/>
-						{#if roleState.current.isLoading}
-							<Spinner class="size-4" />
-						{/if}
-					</Select.Trigger>
-					<Select.Content>
-						{#each roleOptions as role (role.id)}
-							<Select.Item value={role.id} label={role.name}>{role.name}</Select.Item>
-						{/each}
-					</Select.Content>
-				</Select.Root>
-				{#if errors.roleIds}
-					<Field.Error>{t('features.users.form.rolesMax')}</Field.Error>
-				{/if}
-			</Field.Field>
-
-			<Field.Field>
-				<Field.Label>{t('features.users.form.dept')}</Field.Label>
-				<DeptTreeSelect
-					ariaLabel={t('features.users.form.dept')}
-					isLoading={deptTreeState.current.isLoading}
-					tree={deptTreeState.current.data ?? []}
-					value={deptId}
-					onChange={(key: string) => (deptId = key)}
-				/>
-				<Field.Description>{t('features.users.form.deptHint')}</Field.Description>
-			</Field.Field>
-
-			<Field.Field data-invalid={Boolean(errors.postIds)}>
-				<Field.Label>{t('features.users.form.posts')}</Field.Label>
-				<Select.Root
-					type="multiple"
-					value={postIds}
-					items={postSelectItems}
-					onValueChange={(next: string[]) => (postIds = next)}
-				>
-					<Select.Trigger class="w-full" aria-label={t('features.users.form.posts')}>
-						<Select.Value
-							placeholder={postOptions.length === 0
-								? t('features.users.form.postsEmpty')
-								: t('features.users.form.postsPlaceholder')}
-						/>
-						{#if postsState.current.isLoading}
-							<Spinner class="size-4" />
-						{/if}
-					</Select.Trigger>
-					<Select.Content>
-						{#each postOptions as post (post.id)}
-							<Select.Item value={post.id} label={post.name} disabled={post.status !== 'enabled'}>
-								<span class="flex flex-col">
-									<span>{post.name}</span>
-									<span class="text-xs text-muted-foreground">{post.deptPath}</span>
-								</span>
-							</Select.Item>
-						{/each}
-					</Select.Content>
-				</Select.Root>
-				{#if errors.postIds}
-					<Field.Error>{t('features.users.form.postsMax')}</Field.Error>
-				{/if}
-				<Field.Description>{t('features.users.form.postsHint')}</Field.Description>
-			</Field.Field>
-
-			<Field.Field>
-				<Field.Label>{t('features.users.form.mainPost')}</Field.Label>
-				<Select.Root
-					type="single"
-					value={mainPostId}
-					items={mainPostSelectItems}
-					disabled={mainPostOptions.length === 0}
-					allowDeselect
-					onValueChange={(next: string) => (mainPostId = next ?? '')}
-				>
-					<Select.Trigger
-						class="w-full"
-						aria-label={t('features.users.form.mainPost')}
-						disabled={mainPostOptions.length === 0}
-					>
-						<Select.Value placeholder={t('features.users.form.mainPostEmpty')} />
-					</Select.Trigger>
-					<Select.Content>
-						{#each mainPostOptions as post (post.id)}
-							<Select.Item value={post.id} label={post.name}>{post.name}</Select.Item>
-						{/each}
-					</Select.Content>
-				</Select.Root>
-				<Field.Description>{t('features.users.form.mainPostHint')}</Field.Description>
-			</Field.Field>
-
-			<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-				<Field.Field data-invalid={Boolean(errors.employeeNo)}>
-					<Field.Label for={`${formId}-employeeNo`}>
-						{t('features.users.form.employeeNo')}
-					</Field.Label>
+		<form
+			id={formId}
+			class="-mx-4 no-scrollbar flex min-h-0 flex-col gap-4 overflow-y-auto px-4"
+			novalidate
+			onsubmit={handleSubmit}
+		>
+			<Field.FieldGroup class="gap-4">
+				<Field.Field data-invalid={Boolean(errors.username)}>
+					<Field.FieldLabel for={`${formId}-username`}>
+						{t('features.users.form.username')}
+						<span class="text-destructive" aria-hidden="true">*</span>
+					</Field.FieldLabel>
 					<InputGroup.Root>
 						<InputGroup.Input
-							id={`${formId}-employeeNo`}
-							maxlength={EMPLOYEE_NO_MAX_LENGTH}
-							placeholder={t('features.users.form.employeeNoPlaceholder')}
-							aria-invalid={Boolean(errors.employeeNo)}
-							bind:value={employeeNo}
+							id={`${formId}-username`}
+							maxlength={USERNAME_MAX_LENGTH}
+							placeholder={t('features.users.form.usernamePlaceholder')}
+							disabled={isEdit}
+							aria-invalid={Boolean(errors.username)}
+							bind:value={username}
 						/>
 						<InputGroup.Addon align="inline-end" class="text-xs text-muted-foreground">
-							{employeeNo.length}/{EMPLOYEE_NO_MAX_LENGTH}
+							{username.length}/{USERNAME_MAX_LENGTH}
 						</InputGroup.Addon>
 					</InputGroup.Root>
-					{#if errors.employeeNo}
-						<Field.Error>{t('features.users.form.employeeNoInvalid')}</Field.Error>
+					{#if errors.username}
+						<Field.Error>{t('features.users.form.usernameInvalid')}</Field.Error>
+					{:else if isEdit}
+						<Field.Description>{t('features.users.form.usernameHint')}</Field.Description>
 					{/if}
 				</Field.Field>
 
-				<Field.Field data-invalid={Boolean(errors.entryDate)}>
-					<Field.Label for={`${formId}-entryDate`}>
-						{t('features.users.form.entryDate')}
-					</Field.Label>
-					<Popover.Root bind:open={entryDatePickerOpen}>
-						<Popover.Trigger>
-							{#snippet child({ props })}
-								<Button
-									{...props}
-									id={`${formId}-entryDate`}
-									type="button"
-									variant="outline"
-									aria-invalid={Boolean(errors.entryDate)}
-									class={cn(
-										'w-full justify-start font-normal',
-										!entryDateValue && 'text-muted-foreground'
-									)}
-								>
-									<CalendarIcon data-icon="inline-start" />
-									{entryDateText}
-								</Button>
-							{/snippet}
-						</Popover.Trigger>
-						<Popover.Content class="w-auto gap-0 overflow-hidden p-0" align="start">
-							<Calendar
-								type="single"
-								value={entryDateValue}
-								locale={languageStore.language}
-								captionLayout="dropdown"
-								onValueChange={(value: DateValue | undefined) => {
-									entryDate = value ? value.toString() : '';
-									entryDatePickerOpen = false;
-								}}
+				<Field.Field data-invalid={Boolean(errors.displayName)}>
+					<Field.FieldLabel for={`${formId}-displayname`}>
+						{t('features.users.form.displayName')}
+						<span class="text-destructive" aria-hidden="true">*</span>
+					</Field.FieldLabel>
+					<InputGroup.Root>
+						<InputGroup.Input
+							id={`${formId}-displayname`}
+							maxlength={DISPLAY_NAME_MAX_LENGTH}
+							placeholder={t('features.users.form.displayNamePlaceholder')}
+							aria-invalid={Boolean(errors.displayName)}
+							bind:value={displayName}
+						/>
+						<InputGroup.Addon align="inline-end" class="text-xs text-muted-foreground">
+							{displayName.length}/{DISPLAY_NAME_MAX_LENGTH}
+						</InputGroup.Addon>
+					</InputGroup.Root>
+					{#if errors.displayName}
+						<Field.Error>{t('features.users.form.displayNameInvalid')}</Field.Error>
+					{/if}
+				</Field.Field>
+
+				<Field.Field data-invalid={Boolean(errors.email)}>
+					<Field.FieldLabel for={`${formId}-email`}>
+						{t('features.users.form.email')}
+						<span class="text-destructive" aria-hidden="true">*</span>
+					</Field.FieldLabel>
+					<InputGroup.Root>
+						<InputGroup.Input
+							id={`${formId}-email`}
+							type="email"
+							maxlength={EMAIL_MAX_LENGTH}
+							placeholder={t('features.users.form.emailPlaceholder')}
+							aria-invalid={Boolean(errors.email)}
+							bind:value={email}
+						/>
+						<InputGroup.Addon align="inline-end" class="text-xs text-muted-foreground">
+							{email.length}/{EMAIL_MAX_LENGTH}
+						</InputGroup.Addon>
+					</InputGroup.Root>
+					{#if errors.email}
+						<Field.Error>{t('features.users.form.emailInvalid')}</Field.Error>
+					{/if}
+				</Field.Field>
+
+				{#if !isEdit}
+					<PasswordField
+						label={t('features.users.form.password')}
+						placeholder={t('features.users.form.passwordPlaceholder')}
+						description={t('features.users.form.passwordHint')}
+						error={errors.password
+							? t(`features.users.form.password.${errors.password}`)
+							: undefined}
+						bind:value={password}
+					/>
+					<PasswordField
+						label={t('features.users.form.confirmPassword')}
+						placeholder={t('features.users.form.confirmPassword')}
+						error={errors.confirmPassword
+							? t('features.users.form.confirmPasswordMismatch')
+							: undefined}
+						bind:value={confirmPassword}
+					/>
+				{/if}
+
+				<div
+					class="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2"
+				>
+					<Field.FieldLabel for={`${formId}-status`}>
+						{t('features.users.form.status')}
+					</Field.FieldLabel>
+					<Switch
+						id={`${formId}-status`}
+						aria-label={t('features.users.form.status')}
+						disabled={isStatusLocked}
+						checked={status === 'active'}
+						onCheckedChange={(checked: boolean) => (status = checked ? 'active' : 'disabled')}
+					/>
+				</div>
+
+				<Field.Field data-invalid={Boolean(errors.roleIds)}>
+					<Field.FieldLabel>{t('features.users.form.roles')}</Field.FieldLabel>
+					<Select.Root
+						type="multiple"
+						value={roleIds}
+						items={roleSelectItems}
+						onValueChange={(next: string[]) => (roleIds = next)}
+					>
+						<Select.Trigger
+							class="w-full"
+							aria-label={t('features.users.form.roles')}
+							aria-invalid={Boolean(errors.roleIds)}
+						>
+							<Select.Value
+								placeholder={roleState.current.isLoading
+									? t('features.users.form.rolesPlaceholder')
+									: roleOptions.length === 0
+										? t('features.users.form.rolesEmpty')
+										: t('features.users.form.rolesPlaceholder')}
 							/>
-							{#if entryDateValue}
-								<div class="border-t border-border p-1">
-									<Button
-										type="button"
-										variant="ghost"
-										size="sm"
-										class="w-full"
-										onclick={() => {
-											entryDate = '';
-											entryDatePickerOpen = false;
-										}}
-									>
-										{t('features.users.form.entryDateClear')}
-									</Button>
-								</div>
+							{#if roleState.current.isLoading}
+								<Spinner class="size-4" />
 							{/if}
-						</Popover.Content>
-					</Popover.Root>
-					{#if errors.entryDate}
-						<Field.Error>{t('features.users.form.entryDateInvalid')}</Field.Error>
+						</Select.Trigger>
+						<Select.Content>
+							<Select.Group>
+								{#each roleOptions as role (role.id)}
+									<Select.Item value={role.id} label={role.name}>{role.name}</Select.Item>
+								{/each}
+							</Select.Group>
+						</Select.Content>
+					</Select.Root>
+					{#if errors.roleIds}
+						<Field.Error>{t('features.users.form.rolesMax')}</Field.Error>
 					{/if}
 				</Field.Field>
-			</div>
 
-			<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<Field.Field>
-					<Field.Label>{t('features.users.form.employmentStatus')}</Field.Label>
+					<Field.FieldLabel>{t('features.users.form.dept')}</Field.FieldLabel>
+					<DeptTreeSelect
+						ariaLabel={t('features.users.form.dept')}
+						isLoading={deptTreeState.current.isLoading}
+						tree={deptTreeState.current.data ?? []}
+						value={deptId}
+						onChange={(key: string) => (deptId = key)}
+					/>
+					<Field.Description>{t('features.users.form.deptHint')}</Field.Description>
+				</Field.Field>
+
+				<Field.Field data-invalid={Boolean(errors.postIds)}>
+					<Field.FieldLabel>{t('features.users.form.posts')}</Field.FieldLabel>
 					<Select.Root
-						type="single"
-						value={employmentStatus}
-						items={employmentItems}
-						onValueChange={(next: string) =>
-							(employmentStatus = next === 'resigned' ? 'resigned' : 'employed')}
+						type="multiple"
+						value={postIds}
+						items={postSelectItems}
+						onValueChange={(next: string[]) => (postIds = next)}
 					>
-						<Select.Trigger class="w-full" aria-label={t('features.users.form.employmentStatus')}>
-							<Select.Value placeholder={t('features.users.employment.employed')} />
+						<Select.Trigger
+							class="w-full"
+							aria-label={t('features.users.form.posts')}
+							aria-invalid={Boolean(errors.postIds)}
+						>
+							<Select.Value
+								placeholder={postOptions.length === 0
+									? t('features.users.form.postsEmpty')
+									: t('features.users.form.postsPlaceholder')}
+							/>
+							{#if postsState.current.isLoading}
+								<Spinner class="size-4" />
+							{/if}
 						</Select.Trigger>
 						<Select.Content>
-							{#each employmentItems as item (item.value)}
-								<Select.Item value={item.value} label={item.label}>{item.label}</Select.Item>
-							{/each}
+							<Select.Group>
+								{#each postOptions as post (post.id)}
+									<Select.Item
+										value={post.id}
+										label={post.name}
+										disabled={post.status !== 'enabled'}
+									>
+										<span class="flex flex-col">
+											<span>{post.name}</span>
+											<span class="text-xs text-muted-foreground">{post.deptPath}</span>
+										</span>
+									</Select.Item>
+								{/each}
+							</Select.Group>
 						</Select.Content>
 					</Select.Root>
+					{#if errors.postIds}
+						<Field.Error>{t('features.users.form.postsMax')}</Field.Error>
+					{/if}
+					<Field.Description>{t('features.users.form.postsHint')}</Field.Description>
 				</Field.Field>
 
 				<Field.Field>
-					<Field.Label>{t('features.users.form.gender')}</Field.Label>
+					<Field.FieldLabel>{t('features.users.form.mainPost')}</Field.FieldLabel>
 					<Select.Root
 						type="single"
-						value={gender}
-						items={genderItems}
+						value={mainPostId}
+						items={mainPostSelectItems}
+						disabled={mainPostOptions.length === 0}
 						allowDeselect
-						onValueChange={(next: string) => (gender = next ?? '')}
+						onValueChange={(next: string) => (mainPostId = next ?? '')}
 					>
-						<Select.Trigger class="w-full" aria-label={t('features.users.form.gender')}>
-							<Select.Value placeholder={t('features.users.gender.unset')} />
+						<Select.Trigger
+							class="w-full"
+							aria-label={t('features.users.form.mainPost')}
+							disabled={mainPostOptions.length === 0}
+						>
+							<Select.Value placeholder={t('features.users.form.mainPostEmpty')} />
 						</Select.Trigger>
 						<Select.Content>
-							{#each genderItems as item (item.value)}
-								<Select.Item value={item.value} label={item.label}>{item.label}</Select.Item>
-							{/each}
+							<Select.Group>
+								{#each mainPostOptions as post (post.id)}
+									<Select.Item value={post.id} label={post.name}>{post.name}</Select.Item>
+								{/each}
+							</Select.Group>
 						</Select.Content>
 					</Select.Root>
+					<Field.Description>{t('features.users.form.mainPostHint')}</Field.Description>
 				</Field.Field>
-			</div>
+
+				<Field.FieldGroup class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+					<Field.Field data-invalid={Boolean(errors.employeeNo)}>
+						<Field.FieldLabel for={`${formId}-employeeNo`}>
+							{t('features.users.form.employeeNo')}
+						</Field.FieldLabel>
+						<InputGroup.Root>
+							<InputGroup.Input
+								id={`${formId}-employeeNo`}
+								maxlength={EMPLOYEE_NO_MAX_LENGTH}
+								placeholder={t('features.users.form.employeeNoPlaceholder')}
+								aria-invalid={Boolean(errors.employeeNo)}
+								bind:value={employeeNo}
+							/>
+							<InputGroup.Addon align="inline-end" class="text-xs text-muted-foreground">
+								{employeeNo.length}/{EMPLOYEE_NO_MAX_LENGTH}
+							</InputGroup.Addon>
+						</InputGroup.Root>
+						{#if errors.employeeNo}
+							<Field.Error>{t('features.users.form.employeeNoInvalid')}</Field.Error>
+						{/if}
+					</Field.Field>
+
+					<Field.Field data-invalid={Boolean(errors.entryDate)}>
+						<Field.FieldLabel for={`${formId}-entryDate`}>
+							{t('features.users.form.entryDate')}
+						</Field.FieldLabel>
+						<Popover.Root bind:open={entryDatePickerOpen}>
+							<Popover.Trigger>
+								{#snippet child({ props })}
+									<Button
+										{...props}
+										id={`${formId}-entryDate`}
+										type="button"
+										variant="outline"
+										aria-invalid={Boolean(errors.entryDate)}
+										class={cn(
+											'w-full justify-start font-normal',
+											!entryDateValue && 'text-muted-foreground'
+										)}
+									>
+										<CalendarIcon data-icon="inline-start" />
+										{entryDateText}
+									</Button>
+								{/snippet}
+							</Popover.Trigger>
+							<Popover.Content class="w-auto gap-0 overflow-hidden p-0" align="start">
+								<Calendar
+									type="single"
+									value={entryDateValue}
+									locale={languageStore.language}
+									captionLayout="dropdown"
+									onValueChange={(value: DateValue | undefined) => {
+										entryDate = value ? value.toString() : '';
+										entryDatePickerOpen = false;
+									}}
+								/>
+								{#if entryDateValue}
+									<div class="border-t border-border p-1">
+										<Button
+											type="button"
+											variant="ghost"
+											size="sm"
+											class="w-full"
+											onclick={() => {
+												entryDate = '';
+												entryDatePickerOpen = false;
+											}}
+										>
+											{t('features.users.form.entryDateClear')}
+										</Button>
+									</div>
+								{/if}
+							</Popover.Content>
+						</Popover.Root>
+						{#if errors.entryDate}
+							<Field.Error>{t('features.users.form.entryDateInvalid')}</Field.Error>
+						{/if}
+					</Field.Field>
+				</Field.FieldGroup>
+
+				<Field.FieldGroup class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+					<Field.Field>
+						<Field.FieldLabel>{t('features.users.form.employmentStatus')}</Field.FieldLabel>
+						<Select.Root
+							type="single"
+							value={employmentStatus}
+							items={employmentItems}
+							onValueChange={(next: string) =>
+								(employmentStatus = next === 'resigned' ? 'resigned' : 'employed')}
+						>
+							<Select.Trigger class="w-full" aria-label={t('features.users.form.employmentStatus')}>
+								<Select.Value placeholder={t('features.users.employment.employed')} />
+							</Select.Trigger>
+							<Select.Content>
+								<Select.Group>
+									{#each employmentItems as item (item.value)}
+										<Select.Item value={item.value} label={item.label}>{item.label}</Select.Item>
+									{/each}
+								</Select.Group>
+							</Select.Content>
+						</Select.Root>
+					</Field.Field>
+
+					<Field.Field>
+						<Field.FieldLabel>{t('features.users.form.gender')}</Field.FieldLabel>
+						<Select.Root
+							type="single"
+							value={gender}
+							items={genderItems}
+							allowDeselect
+							onValueChange={(next: string) => (gender = next ?? '')}
+						>
+							<Select.Trigger class="w-full" aria-label={t('features.users.form.gender')}>
+								<Select.Value placeholder={t('features.users.gender.unset')} />
+							</Select.Trigger>
+							<Select.Content>
+								<Select.Group>
+									{#each genderItems as item (item.value)}
+										<Select.Item value={item.value} label={item.label}>{item.label}</Select.Item>
+									{/each}
+								</Select.Group>
+							</Select.Content>
+						</Select.Root>
+					</Field.Field>
+				</Field.FieldGroup>
+			</Field.FieldGroup>
 		</form>
 		<Dialog.Footer>
 			<Button variant="outline" onclick={() => (open = false)}>{t('common.cancel')}</Button>
 			<Button type="submit" form={formId} disabled={isPending}>
 				{#if isPending}
-					<Spinner class="size-4" />
+					<Spinner data-icon="inline-start" />
 					{t('features.users.form.saving')}
 				{:else}
 					{t('common.confirm')}

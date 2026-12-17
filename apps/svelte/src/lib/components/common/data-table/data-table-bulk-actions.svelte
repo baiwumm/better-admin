@@ -31,6 +31,7 @@
 />
 
 {#if selectedCount > 0}
+	<!-- 非浮层 z-index：批量操作条悬浮在页面底部内容之上（z-40） -->
 	<div class="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center">
 		<div
 			aria-live="polite"
@@ -50,7 +51,7 @@
 				aria-label={t('common.datatable.clearSelection')}
 				onclick={onClear}
 			>
-				<X class="size-4" />
+				<X />
 			</Button>
 		</div>
 	</div>

@@ -2,6 +2,7 @@
 	import type { DeptTreeNode } from '#lib/api-types.js';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import GripVertical from '@lucide/svelte/icons/grip-vertical';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import { t } from '#lib/i18n/index.js';
 	import { cn } from '#lib/utils.js';
 	import DeptTreeItem from './dept-tree-item.svelte';
@@ -84,9 +85,11 @@
 	>
 		{#if canReorder}
 			<!-- 拖拽把手：原生 DnD 起点 + 键盘 ↑/↓ 同级步进移动 -->
-			<button
+			<Button
 				type="button"
-				class="cursor-grab touch-none rounded p-0.5 text-muted-foreground opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 active:cursor-grabbing"
+				variant="ghost"
+				size="icon-xs"
+				class="h-auto w-auto min-w-0 cursor-grab touch-none rounded p-0.5 text-muted-foreground opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 active:cursor-grabbing"
 				aria-label={t('features.depts.tree.dragHandle')}
 				draggable="true"
 				onpointerdown={(event: PointerEvent) => event.stopPropagation()}
@@ -110,14 +113,16 @@
 					}
 				}}
 			>
-				<GripVertical class="size-3.5" />
-			</button>
+				<GripVertical />
+			</Button>
 		{/if}
-		<button
+		<Button
 			type="button"
+			variant="ghost"
+			size="icon-xs"
 			aria-label={isExpanded ? t('features.depts.tree.collapse') : t('features.depts.tree.expand')}
 			class={cn(
-				'rounded p-0.5 text-muted-foreground transition-colors hover:text-foreground',
+				'h-auto w-auto min-w-0 rounded p-0.5 text-muted-foreground hover:bg-transparent hover:text-foreground',
 				!hasChildren && 'invisible'
 			)}
 			onclick={(event: MouseEvent) => {
@@ -131,7 +136,7 @@
 					isExpanded && hasChildren && 'rotate-90'
 				)}
 			/>
-		</button>
+		</Button>
 		<span class="min-w-0 flex-1 truncate">{node.name}</span>
 		{#if node.status === 'disabled'}
 			<span class="shrink-0 text-xs text-muted-foreground">

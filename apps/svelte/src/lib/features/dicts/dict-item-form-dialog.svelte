@@ -132,7 +132,7 @@
 
 <Dialog.Root bind:open>
 	<Dialog.Content
-		class="sm:max-w-md"
+		class="max-h-[90vh] grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-md"
 		closeLabel={t('common.close')}
 		onEscapeKeydown={(event: KeyboardEvent) => event.preventDefault()}
 		onInteractOutside={(event: PointerEvent) => event.preventDefault()}
@@ -142,90 +142,101 @@
 				{t(isEdit ? 'features.dicts.form.title.editItem' : 'features.dicts.form.title.createItem')}
 			</Dialog.Title>
 		</Dialog.Header>
-		<form id={formId} class="flex flex-col gap-4" novalidate onsubmit={handleSubmit}>
-			<Field.Field data-invalid={Boolean(errors.value)}>
-				<Field.Label for={`${formId}-value`}>
-					{t('features.dicts.form.value')}
-					<span class="text-destructive" aria-hidden="true">*</span>
-				</Field.Label>
-				<InputGroup.Root>
-					<InputGroup.Input
-						id={`${formId}-value`}
-						maxlength={VALUE_MAX_LENGTH}
-						placeholder="1"
-						aria-invalid={Boolean(errors.value)}
-						bind:value
+		<form
+			id={formId}
+			class="-mx-4 no-scrollbar flex min-h-0 flex-col gap-4 overflow-y-auto px-4"
+			novalidate
+			onsubmit={handleSubmit}
+		>
+			<Field.FieldGroup class="gap-4">
+				<Field.Field data-invalid={Boolean(errors.value)}>
+					<Field.FieldLabel for={`${formId}-value`}>
+						{t('features.dicts.form.value')}
+						<span class="text-destructive" aria-hidden="true">*</span>
+					</Field.FieldLabel>
+					<InputGroup.Root>
+						<InputGroup.Input
+							id={`${formId}-value`}
+							maxlength={VALUE_MAX_LENGTH}
+							placeholder="1"
+							aria-invalid={Boolean(errors.value)}
+							bind:value
+						/>
+						<InputGroup.Addon align="inline-end" class="text-xs text-muted-foreground">
+							{value.length}/{VALUE_MAX_LENGTH}
+						</InputGroup.Addon>
+					</InputGroup.Root>
+					{#if errors.value}
+						<Field.Error>{t('features.dicts.form.valueInvalid')}</Field.Error>
+					{/if}
+				</Field.Field>
+
+				<Field.Field data-invalid={Boolean(errors.label)}>
+					<Field.FieldLabel for={`${formId}-label`}>
+						{t('features.dicts.form.label')}
+						<span class="text-destructive" aria-hidden="true">*</span>
+					</Field.FieldLabel>
+					<InputGroup.Root>
+						<InputGroup.Input
+							id={`${formId}-label`}
+							maxlength={LABEL_MAX_LENGTH}
+							placeholder={t('features.dicts.form.labelPlaceholder')}
+							aria-invalid={Boolean(errors.label)}
+							bind:value={label}
+						/>
+						<InputGroup.Addon align="inline-end" class="text-xs text-muted-foreground">
+							{label.length}/{LABEL_MAX_LENGTH}
+						</InputGroup.Addon>
+					</InputGroup.Root>
+					{#if errors.label}
+						<Field.Error>{t('features.dicts.form.labelInvalid')}</Field.Error>
+					{/if}
+				</Field.Field>
+
+				<Field.Field data-invalid={Boolean(errors.i18nKey)}>
+					<Field.FieldLabel for={`${formId}-i18n`}>
+						{t('features.dicts.form.i18nKey')}
+					</Field.FieldLabel>
+					<InputGroup.Root>
+						<InputGroup.Input
+							id={`${formId}-i18n`}
+							maxlength={I18N_KEY_MAX_LENGTH}
+							placeholder={`dict.${typeCode}.xxx`}
+							aria-invalid={Boolean(errors.i18nKey)}
+							bind:value={i18nKey}
+						/>
+						<InputGroup.Addon align="inline-end" class="text-xs text-muted-foreground">
+							{i18nKey.length}/{I18N_KEY_MAX_LENGTH}
+						</InputGroup.Addon>
+					</InputGroup.Root>
+					{#if errors.i18nKey}
+						<Field.Error>{t('features.dicts.form.i18nKeyFormat')}</Field.Error>
+					{:else}
+						<Field.Description>{t('features.dicts.form.i18nKeyHint')}</Field.Description>
+					{/if}
+				</Field.Field>
+
+				<SortField bind:value={sort} error={errors.sort} />
+
+				<div
+					class="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2"
+				>
+					<Field.FieldLabel for={`${formId}-enabled`}>
+						{t('features.dicts.form.enabled')}
+					</Field.FieldLabel>
+					<Switch
+						id={`${formId}-enabled`}
+						aria-label={t('features.dicts.form.enabled')}
+						bind:checked={enabled}
 					/>
-					<InputGroup.Addon align="inline-end" class="text-xs text-muted-foreground">
-						{value.length}/{VALUE_MAX_LENGTH}
-					</InputGroup.Addon>
-				</InputGroup.Root>
-				{#if errors.value}
-					<Field.Error>{t('features.dicts.form.valueInvalid')}</Field.Error>
-				{/if}
-			</Field.Field>
-
-			<Field.Field data-invalid={Boolean(errors.label)}>
-				<Field.Label for={`${formId}-label`}>
-					{t('features.dicts.form.label')}
-					<span class="text-destructive" aria-hidden="true">*</span>
-				</Field.Label>
-				<InputGroup.Root>
-					<InputGroup.Input
-						id={`${formId}-label`}
-						maxlength={LABEL_MAX_LENGTH}
-						placeholder={t('features.dicts.form.labelPlaceholder')}
-						aria-invalid={Boolean(errors.label)}
-						bind:value={label}
-					/>
-					<InputGroup.Addon align="inline-end" class="text-xs text-muted-foreground">
-						{label.length}/{LABEL_MAX_LENGTH}
-					</InputGroup.Addon>
-				</InputGroup.Root>
-				{#if errors.label}
-					<Field.Error>{t('features.dicts.form.labelInvalid')}</Field.Error>
-				{/if}
-			</Field.Field>
-
-			<Field.Field data-invalid={Boolean(errors.i18nKey)}>
-				<Field.Label for={`${formId}-i18n`}>{t('features.dicts.form.i18nKey')}</Field.Label>
-				<InputGroup.Root>
-					<InputGroup.Input
-						id={`${formId}-i18n`}
-						maxlength={I18N_KEY_MAX_LENGTH}
-						placeholder={`dict.${typeCode}.xxx`}
-						aria-invalid={Boolean(errors.i18nKey)}
-						bind:value={i18nKey}
-					/>
-					<InputGroup.Addon align="inline-end" class="text-xs text-muted-foreground">
-						{i18nKey.length}/{I18N_KEY_MAX_LENGTH}
-					</InputGroup.Addon>
-				</InputGroup.Root>
-				{#if errors.i18nKey}
-					<Field.Error>{t('features.dicts.form.i18nKeyFormat')}</Field.Error>
-				{:else}
-					<Field.Description>{t('features.dicts.form.i18nKeyHint')}</Field.Description>
-				{/if}
-			</Field.Field>
-
-			<SortField bind:value={sort} error={errors.sort} />
-
-			<div
-				class="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2"
-			>
-				<Field.Label for={`${formId}-enabled`}>{t('features.dicts.form.enabled')}</Field.Label>
-				<Switch
-					id={`${formId}-enabled`}
-					aria-label={t('features.dicts.form.enabled')}
-					bind:checked={enabled}
-				/>
-			</div>
+				</div>
+			</Field.FieldGroup>
 		</form>
 		<Dialog.Footer>
 			<Button variant="outline" onclick={() => (open = false)}>{t('common.cancel')}</Button>
 			<Button type="submit" form={formId} disabled={isPending}>
 				{#if isPending}
-					<Spinner class="size-4" />
+					<Spinner data-icon="inline-start" />
 					{t('features.dicts.form.saving')}
 				{:else}
 					{t('common.confirm')}

@@ -209,7 +209,7 @@
 
 <Dialog.Root bind:open>
 	<Dialog.Content
-		class="sm:max-w-md"
+		class="max-h-[90vh] grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-md"
 		closeLabel={t('common.close')}
 		onEscapeKeydown={(event: KeyboardEvent) => event.preventDefault()}
 		onInteractOutside={(event: PointerEvent) => event.preventDefault()}
@@ -219,129 +219,144 @@
 				{t(isEdit ? 'features.depts.form.title.edit' : 'features.depts.form.title.create')}
 			</Dialog.Title>
 		</Dialog.Header>
-		<form id={formId} class="flex flex-col gap-4" novalidate onsubmit={handleSubmit}>
-			<DeptTreeSelect
-				value={parentId}
-				onChange={(next: string) => (parentId = next)}
-				{tree}
-				selfId={isEdit ? (dept?.id ?? null) : null}
-				ariaLabel={t('features.depts.form.parent')}
-				showLabel
-				label={t('features.depts.form.parent')}
-				hint={t('features.depts.form.parentHint')}
-				disabled={isCreateChild}
-				clearable={!isCreateChild}
-			/>
-
-			<Field.Field data-invalid={Boolean(errors.name)}>
-				<Field.Label for={`${formId}-name`}>
-					{t('features.depts.form.name')}
-					<span class="text-destructive" aria-hidden="true">*</span>
-				</Field.Label>
-				<InputGroup.Root>
-					<InputGroup.Input
-						id={`${formId}-name`}
-						maxlength={NAME_MAX_LENGTH}
-						placeholder={t('features.depts.form.namePlaceholder')}
-						aria-invalid={Boolean(errors.name)}
-						bind:value={name}
-					/>
-					<InputGroup.Addon align="inline-end" class="text-xs text-muted-foreground">
-						{name.length}/{NAME_MAX_LENGTH}
-					</InputGroup.Addon>
-				</InputGroup.Root>
-				{#if errors.name}
-					<Field.Error>{t('features.depts.form.nameInvalid')}</Field.Error>
-				{/if}
-			</Field.Field>
-
-			<Field.Field data-invalid={Boolean(errors.code)}>
-				<Field.Label for={`${formId}-code`}>{t('features.depts.form.code')}</Field.Label>
-				<InputGroup.Root>
-					<InputGroup.Input
-						id={`${formId}-code`}
-						maxlength={CODE_MAX_LENGTH}
-						placeholder="DEPT-001"
-						aria-invalid={Boolean(errors.code)}
-						bind:value={code}
-					/>
-					<InputGroup.Addon align="inline-end" class="text-xs text-muted-foreground">
-						{code.length}/{CODE_MAX_LENGTH}
-					</InputGroup.Addon>
-				</InputGroup.Root>
-				{#if errors.code}
-					<Field.Error>{t('features.depts.form.codeInvalid')}</Field.Error>
-				{:else}
-					<Field.Description>{t('features.depts.form.codeHint')}</Field.Description>
-				{/if}
-			</Field.Field>
-
-			<Field.Field>
-				<Field.Label for={`${formId}-leader`}>{t('features.depts.form.leader')}</Field.Label>
-				<Select.Root
-					type="single"
-					value={leaderId || ''}
-					items={leaderItems}
-					disabled={leaderFailed}
-					onValueChange={(next: string) => (leaderId = next)}
-				>
-					<Select.Trigger id={`${formId}-leader`} class="w-full">
-						<Select.Value placeholder={leaderPlaceholder} />
-						{#if leaderLoading}
-							<Spinner class="size-4" />
-						{/if}
-					</Select.Trigger>
-					<Select.Content>
-						{#if currentLeader && !currentLeaderVisible}
-							<Select.Item value={currentLeader.id} label={currentLeader.displayName}>
-								<span class="text-sm">{currentLeader.displayName}</span>
-							</Select.Item>
-						{/if}
-						{#each leaderUsers as user (user.id)}
-							<Select.Item value={user.id} label={user.displayName || user.username}>
-								<UserInfo subtitle="username" {user} />
-							</Select.Item>
-						{/each}
-						{#if hasMoreLeaders && !leaderFailed}
-							<div class="p-1">
-								<Button
-									type="button"
-									variant="ghost"
-									size="sm"
-									class="w-full"
-									disabled={leaderLoadingMore}
-									onclick={() =>
-										void loadLeaders(Math.floor(leaderUsers.length / LEADER_PAGE_SIZE) + 1)}
-								>
-									{#if leaderLoadingMore}
-										<Spinner class="size-4" />
-									{/if}
-									{t('features.depts.form.leaderLoadingMore')}
-								</Button>
-							</div>
-						{/if}
-					</Select.Content>
-				</Select.Root>
-			</Field.Field>
-
-			<SortField bind:value={sort} error={errors.sort} />
-
-			<div
-				class="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2"
-			>
-				<Field.Label for={`${formId}-status`}>{t('features.depts.form.status')}</Field.Label>
-				<Switch
-					id={`${formId}-status`}
-					aria-label={t('features.depts.form.status')}
-					bind:checked={statusEnabled}
+		<form
+			id={formId}
+			class="-mx-4 no-scrollbar flex min-h-0 flex-col gap-4 overflow-y-auto px-4"
+			novalidate
+			onsubmit={handleSubmit}
+		>
+			<Field.FieldGroup class="gap-4">
+				<DeptTreeSelect
+					value={parentId}
+					onChange={(next: string) => (parentId = next)}
+					{tree}
+					selfId={isEdit ? (dept?.id ?? null) : null}
+					ariaLabel={t('features.depts.form.parent')}
+					showLabel
+					label={t('features.depts.form.parent')}
+					hint={t('features.depts.form.parentHint')}
+					disabled={isCreateChild}
+					clearable={!isCreateChild}
 				/>
-			</div>
+
+				<Field.Field data-invalid={Boolean(errors.name)}>
+					<Field.FieldLabel for={`${formId}-name`}>
+						{t('features.depts.form.name')}
+						<span class="text-destructive" aria-hidden="true">*</span>
+					</Field.FieldLabel>
+					<InputGroup.Root>
+						<InputGroup.Input
+							id={`${formId}-name`}
+							maxlength={NAME_MAX_LENGTH}
+							placeholder={t('features.depts.form.namePlaceholder')}
+							aria-invalid={Boolean(errors.name)}
+							bind:value={name}
+						/>
+						<InputGroup.Addon align="inline-end" class="text-xs text-muted-foreground">
+							{name.length}/{NAME_MAX_LENGTH}
+						</InputGroup.Addon>
+					</InputGroup.Root>
+					{#if errors.name}
+						<Field.Error>{t('features.depts.form.nameInvalid')}</Field.Error>
+					{/if}
+				</Field.Field>
+
+				<Field.Field data-invalid={Boolean(errors.code)}>
+					<Field.FieldLabel for={`${formId}-code`}>
+						{t('features.depts.form.code')}
+					</Field.FieldLabel>
+					<InputGroup.Root>
+						<InputGroup.Input
+							id={`${formId}-code`}
+							maxlength={CODE_MAX_LENGTH}
+							placeholder="DEPT-001"
+							aria-invalid={Boolean(errors.code)}
+							bind:value={code}
+						/>
+						<InputGroup.Addon align="inline-end" class="text-xs text-muted-foreground">
+							{code.length}/{CODE_MAX_LENGTH}
+						</InputGroup.Addon>
+					</InputGroup.Root>
+					{#if errors.code}
+						<Field.Error>{t('features.depts.form.codeInvalid')}</Field.Error>
+					{:else}
+						<Field.Description>{t('features.depts.form.codeHint')}</Field.Description>
+					{/if}
+				</Field.Field>
+
+				<Field.Field>
+					<Field.FieldLabel for={`${formId}-leader`}>
+						{t('features.depts.form.leader')}
+					</Field.FieldLabel>
+					<Select.Root
+						type="single"
+						value={leaderId || ''}
+						items={leaderItems}
+						disabled={leaderFailed}
+						onValueChange={(next: string) => (leaderId = next)}
+					>
+						<Select.Trigger id={`${formId}-leader`} class="w-full">
+							<Select.Value placeholder={leaderPlaceholder} />
+							{#if leaderLoading}
+								<Spinner class="size-4" />
+							{/if}
+						</Select.Trigger>
+						<Select.Content>
+							<Select.Group>
+								{#if currentLeader && !currentLeaderVisible}
+									<Select.Item value={currentLeader.id} label={currentLeader.displayName}>
+										<span class="text-sm">{currentLeader.displayName}</span>
+									</Select.Item>
+								{/if}
+								{#each leaderUsers as user (user.id)}
+									<Select.Item value={user.id} label={user.displayName || user.username}>
+										<UserInfo subtitle="username" {user} />
+									</Select.Item>
+								{/each}
+							</Select.Group>
+							{#if hasMoreLeaders && !leaderFailed}
+								<div class="p-1">
+									<Button
+										type="button"
+										variant="ghost"
+										size="sm"
+										class="w-full"
+										disabled={leaderLoadingMore}
+										onclick={() =>
+											void loadLeaders(Math.floor(leaderUsers.length / LEADER_PAGE_SIZE) + 1)}
+									>
+										{#if leaderLoadingMore}
+											<Spinner data-icon="inline-start" />
+										{/if}
+										{t('features.depts.form.leaderLoadingMore')}
+									</Button>
+								</div>
+							{/if}
+						</Select.Content>
+					</Select.Root>
+				</Field.Field>
+
+				<SortField bind:value={sort} error={errors.sort} />
+
+				<div
+					class="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2"
+				>
+					<Field.FieldLabel for={`${formId}-status`}>
+						{t('features.depts.form.status')}
+					</Field.FieldLabel>
+					<Switch
+						id={`${formId}-status`}
+						aria-label={t('features.depts.form.status')}
+						bind:checked={statusEnabled}
+					/>
+				</div>
+			</Field.FieldGroup>
 		</form>
 		<Dialog.Footer>
 			<Button variant="outline" onclick={() => (open = false)}>{t('common.cancel')}</Button>
 			<Button type="submit" form={formId} disabled={isPending}>
 				{#if isPending}
-					<Spinner class="size-4" />
+					<Spinner data-icon="inline-start" />
 					{t('features.depts.form.saving')}
 				{:else}
 					{t('common.confirm')}

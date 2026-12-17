@@ -4,6 +4,7 @@
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import { findRouteLoader } from '#lib/keepalive-routes.js';
 	import { createRouteContext } from '#lib/route-context.js';
+	import { cn } from '#lib/utils.js';
 
 	/**
 	 * 保活实例宿主（Svelte 5 mount()/unmount() 实例池，对齐 React KeepAlivePane）：
@@ -58,5 +59,5 @@
 			<Spinner class="size-5" />
 		</div>
 	{/if}
-	<div bind:this={el} class={loading ? 'invisible' : 'h-full'}></div>
+	<div bind:this={el} class={cn(loading ? 'invisible' : 'h-full')}></div>
 </div>

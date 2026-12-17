@@ -6,6 +6,7 @@
 	import { getPageItems } from '#lib/components/common/data-table/pagination.js';
 	import * as Avatar from '#lib/components/ui/avatar/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import * as ScrollArea from '#lib/components/ui/scroll-area/index.js';
 	import * as Sheet from '#lib/components/ui/sheet/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import { t } from '#lib/i18n/index.js';
@@ -58,45 +59,47 @@
 				</p>
 			{/if}
 		</Sheet.Header>
-		<div class="flex flex-1 flex-col gap-3 overflow-y-auto px-4 pb-2">
-			{#if membersState.current.isLoading}
-				<div class="grid place-items-center py-10">
-					<Spinner class="size-6" />
-				</div>
-			{:else if membersState.current.isError}
-				<p class="text-sm text-muted-foreground">{t('features.posts.members.loadFailed')}</p>
-			{:else if members.length === 0}
-				<p class="py-6 text-center text-sm text-muted-foreground">
-					{t('features.posts.members.empty')}
-				</p>
-			{:else}
-				<div
-					class={cn(
-						'flex flex-col gap-2 transition-opacity',
-						membersState.current.isPlaceholderData && 'pointer-events-none opacity-40'
-					)}
-				>
-					{#each members as entry (entry.id)}
-						<div class="flex items-center gap-3 rounded-xl border border-border px-3 py-2">
-							{#key entry.avatar ?? 'fallback'}
-								<Avatar.Root size="sm" class="shrink-0">
-									{#if entry.avatar}
-										<Avatar.Image alt={entry.displayName} src={entry.avatar} />
-									{/if}
-									<Avatar.Fallback>{entry.displayName.slice(0, 1)}</Avatar.Fallback>
-								</Avatar.Root>
-							{/key}
-							<div class="min-w-0 flex-1">
-								<p class="truncate text-sm font-medium">{entry.displayName}</p>
-								<p class="truncate text-xs text-muted-foreground">
-									{entry.deptPath ?? entry.username}
-								</p>
+		<ScrollArea.Root class="min-h-0 flex-1">
+			<div class="flex flex-col gap-3 px-4 pb-2">
+				{#if membersState.current.isLoading}
+					<div class="grid place-items-center py-10">
+						<Spinner class="size-6" />
+					</div>
+				{:else if membersState.current.isError}
+					<p class="text-sm text-muted-foreground">{t('features.posts.members.loadFailed')}</p>
+				{:else if members.length === 0}
+					<p class="py-6 text-center text-sm text-muted-foreground">
+						{t('features.posts.members.empty')}
+					</p>
+				{:else}
+					<div
+						class={cn(
+							'flex flex-col gap-2 transition-opacity',
+							membersState.current.isPlaceholderData && 'pointer-events-none opacity-40'
+						)}
+					>
+						{#each members as entry (entry.id)}
+							<div class="flex items-center gap-3 rounded-xl border border-border px-3 py-2">
+								{#key entry.avatar ?? 'fallback'}
+									<Avatar.Root size="sm" class="shrink-0">
+										{#if entry.avatar}
+											<Avatar.Image alt={entry.displayName} src={entry.avatar} />
+										{/if}
+										<Avatar.Fallback>{entry.displayName.slice(0, 1)}</Avatar.Fallback>
+									</Avatar.Root>
+								{/key}
+								<div class="min-w-0 flex-1">
+									<p class="truncate text-sm font-medium">{entry.displayName}</p>
+									<p class="truncate text-xs text-muted-foreground">
+										{entry.deptPath ?? entry.username}
+									</p>
+								</div>
 							</div>
-						</div>
-					{/each}
-				</div>
-			{/if}
-		</div>
+						{/each}
+					</div>
+				{/if}
+			</div>
+		</ScrollArea.Root>
 		{#if totalPages > 1}
 			<Sheet.Footer>
 				<div class="flex items-center justify-center gap-1">

@@ -307,7 +307,7 @@
 		/>
 		{#if permissions.canAdd}
 			<Button size="sm" variant="outline" onclick={openCreate}>
-				<Plus class="size-4" />
+				<Plus data-icon="inline-start" />
 				{t('features.notices.action.add')}
 			</Button>
 		{/if}
@@ -462,28 +462,30 @@
 				<MoreHorizontal class="size-4" />
 			</DropdownMenu.Trigger>
 			<DropdownMenu.Content align="end">
-				<DropdownMenu.Item onSelect={() => openDetail(notice)}>
-					<Eye class="size-4 text-muted-foreground" />
-					{t('features.notices.action.detail')}
-				</DropdownMenu.Item>
-				{#if permissions.canEdit && operator && notice.status !== 'withdrawn'}
-					<DropdownMenu.Item onSelect={() => openEdit(notice)}>
-						<Pencil class="size-4 text-muted-foreground" />
-						{t('common.edit')}
+				<DropdownMenu.Group>
+					<DropdownMenu.Item onSelect={() => openDetail(notice)}>
+						<Eye class="size-4 text-muted-foreground" />
+						{t('features.notices.action.detail')}
 					</DropdownMenu.Item>
-				{/if}
-				{#if permissions.canEdit && operator && notice.status === 'published'}
-					<DropdownMenu.Item onSelect={() => handleWithdraw(notice.id)}>
-						<Undo2 class="size-4 text-muted-foreground" />
-						{t('features.notices.action.withdraw')}
-					</DropdownMenu.Item>
-				{/if}
-				{#if permissions.canDelete && operator}
-					<DropdownMenu.Item variant="destructive" onSelect={() => openDelete(notice)}>
-						<Trash2 class="size-4" />
-						{t('common.delete')}
-					</DropdownMenu.Item>
-				{/if}
+					{#if permissions.canEdit && operator && notice.status !== 'withdrawn'}
+						<DropdownMenu.Item onSelect={() => openEdit(notice)}>
+							<Pencil class="size-4 text-muted-foreground" />
+							{t('common.edit')}
+						</DropdownMenu.Item>
+					{/if}
+					{#if permissions.canEdit && operator && notice.status === 'published'}
+						<DropdownMenu.Item onSelect={() => handleWithdraw(notice.id)}>
+							<Undo2 class="size-4 text-muted-foreground" />
+							{t('features.notices.action.withdraw')}
+						</DropdownMenu.Item>
+					{/if}
+					{#if permissions.canDelete && operator}
+						<DropdownMenu.Item variant="destructive" onSelect={() => openDelete(notice)}>
+							<Trash2 class="size-4" />
+							{t('common.delete')}
+						</DropdownMenu.Item>
+					{/if}
+				</DropdownMenu.Group>
 			</DropdownMenu.Content>
 		</DropdownMenu.Root>
 	{/if}

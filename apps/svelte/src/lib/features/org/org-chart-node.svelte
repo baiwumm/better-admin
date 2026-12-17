@@ -1,6 +1,7 @@
 <script lang="ts">
 	import * as Avatar from '#lib/components/ui/avatar/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Tooltip from '#lib/components/ui/tooltip/index.js';
 	import { Handle, Position, type NodeProps } from '@xyflow/svelte';
@@ -9,6 +10,7 @@
 	import Network from '@lucide/svelte/icons/network';
 	import UserRound from '@lucide/svelte/icons/user-round';
 	import { t } from '#lib/i18n/index.js';
+	import { cn } from '#lib/utils.js';
 	import { CHART_NODE_HEIGHT, CHART_NODE_WIDTH } from './org-chart-layout.js';
 	import type { DeptChartNodeType } from './org-chart-types.js';
 
@@ -26,10 +28,12 @@
 	const leaderName = $derived(dept.leaderName ?? null);
 </script>
 
+<!-- 图谱节点卡为固定尺寸自定义节点（头部行为 Canvas 节点布局而定制），未使用 Card.Header/Title，属记录在案的例外 -->
 <Card.Root
-	class="group/node relative gap-2 overflow-visible p-3 transition-all duration-200 hover:-translate-y-1 {isDisabled
-		? 'opacity-70 saturate-50'
-		: ''}"
+	class={cn(
+		'group/node relative gap-2 overflow-visible p-3 transition-all duration-200 hover:-translate-y-1',
+		isDisabled && 'opacity-70 saturate-50'
+	)}
 	style="width: {CHART_NODE_WIDTH}px; height: {CHART_NODE_HEIGHT}px"
 >
 	<!-- 只读图谱：Handle 仅作父子连线锚点，隐藏且不可连 -->
@@ -91,11 +95,13 @@
 		</span>
 	</div>
 
-	<!-- 折叠 / 展开：底部悬浮圆钮；阻止冒泡避免误触节点跳转 -->
+	<!-- 折叠 / 展开：底部悬浮圆钮；阻止冒泡避免误触节点跳转；z-10 为节点内局部堆叠（非浮层） -->
 	{#if data.expandable}
-		<button
+		<Button
 			type="button"
-			class="nodrag nopan absolute -bottom-3.5 left-1/2 z-10 flex h-6 min-w-6 -translate-x-1/2 cursor-pointer items-center justify-center gap-0.5 rounded-full border border-border bg-card px-1.5 text-foreground shadow-sm transition-colors hover:bg-muted"
+			variant="outline"
+			size="sm"
+			class="nodrag nopan absolute -bottom-3.5 left-1/2 z-10 h-6 min-w-6 -translate-x-1/2 gap-0.5 rounded-full bg-card px-1.5 shadow-sm"
 			aria-label={t(
 				data.isCollapsed ? 'features.chart.node.expand' : 'features.chart.node.collapse'
 			)}
@@ -106,13 +112,13 @@
 			onpointerdown={(event: PointerEvent) => event.stopPropagation()}
 		>
 			{#if data.isCollapsed}
-				<ChevronDown aria-hidden class="size-3.5" />
+				<ChevronDown aria-hidden data-icon="inline-start" />
 				{#if data.childCount > 0}
 					<span class="text-xs tabular-nums">{data.childCount}</span>
 				{/if}
 			{:else}
-				<ChevronUp aria-hidden class="size-3.5" />
+				<ChevronUp aria-hidden data-icon="inline-end" />
 			{/if}
-		</button>
+		</Button>
 	{/if}
 </Card.Root>

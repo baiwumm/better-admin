@@ -88,69 +88,78 @@
 	</Card.Header>
 	<Card.Content>
 		<form id={formId} class="flex flex-col gap-4" novalidate onsubmit={handleSubmit}>
-			<Field.Field>
-				<Field.Label for={`${formId}-username`}>
-					{t('features.account.profile.username')}
-				</Field.Label>
-				<InputGroup.Root>
-					<InputGroup.Input id={`${formId}-username`} value={profile.username} disabled readonly />
-				</InputGroup.Root>
-				<Field.Description>
-					{t('features.account.profile.usernameHint')}
-				</Field.Description>
-			</Field.Field>
+			<Field.FieldGroup class="gap-4">
+				<Field.Field>
+					<Field.FieldLabel for={`${formId}-username`}>
+						{t('features.account.profile.username')}
+					</Field.FieldLabel>
+					<InputGroup.Root>
+						<InputGroup.Input
+							id={`${formId}-username`}
+							value={profile.username}
+							disabled
+							readonly
+						/>
+					</InputGroup.Root>
+					<Field.Description>
+						{t('features.account.profile.usernameHint')}
+					</Field.Description>
+				</Field.Field>
 
-			<Field.Field data-invalid={Boolean(errors.displayName)}>
-				<Field.Label for={`${formId}-displayName`}>
-					{t('features.account.profile.displayName')}
-				</Field.Label>
-				<InputGroup.Root>
-					<InputGroup.Input
-						id={`${formId}-displayName`}
-						maxlength={DISPLAY_NAME_MAX_LENGTH}
-						placeholder={t('features.account.profile.displayNamePlaceholder')}
-						aria-invalid={Boolean(errors.displayName)}
-						bind:value={displayName}
-					/>
-					<InputGroup.Addon align="inline-end" class="text-xs text-muted-foreground">
-						{displayName.length}/{DISPLAY_NAME_MAX_LENGTH}
-					</InputGroup.Addon>
-				</InputGroup.Root>
-				{#if errors.displayName}
-					<Field.Error>{t('features.account.profile.displayNameInvalid')}</Field.Error>
-				{/if}
-			</Field.Field>
+				<Field.Field data-invalid={Boolean(errors.displayName)}>
+					<Field.FieldLabel for={`${formId}-displayName`}>
+						{t('features.account.profile.displayName')}
+					</Field.FieldLabel>
+					<InputGroup.Root>
+						<InputGroup.Input
+							id={`${formId}-displayName`}
+							maxlength={DISPLAY_NAME_MAX_LENGTH}
+							placeholder={t('features.account.profile.displayNamePlaceholder')}
+							aria-invalid={Boolean(errors.displayName)}
+							bind:value={displayName}
+						/>
+						<InputGroup.Addon align="inline-end" class="text-xs text-muted-foreground">
+							{displayName.length}/{DISPLAY_NAME_MAX_LENGTH}
+						</InputGroup.Addon>
+					</InputGroup.Root>
+					{#if errors.displayName}
+						<Field.Error>{t('features.account.profile.displayNameInvalid')}</Field.Error>
+					{/if}
+				</Field.Field>
 
-			<Field.Field data-invalid={Boolean(errors.phone)}>
-				<Field.Label for={`${formId}-phone`}>{t('features.account.profile.phone')}</Field.Label>
-				<InputGroup.Root>
-					<InputGroup.Input
-						id={`${formId}-phone`}
-						type="tel"
-						inputmode="tel"
-						maxlength={PHONE_MAX_LENGTH}
-						placeholder={t('features.account.profile.phonePlaceholder')}
-						aria-invalid={Boolean(errors.phone)}
-						bind:value={phone}
-					/>
-				</InputGroup.Root>
-				{#if errors.phone}
-					<Field.Error>{t('features.account.profile.phoneInvalid')}</Field.Error>
-				{/if}
-			</Field.Field>
+				<Field.Field data-invalid={Boolean(errors.phone)}>
+					<Field.FieldLabel for={`${formId}-phone`}>
+						{t('features.account.profile.phone')}
+					</Field.FieldLabel>
+					<InputGroup.Root>
+						<InputGroup.Input
+							id={`${formId}-phone`}
+							type="tel"
+							inputmode="tel"
+							maxlength={PHONE_MAX_LENGTH}
+							placeholder={t('features.account.profile.phonePlaceholder')}
+							aria-invalid={Boolean(errors.phone)}
+							bind:value={phone}
+						/>
+					</InputGroup.Root>
+					{#if errors.phone}
+						<Field.Error>{t('features.account.profile.phoneInvalid')}</Field.Error>
+					{/if}
+				</Field.Field>
 
-			<TagInput
-				label={t('features.account.tags.label')}
-				placeholder={t('features.account.tags.placeholder')}
-				disabled={isPending}
-				bind:value={tags}
-			/>
+				<TagInput
+					label={t('features.account.tags.label')}
+					placeholder={t('features.account.tags.placeholder')}
+					disabled={isPending}
+					bind:value={tags}
+				/>
+			</Field.FieldGroup>
 		</form>
 	</Card.Content>
 	<Card.Footer class="justify-end border-t">
 		<Button type="submit" form={formId} size="sm" disabled={isPending}>
 			{#if isPending}
-				<Spinner class="size-4" />
+				<Spinner data-icon="inline-start" />
 				{t('features.account.profile.saving')}
 			{:else}
 				{t('features.account.profile.save')}

@@ -9,17 +9,17 @@
 	const LEVEL_STYLES = [
 		'bg-destructive',
 		'bg-destructive',
-		'bg-amber-500',
+		'bg-warning',
 		'bg-primary',
-		'bg-emerald-500'
+		'bg-success'
 	] as const;
 
 	const LEVEL_TEXT = [
 		'text-destructive',
 		'text-destructive',
-		'text-amber-500',
+		'text-warning',
 		'text-primary',
-		'text-emerald-500'
+		'text-success'
 	] as const;
 
 	function scorePassword(value: string): number {

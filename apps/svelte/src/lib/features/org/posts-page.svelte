@@ -276,7 +276,7 @@
 		/>
 		{#if permissions.canAdd}
 			<Button size="sm" variant="outline" onclick={() => openForm('create', null)}>
-				<Plus class="size-4" />
+				<Plus data-icon="inline-start" />
 				{t('features.posts.action.add')}
 			</Button>
 		{/if}
@@ -332,13 +332,15 @@
 	{:else if cell.column.id === 'rank'}
 		<span class="font-mono text-sm">{post.rank || '—'}</span>
 	{:else if cell.column.id === 'userCount'}
-		<button
+		<Button
 			type="button"
-			class="cursor-pointer rounded-md px-2 py-1 text-sm underline-offset-4 transition-colors hover:bg-muted hover:underline"
+			variant="ghost"
+			size="sm"
+			class="h-auto px-2 py-1 underline-offset-4 hover:underline"
 			onclick={() => openMembers(post)}
 		>
 			{post.userCount}
-		</button>
+		</Button>
 	{:else if cell.column.id === 'status'}
 		<Badge variant={post.status === 'enabled' ? 'secondary' : 'destructive'}>
 			{t(
@@ -357,18 +359,20 @@
 					<MoreHorizontal class="size-4" />
 				</DropdownMenu.Trigger>
 				<DropdownMenu.Content align="end">
-					{#if permissions.canEdit}
-						<DropdownMenu.Item onSelect={() => openForm('edit', post)}>
-							<Pencil class="size-4 text-muted-foreground" />
-							{t('common.edit')}
-						</DropdownMenu.Item>
-					{/if}
-					{#if permissions.canDelete}
-						<DropdownMenu.Item variant="destructive" onSelect={() => openDelete(post)}>
-							<Trash2 class="size-4" />
-							{t('common.delete')}
-						</DropdownMenu.Item>
-					{/if}
+					<DropdownMenu.Group>
+						{#if permissions.canEdit}
+							<DropdownMenu.Item onSelect={() => openForm('edit', post)}>
+								<Pencil class="size-4 text-muted-foreground" />
+								{t('common.edit')}
+							</DropdownMenu.Item>
+						{/if}
+						{#if permissions.canDelete}
+							<DropdownMenu.Item variant="destructive" onSelect={() => openDelete(post)}>
+								<Trash2 class="size-4" />
+								{t('common.delete')}
+							</DropdownMenu.Item>
+						{/if}
+					</DropdownMenu.Group>
 				</DropdownMenu.Content>
 			</DropdownMenu.Root>
 		{/if}

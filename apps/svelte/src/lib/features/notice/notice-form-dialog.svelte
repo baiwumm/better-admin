@@ -316,7 +316,7 @@
 
 <Dialog.Root bind:open>
 	<Dialog.Content
-		class="max-h-[85vh] overflow-y-auto sm:max-w-2xl"
+		class="max-h-[90vh] grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-2xl"
 		closeLabel={t('common.close')}
 		onEscapeKeydown={(event: KeyboardEvent) => event.preventDefault()}
 		onInteractOutside={(event: PointerEvent) => event.preventDefault()}
@@ -329,7 +329,10 @@
 
 		{#if detailLoading}
 			<!-- 逼真骨架屏：对齐表单实际布局（标题/编辑器/范围/双列行） -->
-			<div aria-hidden="true" class="flex flex-col gap-4">
+			<div
+				aria-hidden="true"
+				class="-mx-4 no-scrollbar flex min-h-0 flex-col gap-4 overflow-y-auto px-4"
+			>
 				<Skeleton class="h-10 w-full rounded-lg" />
 				<div class="flex flex-col gap-2">
 					<Skeleton class="h-7 w-48 rounded-lg" />
@@ -342,128 +345,137 @@
 				</div>
 			</div>
 		{:else}
-			<form id={formId} class="flex flex-col gap-4" novalidate onsubmit={handleSubmit}>
-				<Field.Field data-invalid={Boolean(errors.title)}>
-					<Field.Label for={`${formId}-title`}>
-						{t('features.notices.form.title')}
-						<span class="text-destructive" aria-hidden="true">*</span>
-					</Field.Label>
-					<InputGroup.Root>
-						<InputGroup.Input
-							id={`${formId}-title`}
-							maxlength={TITLE_MAX_LENGTH}
-							placeholder={t('features.notices.form.titlePlaceholder')}
-							aria-invalid={Boolean(errors.title)}
-							bind:value={title}
-							oninput={() => {
-								if (errors.title) errors = { ...errors, title: '' };
+			<form
+				id={formId}
+				class="-mx-4 no-scrollbar flex min-h-0 flex-col gap-4 overflow-y-auto px-4"
+				novalidate
+				onsubmit={handleSubmit}
+			>
+				<Field.FieldGroup class="gap-4">
+					<Field.Field data-invalid={Boolean(errors.title)}>
+						<Field.FieldLabel for={`${formId}-title`}>
+							{t('features.notices.form.title')}
+							<span class="text-destructive" aria-hidden="true">*</span>
+						</Field.FieldLabel>
+						<InputGroup.Root>
+							<InputGroup.Input
+								id={`${formId}-title`}
+								maxlength={TITLE_MAX_LENGTH}
+								placeholder={t('features.notices.form.titlePlaceholder')}
+								aria-invalid={Boolean(errors.title)}
+								bind:value={title}
+								oninput={() => {
+									if (errors.title) errors = { ...errors, title: '' };
+								}}
+							/>
+							<InputGroup.Addon align="inline-end" class="text-xs text-muted-foreground">
+								{title.length}/{TITLE_MAX_LENGTH}
+							</InputGroup.Addon>
+						</InputGroup.Root>
+						{#if errors.title}
+							<Field.Error>{t('features.notices.form.titleInvalid')}</Field.Error>
+						{/if}
+					</Field.Field>
+
+					<Field.Field data-invalid={Boolean(errors.content)}>
+						<Field.FieldLabel>
+							{t('features.notices.form.content')}
+							<span class="text-destructive" aria-hidden="true">*</span>
+						</Field.FieldLabel>
+						<RichTextEditor
+							ariaLabel={t('features.notices.form.content')}
+							bind:value={content}
+							onChange={(html: string) => {
+								content = html;
+								if (errors.content) errors = { ...errors, content: '' };
 							}}
 						/>
-						<InputGroup.Addon align="inline-end" class="text-xs text-muted-foreground">
-							{title.length}/{TITLE_MAX_LENGTH}
-						</InputGroup.Addon>
-					</InputGroup.Root>
-					{#if errors.title}
-						<Field.Error>{t('features.notices.form.titleInvalid')}</Field.Error>
-					{/if}
-				</Field.Field>
+						{#if errors.content}
+							<Field.Error>{t('features.notices.form.contentRequired')}</Field.Error>
+						{/if}
+					</Field.Field>
 
-				<Field.Field data-invalid={Boolean(errors.content)}>
-					<Field.Label>
-						{t('features.notices.form.content')}
-						<span class="text-destructive" aria-hidden="true">*</span>
-					</Field.Label>
-					<RichTextEditor
-						ariaLabel={t('features.notices.form.content')}
-						bind:value={content}
-						onChange={(html: string) => {
-							content = html;
-							if (errors.content) errors = { ...errors, content: '' };
-						}}
-					/>
-					{#if errors.content}
-						<Field.Error>{t('features.notices.form.contentRequired')}</Field.Error>
-					{/if}
-				</Field.Field>
-
-				<Field.Field data-invalid={Boolean(errors.scope)}>
-					<Field.Label>
-						{t('features.notices.form.scope')}
-						<span class="text-destructive" aria-hidden="true">*</span>
-					</Field.Label>
-					<NoticeScopeSelector
-						deptIds={scopeDeptIds}
-						postIds={scopePostIds}
-						userIds={scopeUserIds}
-						onDeptIdsChange={(ids: string[]) => {
-							scopeDeptIds = ids;
-							if (errors.scope) errors = { ...errors, scope: '' };
-						}}
-						onPostIdsChange={(ids: string[]) => {
-							scopePostIds = ids;
-							if (errors.scope) errors = { ...errors, scope: '' };
-						}}
-						onUserIdsChange={(ids: string[]) => {
-							scopeUserIds = ids;
-							if (errors.scope) errors = { ...errors, scope: '' };
-						}}
-						{tree}
-						posts={postOptions}
-						postsPaging={{
-							hasMore: postsHasMore,
-							loading: postsLoadingMore || postsLoading,
-							loadMore: () => {
-								if (postsHasMore && !postsLoadingMore) {
-									void loadPosts(Math.floor(postOptions.length / SCOPE_PAGE_SIZE) + 1);
+					<Field.Field data-invalid={Boolean(errors.scope)}>
+						<Field.FieldLabel>
+							{t('features.notices.form.scope')}
+							<span class="text-destructive" aria-hidden="true">*</span>
+						</Field.FieldLabel>
+						<NoticeScopeSelector
+							deptIds={scopeDeptIds}
+							postIds={scopePostIds}
+							userIds={scopeUserIds}
+							onDeptIdsChange={(ids: string[]) => {
+								scopeDeptIds = ids;
+								if (errors.scope) errors = { ...errors, scope: '' };
+							}}
+							onPostIdsChange={(ids: string[]) => {
+								scopePostIds = ids;
+								if (errors.scope) errors = { ...errors, scope: '' };
+							}}
+							onUserIdsChange={(ids: string[]) => {
+								scopeUserIds = ids;
+								if (errors.scope) errors = { ...errors, scope: '' };
+							}}
+							{tree}
+							posts={postOptions}
+							postsPaging={{
+								hasMore: postsHasMore,
+								loading: postsLoadingMore || postsLoading,
+								loadMore: () => {
+									if (postsHasMore && !postsLoadingMore) {
+										void loadPosts(Math.floor(postOptions.length / SCOPE_PAGE_SIZE) + 1);
+									}
 								}
-							}
-						}}
-						users={userOptions}
-						{usersLoading}
-						usersPaging={{
-							hasMore: usersHasMore,
-							loading: usersLoadingMore || usersLoading,
-							loadMore: () => {
-								if (usersHasMore && !usersLoadingMore) {
-									void loadUsers(Math.floor(userOptions.length / SCOPE_PAGE_SIZE) + 1);
+							}}
+							users={userOptions}
+							{usersLoading}
+							usersPaging={{
+								hasMore: usersHasMore,
+								loading: usersLoadingMore || usersLoading,
+								loadMore: () => {
+									if (usersHasMore && !usersLoadingMore) {
+										void loadUsers(Math.floor(userOptions.length / SCOPE_PAGE_SIZE) + 1);
+									}
 								}
-							}
-						}}
-						isError={Boolean(errors.scope)}
-					/>
-				</Field.Field>
+							}}
+							isError={Boolean(errors.scope)}
+						/>
+					</Field.Field>
 
-				<Field.Field data-invalid={Boolean(errors.publishDate)}>
-					<Field.Label for={`${formId}-publish`}>
-						{t('features.notices.form.publishTime')}
-					</Field.Label>
-					<Input
-						id={`${formId}-publish`}
-						type="datetime-local"
-						aria-label={t('features.notices.form.publishTime')}
-						aria-invalid={Boolean(errors.publishDate)}
-						value={publishDate}
-						oninput={handlePublishDateInput}
-					/>
-					{#if errors.publishDate}
-						<Field.Error>{t('features.notices.form.publishTimeInvalid')}</Field.Error>
-					{:else}
-						<Field.Description>
-							{t('features.notices.form.publishTimeHint')}
-						</Field.Description>
-					{/if}
-				</Field.Field>
+					<Field.Field data-invalid={Boolean(errors.publishDate)}>
+						<Field.FieldLabel for={`${formId}-publish`}>
+							{t('features.notices.form.publishTime')}
+						</Field.FieldLabel>
+						<Input
+							id={`${formId}-publish`}
+							type="datetime-local"
+							aria-label={t('features.notices.form.publishTime')}
+							aria-invalid={Boolean(errors.publishDate)}
+							value={publishDate}
+							oninput={handlePublishDateInput}
+						/>
+						{#if errors.publishDate}
+							<Field.Error>{t('features.notices.form.publishTimeInvalid')}</Field.Error>
+						{:else}
+							<Field.Description>
+								{t('features.notices.form.publishTimeHint')}
+							</Field.Description>
+						{/if}
+					</Field.Field>
 
-				<div
-					class="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2"
-				>
-					<Field.Label for={`${formId}-is-top`}>{t('features.notices.form.isTop')}</Field.Label>
-					<Switch
-						id={`${formId}-is-top`}
-						aria-label={t('features.notices.form.isTop')}
-						bind:checked={isTop}
-					/>
-				</div>
+					<div
+						class="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2"
+					>
+						<Field.FieldLabel for={`${formId}-is-top`}>
+							{t('features.notices.form.isTop')}
+						</Field.FieldLabel>
+						<Switch
+							id={`${formId}-is-top`}
+							aria-label={t('features.notices.form.isTop')}
+							bind:checked={isTop}
+						/>
+					</div>
+				</Field.FieldGroup>
 			</form>
 		{/if}
 
@@ -471,7 +483,7 @@
 			<Button variant="outline" onclick={() => (open = false)}>{t('common.cancel')}</Button>
 			<Button type="submit" form={formId} disabled={isPending || detailLoading}>
 				{#if isPending}
-					<Spinner class="size-4" />
+					<Spinner data-icon="inline-start" />
 					{t('features.notices.form.saving')}
 				{:else}
 					{t('common.confirm')}

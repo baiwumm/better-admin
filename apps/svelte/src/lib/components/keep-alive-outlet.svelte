@@ -15,6 +15,7 @@
 	import { canRouteVt, resetMainScroll, startRouteVt } from '#lib/route-vt.js';
 	import { designTheme } from '#lib/stores/design-theme-store.svelte.js';
 	import { tabsStore } from '#lib/stores/tabs-store.svelte.js';
+	import { cn } from '#lib/utils.js';
 
 	/**
 	 * 页面保活宿主（对齐 React KeepAliveOutlet）：
@@ -105,7 +106,7 @@
 
 {#each visibleEntries as entry (entry.path)}
 	<div
-		class={entry.path === pathname ? 'block' : 'hidden'}
+		class={cn(entry.path === pathname ? 'block' : 'hidden')}
 		data-keepalive-path={entry.path}
 		aria-hidden={entry.path === pathname ? undefined : 'true'}
 	>

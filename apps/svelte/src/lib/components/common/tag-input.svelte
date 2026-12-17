@@ -65,14 +65,16 @@
 	}
 </script>
 
+<!-- 自定义字段组件：根为 Field.Field，由调用方放在 Field.FieldGroup 内使用 -->
 <Field.Field data-invalid={Boolean(error)}>
-	<Field.Label for={inputId}>{label}</Field.Label>
+	<Field.FieldLabel for={inputId}>{label}</Field.FieldLabel>
 	<InputGroup.Root>
 		<InputGroup.Input
 			id={inputId}
 			{disabled}
 			{placeholder}
 			value={draft}
+			aria-invalid={Boolean(error)}
 			oninput={(event: Event) => {
 				draft = (event.currentTarget as HTMLInputElement).value;
 				error = null;
@@ -88,7 +90,7 @@
 				{disabled}
 				onclick={commitDraft}
 			>
-				<Plus class="size-4" />
+				<Plus />
 			</Button>
 		</InputGroup.Addon>
 	</InputGroup.Root>
@@ -99,15 +101,17 @@
 			{#each value as tag (tag)}
 				<Badge variant="secondary">
 					{tag}
-					<button
+					<Button
 						type="button"
-						class="ms-0.5 inline-flex size-4 items-center justify-center rounded-full hover:bg-muted disabled:opacity-50"
+						variant="ghost"
+						size="icon-xs"
+						class="ms-0.5 size-4 min-w-0 rounded-full p-0"
 						aria-label={t('features.account.tags.remove', { tag })}
 						{disabled}
 						onclick={() => (value = value.filter((item) => item !== tag))}
 					>
-						<X class="size-3" />
-					</button>
+						<X />
+					</Button>
 				</Badge>
 			{/each}
 		</div>

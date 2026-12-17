@@ -108,71 +108,72 @@
 	</div>
 
 	<form class="flex flex-col gap-4" novalidate onsubmit={handleSubmit}>
-		<Field.Field class="sign-in-field" data-invalid={Boolean(usernameError)}>
-			<Field.Label for="signin-username">{t('auth.signIn.username')}</Field.Label>
-			<InputGroup.Root>
-				<InputGroup.Addon>
-					<User class="size-4" />
-				</InputGroup.Addon>
-				<InputGroup.Input
-					id="signin-username"
-					name="username"
-					autocomplete="username"
-					spellcheck={false}
-					placeholder={t('auth.signIn.usernamePlaceholder')}
-					aria-invalid={Boolean(usernameError)}
-					bind:value={username}
-				/>
-			</InputGroup.Root>
-			{#if usernameError}
-				<Field.Error>{usernameError}</Field.Error>
-			{/if}
-		</Field.Field>
+		<Field.FieldGroup class="gap-4">
+			<Field.Field class="sign-in-field" data-invalid={Boolean(usernameError)}>
+				<Field.FieldLabel for="signin-username">{t('auth.signIn.username')}</Field.FieldLabel>
+				<InputGroup.Root>
+					<InputGroup.Addon>
+						<User class="size-4" />
+					</InputGroup.Addon>
+					<InputGroup.Input
+						id="signin-username"
+						name="username"
+						autocomplete="username"
+						spellcheck={false}
+						placeholder={t('auth.signIn.usernamePlaceholder')}
+						aria-invalid={Boolean(usernameError)}
+						bind:value={username}
+					/>
+				</InputGroup.Root>
+				{#if usernameError}
+					<Field.Error>{usernameError}</Field.Error>
+				{/if}
+			</Field.Field>
 
-		<Field.Field class="sign-in-field" data-invalid={Boolean(passwordError)}>
-			<Field.Label for="signin-password">{t('auth.signIn.password')}</Field.Label>
-			<InputGroup.Root>
-				<InputGroup.Addon>
-					<Lock class="size-4" />
-				</InputGroup.Addon>
-				<InputGroup.Input
-					id="signin-password"
-					name="password"
-					type={showPassword ? 'text' : 'password'}
-					autocomplete="current-password"
-					placeholder={t('auth.signIn.passwordPlaceholder')}
-					aria-invalid={Boolean(passwordError)}
-					bind:value={password}
-				/>
-				<InputGroup.Addon align="inline-end">
-					<Button
-						type="button"
-						variant="ghost"
-						size="icon-xs"
-						aria-label={showPassword
-							? t('auth.signIn.hidePassword')
-							: t('auth.signIn.showPassword')}
-						onclick={() => (showPassword = !showPassword)}
-					>
-						{#if showPassword}
-							<EyeOff class="size-4" />
-						{:else}
-							<Eye class="size-4" />
-						{/if}
-					</Button>
-				</InputGroup.Addon>
-			</InputGroup.Root>
-			{#if passwordError}
-				<Field.Error>{passwordError}</Field.Error>
-			{/if}
-		</Field.Field>
-
-		<div class="sign-in-field flex items-center text-sm">
-			<label class="flex cursor-pointer items-center gap-2">
-				<Checkbox bind:checked={remember} name="remember" />
-				{t('auth.signIn.rememberMe')}
-			</label>
-		</div>
+			<Field.Field class="sign-in-field" data-invalid={Boolean(passwordError)}>
+				<Field.FieldLabel for="signin-password">{t('auth.signIn.password')}</Field.FieldLabel>
+				<InputGroup.Root>
+					<InputGroup.Addon>
+						<Lock class="size-4" />
+					</InputGroup.Addon>
+					<InputGroup.Input
+						id="signin-password"
+						name="password"
+						type={showPassword ? 'text' : 'password'}
+						autocomplete="current-password"
+						placeholder={t('auth.signIn.passwordPlaceholder')}
+						aria-invalid={Boolean(passwordError)}
+						bind:value={password}
+					/>
+					<InputGroup.Addon align="inline-end">
+						<Button
+							type="button"
+							variant="ghost"
+							size="icon-xs"
+							aria-label={showPassword
+								? t('auth.signIn.hidePassword')
+								: t('auth.signIn.showPassword')}
+							onclick={() => (showPassword = !showPassword)}
+						>
+							{#if showPassword}
+								<EyeOff />
+							{:else}
+								<Eye />
+							{/if}
+						</Button>
+					</InputGroup.Addon>
+				</InputGroup.Root>
+				{#if passwordError}
+					<Field.Error>{passwordError}</Field.Error>
+				{/if}
+			</Field.Field>
+			<Field.Field class="sign-in-field" orientation="horizontal" data-slot="field">
+				<Checkbox id="signin-remember" bind:checked={remember} name="remember" />
+				<Field.FieldLabel for="signin-remember" class="font-normal">
+					{t('auth.signIn.rememberMe')}
+				</Field.FieldLabel>
+			</Field.Field>
+		</Field.FieldGroup>
 
 		{#if formError}
 			<p role="alert" class="text-sm text-destructive">{formError}</p>
@@ -185,7 +186,7 @@
 			aria-busy={isLoading && demoKind === null}
 		>
 			{#if isLoading && demoKind === null}
-				<Spinner class="size-4" />
+				<Spinner data-icon="inline-start" />
 				{t('auth.signIn.submitting')}
 			{:else}
 				{t('auth.signIn.submit')}
@@ -207,9 +208,9 @@
 				onclick={() => void handleDemoLogin('admin')}
 			>
 				{#if demoKind === 'admin'}
-					<Spinner class="size-4" />
+					<Spinner data-icon="inline-start" />
 				{:else}
-					<ShieldCheck class="size-4" />
+					<ShieldCheck data-icon="inline-start" />
 				{/if}
 				{t('auth.signIn.demoAdmin')}
 			</Button>
@@ -221,9 +222,9 @@
 				onclick={() => void handleDemoLogin('random')}
 			>
 				{#if demoKind === 'random'}
-					<Spinner class="size-4" />
+					<Spinner data-icon="inline-start" />
 				{:else}
-					<Dices class="size-4" />
+					<Dices data-icon="inline-start" />
 				{/if}
 				{t('auth.signIn.demoRandom')}
 			</Button>

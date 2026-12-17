@@ -31,16 +31,16 @@
 	{#if canSearch}
 		<Button size="sm" disabled={isFetching} onclick={onSearch}>
 			{#if isFetching}
-				<Spinner class="size-4" />
+				<Spinner data-icon="inline-start" />
 			{:else}
-				<Search class="size-4" />
+				<Search data-icon="inline-start" />
 			{/if}
 			{t('common.datatable.search')}
 		</Button>
 	{/if}
 	{#if canResetByPermission}
 		<Button size="sm" variant="outline" disabled={!canReset || isFetching} onclick={onReset}>
-			<RotateCcw class="size-4" />
+			<RotateCcw data-icon="inline-start" />
 			{t('common.datatable.reset')}
 		</Button>
 	{/if}

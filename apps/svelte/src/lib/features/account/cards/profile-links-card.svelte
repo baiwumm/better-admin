@@ -143,45 +143,47 @@
 	</Card.Header>
 	<Card.Content>
 		<form id={formId} class="flex flex-col gap-4" novalidate onsubmit={handleSubmit}>
-			{#each linkFields as field (field.key)}
-				{@const url = previewUrl(field)}
-				<Field.Field data-invalid={Boolean(errors[field.key])}>
-					<Field.Label for={`${formId}-${field.key}`}>{field.label}</Field.Label>
-					<InputGroup.Root>
-						<InputGroup.Addon class="text-muted-foreground">{field.prefix}</InputGroup.Addon>
-						<InputGroup.Input
-							id={`${formId}-${field.key}`}
-							maxlength={field.maxLength}
-							placeholder={field.placeholder}
-							aria-invalid={Boolean(errors[field.key])}
-							bind:value={links[field.key]}
-						/>
-						<InputGroup.Addon align="inline-end">
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon-xs"
-								aria-label={t('features.account.links.open')}
-								disabled={url === null}
-								onclick={() => {
-									if (url) window.open(url, '_blank', 'noopener,noreferrer');
-								}}
-							>
-								<ExternalLink class="size-4" />
-							</Button>
-						</InputGroup.Addon>
-					</InputGroup.Root>
-					{#if errors[field.key]}
-						<Field.Error>{t(`features.account.links.${field.errorKey}`)}</Field.Error>
-					{/if}
-				</Field.Field>
-			{/each}
+			<Field.FieldGroup class="gap-4">
+				{#each linkFields as field (field.key)}
+					{@const url = previewUrl(field)}
+					<Field.Field data-invalid={Boolean(errors[field.key])}>
+						<Field.FieldLabel for={`${formId}-${field.key}`}>{field.label}</Field.FieldLabel>
+						<InputGroup.Root>
+							<InputGroup.Addon class="text-muted-foreground">{field.prefix}</InputGroup.Addon>
+							<InputGroup.Input
+								id={`${formId}-${field.key}`}
+								maxlength={field.maxLength}
+								placeholder={field.placeholder}
+								aria-invalid={Boolean(errors[field.key])}
+								bind:value={links[field.key]}
+							/>
+							<InputGroup.Addon align="inline-end">
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon-xs"
+									aria-label={t('features.account.links.open')}
+									disabled={url === null}
+									onclick={() => {
+										if (url) window.open(url, '_blank', 'noopener,noreferrer');
+									}}
+								>
+									<ExternalLink />
+								</Button>
+							</InputGroup.Addon>
+						</InputGroup.Root>
+						{#if errors[field.key]}
+							<Field.Error>{t(`features.account.links.${field.errorKey}`)}</Field.Error>
+						{/if}
+					</Field.Field>
+				{/each}
+			</Field.FieldGroup>
 		</form>
 	</Card.Content>
 	<Card.Footer class="justify-end border-t">
 		<Button type="submit" form={formId} size="sm" disabled={isPending}>
 			{#if isPending}
-				<Spinner class="size-4" />
+				<Spinner data-icon="inline-start" />
 				{t('features.account.profile.saving')}
 			{:else}
 				{t('features.account.profile.save')}

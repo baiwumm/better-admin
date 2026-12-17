@@ -212,7 +212,7 @@
 					aria-label={t('common.datatable.resetColumns')}
 					onclick={() => void resetColumns()}
 				>
-					<RotateCcw class="size-4" />
+					<RotateCcw />
 				</Button>
 			</div>
 			<p class="px-3 pt-1 text-xs text-muted-foreground">

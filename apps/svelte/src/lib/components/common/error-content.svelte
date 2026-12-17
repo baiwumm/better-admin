@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
+	import * as Empty from '#lib/components/ui/empty/index.js';
 	import { cn } from '#lib/utils.js';
 
 	let {
@@ -16,21 +17,21 @@
 	} = $props();
 </script>
 
-<div
-	class={cn(
-		'flex flex-col items-center justify-center gap-2 py-20 text-muted-foreground',
-		className
-	)}
-	role="alert"
->
-	<TriangleAlert aria-hidden class="size-10 text-destructive" />
-	<p class="text-sm font-medium text-foreground">{title}</p>
-	{#if description}
-		<p class="max-w-80 text-center text-sm">{description}</p>
-	{/if}
+<Empty.Root role="alert" class={cn('gap-2 border-0 p-0 py-20 text-muted-foreground', className)}>
+	<Empty.Header>
+		<Empty.Media variant="default">
+			<TriangleAlert aria-hidden class="size-10 text-destructive" />
+		</Empty.Media>
+		<Empty.Title class="text-sm font-medium text-foreground">{title}</Empty.Title>
+		{#if description}
+			<Empty.Description class="max-w-80 text-center">{description}</Empty.Description>
+		{/if}
+	</Empty.Header>
 	{#if action}
-		<div class="mt-2">
-			{@render action()}
-		</div>
+		<Empty.Content>
+			<div class="mt-2">
+				{@render action()}
+			</div>
+		</Empty.Content>
 	{/if}
-</div>
+</Empty.Root>

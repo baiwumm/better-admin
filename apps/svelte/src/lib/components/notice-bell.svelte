@@ -16,6 +16,7 @@
 	import EmptyContent from '#lib/components/common/empty-content.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import * as ScrollArea from '#lib/components/ui/scroll-area/index.js';
 	import * as Sheet from '#lib/components/ui/sheet/index.js';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
@@ -141,7 +142,7 @@
 			: t('layout.header.notifications')}
 		onclick={openBell}
 	>
-		<Bell class="size-4" />
+		<Bell />
 	</Button>
 	{#if unreadCount > 0}
 		<Badge
@@ -167,82 +168,86 @@
 			</Tabs.Root>
 		</Sheet.Header>
 
-		<div class="flex-1 overflow-y-auto px-0">
-			{#if listState.current.isPending}
-				<!-- 逼真骨架屏：与通知条目同形（图标 + 标题/时间行 + 通栏摘要两行） -->
-				<div aria-hidden="true" class="divide-y divide-border">
-					{#each Array.from({ length: 5 }, (_, index) => index) as index (index)}
-						<div class="px-4 py-3">
-							<div class="flex w-full items-center gap-3">
-								<Skeleton class="size-9 shrink-0 rounded-full" />
-								<div class="flex min-w-0 flex-1 items-center justify-between gap-2">
-									<Skeleton class="h-3.5 rounded-md" style="width: {60 - (index % 3) * 8}%" />
-									<Skeleton class="h-2.5 w-12 shrink-0 rounded-md" />
-								</div>
-							</div>
-							<div class="mt-2 flex flex-col gap-1.5">
-								<Skeleton class="h-2.5 rounded-md" style="width: 92%" />
-								<Skeleton class="h-2.5 rounded-md" style="width: {64 - (index % 3) * 10}%" />
-							</div>
-						</div>
-					{/each}
-				</div>
-			{:else if notifications.length === 0}
-				<div class="px-4 py-10">
-					<EmptyContent title={emptyTitle} />
-				</div>
-			{:else}
-				<div class="flex w-full flex-col divide-y divide-border">
-					{#each notifications as notification (notification.id)}
-						{@const isUnread = notification.readAt === null}
-						{@const Icon = NOTIFICATION_ICONS[notification.type] ?? Bell}
-						<button
-							type="button"
-							class="mt-0 flex w-full flex-col gap-1.5 rounded-none px-4 py-3 text-start transition-all duration-200 hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:outline-hidden"
-							onclick={() => handleItemClick(notification)}
-						>
-							<div class="flex w-full items-center gap-3">
-								<div class="relative shrink-0">
-									<div
-										aria-hidden="true"
-										class="flex size-9 items-center justify-center rounded-full bg-primary/10 text-primary"
-									>
-										<Icon class="size-4" />
+		<ScrollArea.Root class="min-h-0 flex-1">
+			<div class="px-0">
+				{#if listState.current.isPending}
+					<!-- 逼真骨架屏：与通知条目同形（图标 + 标题/时间行 + 通栏摘要两行） -->
+					<div aria-hidden="true" class="divide-y divide-border">
+						{#each Array.from({ length: 5 }, (_, index) => index) as index (index)}
+							<div class="px-4 py-3">
+								<div class="flex w-full items-center gap-3">
+									<Skeleton class="size-9 shrink-0 rounded-full" />
+									<div class="flex min-w-0 flex-1 items-center justify-between gap-2">
+										<Skeleton class="h-3.5 rounded-md" style="width: {60 - (index % 3) * 8}%" />
+										<Skeleton class="h-2.5 w-12 shrink-0 rounded-md" />
 									</div>
-									<!-- 未读状态不能只靠视觉红点传达，SR 补播报 -->
-									{#if isUnread}
-										<span
-											aria-hidden="true"
-											class="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-destructive"
-										></span>
-										<span class="sr-only">{t('features.myNotices.filter.unread')}</span>
-									{/if}
 								</div>
-
-								<div class="flex min-w-0 flex-1 items-center justify-between gap-2">
-									<span class={cn('min-w-0 truncate text-sm', isUnread && 'font-medium')}>
-										{notification.title}
-									</span>
-									<span class="shrink-0 text-xs text-muted-foreground">
-										{formatRelativeTime(notification.createdAt, languageStore.language)}
-									</span>
+								<div class="mt-2 flex flex-col gap-1.5">
+									<Skeleton class="h-2.5 rounded-md" style="width: 92%" />
+									<Skeleton class="h-2.5 rounded-md" style="width: {64 - (index % 3) * 10}%" />
 								</div>
 							</div>
-							{#if notification.content}
-								<p class="line-clamp-2 text-xs text-muted-foreground">
-									{notification.content}
-								</p>
-							{/if}
-						</button>
-					{/each}
-				</div>
-			{/if}
-			{#if totalNotifications > notifications.length}
-				<p class="pt-2 pb-1 text-center text-xs text-muted-foreground">
-					{t('layout.header.moreNotifications')}
-				</p>
-			{/if}
-		</div>
+						{/each}
+					</div>
+				{:else if notifications.length === 0}
+					<div class="px-4 py-10">
+						<EmptyContent title={emptyTitle} />
+					</div>
+				{:else}
+					<div class="flex w-full flex-col divide-y divide-border">
+						{#each notifications as notification (notification.id)}
+							{@const isUnread = notification.readAt === null}
+							{@const Icon = NOTIFICATION_ICONS[notification.type] ?? Bell}
+							<Button
+								type="button"
+								variant="ghost"
+								size="sm"
+								class="mt-0 h-auto w-full flex-col items-start justify-start gap-1.5 rounded-none px-4 py-3 text-start font-normal whitespace-normal hover:bg-muted/60 focus-visible:bg-muted/60"
+								onclick={() => handleItemClick(notification)}
+							>
+								<div class="flex w-full items-center gap-3">
+									<div class="relative shrink-0">
+										<div
+											aria-hidden="true"
+											class="flex size-9 items-center justify-center rounded-full bg-primary/10 text-primary"
+										>
+											<Icon class="size-4" />
+										</div>
+										<!-- 未读状态不能只靠视觉红点传达，SR 补播报 -->
+										{#if isUnread}
+											<span
+												aria-hidden="true"
+												class="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-destructive"
+											></span>
+											<span class="sr-only">{t('features.myNotices.filter.unread')}</span>
+										{/if}
+									</div>
+
+									<div class="flex min-w-0 flex-1 items-center justify-between gap-2">
+										<span class={cn('min-w-0 truncate text-sm', isUnread && 'font-medium')}>
+											{notification.title}
+										</span>
+										<span class="shrink-0 text-xs text-muted-foreground">
+											{formatRelativeTime(notification.createdAt, languageStore.language)}
+										</span>
+									</div>
+								</div>
+								{#if notification.content}
+									<p class="line-clamp-2 text-xs text-muted-foreground">
+										{notification.content}
+									</p>
+								{/if}
+							</Button>
+						{/each}
+					</div>
+				{/if}
+				{#if totalNotifications > notifications.length}
+					<p class="pt-2 pb-1 text-center text-xs text-muted-foreground">
+						{t('layout.header.moreNotifications')}
+					</p>
+				{/if}
+			</div>
+		</ScrollArea.Root>
 
 		<Sheet.Footer class="grid w-full grid-cols-2 gap-2">
 			<Button
@@ -252,7 +257,7 @@
 				onclick={readAll}
 			>
 				{#if readAllPending}
-					<Spinner class="size-4" />
+					<Spinner data-icon="inline-start" />
 				{/if}
 				{t('layout.header.readAll')}
 			</Button>
@@ -262,7 +267,7 @@
 				onclick={openMyNotices}
 			>
 				{#if isOpeningMyNotices}
-					<Spinner class="size-4" />
+					<Spinner data-icon="inline-start" />
 				{/if}
 				{t('layout.header.viewMyNotices')}
 			</Button>

@@ -102,7 +102,7 @@
 		>
 			{#snippet action()}
 				<Button size="sm" variant="outline" onclick={() => void statsState.current.refetch()}>
-					<RotateCcw aria-hidden="true" class="size-4" />
+					<RotateCcw aria-hidden="true" data-icon="inline-start" />
 					{t('common.retry')}
 				</Button>
 			{/snippet}

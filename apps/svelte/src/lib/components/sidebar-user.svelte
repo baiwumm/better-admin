@@ -9,6 +9,7 @@
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
 	import * as Avatar from '#lib/components/ui/avatar/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
+	import { Separator } from '#lib/components/ui/separator/index.js';
 
 	import UserInfo from '#lib/components/user-info.svelte';
 	import { t } from '#lib/i18n/index.js';
@@ -42,7 +43,8 @@
 	}
 </script>
 
-<div class="border-t border-sidebar-border p-2">
+<div class="p-2">
+	<Separator class="mb-2 bg-sidebar-border" />
 	<DropdownMenu.Root>
 		<DropdownMenu.Trigger
 			aria-label={collapsed ? displayName : undefined}

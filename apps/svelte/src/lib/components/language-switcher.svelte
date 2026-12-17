@@ -17,7 +17,7 @@
 		{#snippet child({ props })}
 			<!-- 与顶栏其它图标按钮一致：shadcn Button ghost + icon-sm（对齐 React LanguageSwitcher） -->
 			<Button {...props} variant="ghost" size="icon-sm" aria-label={t('common.language.switch')}>
-				<Languages class="size-4" />
+				<Languages />
 			</Button>
 		{/snippet}
 	</DropdownMenu.Trigger>

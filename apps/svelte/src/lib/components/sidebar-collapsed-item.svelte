@@ -3,6 +3,7 @@
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import type { MenuNode } from '#lib/api-types.js';
 	import MenuIcon from '#lib/components/menu-icon.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Popover from '#lib/components/ui/popover/index.js';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
 	import { t } from '#lib/i18n/index.js';
@@ -80,10 +81,12 @@
 	{@const subChildren = filterHiddenMenus(item.children ?? [])}
 	{@const subLabel = getMenuLabel(item, t)}
 	{#if subChildren.length > 0}
-		<button
+		<Button
 			type="button"
+			variant="ghost"
+			size="sm"
 			class={cn(
-				'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-sm hover:bg-sidebar-accent',
+				'h-auto w-full justify-start gap-2 px-2 py-1.5 text-start text-sm font-normal hover:bg-sidebar-accent',
 				depth > 0 && 'ps-5'
 			)}
 			aria-expanded={Boolean(subExpanded[item.id])}
@@ -93,8 +96,9 @@
 			<span class="flex-1 truncate">{subLabel}</span>
 			<ChevronDown
 				class={cn('size-3.5 shrink-0 transition-transform', subExpanded[item.id] && 'rotate-180')}
+				data-icon="inline-end"
 			/>
-		</button>
+		</Button>
 		{#if subExpanded[item.id]}
 			<div class="flex flex-col gap-0.5">
 				{#each subChildren as child (child.id)}
@@ -103,10 +107,12 @@
 			</div>
 		{/if}
 	{:else if item.to}
-		<button
+		<Button
 			type="button"
+			variant="ghost"
+			size="sm"
 			class={cn(
-				'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-sm hover:bg-sidebar-accent',
+				'h-auto w-full justify-start gap-2 px-2 py-1.5 text-start text-sm font-normal hover:bg-sidebar-accent',
 				item.to === pathname && 'bg-sidebar-accent font-medium',
 				depth > 0 && 'ps-5'
 			)}
@@ -115,8 +121,8 @@
 			<MenuIcon name={item.icon} />
 			<span class="flex-1 truncate">{subLabel}</span>
 			{#if item.to.startsWith('https://')}
-				<ArrowUpRight class="size-3.5 shrink-0 text-muted-foreground" />
+				<ArrowUpRight class="shrink-0 text-muted-foreground" data-icon="inline-end" />
 			{/if}
-		</button>
+		</Button>
 	{/if}
 {/snippet}

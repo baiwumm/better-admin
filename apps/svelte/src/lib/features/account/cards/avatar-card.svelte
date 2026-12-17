@@ -65,7 +65,7 @@
 					disabled={isDeleting}
 					onclick={() => fileInput?.click()}
 				>
-					<Camera class="size-4" />
+					<Camera data-icon="inline-start" />
 					{t('features.account.avatar.change')}
 				</Button>
 				{#if profile.avatar}
@@ -76,9 +76,9 @@
 						onclick={() => void handleDelete()}
 					>
 						{#if isDeleting}
-							<Spinner class="size-4" />
+							<Spinner data-icon="inline-start" />
 						{:else}
-							<Trash2 class="size-4" />
+							<Trash2 data-icon="inline-start" />
 						{/if}
 						{t('features.account.avatar.delete')}
 					</Button>
@@ -91,6 +91,7 @@
 			{t('features.account.avatar.cardDescription')}
 		</Card.Description>
 	</Card.Footer>
+	<!-- 例外登记：隐藏原生 file input，文件选择由 Button 触发，无 shadcn-svelte 等价物 -->
 	<input
 		bind:this={fileInput}
 		aria-hidden="true"

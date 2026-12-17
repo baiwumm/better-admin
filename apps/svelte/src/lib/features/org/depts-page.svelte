@@ -213,14 +213,14 @@
 							aria-label={t('features.depts.action.addRoot')}
 							onclick={openCreateRoot}
 						>
-							<Plus class="size-4" />
+							<Plus />
 						</Button>
 					{/if}
 				{/snippet}
 				{#snippet emptyAction()}
 					{#if permissions.canAdd}
 						<Button size="sm" variant="outline" onclick={openCreateRoot}>
-							<Plus class="size-4" />
+							<Plus data-icon="inline-start" />
 							{t('features.depts.action.addRoot')}
 						</Button>
 					{/if}
@@ -229,6 +229,7 @@
 
 			<!-- 右栏：选中组织详情 + 子组织列表 -->
 			<div class="flex min-w-0 flex-col gap-4">
+				<!-- 选中组织详情卡为自定义面板（标题行由选中节点动态渲染），未使用 Card.Header/Title，属记录在案的例外 -->
 				<Card.Root class="gap-3 p-4">
 					{#if selectedNode}
 						<div class="flex flex-wrap items-center justify-between gap-2">
@@ -245,19 +246,19 @@
 							<div class="flex flex-wrap items-center justify-end gap-2">
 								{#if permissions.canAdd}
 									<Button size="sm" onclick={() => openCreateChild(selectedNode)}>
-										<Plus class="size-4" />
+										<Plus data-icon="inline-start" />
 										{t('features.depts.action.add')}
 									</Button>
 								{/if}
 								{#if permissions.canEdit}
 									<Button size="sm" variant="outline" onclick={() => openEdit(selectedNode)}>
-										<Pencil class="size-4" />
+										<Pencil data-icon="inline-start" />
 										{t('common.edit')}
 									</Button>
 								{/if}
 								{#if permissions.canDelete}
 									<Button size="sm" variant="destructive" onclick={() => openDelete(selectedNode)}>
-										<Trash2 class="size-4" />
+										<Trash2 data-icon="inline-start" />
 										{t('common.delete')}
 									</Button>
 								{/if}
@@ -323,24 +324,29 @@
 											<MoreHorizontal class="size-4" />
 										</DropdownMenu.Trigger>
 										<DropdownMenu.Content align="end">
-											{#if permissions.canAdd}
-												<DropdownMenu.Item onSelect={() => openCreateChild(node)}>
-													<Plus class="size-4 text-muted-foreground" />
-													{t('features.depts.action.add')}
-												</DropdownMenu.Item>
-											{/if}
-											{#if permissions.canEdit}
-												<DropdownMenu.Item onSelect={() => openEdit(node)}>
-													<Pencil class="size-4 text-muted-foreground" />
-													{t('common.edit')}
-												</DropdownMenu.Item>
-											{/if}
-											{#if permissions.canDelete}
-												<DropdownMenu.Item variant="destructive" onSelect={() => openDelete(node)}>
-													<Trash2 class="size-4" />
-													{t('common.delete')}
-												</DropdownMenu.Item>
-											{/if}
+											<DropdownMenu.Group>
+												{#if permissions.canAdd}
+													<DropdownMenu.Item onSelect={() => openCreateChild(node)}>
+														<Plus class="size-4 text-muted-foreground" />
+														{t('features.depts.action.add')}
+													</DropdownMenu.Item>
+												{/if}
+												{#if permissions.canEdit}
+													<DropdownMenu.Item onSelect={() => openEdit(node)}>
+														<Pencil class="size-4 text-muted-foreground" />
+														{t('common.edit')}
+													</DropdownMenu.Item>
+												{/if}
+												{#if permissions.canDelete}
+													<DropdownMenu.Item
+														variant="destructive"
+														onSelect={() => openDelete(node)}
+													>
+														<Trash2 class="size-4" />
+														{t('common.delete')}
+													</DropdownMenu.Item>
+												{/if}
+											</DropdownMenu.Group>
 										</DropdownMenu.Content>
 									</DropdownMenu.Root>
 								{/if}

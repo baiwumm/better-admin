@@ -124,7 +124,7 @@
 
 <Dialog.Root bind:open>
 	<Dialog.Content
-		class="sm:max-w-md"
+		class="max-h-[90vh] grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-md"
 		closeLabel={t('common.close')}
 		onEscapeKeydown={(event: KeyboardEvent) => event.preventDefault()}
 		onInteractOutside={(event: PointerEvent) => event.preventDefault()}
@@ -134,96 +134,107 @@
 				{t(isEdit ? 'features.roles.form.title.edit' : 'features.roles.form.title.create')}
 			</Dialog.Title>
 		</Dialog.Header>
-		<form id={formId} class="flex flex-col gap-4" novalidate onsubmit={handleSubmit}>
-			<Field.Field data-invalid={Boolean(errors.code)}>
-				<Field.Label for={`${formId}-code`}>
-					{t('features.roles.form.code')}
-					<span class="text-destructive" aria-hidden="true">*</span>
-				</Field.Label>
-				<InputGroup.Root>
-					<InputGroup.Input
-						id={`${formId}-code`}
-						maxlength={CODE_MAX_LENGTH}
-						placeholder={t('features.roles.form.codePlaceholder')}
-						disabled={isEdit}
-						aria-invalid={Boolean(errors.code)}
-						bind:value={code}
-					/>
-					<InputGroup.Addon align="inline-end" class="text-xs text-muted-foreground">
-						{code.length}/{CODE_MAX_LENGTH}
-					</InputGroup.Addon>
-				</InputGroup.Root>
-				{#if errors.code}
-					<Field.Error>
-						{!code.trim()
-							? t('features.roles.form.codeRequired')
-							: t('features.roles.form.codeFormat')}
-					</Field.Error>
-				{:else}
-					<Field.Description>{t('features.roles.form.codeHint')}</Field.Description>
-				{/if}
-			</Field.Field>
+		<form
+			id={formId}
+			class="-mx-4 no-scrollbar flex min-h-0 flex-col gap-4 overflow-y-auto px-4"
+			novalidate
+			onsubmit={handleSubmit}
+		>
+			<Field.FieldGroup class="gap-4">
+				<Field.Field data-invalid={Boolean(errors.code)}>
+					<Field.FieldLabel for={`${formId}-code`}>
+						{t('features.roles.form.code')}
+						<span class="text-destructive" aria-hidden="true">*</span>
+					</Field.FieldLabel>
+					<InputGroup.Root>
+						<InputGroup.Input
+							id={`${formId}-code`}
+							maxlength={CODE_MAX_LENGTH}
+							placeholder={t('features.roles.form.codePlaceholder')}
+							disabled={isEdit}
+							aria-invalid={Boolean(errors.code)}
+							bind:value={code}
+						/>
+						<InputGroup.Addon align="inline-end" class="text-xs text-muted-foreground">
+							{code.length}/{CODE_MAX_LENGTH}
+						</InputGroup.Addon>
+					</InputGroup.Root>
+					{#if errors.code}
+						<Field.Error>
+							{!code.trim()
+								? t('features.roles.form.codeRequired')
+								: t('features.roles.form.codeFormat')}
+						</Field.Error>
+					{:else}
+						<Field.Description>{t('features.roles.form.codeHint')}</Field.Description>
+					{/if}
+				</Field.Field>
 
-			<Field.Field data-invalid={Boolean(errors.name)}>
-				<Field.Label for={`${formId}-name`}>
-					{t('features.roles.form.name')}
-					<span class="text-destructive" aria-hidden="true">*</span>
-				</Field.Label>
-				<InputGroup.Root>
-					<InputGroup.Input
-						id={`${formId}-name`}
-						maxlength={NAME_MAX_LENGTH}
-						placeholder={t('features.roles.form.namePlaceholder')}
+				<Field.Field data-invalid={Boolean(errors.name)}>
+					<Field.FieldLabel for={`${formId}-name`}>
+						{t('features.roles.form.name')}
+						<span class="text-destructive" aria-hidden="true">*</span>
+					</Field.FieldLabel>
+					<InputGroup.Root>
+						<InputGroup.Input
+							id={`${formId}-name`}
+							maxlength={NAME_MAX_LENGTH}
+							placeholder={t('features.roles.form.namePlaceholder')}
+							disabled={isSuperAdmin}
+							aria-invalid={Boolean(errors.name)}
+							bind:value={name}
+						/>
+						<InputGroup.Addon align="inline-end" class="text-xs text-muted-foreground">
+							{name.length}/{NAME_MAX_LENGTH}
+						</InputGroup.Addon>
+					</InputGroup.Root>
+					{#if errors.name}
+						<Field.Error>{t('features.roles.form.nameInvalid')}</Field.Error>
+					{/if}
+				</Field.Field>
+
+				<Field.Field data-invalid={Boolean(errors.description)}>
+					<Field.FieldLabel for={`${formId}-desc`}>
+						{t('features.roles.form.description')}
+					</Field.FieldLabel>
+					<Textarea
+						id={`${formId}-desc`}
+						maxlength={DESC_MAX_LENGTH}
+						rows={3}
+						placeholder={t('features.roles.form.descriptionPlaceholder')}
+						aria-invalid={Boolean(errors.description)}
+						bind:value={description}
+					/>
+					<span class="self-end text-xs text-muted-foreground">
+						{description.length}/{DESC_MAX_LENGTH}
+					</span>
+					{#if errors.description}
+						<Field.Error>{t('features.roles.form.descriptionInvalid')}</Field.Error>
+					{/if}
+				</Field.Field>
+
+				<SortField bind:value={sort} />
+
+				<div
+					class="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2"
+				>
+					<Field.FieldLabel for={`${formId}-enabled`}>
+						{t('features.roles.form.enabled')}
+					</Field.FieldLabel>
+					<Switch
+						id={`${formId}-enabled`}
+						aria-label={t('features.roles.form.enabled')}
 						disabled={isSuperAdmin}
-						aria-invalid={Boolean(errors.name)}
-						bind:value={name}
+						bind:checked={enabled}
 					/>
-					<InputGroup.Addon align="inline-end" class="text-xs text-muted-foreground">
-						{name.length}/{NAME_MAX_LENGTH}
-					</InputGroup.Addon>
-				</InputGroup.Root>
-				{#if errors.name}
-					<Field.Error>{t('features.roles.form.nameInvalid')}</Field.Error>
-				{/if}
-			</Field.Field>
-
-			<Field.Field data-invalid={Boolean(errors.description)}>
-				<Field.Label for={`${formId}-desc`}>{t('features.roles.form.description')}</Field.Label>
-				<Textarea
-					id={`${formId}-desc`}
-					maxlength={DESC_MAX_LENGTH}
-					rows={3}
-					placeholder={t('features.roles.form.descriptionPlaceholder')}
-					aria-invalid={Boolean(errors.description)}
-					bind:value={description}
-				/>
-				<span class="self-end text-xs text-muted-foreground">
-					{description.length}/{DESC_MAX_LENGTH}
-				</span>
-				{#if errors.description}
-					<Field.Error>{t('features.roles.form.descriptionInvalid')}</Field.Error>
-				{/if}
-			</Field.Field>
-
-			<SortField bind:value={sort} />
-
-			<div
-				class="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2"
-			>
-				<Field.Label for={`${formId}-enabled`}>{t('features.roles.form.enabled')}</Field.Label>
-				<Switch
-					id={`${formId}-enabled`}
-					aria-label={t('features.roles.form.enabled')}
-					disabled={isSuperAdmin}
-					bind:checked={enabled}
-				/>
-			</div>
+				</div>
+			</Field.FieldGroup>
 		</form>
 		<Dialog.Footer>
 			<Button variant="outline" onclick={() => (open = false)}>{t('common.cancel')}</Button>
 			<Button type="submit" form={formId} disabled={isPending}>
 				{#if isPending}
-					<Spinner class="size-4" />
+					<Spinner data-icon="inline-start" />
 					{t('features.roles.form.saving')}
 				{:else}
 					{t('common.confirm')}

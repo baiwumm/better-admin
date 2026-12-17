@@ -18,6 +18,7 @@
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import DataTableSearch from '#lib/components/common/data-table/data-table-search.svelte';
 	import { t } from '#lib/i18n/index.js';
+	import { cn } from '#lib/utils.js';
 	import { useListQuery } from '#lib/list/use-list-query.svelte.js';
 	import { fetchNoticeDetail } from './notice-api.js';
 	import { sanitizeNoticeHtml } from './sanitize.js';
@@ -212,11 +213,13 @@
 						<Select.Value />
 					</Select.Trigger>
 					<Select.Content>
-						{#each readStatusOptions as option (option.value)}
-							<Select.Item value={option.value} label={option.label}>
-								{option.label}
-							</Select.Item>
-						{/each}
+						<Select.Group>
+							{#each readStatusOptions as option (option.value)}
+								<Select.Item value={option.value} label={option.label}>
+									{option.label}
+								</Select.Item>
+							{/each}
+						</Select.Group>
 					</Select.Content>
 				</Select.Root>
 				<DataTableSearch
@@ -234,7 +237,7 @@
 					class="absolute inset-x-0 bottom-0 h-px overflow-hidden bg-primary/20"
 					aria-label={t('common.loading')}
 				>
-					<div class="h-full w-1/3 animate-pulse bg-primary"></div>
+					<Skeleton class="h-full w-1/3 rounded-none bg-primary" />
 				</div>
 			{/if}
 		</div>
@@ -279,11 +282,14 @@
 					{#each notices as notice (notice.id)}
 						{@const isRead = Boolean(notice.myReadAt)}
 						{@const isSelected = notice.id === selectedNoticeId}
-						<button
+						<Button
 							type="button"
-							class="flex w-full flex-col gap-2.5 border-l-2 border-l-transparent px-4 py-4 text-start transition-all duration-200 hover:bg-muted/50 {isSelected
-								? 'border-l-primary bg-accent/40'
-								: ''}"
+							variant="ghost"
+							size="sm"
+							class={cn(
+								'h-auto w-full flex-col items-start justify-start gap-2.5 rounded-none border-l-2 border-l-transparent px-4 py-4 text-start font-normal whitespace-normal hover:bg-muted/50',
+								isSelected && 'border-l-primary bg-accent/40'
+							)}
 							aria-current={isSelected ? 'true' : undefined}
 							onclick={() => updateSelectedNotice(notice.id)}
 						>
@@ -309,7 +315,12 @@
 								</div>
 							</div>
 
-							<p class="line-clamp-2 text-sm leading-6 {isRead ? 'font-medium' : 'font-semibold'}">
+							<p
+								class={cn(
+									'line-clamp-2 text-sm leading-6',
+									isRead ? 'font-medium' : 'font-semibold'
+								)}
+							>
 								{notice.title}
 							</p>
 
@@ -327,7 +338,7 @@
 									</Badge>
 								{/if}
 							</div>
-						</button>
+						</Button>
 					{/each}
 				</div>
 			{/if}
@@ -345,7 +356,7 @@
 					disabled={!canPrev || list.isFetching}
 					onclick={() => myNoticesListStore.setPage(page - 1)}
 				>
-					<ArrowLeft class="size-4" />
+					<ArrowLeft />
 				</Button>
 				<Button
 					variant="ghost"
@@ -354,7 +365,7 @@
 					disabled={!canNext || list.isFetching}
 					onclick={() => myNoticesListStore.setPage(page + 1)}
 				>
-					<ArrowRight class="size-4" />
+					<ArrowRight />
 				</Button>
 			</div>
 		</div>
@@ -426,7 +437,7 @@
 							class="shrink-0"
 							onclick={() => updateSelectedNotice(null)}
 						>
-							<X class="size-4" />
+							<X />
 						</Button>
 						<h2 class="min-w-0 flex-1 truncate text-lg font-semibold">{detail.title}</h2>
 					</div>
@@ -438,7 +449,7 @@
 							disabled={!prevNoticeId}
 							onclick={() => updateSelectedNotice(prevNoticeId)}
 						>
-							<ArrowLeft class="size-4" />
+							<ArrowLeft data-icon="inline-start" />
 							{t('features.myNotices.detail.prev')}
 						</Button>
 						<Button
@@ -448,7 +459,7 @@
 							onclick={() => updateSelectedNotice(nextNoticeId)}
 						>
 							{t('features.myNotices.detail.next')}
-							<ArrowRight class="size-4" />
+							<ArrowRight data-icon="inline-end" />
 						</Button>
 					</div>
 				</div>

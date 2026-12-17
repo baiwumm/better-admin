@@ -37,9 +37,10 @@
 	let isVisible = $state(false);
 </script>
 
+<!-- 自定义字段组件：根为 Field.Field，由调用方放在 Field.FieldGroup 内使用 -->
 <Field.Field data-invalid={Boolean(error)}>
 	{#if label}
-		<Field.Label for={id}>{label}</Field.Label>
+		<Field.FieldLabel for={id}>{label}</Field.FieldLabel>
 	{/if}
 	<InputGroup.Root>
 		<InputGroup.Input
@@ -62,9 +63,9 @@
 				onclick={() => (isVisible = !isVisible)}
 			>
 				{#if isVisible}
-					<EyeOff class="size-4" />
+					<EyeOff />
 				{:else}
-					<Eye class="size-4" />
+					<Eye />
 				{/if}
 			</Button>
 		</InputGroup.Addon>

@@ -53,7 +53,7 @@
 						onclear?.();
 					}}
 				>
-					<X class="size-4" />
+					<X />
 				</Button>
 			</InputGroup.Addon>
 		{/if}

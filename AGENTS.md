@@ -203,16 +203,17 @@ better-admin/
 
 ## 22. Svelte 全局组件规范（shadcn-svelte）
 
-> 本节为 Svelte 范围内的更高优先级规则，与 §7.2 相关表述冲突时以本节为准；操作细则见 [`docs/shadcn-svelte-guide.md`](docs/shadcn-svelte-guide.md)。Svelte 端于 2026-12-13 决策新增；**阶段三 M0–M4 已全部实现并完成验收修复、文档与上线准备（2026-12-16，演示场默认 ⬜；M4-2 文档与全仓现状复核、M4-3 上线配置核对完成）**；同分支 `feat/svelte-frontend` 待用户验收并明确授权后一次合入 `main`、一次部署上线（M4-4；状态见 §19）；UI 基准、三态与对齐口径同 §7.1 与 §21 末条。
+> 本节为 Svelte 范围内的更高优先级规则，与 §7.2 冲突时以本节为准；操作细则见 [`docs/shadcn-svelte-guide.md`](docs/shadcn-svelte-guide.md)，阶段状态见 §19。UI 基准、三态与对齐口径同 §7.1 与 §21 末条。
 
-- **运行形态（硬性）**：Svelte 端是**纯前端**，用 SvelteKit 的 **SPA 模式**（`@sveltejs/adapter-static` + 根布局 `ssr = false`），数据一律经 REST API（默认连接 NestJS，与 React / Vue 同列）；仓库内不得出现 `+server.ts`、`+page.server.ts`、`+layout.server.ts` 与 `server/` 目录——这是 SvelteKit SPA 模式的前提，也是「不写第四个后端」的边界。
-- **组件库唯一**：Svelte 统一 **shadcn-svelte**（底层 Bits UI）；**禁止引入** Skeleton、Melt、Flowbite Svelte、daisyUI 等替代库。§7.2 与 ui-spec §18.3 的「禁止 Shadcn」仅约束 React / Next.js。
-- **组件优先级（硬性）**：shadcn-svelte 组件 → 项目级自定义组件（基于其原子组件拼装，注释说明原因）→ 第三方 Svelte 组件（必须先评审）。
-- **拷入组件按 vendor 代码对待（硬性）**：shadcn-svelte 组件以源码形式落在 `src/lib/components/ui/`（导入别名按 SvelteKit 3 官方约定为 `#lib`；shadcn-svelte 文档与 Skill 示例里的 `$lib` 是旧别名写法，差异处理见指引 §3），只经 CLI 添加与覆盖；业务代码在其外拼装，不改拷入件——确需修改的在文件头注释写明改了什么、为什么。
-- **布局**：侧边栏 / 顶栏以 shadcn-svelte 官方 Sidebar 组件与 Dashboard 块为骨架起点；多标签页、命令面板等 Admin 骨架件是项目级自定义组件。
-- **主题策略**：直接用 shadcn-svelte 默认 CSS 变量与 `.dark` 暗色机制；不从 React 端移植 token、不建映射层；品牌定制经其 CSS 变量，业务代码只用语义色工具类。
-- **配套选型**：服务端状态 `@tanstack/svelte-query`；表格 `@tanstack/svelte-table`；图表 `@unovis/svelte`；图标 `@lucide/svelte`；i18n 直接用 `i18next`（语言包格式与 React / Next 一致）；富文本 `@tiptap/core` + `@tiptap/starter-kit`（原生 Svelte 5 组件包装）+ `dompurify` 消毒；架构图谱 `@xyflow/svelte`；Excel 导出 `write-excel-file`；数字滚动 `@number-flow/svelte`；表单校验 Zod 4 + shadcn-svelte `Field`（不引 superforms）。依据见指引 §6。
-- **代码生成前置检查**：产出前 ① 确认 Skill 可用（`.agents/skills/` 下的 `svelte-core-bestpractices`、`svelte-code-writer`、`shadcn-svelte`）；② 用 `svelte-code-writer` 的 `npx @sveltejs/mcp get-documentation` 查 Svelte 5 / SvelteKit 官方文档，并查 https://shadcn-svelte.com/docs 确认组件与 API，**禁止凭记忆或猜测使用 Svelte / SvelteKit / shadcn-svelte API**。
-- **Skill 触发与版本约束**：修改 `.svelte`、`.svelte.ts`、路由或 SvelteKit 配置前，先读 `.agents/skills/svelte-core-bestpractices/SKILL.md` 并按任务加载 reference，产出后跑 `svelte-autofixer`；Skill 与官方文档冲突时以官方文档和项目安装版本为准；SvelteKit 配置写 `vite.config.ts`（SvelteKit 3 起 `svelte.config.js` 不再支持，官方示例为 `vite.config.js`）。
-- **SvelteKit 3 已变更的写法（易错）**：环境变量用 `src/env.ts` 的 `defineEnvVars` 加 `$app/env/public` / `$app/env/private`（`$env/*` 系列模块已废弃，SvelteKit 4 移除）；库目录别名是 `#lib`（`$lib` 为旧别名）；脚手架与类型生成交给 `sv` CLI 与 `svelte-kit sync`。训练语料里大量 SvelteKit 2 写法不适用于本项目，拿不准的一律用 `svelte-code-writer` 查官方文档。
-- **UI 对齐口径**：页面结构、布局骨架、交互行为与 React 端一致；组件视觉用 shadcn-svelte 默认风格，不刻意模仿 HeroUI；品牌标识一致；**功能对齐优先于像素级对齐**。
+- **运行形态（硬性）**：纯前端 SPA（`@sveltejs/adapter-static` + 根布局 `ssr = false`），数据经 REST API 访问 NestJS；不得出现 `+server.ts`、`+page.server.ts`、`+layout.server.ts` 与 `server/` 目录。
+- **组件库唯一**：统一 **shadcn-svelte**（底层 Bits UI）；禁止引入 Skeleton、Melt、Flowbite Svelte、daisyUI 等替代库。§7.2 与 ui-spec §18.3 的「禁止 Shadcn」仅约束 React / Next.js。
+- **组件优先级（硬性）**：shadcn-svelte 组件 → 项目级自定义组件（基于原子组件拼装，注释说明原因）→ 第三方 Svelte 组件（须先评审）。
+- **组件复用与用法（硬性）**：优先复用已有 shadcn-svelte 组件并符合 Skill 规范：弹窗 / 抽屉必须有 `Title` 且固定头尾只滚动中间区；列表项放各自 `Group`；表单用 `Field.FieldGroup` + `Field.Field` + `Field.FieldLabel`；按钮组用 `ToggleGroup`、滑块用 `Slider`；加载 / 空态 / 错误态用 `Skeleton` / `Empty`；卡片用完整 `Card` 结构；`Button` 内图标与 `Spinner` 用 `data-icon` 不写死尺寸；条件 class 用 `cn()`，颜色只用语义变量。合理例外在代码处注释并记入指引。
+- **拷入组件按 vendor 对待（硬性）**：`src/lib/components/ui/` 下的组件只经 CLI 添加与覆盖（`npx shadcn-svelte@latest add <name> --no-deps-install`，执行后还原 `package.json` 无关改动；批量更新用 `update`），业务代码在其外拼装；确需修改的在文件头注释写明原因。别名统一 `#lib`。
+- **布局**：侧边栏 / 顶栏用官方 Sidebar 与 Dashboard 骨架；多标签页、命令面板等 Admin 骨架件为项目级自定义组件。
+- **主题策略**：直接用 shadcn-svelte 默认 CSS 变量与 `.dark` 暗色机制；不移植 React token、不建映射层；品牌定制走 CSS 变量，业务代码只用语义色工具类。
+- **配套选型**：`@tanstack/svelte-query`、`@tanstack/svelte-table`、`@unovis/svelte`、`@lucide/svelte`、`i18next`、`@tiptap/core` + `@tiptap/starter-kit` + `dompurify`、`@xyflow/svelte`、`write-excel-file`、`@number-flow/svelte`、Zod 4 + `Field`。依据见指引 §6。
+- **代码生成前置检查**：产出前确认 `.agents/skills/` 下的 `svelte-core-bestpractices`、`svelte-code-writer`、`shadcn-svelte` 可用；查 Svelte 5 / SvelteKit 官方文档与 https://shadcn-svelte.com/docs 确认 API，禁止凭记忆猜测。
+- **Skill 与版本约束**：修改 `.svelte` / `.svelte.ts` / 路由或 SvelteKit 配置前先读 `svelte-core-bestpractices` Skill，产出后跑 `svelte-autofixer`；冲突时以官方文档与项目安装版本为准；SvelteKit 配置写 `vite.config.ts`。
+- **SvelteKit 3 易错写法**：环境变量用 `src/env.ts` 的 `defineEnvVars` + `$app/env/public` / `$app/env/private`（`$env/*` 已废弃）；目录别名用 `#lib`；脚手架与类型生成用 `sv` CLI 与 `svelte-kit sync`。
+- **UI 对齐口径**：页面结构、布局骨架、交互行为与 React 端一致；组件视觉用 shadcn-svelte 默认风格，不刻意模仿 HeroUI；品牌标识一致；功能对齐优先于像素级对齐。

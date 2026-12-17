@@ -35,7 +35,7 @@ SvelteKit 官方的 SPA 模式（https://svelte.dev/docs/kit/single-page-apps �
 shadcn-svelte 以源码形式提供组件：每个组件一个文件夹，多部件组件拆成多个文件并由 `index.ts` 汇出（官方安装文档）。
 
 - **落点**：`src/lib/components/ui/<name>/`。**导入别名**：SvelteKit 3 的官方别名是 `#lib`——`npx sv create` 脚手架会在 `package.json` 的 `imports` 里声明 `"#lib": "./src/lib/index.js"` 与 `"#lib/*": "./src/lib/*"`（借 Node 的子路径导入，Vite 与 TypeScript 原生解析）；官方把 `$lib` 标为旧别名。shadcn-svelte 的文档与 Skill 示例仍写 `$lib`，其 CLI 能否直接配成 `#lib`（`init` 的 `--ui-alias`）在 M0 实测（§8 第 1 项），实测前以 `#lib` 为默认。
-- **添加与覆盖只走 CLI**：`npx shadcn-svelte@latest add <component>`；覆盖已有文件用 `-o, --overwrite`。官方 CLI 文档页列出 `init`、`add`、`apply`、`registry build` 四个子命令，**未列 `update`**，批量更新方式在 M0 实测后补记。
+- **添加与覆盖只走 CLI**：`npx shadcn-svelte@latest add <component> --no-deps-install`（只拷源码不装依赖，执行后检查 `package.json` 并还原无关版本改动）；覆盖已有文件用 `-o, --overwrite`。CLI 提供 `init`、`add`、`apply`、`registry build`、`update` 子命令，已有组件批量更新用 `update`。
 - **导入约定**（`shadcn-svelte` Skill；示例里的 `$lib` 按本项目实际别名替换）：多部件组件用命名空间导入，如 `import * as Dialog from "#lib/components/ui/dialog"` 后 `Dialog.Content`；单组件文件夹用具名导入，如 `import { Button } from "#lib/components/ui/button"`。以 `components.json` 的别名为准，不硬编码路径。
 - **修改**：业务代码在拷入件之外拼装，不改拷入件；确需修改的在文件头注释写明改了什么、为什么，便于下次覆盖时合并。
 
@@ -46,15 +46,16 @@ shadcn-svelte 以源码形式提供组件：每个组件一个文件夹，多部
 | 场景 | 组件 | 已核实的要点 |
 | --- | --- | --- |
 | 侧边栏 | `Sidebar.Provider` / `Sidebar.Root` / `Sidebar.Header` / `Sidebar.Content` / `Sidebar.Group` / `Sidebar.Footer` / `Sidebar.Trigger` | `collapsible` 可选 `offcanvas` / `icon` / `none`；`bind:open` 受控；移动端有 `openMobile` / `isMobile`；常量 `SIDEBAR_COOKIE_NAME` |
-| 按钮 / 输入 / 文本域 | `Button` / `Input` / `Textarea` | `Button` 没有 loading 态，用 `Spinner` + `disabled` 组合 |
-| 弹窗 / 确认 / 抽屉 | `Dialog` / `AlertDialog` / `Sheet` / `Drawer` | 四者都必须有 Title（视觉隐藏用 `class="sr-only"`）；受控开合用根节点 `bind:open` |
+| 按钮 / 输入 / 文本域 | `Button` / `Input` / `Textarea` | `Button` 没有 loading 态，用 `Spinner` + `disabled` 组合；`Button` 内图标统一 `data-icon="inline-start"` / `inline-end"`，不写死 `size-*`（图标尺寸由 Button 变体控制）；加载中 `Spinner` 同理 |
+| 按钮组 / 滑块 | `ToggleGroup` / `Slider` | 单选或多选的按钮组用 `ToggleGroup.Root` + `ToggleGroup.Item`，不再用裸 `Button` + `aria-pressed`；滑块用 `Slider`（`type="single"` 时 `value` 为数字） |
+| 弹窗 / 确认 / 抽屉 | `Dialog` / `AlertDialog` / `Sheet` / `Drawer` | 四者都必须有 Title（视觉隐藏用 `class="sr-only"`）；受控开合用根节点 `bind:open`；长内容固定头尾：Dialog 的 `Content` 加 `max-h-[90vh] grid-rows-[auto_minmax(0,1fr)_auto]`，仅中间内容区加 `-mx-4 flex min-h-0 flex-col gap-4 overflow-y-auto px-4 no-scrollbar`；Sheet 用 vendor `ScrollArea.Root class="min-h-0 flex-1"` 包滚动区 |
 | 下拉菜单 / 选择 | `DropdownMenu` / `Select` | Item 放在各自的 Group 内 |
 | 命令面板 | `Command` | Item 放在 `Command.Group` 内 |
-| 表单布局 | `Field`（`Field.FieldGroup` / `Field.Field`） | 表单不用裸 `div` + `space-y-*`；校验态走 `data-invalid` + `aria-invalid` |
+| 表单布局 | `Field`（`Field.FieldGroup` / `Field.Field` / `Field.FieldLabel`） | 表单不用裸 `div` + `space-y-*`：整个表单/分组用 `Field.FieldGroup`，每个字段用 `Field.Field`，标签统一 `Field.FieldLabel`；校验态走 `data-invalid` + `aria-invalid`（两者同时给到控件）；自定义字段组件根为 `Field.Field`，由调用方放在 `FieldGroup` 内 |
 | 输入组 | `InputGroup` | 用 `InputGroup.Input` / `InputGroup.Textarea`，不用裸 `Input` |
 | 日期选择 | `Popover` + `Calendar`（官方 Date Picker 无独立根组件） | 表单值 `YYYY-MM-DD` 经 `parseDate` / `DateValue.toString()` 桥接；`Calendar` 的 `locale` 必须显式传当前语言（vendor wrapper 默认 `en-US`）；`captionLayout="dropdown"` 提供月份 / 年份下拉；选中后手动关闭弹层，可空字段在弹层底部放 `Button` 清除 |
-| 卡片 / 标签页 | `Card` / `Tabs` | 用完整的 `Card.Header` / `Title` / `Description` / `Content` / `Footer`；`Tabs.Trigger` 必须在 `Tabs.List` 内 |
-| 提示 / 空态 / 加载 | `Alert` / `Empty` / `Skeleton` / `Spinner` / `Separator` | 提示块用 `Alert`、空态用 `Empty`，不手写带样式的 `div`；分隔用 `Separator` |
+| 卡片 / 标签页 | `Card` / `Tabs` | 用完整的 `Card.Header` / `Title` / `Description` / `Content` / `Footer`（不展示标题的内容卡用 `sr-only` 补 `Card.Header` + `Card.Title`）；`Tabs.Trigger` 必须在 `Tabs.List` 内 |
+| 提示 / 空态 / 加载 | `Alert` / `Empty` / `Skeleton` / `Spinner` / `Separator` | 提示块用 `Alert`、空态（含错误占位）用 `Empty`，不手写带样式的 `div`；加载占位用 `Skeleton`，不用手写 `animate-pulse`；分隔用 `Separator` |
 | Toast | Sonner 组件 + `svelte-sonner` 的 `toast()` | 官方约定，不另引 toast 库 |
 | 徽标 / 头像 / 复选 | `Badge` / `Avatar` / `Checkbox` | `Avatar` 必须带 `Avatar.Fallback` |
 | 图表 | `Chart`（依赖 `layerchart`） | **不采用**，见 §6 |
@@ -187,6 +188,15 @@ shadcn-svelte 只覆盖基础组件，其余能力的选型如下（版本号为
 - **入职日期改用 shadcn-svelte Date Picker**：`user-form-dialog.svelte` 入职日期由原生 `<input type="date">` 换成官方 Date Picker 组合（`Popover` + `Calendar`，CLI 新增 vendor `calendar` 组件），`Calendar` 设置 `captionLayout="dropdown"` 支持月份 / 年份下拉；表单字段 `entryDate` 仍是 `YYYY-MM-DD` 字符串，经 `parseDate` / `DateValue.toString()` 与 `DateValue` 双向桥接；`Calendar` 的 `locale` 显式传 `languageStore.language`（vendor wrapper 默认 `en-US`，不传则不随中英文切换）；选中日期后关闭弹层，底部附「清除日期」按钮保留可空字段的清除能力；按钮显示文本用 `DateFormatter(language, { dateStyle: 'medium' })`，跟随语言切换。占位 / 清除文案 `features.users.form.entryDatePlaceholder` / `features.users.form.entryDateClear` 加在 React 源语言包后经 `sync-locales` 同步到 Svelte。
 - **验证（2026-12-17）**：七门禁全绿（lint / check 0 error 0 warning / check-locales 14 文件 / check:api-types 无 diff / test 19 文件 152 用例 / build / format:check）；本地 Playwright 验证选择 / 清除 / 提交 payload / 编辑回填定位 / 年月下拉 / 中英文切换均通过，无 console / page error；`svelte-autofixer` `issues: []`。
 
+### 8.7 shadcn-svelte 用法审计修复补充（2026-12-17）
+
+- **结构合规**：10 个表单 Dialog 的 `Content` 改为固定头尾网格（`max-h-[90vh] grid-rows-[auto_minmax(0,1fr)_auto]`），仅中间表单区滚动并加 `-mx-4 ... no-scrollbar`；7 个 Sheet 改用 vendor `ScrollArea.Root class="min-h-0 flex-1"` 包滚动区；侧边栏用户区改用 `Separator`。
+- **分组与表单**：`Select.Item` / `DropdownMenu.Item` 全部包入各自 `Group`；所有表单与表单弹窗补充外层 `Field.FieldGroup`（内部 grid 容器也改 `Field.FieldGroup`），`Field.Label` 统一为 `Field.FieldLabel`，`Select.Trigger` / `InputGroup.Input` 补齐 `aria-invalid`；4 个自定义字段组件（`dept-tree-select` / `password-field` / `sort-field` / `tag-input`）根为 `Field.Field`，由调用方置于 `FieldGroup` 内（已就地注释）。
+- **组件复用**：CLI 新增 vendor `toggle-group`（含 `toggle`）与 `slider`；偏好设置抽屉的主题色板与 5 组选项按钮改 `ToggleGroup.Root` / `ToggleGroup.Item`（单选点击当前项不会置空），头像裁剪缩放改 `Slider`；`error-content` 改用 `Empty.Root/Header/Media/Title/Description/Content`（保留 props 与 `role="alert"`）；标签栏与我的公告加载占位改 `Skeleton`；16 处原生 `<button>` 改 shadcn `Button`；登录页「记住我」改 `Field.Field orientation="horizontal"` + `Checkbox`；`notice-detail-page` 两张内容卡补 `sr-only` 的 `Card.Header` + `Card.Title`。
+- **图标与语义色**：`Button` / `ToggleGroup.Item` 内图标去掉写死的 `size-*`，文本按钮内的图标按位置加 `data-icon="inline-start"` / `inline-end"`；加载中 `Spinner` 统一 `<Spinner data-icon="inline-start" />`；`app.css` 新增 `--success` / `--warning`（亮暗两套，色值与 React 端主题对齐），`password-strength` 改用 `bg-warning` / `bg-success` 等语义类。
+- **细则**：模板内条件 class 统一用 `cn()`；非浮层 `z-index` 就地注释；`h-0 w-0` 改 `size-0`。
+- **合理例外登记**：菜单动态图标映射（`menu-icon.svelte` / `icon-map.ts`）及主题抽屉动态 `OptionIcon` 保留 `size-*`（动态组件仅透传 class）；主题模式 sr-only radio 预览卡保留原生 radio；主题色圆形色块 `ToggleGroup.Item` 保留内联 `background-color`（色板 hex 为配置数据）；头像裁剪遮罩 `bg-black/80` / 网格 `bg-white/30` 为覆盖任意图片的固定半透明色；富文本工具栏 `Button` + `aria-pressed` 直接调用 Tiptap 命令；头像卡隐藏原生 file input 由 `Button` 触发；`welcome-banner`、`dept-tree-panel`、`depts-page` 选中详情、`org-chart-node`、`org-chart-page` 为自定义容器卡 / 图谱节点卡未用 `Card.Header`（均已就地注释）。
+
 ## 9. 变更记录
 
 | 日期 | 版本 | 说明 |
@@ -203,3 +213,4 @@ shadcn-svelte 只覆盖基础组件，其余能力的选型如下（版本号为
 | 2026-12-16 | v0.10 | 新增 §8.5 验收修复补充（effect `untrack`、Command 搜索/onSelect、`mount()` 注入 `$$_queryClient`、保活 glob 过滤 `(app)`、编辑回填 guard、主题 `data-design-mode`、Unovis Tooltip/datum 解包、深色 sidebar token）；状态同步为 M0–M4 实现与收尾完成、待 M4-4 合入 / 上线 |
 | 2026-12-16 | v0.11 | §8.5 补登录页与顶栏对齐 React 的验收修复（`--font-sans` 改回 Maple Mono CN、登录页格子底纹 / 光晕 / 入场动效、浮层触发器统一 `Button ghost icon-sm`、登录页与顶栏统一「语言 + 偏好设置抽屉」并移除独立主题模式按钮）；补偏好设置抽屉横向选项按钮 + 标题 Tooltip 说明（需 `Tooltip.Provider`） |
 | 2026-12-17 | v0.12 | 新增 §8.6 用户表单入职日期改用 shadcn-svelte Date Picker（`Popover` + `Calendar` 组合，CLI 新增 vendor `calendar`；`Calendar` 的 `locale` 显式传当前语言）；§4 / §5 补日期选择与 `Switch` 对照 |
+| 2026-12-17 | v0.13 | 新增 §8.7 shadcn-svelte 用法审计修复补充（Dialog/Sheet 固定头尾与滚动区、Select/DropdownMenu Group、FieldGroup/FieldLabel/aria-invalid、ToggleGroup 与 Slider、Empty/Skeleton 复用、图标 `data-icon` 约定、`--success`/`--warning` 语义变量与例外登记）；§3 更新 CLI `update` 子命令与 `add --no-deps-install` 纪律；§4 同步弹窗/表单/按钮/按钮组/卡片/加载行口径 |

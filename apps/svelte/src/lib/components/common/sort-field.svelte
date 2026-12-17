@@ -20,8 +20,9 @@
 	} = $props();
 </script>
 
+<!-- 自定义字段组件：根为 Field.Field，由调用方放在 Field.FieldGroup 内使用 -->
 <Field.Field data-invalid={Boolean(error)}>
-	<Field.Label for={id}>{t('common.column.sort')}</Field.Label>
+	<Field.FieldLabel for={id}>{t('common.column.sort')}</Field.FieldLabel>
 	<Input
 		{id}
 		type="number"

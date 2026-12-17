@@ -83,37 +83,39 @@
 	</Card.Header>
 	<Card.Content>
 		<form id={formId} class="flex flex-col gap-4" novalidate onsubmit={handleSubmit}>
-			<Field.Field data-invalid={Boolean(errors.email)}>
-				<Field.Label for={`${formId}-email`}>
-					{t('features.account.email.newEmail')}
-				</Field.Label>
-				<Input
-					id={`${formId}-email`}
-					type="email"
-					autocomplete="email"
-					maxlength={254}
-					placeholder={t('features.account.email.emailPlaceholder')}
-					aria-invalid={Boolean(errors.email)}
-					bind:value={email}
-				/>
-				{#if errors.email}
-					<Field.Error>{t('features.account.email.emailInvalid')}</Field.Error>
-				{/if}
-			</Field.Field>
+			<Field.FieldGroup class="gap-4">
+				<Field.Field data-invalid={Boolean(errors.email)}>
+					<Field.FieldLabel for={`${formId}-email`}>
+						{t('features.account.email.newEmail')}
+					</Field.FieldLabel>
+					<Input
+						id={`${formId}-email`}
+						type="email"
+						autocomplete="email"
+						maxlength={254}
+						placeholder={t('features.account.email.emailPlaceholder')}
+						aria-invalid={Boolean(errors.email)}
+						bind:value={email}
+					/>
+					{#if errors.email}
+						<Field.Error>{t('features.account.email.emailInvalid')}</Field.Error>
+					{/if}
+				</Field.Field>
 
-			<PasswordField
-				label={t('features.account.currentPassword')}
-				placeholder={t('features.account.currentPasswordPlaceholder')}
-				autoComplete="current-password"
-				error={errors.currentPassword ? t('features.account.currentPasswordRequired') : undefined}
-				bind:value={currentPassword}
-			/>
+				<PasswordField
+					label={t('features.account.currentPassword')}
+					placeholder={t('features.account.currentPasswordPlaceholder')}
+					autoComplete="current-password"
+					error={errors.currentPassword ? t('features.account.currentPasswordRequired') : undefined}
+					bind:value={currentPassword}
+				/>
+			</Field.FieldGroup>
 		</form>
 	</Card.Content>
 	<Card.Footer class="justify-end border-t">
 		<Button type="submit" form={formId} size="sm" disabled={isPending}>
 			{#if isPending}
-				<Spinner class="size-4" />
+				<Spinner data-icon="inline-start" />
 				{t('features.account.email.updating')}
 			{:else}
 				{t('features.account.email.update')}

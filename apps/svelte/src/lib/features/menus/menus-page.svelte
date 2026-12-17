@@ -216,7 +216,7 @@
 		/>
 		{#if permissions.canAdd}
 			<Button size="sm" variant="outline" onclick={() => openForm('create', null)}>
-				<Plus class="size-4" />
+				<Plus data-icon="inline-start" />
 				{t('features.menus.action.add')}
 			</Button>
 		{/if}
@@ -338,30 +338,32 @@
 				<MoreHorizontal class="size-4" />
 			</DropdownMenu.Trigger>
 			<DropdownMenu.Content align="end">
-				{#if permissions.canEdit}
-					<DropdownMenu.Item onSelect={() => openForm('edit', node)}>
-						<Pencil class="size-4 text-muted-foreground" />
-						{t('common.edit')}
-					</DropdownMenu.Item>
-				{/if}
-				{#if permissions.canAddChild}
-					<DropdownMenu.Item onSelect={() => openForm('addChild', node)}>
-						<Plus class="size-4 text-muted-foreground" />
-						{t('features.menus.action.addChild')}
-					</DropdownMenu.Item>
-				{/if}
-				{#if permissions.canDelete}
-					<DropdownMenu.Item
-						variant="destructive"
-						onSelect={() => {
-							deleteTarget = node;
-							deleteOpen = true;
-						}}
-					>
-						<Trash2 class="size-4" />
-						{t('common.delete')}
-					</DropdownMenu.Item>
-				{/if}
+				<DropdownMenu.Group>
+					{#if permissions.canEdit}
+						<DropdownMenu.Item onSelect={() => openForm('edit', node)}>
+							<Pencil class="size-4 text-muted-foreground" />
+							{t('common.edit')}
+						</DropdownMenu.Item>
+					{/if}
+					{#if permissions.canAddChild}
+						<DropdownMenu.Item onSelect={() => openForm('addChild', node)}>
+							<Plus class="size-4 text-muted-foreground" />
+							{t('features.menus.action.addChild')}
+						</DropdownMenu.Item>
+					{/if}
+					{#if permissions.canDelete}
+						<DropdownMenu.Item
+							variant="destructive"
+							onSelect={() => {
+								deleteTarget = node;
+								deleteOpen = true;
+							}}
+						>
+							<Trash2 class="size-4" />
+							{t('common.delete')}
+						</DropdownMenu.Item>
+					{/if}
+				</DropdownMenu.Group>
 			</DropdownMenu.Content>
 		</DropdownMenu.Root>
 	{/if}

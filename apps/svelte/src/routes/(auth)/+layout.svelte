@@ -25,6 +25,7 @@
 	<div aria-hidden="true" class="sign-in-glow sign-in-glow--a"></div>
 	<div aria-hidden="true" class="sign-in-glow sign-in-glow--b"></div>
 
+	<!-- 局部堆叠层级（非浮层）：背景光晕 z-index 为 -1，内容层 z-10，右上角入口组 z-30 -->
 	<!-- 右上角入口组：语言切换 + 偏好设置（对齐 React (auth)/route.tsx） -->
 	<div class="absolute top-4 right-4 z-30 flex items-center gap-2">
 		<LanguageSwitcher />

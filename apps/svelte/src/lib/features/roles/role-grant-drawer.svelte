@@ -9,6 +9,7 @@
 	import { Alert } from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
+	import * as ScrollArea from '#lib/components/ui/scroll-area/index.js';
 	import * as Sheet from '#lib/components/ui/sheet/index.js';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
@@ -374,105 +375,107 @@
 			</p>
 		</Sheet.Header>
 
-		<div class="flex flex-1 flex-col gap-3 overflow-y-auto px-4 pb-2">
-			{#if isProtected}
-				<Alert>
-					<div class="flex flex-col gap-0.5">
-						<p class="text-sm font-medium">{t('features.roles.grant.protectedTitle')}</p>
-						<p class="text-sm text-muted-foreground">{t('features.roles.grant.protected')}</p>
-					</div>
-				</Alert>
-			{/if}
-
-			{#if loading}
-				<div class="flex flex-col gap-2 py-1">
-					{#each [0, 1, 1, 2, 2, 2, 1, 2] as indent, index (index)}
-						<div
-							class="flex items-center gap-2.5 py-1"
-							style={`padding-inline-start: ${indent * 20}px`}
-						>
-							<Skeleton class="size-4 rounded-md" />
-							<Skeleton class="h-3.5 rounded-md" style={`width: ${88 - indent * 12}px`} />
+		<ScrollArea.Root class="min-h-0 flex-1">
+			<div class="flex flex-col gap-3 px-4 pb-2">
+				{#if isProtected}
+					<Alert>
+						<div class="flex flex-col gap-0.5">
+							<p class="text-sm font-medium">{t('features.roles.grant.protectedTitle')}</p>
+							<p class="text-sm text-muted-foreground">{t('features.roles.grant.protected')}</p>
 						</div>
-					{/each}
-				</div>
-			{:else if isError}
-				<ErrorContent
-					title={t('features.roles.grant.loadError')}
-					description={getRoleErrorMessage(
-						menusState.current.error ?? roleMenusState.current.error
-					)}
-					action={retryAction}
-				/>
-			{:else if menuTree.length === 0}
-				<EmptyContent title={t('features.roles.grant.noMenus')} />
-			{:else}
-				<div class="flex flex-col">
-					{#each flatRows as row (row.kind === 'node' ? row.node.id : `${row.node.id}:${row.item.value}`)}
-						{#if row.kind === 'node'}
-							{@const name = getMenuLabel(row.node, t)}
-							<div
-								class="flex items-center gap-2.5 py-1.5"
-								style={`padding-inline-start: ${row.depth * 20}px`}
-							>
-								{#if row.expandable}
-									<Button
-										variant="ghost"
-										size="icon-xs"
-										class="size-6 shrink-0"
-										aria-label={t(
-											row.expanded
-												? 'features.roles.grant.collapse'
-												: 'features.roles.grant.expand',
-											{ name }
-										)}
-										onclick={() => toggleExpanded(row.node.id)}
-									>
-										<ChevronRight
-											class={cn('size-3.5 transition-transform', row.expanded && 'rotate-90')}
-										/>
-									</Button>
-								{:else}
-									<span aria-hidden="true" class="size-6 shrink-0"></span>
-								{/if}
-								<Checkbox
-									aria-label={t('features.roles.grant.visibleOf', { name })}
-									checked={row.state === 'checked'}
-									indeterminate={row.state === 'indeterminate'}
-									onCheckedChange={() => toggleMaster(row.node)}
-								/>
-								{#if row.node.icon}
-									<MenuIcon name={row.node.icon} class="size-4 shrink-0 text-muted-foreground" />
-								{/if}
-								<span class="shrink-0 text-sm font-medium">{name}</span>
-								{#if !row.node.enabled}
-									<span class="shrink-0 text-xs text-muted-foreground">
-										({t('features.roles.grant.disabledTag')})
-									</span>
-								{/if}
-							</div>
-						{:else}
+					</Alert>
+				{/if}
+
+				{#if loading}
+					<div class="flex flex-col gap-2 py-1">
+						{#each [0, 1, 1, 2, 2, 2, 1, 2] as indent, index (index)}
 							<div
 								class="flex items-center gap-2.5 py-1"
-								style={`padding-inline-start: ${row.depth * 20}px`}
+								style={`padding-inline-start: ${indent * 20}px`}
 							>
-								<span aria-hidden="true" class="size-6 shrink-0"></span>
-								<Checkbox
-									checked={row.checked}
-									onCheckedChange={(checked: boolean) => toggleBit(row.node, row.item, checked)}
-								/>
-								{#if row.item.icon}
-									<MenuIcon name={row.item.icon} class="size-3.5 text-muted-foreground" />
-								{/if}
-								<span class="text-xs text-muted-foreground">
-									{getPermissionName(row.item)}
-								</span>
+								<Skeleton class="size-4 rounded-md" />
+								<Skeleton class="h-3.5 rounded-md" style={`width: ${88 - indent * 12}px`} />
 							</div>
-						{/if}
-					{/each}
-				</div>
-			{/if}
-		</div>
+						{/each}
+					</div>
+				{:else if isError}
+					<ErrorContent
+						title={t('features.roles.grant.loadError')}
+						description={getRoleErrorMessage(
+							menusState.current.error ?? roleMenusState.current.error
+						)}
+						action={retryAction}
+					/>
+				{:else if menuTree.length === 0}
+					<EmptyContent title={t('features.roles.grant.noMenus')} />
+				{:else}
+					<div class="flex flex-col">
+						{#each flatRows as row (row.kind === 'node' ? row.node.id : `${row.node.id}:${row.item.value}`)}
+							{#if row.kind === 'node'}
+								{@const name = getMenuLabel(row.node, t)}
+								<div
+									class="flex items-center gap-2.5 py-1.5"
+									style={`padding-inline-start: ${row.depth * 20}px`}
+								>
+									{#if row.expandable}
+										<Button
+											variant="ghost"
+											size="icon-xs"
+											class="size-6 shrink-0"
+											aria-label={t(
+												row.expanded
+													? 'features.roles.grant.collapse'
+													: 'features.roles.grant.expand',
+												{ name }
+											)}
+											onclick={() => toggleExpanded(row.node.id)}
+										>
+											<ChevronRight
+												class={cn('size-3.5 transition-transform', row.expanded && 'rotate-90')}
+											/>
+										</Button>
+									{:else}
+										<span aria-hidden="true" class="size-6 shrink-0"></span>
+									{/if}
+									<Checkbox
+										aria-label={t('features.roles.grant.visibleOf', { name })}
+										checked={row.state === 'checked'}
+										indeterminate={row.state === 'indeterminate'}
+										onCheckedChange={() => toggleMaster(row.node)}
+									/>
+									{#if row.node.icon}
+										<MenuIcon name={row.node.icon} class="size-4 shrink-0 text-muted-foreground" />
+									{/if}
+									<span class="shrink-0 text-sm font-medium">{name}</span>
+									{#if !row.node.enabled}
+										<span class="shrink-0 text-xs text-muted-foreground">
+											({t('features.roles.grant.disabledTag')})
+										</span>
+									{/if}
+								</div>
+							{:else}
+								<div
+									class="flex items-center gap-2.5 py-1"
+									style={`padding-inline-start: ${row.depth * 20}px`}
+								>
+									<span aria-hidden="true" class="size-6 shrink-0"></span>
+									<Checkbox
+										checked={row.checked}
+										onCheckedChange={(checked: boolean) => toggleBit(row.node, row.item, checked)}
+									/>
+									{#if row.item.icon}
+										<MenuIcon name={row.item.icon} class="size-3.5 text-muted-foreground" />
+									{/if}
+									<span class="text-xs text-muted-foreground">
+										{getPermissionName(row.item)}
+									</span>
+								</div>
+							{/if}
+						{/each}
+					</div>
+				{/if}
+			</div>
+		</ScrollArea.Root>
 
 		<Sheet.Footer class="flex-row flex-wrap items-center justify-between gap-2">
 			<div class="flex items-center gap-2">
@@ -499,7 +502,7 @@
 				</Button>
 				<Button disabled={loading || isProtected || saving} onclick={handleSave}>
 					{#if saving}
-						<Spinner class="size-4" />
+						<Spinner data-icon="inline-start" />
 						{t('features.roles.grant.saving')}
 					{:else}
 						{t('features.roles.grant.save')}
@@ -519,7 +522,7 @@
 			if (roleMenusState.current.isError) void roleMenusState.current.refetch();
 		}}
 	>
-		<RotateCcw class="size-4" />
+		<RotateCcw data-icon="inline-start" />
 		{t('common.retry')}
 	</Button>
 {/snippet}

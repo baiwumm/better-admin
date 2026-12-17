@@ -72,18 +72,20 @@
 			{/if}
 		</AlertDialog.Header>
 		{#if confirmKeyword}
-			<Field.Field class="mt-1">
-				<Input
-					id={keywordInputId}
-					aria-label={keywordLabel ?? confirmKeyword}
-					autocomplete="off"
-					placeholder={confirmKeyword}
-					bind:value={keywordInput}
-				/>
-				<Field.Description>
-					{keywordLabel ?? t('common.confirmDialog.keywordHint', { keyword: confirmKeyword })}
-				</Field.Description>
-			</Field.Field>
+			<Field.FieldGroup class="mt-1">
+				<Field.Field>
+					<Input
+						id={keywordInputId}
+						aria-label={keywordLabel ?? confirmKeyword}
+						autocomplete="off"
+						placeholder={confirmKeyword}
+						bind:value={keywordInput}
+					/>
+					<Field.Description>
+						{keywordLabel ?? t('common.confirmDialog.keywordHint', { keyword: confirmKeyword })}
+					</Field.Description>
+				</Field.Field>
+			</Field.FieldGroup>
 		{/if}
 		<AlertDialog.Footer>
 			<Button variant="outline" disabled={busy} onclick={() => (open = false)}>
@@ -95,7 +97,7 @@
 				onclick={() => void handleConfirm()}
 			>
 				{#if busy}
-					<Spinner class="size-4" />
+					<Spinner data-icon="inline-start" />
 				{/if}
 				{confirmText ?? t('common.confirm')}
 			</Button>

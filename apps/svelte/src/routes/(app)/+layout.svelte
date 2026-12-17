@@ -26,6 +26,7 @@
 	import { AUTH_ME_QUERY_KEY, authStore } from '#lib/stores/auth-store.svelte.js';
 	import { designTheme } from '#lib/stores/design-theme-store.svelte.js';
 	import { tabsStore } from '#lib/stores/tabs-store.svelte.js';
+	import { cn } from '#lib/utils.js';
 	import type { AuthUser, MenuNode } from '#lib/api-types.js';
 	import type { LayoutProps } from './$types';
 
@@ -157,7 +158,7 @@
 			<TagsBar menuTree={menuTree ?? []} {pathname} />
 		{/if}
 		<div
-			class="route-vt-main min-h-0 flex-1 overflow-y-auto {isFullWidthPage ? '' : 'p-4 md:p-6'}"
+			class={cn('route-vt-main min-h-0 flex-1 overflow-y-auto', !isFullWidthPage && 'p-4 md:p-6')}
 			data-vt-name="main-content"
 		>
 			{#if showOverlay}
