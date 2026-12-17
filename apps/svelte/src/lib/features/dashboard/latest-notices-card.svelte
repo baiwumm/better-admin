@@ -25,7 +25,7 @@
 </script>
 
 <Card.Root class="dashboard-card h-full">
-	<Card.Header class="flex-row items-center justify-between gap-2">
+	<Card.Header class="flex flex-row items-center justify-between gap-2">
 		<Card.Title class="flex items-center gap-2 text-base">
 			<Megaphone aria-hidden="true" class="size-4 text-primary" />
 			{t('features.dashboard.notices.title')}

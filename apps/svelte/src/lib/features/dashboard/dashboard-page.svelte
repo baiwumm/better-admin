@@ -177,7 +177,7 @@
 		<!-- 主图表卡（2/3，卡头右侧时间范围切换）+ 角色占比卡（1/3，等高自适应） -->
 		<div class="grid grid-cols-1 gap-4 lg:grid-cols-3" data-dashboard-stagger="3">
 			<Card.Root class="dashboard-card flex flex-col lg:col-span-2">
-				<Card.Header class="flex-row flex-nowrap items-center justify-between gap-3">
+				<Card.Header class="flex flex-row flex-nowrap items-center justify-between gap-3">
 					<Card.Title class="min-w-0 truncate text-base">
 						{t('features.dashboard.chart.loginTrend')}
 					</Card.Title>

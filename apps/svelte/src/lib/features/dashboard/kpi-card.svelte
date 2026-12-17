@@ -15,6 +15,9 @@
 	 *
 	 * sparkline 用 preserveAspectRatio="none" 铺满卡宽，描边必须带
 	 * vector-effect="non-scaling-stroke"，否则非等比缩放会让线宽随方向变化。
+	 *
+	 * 注意：shadcn-svelte 的 Card.Header 基类是 grid，横排必须显式加 `flex`
+	 * （只写 flex-row 不改变 display；React 端 HeroUI Card.Header 基类已是 flex）。
 	 */
 	type KpiBadgeTone = 'up' | 'down' | 'accent' | 'neutral';
 
@@ -58,7 +61,7 @@
 </script>
 
 <Card.Root class="dashboard-card">
-	<Card.Header class="flex-row items-center gap-2.5">
+	<Card.Header class="flex flex-row items-center gap-2.5">
 		<span
 			aria-hidden="true"
 			class="grid size-8 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"
