@@ -25,7 +25,7 @@ const FAQ_JSON_LD = {
 
 /**
  * 首页（2026-11-18 重构）：编辑器式单页叙事，全部段落以 hairline 分隔。
- * 导航 → Hero（规格表 + 数据行）→ 快速开始 → 演示 → 五端 → 约定 → CTA → FAQ → 页脚。
+ * 导航 → Hero（规格表 + 数据行）→ 快速开始 → 演示 → 各端 → 约定 → CTA → FAQ → 页脚。
  */
 export default function HomePage() {
   return (

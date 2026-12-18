@@ -1,19 +1,19 @@
 ---
-title: 项目概览：五端同构 Admin
-description: Better Admin 用 React、Vue、Next.js、Nuxt 与 NestJS 分别实现同一套 Admin 系统，本页说明应用分工、数据流与架构约定。
+title: 项目概览：多端同构 Admin
+description: Better Admin 用 React、Vue、Next.js、Nuxt、Svelte 与 NestJS 分别实现同一套 Admin 系统，本页说明应用分工、数据流与架构约定。
 ---
 
 Better Admin 是一个**同一套产品、同一套 UI、同一套业务逻辑、同一套数据库，分别用不同技术栈实现**的全栈 Admin 系统。
 
-它不是"几套不同的后台"，而是把同一份业务需求在 React、Vue、Next.js、Nuxt 与 NestJS 上各完整落地一遍，用来横向对照多栈工程实践。
+它不是"几套不同的后台"，而是把同一份业务需求在 React、Vue、Next.js、Nuxt、Svelte 与 NestJS 上各完整落地一遍，用来横向对照多栈工程实践。
 
 <ArchitectureDiagram />
 
 ## 一句话理解这个项目
 
-**React 版本是 UI Source of Truth。** 页面结构、组件行为、视觉、交互与 Design Tokens 都以它为基准，Vue、Next.js、Nuxt 按它复刻 —— 功能对齐优先于像素级对齐。
+**React 版本是 UI Source of Truth。** 页面结构、组件行为、视觉、交互与 Design Tokens 都以它为基准，Vue、Next.js、Nuxt、Svelte 按它复刻 —— 功能对齐优先于像素级对齐。
 
-## 五个应用
+## 应用一览
 
 | 应用 | 角色 | 数据访问路径 |
 | --- | --- | --- |
@@ -21,13 +21,15 @@ Better Admin 是一个**同一套产品、同一套 UI、同一套业务逻辑�
 | `apps/vue` | 按 React 复刻，Nuxt UI v4 | → NestJS REST API |
 | `apps/next` | 独立全栈，**不依赖 NestJS** | → PostgreSQL 直连 |
 | `apps/nuxt` | 独立全栈，**不依赖 NestJS** | → PostgreSQL 直连 |
-| `apps/nest` | 独立 REST 后端，只服务 React / Vue | → PostgreSQL |
+| `apps/svelte` | 纯前端 SPA，按 React 复刻，shadcn-svelte；M0–M4 已实现并验收通过，30 项可适用功能待合入上线转 ✅（Playground 为 9 页演示 + 1 页不支持提示，仅 `react-okr-tree` 为提示页） | → NestJS REST API |
+| `apps/nest` | 独立 REST 后端，服务 React / Vue / Svelte | → PostgreSQL |
+| `apps/java` | 平行后端，Spring Boot + jOOQ，实现同一契约；只交付代码、不部署 | → PostgreSQL |
 
-五个应用都能**独立运行、独立构建、独立部署**。仓库不引入 pnpm workspace，也不因为放在同一目录而产生依赖耦合。
+各个应用都能**独立运行、独立构建、独立部署**。仓库不引入 pnpm workspace，也不因为放在同一目录而产生依赖耦合。
 
 ## 三条不可动摇的约定
 
-<Callout title="1 · 一个数据库，四端共用">
+<Callout title="1 · 一个数据库，各端共用">
 
 全部版本共用同一个 **Supabase 托管的 PostgreSQL**，TypeScript 各端统一 **Drizzle ORM**。Supabase 在这里**只当数据库用** —— 不使用 Supabase Auth、RLS、Edge Functions（唯一豁免是 v1.5.0 起的用户头像 Storage）。
 
@@ -37,9 +39,9 @@ Better Admin 是一个**同一套产品、同一套 UI、同一套业务逻辑�
 
 <Callout title="2 · Contract 优先，OpenAPI 是唯一真源">
 
-API 设计**先定义 Contract，再动手实现**。契约真源是 `apps/nest/openapi/openapi.yaml`，五个应用必须遵循同一份契约：路径、方法、响应信封、错误码、分页参数**逐字一致**。
+API 设计**先定义 Contract，再动手实现**。契约真源是 `apps/nest/openapi/openapi.yaml`，所有前端实现与后端必须遵循同一份契约：路径、方法、响应信封、错误码、分页参数**逐字一致**。
 
-不允许为了"实现方便"自行改契约。改契约前必须评估五个应用各自受到的影响。
+不允许为了"实现方便"自行改契约。改契约前必须评估各前端实现（React / Vue / Next.js / Nuxt / Svelte）与 NestJS / Java 后端受到的影响。
 
 </Callout>
 
@@ -53,7 +55,7 @@ API 设计**先定义 Contract，再动手实现**。契约真源是 `apps/nest/
 
 ## 当前状态
 
-四个前端的功能对齐度为 **30 / 30（100%）**，只剩两处有意保留的架构差异；**六个应用全部上线**，线上即演示环境（只读演示模式，登录页可快捷登录）：
+首批四个前端（React / Vue / Next.js / Nuxt）功能对齐 **30 / 30（100%）**，只保留两处有意保留的架构差异。**Svelte 端** M0–M4 已全部实现（含 Playground 9 页演示 + 1 页不支持提示），已验收，30 项可适用功能为 🔧，待合入 `main` 并首次上线后转 ✅。**Java 后端**实现同一契约（77/77 操作契约测试通过），只交付代码、不部署。React / Vue / Next.js / Nuxt / NestJS 与文档站已上线，线上即演示环境（只读演示模式，登录页可快捷登录）；Svelte 待首次上线：
 
 | 站点 | 地址 | 平台 |
 | --- | --- | --- |
@@ -62,6 +64,7 @@ API 设计**先定义 Contract，再动手实现**。契约真源是 `apps/nest/
 | Vue | [vue.better-admin.cc](https://vue.better-admin.cc) | 腾讯云 EdgeOne Makers（静态 SPA） |
 | Next.js | [next.better-admin.cc](https://next.better-admin.cc) | Vercel |
 | Nuxt | [nuxt.better-admin.cc](https://nuxt.better-admin.cc) | Vercel |
+| Svelte | [svelte.better-admin.cc](https://svelte.better-admin.cc)（待首次上线） | 腾讯云 EdgeOne Makers（静态 SPA） |
 | NestJS API | [api.better-admin.cc](https://api.better-admin.cc) | Render |
 
 <FeatureMatrixDiagram />
@@ -70,7 +73,7 @@ API 设计**先定义 Contract，再动手实现**。契约真源是 `apps/nest/
 
 <Cards>
 
-  <Card href="/docs/start/quick-start/" title="快速开始" description="装依赖、配环境变量、初始化数据库、把五个应用跑起来" />
+  <Card href="/docs/start/quick-start/" title="快速开始" description="装依赖、配环境变量、初始化数据库、把各个应用跑起来" />
 
   <Card href="/docs/architecture/database/" title="数据库设计" description="17 张表的分域、关键字段与权限位掩码存储" />
 
@@ -82,8 +85,10 @@ API 设计**先定义 Contract，再动手实现**。契约真源是 `apps/nest/
 
   <Card href="/docs/frontends/react/" title="React 实现" description="UI 基准版本的技术栈、目录结构与开发命令" />
 
-  <Card href="/docs/progress/feature-matrix/" title="功能矩阵" description="四种前端实现的功能对齐状态" />
+  <Card href="/docs/frontends/svelte/" title="Svelte 实现" description="SvelteKit SPA + shadcn-svelte 实现与开发命令" />
 
-  <Card href="/docs/progress/roadmap/" title="项目现状" description="当前阶段、契约版本、六端部署与线上防护" />
+  <Card href="/docs/progress/feature-matrix/" title="功能矩阵" description="各前端实现的功能对齐状态" />
+
+  <Card href="/docs/progress/roadmap/" title="项目现状" description="当前阶段、契约版本、部署与线上防护" />
 
 </Cards>

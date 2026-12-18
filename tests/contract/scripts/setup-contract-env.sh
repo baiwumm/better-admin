@@ -12,7 +12,8 @@
 set -euo pipefail
 
 export PGPASSWORD=postgres
-run_psql() { psql -h localhost -U postgres "$@"; }
+PG_PORT="${PG_PORT:-5432}"
+run_psql() { psql -h localhost -p "$PG_PORT" -U postgres "$@"; }
 
 DATABASES="contract_nest contract_next contract_nuxt ${*:-}"
 echo "[setup] 创建目标库..."
@@ -22,8 +23,8 @@ done
 
 for db in $DATABASES; do
   echo "[setup] 迁移 + seed：$db"
-  (cd apps/nest && DATABASE_URL="postgresql://postgres:postgres@localhost:5432/$db" pnpm db:migrate >/dev/null)
-  (cd apps/nest && DATABASE_URL="postgresql://postgres:postgres@localhost:5432/$db" pnpm db:seed >/dev/null)
+  (cd apps/nest && DATABASE_URL="postgresql://postgres:postgres@localhost:${PG_PORT}/$db" pnpm db:migrate >/dev/null)
+  (cd apps/nest && DATABASE_URL="postgresql://postgres:postgres@localhost:${PG_PORT}/$db" pnpm db:seed >/dev/null)
 
   echo "[setup] 演示池种子：$db"
   run_psql -d "$db" <<'SQL'

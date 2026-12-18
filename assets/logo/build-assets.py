@@ -38,8 +38,15 @@ from PIL import Image, ImageChops
 REPO = Path(__file__).resolve().parents[2]
 UNIFIED = REPO / "assets" / "logo"
 APPS = REPO / "apps"
-FONT_APPS = ("react", "vue", "next", "nuxt", "website")
-FONT_RELATIVE_PATH = Path("public") / "fonts" / "maple-mono-cn-regular.woff2"
+FONT_APPS = ("react", "vue", "next", "nuxt", "website", "svelte")
+FONT_FILENAME = "maple-mono-cn-regular.woff2"
+
+
+def static_dir(app: str) -> Path:
+    """各端静态资源目录：SvelteKit 约定为 static/，其余端为 public/。"""
+    return APPS / app / ("static" if app == "svelte" else "public")
+
+
 WORK = Path(r"C:\Users\Administrator\.workbuddy\tmp\logo-build")
 
 CHROME_CANDIDATES = [
@@ -68,7 +75,7 @@ def chrome_bin() -> Path:
 
 def verify_font_consistency() -> dict[str, object]:
     """校验五端字体逐字节一致；MD5 仅用于资产一致性，不用于安全校验。"""
-    paths = {app: APPS / app / FONT_RELATIVE_PATH for app in FONT_APPS}
+    paths = {app: static_dir(app) / "fonts" / FONT_FILENAME for app in FONT_APPS}
     missing = [str(path.relative_to(REPO)) for path in paths.values() if not path.is_file()]
     if missing:
         raise RuntimeError(f"缺少字体文件：{', '.join(missing)}")
@@ -296,6 +303,15 @@ def main() -> int:
             "web-app-manifest-192x192.png",
             "web-app-manifest-512x512.png",
         ],
+        "svelte": [
+            "logo.png",
+            "logo-dark.png",
+            "favicon.png",
+            "favicon-96x96.png",
+            "apple-touch-icon.png",
+            "web-app-manifest-192x192.png",
+            "web-app-manifest-512x512.png",
+        ],
         "website": ["apple-touch-icon.png"],
     }
 
@@ -338,12 +354,12 @@ def main() -> int:
         for target in files:
             kind, size, flatten = source_for[target]
             img = get(kind, size)
-            out = APPS / app / "public" / target
+            out = static_dir(app) / target
             if flatten:
                 flatten_on_white(img).save(out, "PNG", optimize=True)
             else:
                 img.save(out, "PNG", optimize=True)
-            written_png.append(f"apps/{app}/public/{target}")
+            written_png.append(f"apps/{app}/{static_dir(app).name}/{target}")
 
     # 统一目录也留一份 256 位图，便于设计与外部系统直接取用
     get("brand-dark", 256).save(UNIFIED / "logo.png", "PNG", optimize=True)
@@ -365,8 +381,8 @@ def main() -> int:
     }
     legacy_light_svg = {"react": favicon_light_svg, "next": favicon_light_svg}
     installed: dict[str, list[str]] = {}
-    for app in ("react", "vue", "next", "nuxt", "website"):
-        public = APPS / app / "public"
+    for app in ("react", "vue", "next", "nuxt", "website", "svelte"):
+        public = static_dir(app)
         public.mkdir(parents=True, exist_ok=True)
         touched = []
         for name, src in app_files.items():
@@ -406,12 +422,12 @@ def main() -> int:
         },
         indent=2,
     )
-    for app in ("vue", "nuxt"):
-        (APPS / app / "public" / "site.webmanifest").write_text(
+    for app in ("vue", "nuxt", "svelte"):
+        (static_dir(app) / "site.webmanifest").write_text(
             manifest_json + "\n", encoding="utf-8", newline="\n"
         )
         report.setdefault("webmanifest 安装", []).append(
-            f"apps/{app}/public/site.webmanifest"
+            f"apps/{app}/{static_dir(app).name}/site.webmanifest"
         )
 
     # ---------- 3b. Next.js 文件约定图标（apps/next/src/app/） ----------

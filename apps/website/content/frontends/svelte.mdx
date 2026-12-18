@@ -1,0 +1,91 @@
+---
+title: Svelte Admin 实现
+description: 纯前端 SPA：Svelte 5 + SvelteKit 3 SPA 模式 + shadcn-svelte，默认经 NestJS API 取数，按 M0–M4 里程碑对齐 React 基准。
+---
+
+Svelte 版本是 **纯前端 SPA**：用 SvelteKit 的 **SPA 模式**（关闭 SSR）构建，组件库统一 **shadcn-svelte**，默认经 **NestJS REST API** 取数（与 React / Vue 同列），不写第四个后端。
+
+<FrontendFlow name="Svelte 5" kind="api" stack="SvelteKit 3 SPA · shadcn-svelte" />
+
+## 当前进度
+
+| 里程碑 | 范围 | 状态 |
+| --- | --- | --- |
+| **M0** | 工程基建与骨架：全站 i18n、主题系统、错误页、异常页菜单、路由权限守卫 | 已实现并通过本地门禁与验收修复（🔧 待首次上线转 ✅） |
+| **M1** | 认证、演示模式、我的账户、用户 / 角色 / 权限 / 菜单 / 字典 / 日志管理 + GUI 冒烟 | 已实现并通过本地门禁与验收修复（🔧 待首次上线转 ✅） |
+| M2 | 组织中心 8 项 + Dashboard | 已实现并通过本地七门禁与验收修复（🔧 待首次上线转 ✅） |
+| M3 | 偏好设置、多标签页、DataTable 列设置、命令面板、路由过渡动画 | 已实现并通过本地七门禁与验收修复（🔧 待首次上线转 ✅） |
+| M4 | Playground（10 路由）与文档收尾 | 已实现 9 页演示 + 1 页不支持提示（保留菜单与路径；仅 react-okr-tree 无 Svelte 包）；标签栏与列设置两处键盘排序对齐 React；已验收，待合入 `main` 并首次上线转 ✅ |
+
+Svelte 端按功能矩阵对齐：M0–M4 已全部实现，30 项可适用功能为 🔧（Playground 为 9 页演示 + 1 页不支持提示，仅 `react-okr-tree` 无 Svelte 包保留提示页）；当前在 `feat/svelte-frontend` 分支，已验收通过，待合入 `main` 并首次上线到 `svelte.better-admin.cc` 后转 ✅。
+
+## 技术栈
+
+| 类别 | 选型 |
+| --- | --- |
+| 框架 | Svelte 5（runes） + SvelteKit 3（SPA 模式，`ssr = false`） |
+| 构建 | Vite + `@sveltejs/adapter-static`（fallback `200.html`） |
+| UI 组件库 | **shadcn-svelte**（底层 Bits UI）——唯一组件库，组件源码拷入 `src/lib/components/ui/` |
+| 数据请求 | **TanStack Query（Svelte 版）** + 统一 `fetch` 封装 |
+| 表格 | TanStack Table（Svelte 版，v9） |
+| 国际化 | i18next（复用 React 端语言包） |
+| 主题 | shadcn-svelte 默认 CSS 变量与 `.dark` 机制 + `mode-watcher` 三态 |
+| 图标 / Toast | `@lucide/svelte` / `svelte-sonner` |
+| 表单校验 | Zod 4 + shadcn-svelte `Field` |
+| 测试 | Vitest 4 + `svelte-check` + ESLint |
+
+## 目录结构
+
+```text
+apps/svelte/
+├── src/
+│   ├── lib/
+│   │   ├── components/ui/       # shadcn-svelte vendor 组件（#lib 别名）
+│   │   ├── components/common/   # 项目级通用组件（DataTable、确认框等）
+│   │   ├── features/            # 按业务域组织（account / users / roles …）
+│   │   ├── i18n/                # i18next 配置与语言包
+│   │   ├── list/                # 列表查询组合式
+│   │   ├── stores/              # runes 状态（auth / dict / language）
+│   │   ├── api-client.ts        # 信封解包 / 401 刷新去重 / 错误本地化
+│   │   └── api-types.ts         # 契约派生类型别名层
+│   ├── routes/                  # SvelteKit 文件式路由（(app) 受保护区 / (auth) 登录）
+│   ├── env.ts                   # defineEnvVars 公开环境变量（无前缀）
+│   └── app.css
+├── static/                      # 图标 / webmanifest / 字体资产
+└── vite.config.ts               # adapter-static + 端口配置
+```
+
+## 硬性约定
+
+<Callout type="warn" title="纯前端边界与组件库唯一">
+
+- 仓库内**不得出现** `+server.ts`、`+page.server.ts`、`+layout.server.ts` 与 `server/` 目录；
+- 组件库统一 **shadcn-svelte**，禁止引入 Skeleton、Melt、Flowbite Svelte、daisyUI 等替代库；
+- 主题直接使用 shadcn-svelte 默认 CSS 变量与 `.dark` 机制，不从 React 端移植 token、不建映射层。
+
+</Callout>
+
+## 开发命令
+
+```bash
+cd apps/svelte
+
+pnpm install
+pnpm dev              # 开发服务器 → http://localhost:5175
+pnpm build            # 生产构建 → build/（含 200.html fallback）
+pnpm preview          # 预览生产构建 → http://localhost:4175
+pnpm check            # svelte-check（也作 pnpm typecheck）
+pnpm lint             # ESLint
+pnpm test             # Vitest
+pnpm sync-locales     # 从 React 端同步 7 个 i18n 语言包命名空间
+pnpm check-locales    # 语言包一致性校验
+pnpm check:api-types  # 契约类型漂移检查
+```
+
+## 环境变量
+
+Svelte 端公开变量**不带前缀**（SvelteKit 3 无前缀机制，`AGENTS.md` §9 已登记的例外），由 `src/env.ts` 的 `defineEnvVars` 以 `public: true` / `static: true` 声明：`API_BASE_URL`、`APP_NAME`、`APP_DESC`、`DOCS_URL`、`BLOG_URL`。值在构建期静态内联，默认 `API_BASE_URL=http://localhost:3000/api`。
+
+## 线上部署
+
+腾讯云 EdgeOne Makers（静态 SPA），根目录 `apps/svelte`，产物 `build/`，SPA 深链回退由 `apps/svelte/edgeone.json` 的 `rewrites: /* → /200.html` 提供；生产分支 `svelte-release` 由 `deploy-svelte.yml` 按目录镜像维护。首次上线前需在 EdgeOne 环境变量显式配置 `API_BASE_URL=https://api.better-admin.cc/api`，并在 Nest 的 `CORS_ORIGINS` 追加 `https://svelte.better-admin.cc`（随阶段三合入后首次上线，详见仓库 `docs/launch-runbook.md` §8）。

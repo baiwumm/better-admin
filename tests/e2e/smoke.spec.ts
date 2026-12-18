@@ -1,16 +1,17 @@
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * 四端 GUI 冒烟（A3）：登录页可达 → 快捷登录管理员 → 控制台侧边栏 →
- * 两个模块页（用户 / 角色）表格骨架 → 命令面板切深色 → 登出回登录页。
+ * 跨端 GUI 冒烟（A3 / 阶段三 M1-11）：登录页可达 → 快捷登录管理员 → 控制台侧边栏 →
+ * 两个模块页（用户 / 角色）表格骨架 → 切深色 → 登出回登录页。
  *
  * 稳定性策略（计划 §4 A3「用例保持很小」「不达标就继续收敛」）：
- * - 只依赖四端共享的 i18n 文案与共享菜单种子（同一份数据库 seed）
+ * - 只依赖各端共享的 i18n 文案与共享菜单种子（同一份数据库 seed）
  * - 文案用正则匹配（侧边栏 label 可能被 tooltip / 折叠态包裹，精确匹配易碎）
  * - 定位用角色 + 可访问名称，默认中文语言包，不新增 data-testid
  * - 不写死登录用户的显示名：快捷登录的 admin 池是「随机一人」，显示名以本次
  *   /auth/demo-login 的响应为准——同一套用例因此可以同时跑 CI 本地全栈与线上演示站
  * - 每一步都是硬断言，没有静默跳过的步骤
+ * - 五端统一经 Ctrl+K 命令面板切换深色（Svelte 端 M3-4 补齐命令面板后不再走页头主题菜单）
  */
 
 const SIGN_IN_HEADING = /欢迎回来/;
@@ -20,7 +21,7 @@ const MENU_USERS = /用户管理/;
 const MENU_ROLES = /角色管理/;
 const USERS_PATH = '/settings/users';
 const ROLES_PATH = '/settings/roles';
-/** 四端命令面板里主题项的文案（layout.prefs.themeMode.dark） */
+/** 命令面板里主题项的文案（layout.prefs.themeMode.dark） */
 const THEME_DARK_OPTION = '深色';
 const SIGN_OUT = /退出登录/;
 const CONFIRM_SIGN_OUT = /确认退出/;
@@ -39,7 +40,7 @@ async function expectSignIn(page: Page): Promise<void> {
 /**
  * 快捷登录管理员（演示模式 demo-login kind=admin），返回本次登录用户的显示名。
  * admin 池每次随机选一个用户，显示名不固定：这里截获 /auth/demo-login 的响应取值，
- * 四端该请求的路径与响应结构相同（契约 LoginResponse）。
+ * 各前端该请求的路径与响应结构相同（契约 LoginResponse）。
  */
 async function demoLogin(page: Page): Promise<string> {
   await page.goto('/sign-in');
@@ -74,13 +75,8 @@ async function openMenu(page: Page, label: RegExp, path: string): Promise<void> 
 }
 
 /**
- * 经命令面板切到深色。四端走同一条路径：
- * - Ctrl+K 开面板：React / Next 由页头监听，Vue / Nuxt 是 Nuxt UI 的 UDashboardSearch
- *   内置快捷键。入口按钮的可访问名称四端并不统一（React / Next 是应用文案「搜索」，
- *   Vue / Nuxt 是 Nuxt UI 内置的「搜索…」），所以不点按钮；
- * - 主题项是 role=option（HeroUI ListBox 与 Nuxt UI Listbox 一致）；
- * - 选中后面板自行关闭，并经主题 store 写入 <html> 的 dark 类。写入发生在
- *   View Transition 的回调里，是异步的，用轮询等待。
+ * 切到深色：五端统一走命令面板（Ctrl+K，主题项 role=option）。
+ * 选中后面板菜单自行关闭，并经主题 store 写入 <html> 的 dark 类（异步，用轮询等待）。
  */
 async function switchToDark(page: Page): Promise<void> {
   await page.keyboard.press('Control+k');

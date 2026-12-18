@@ -5,7 +5,7 @@ import Link from "next/link";
 import { type StackKey, StackGlyph } from "@/components/icons/stack-icons";
 import { SectionHeader } from "@/components/landing/section-header";
 
-/** 六端已于 2026-09-23 统一上线（AGENTS.md §17），五个应用状态一致 */
+/** 六个线上应用：React / Vue / Next.js / Nuxt / Svelte 五个前端 + NestJS API；Svelte 待首次上线；另有 Java 平行后端（不部署） */
 const STACKS: {
   name: string;
   icon: StackKey;
@@ -13,6 +13,7 @@ const STACKS: {
   stack: string;
   url: string;
   actionLabel: string;
+  status?: string;
 }[] = [
   {
     name: "React",
@@ -47,9 +48,18 @@ const STACKS: {
     actionLabel: "在线演示",
   },
   {
+    name: "Svelte",
+    icon: "svelte",
+    role: "纯前端 SPA，按 React 复刻；30 项可适用功能已实现（含 Playground 9 页演示 + 1 页不支持提示），待首次上线转 ✅",
+    stack: "Svelte 5 · SvelteKit 3 · shadcn-svelte",
+    url: "https://svelte.better-admin.cc",
+    actionLabel: "首次上线后可用",
+    status: "待首次上线",
+  },
+  {
     name: "NestJS",
     icon: "nestjs",
-    role: "REST API，只服务 React / Vue",
+    role: "REST API，服务 React / Vue / Svelte",
     stack: "NestJS · Drizzle ORM",
     // 接口文档（Scalar UI）：main.ts 的 SwaggerModule.setup('docs')，无全局 api 前缀
     url: "https://api.better-admin.cc/docs",
@@ -62,7 +72,7 @@ export function Stacks() {
     <section className="border-t border-border" id="stacks">
       <div className="mx-auto w-full max-w-6xl px-6 py-20 sm:py-24">
         <SectionHeader
-          eyebrow="03 / 五端"
+          eyebrow="03 / 线上应用"
           sub="每个应用独立运行、独立构建、独立部署，共用同一个 PostgreSQL 数据库。"
           title="技术栈与线上入口"
         />
@@ -110,7 +120,7 @@ export function Stacks() {
                     color="muted"
                     type="body-xs"
                   >
-                    已上线
+                    {item.status ?? "已上线"}
                   </Typography>
                 </span>
                 <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs text-foreground">
@@ -130,7 +140,8 @@ export function Stacks() {
             <div className="flex items-baseline gap-2">
               <span className="font-mono text-lg tabular-nums">30 / 30</span>
               <Typography color="muted" type="body-xs">
-                四端功能已全部对齐
+                首批四端 30 / 30 已对齐 · Svelte 30 项已实现待首次上线 ·
+                Java 后端契约一致性通过
               </Typography>
             </div>
             <Link
@@ -143,7 +154,7 @@ export function Stacks() {
           </div>
           {/* 对齐进度：HeroUI Meter（react-aria Meter → role="meter" + aria-valuenow） */}
           <Meter
-            aria-label="四端功能对齐进度"
+            aria-label="首批四端功能对齐进度"
             className="mt-3"
             color="accent"
             size="sm"

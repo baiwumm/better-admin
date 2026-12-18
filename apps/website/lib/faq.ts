@@ -9,7 +9,7 @@ export const FAQ_ITEMS = [
     value: "what-is",
     title: "Better Admin 是什么？",
     content:
-      "一套使用 React、Vue、Next.js、Nuxt 与 NestJS 分别实现的全栈 Admin 系统——同一套产品、同一套 UI、同一套业务逻辑、同一套数据库，各技术栈独立实现、独立部署。",
+      "一套使用 React、Vue、Next.js、Nuxt、Svelte 与 NestJS 分别实现的全栈 Admin 系统——同一套产品、同一套 UI、同一套业务逻辑、同一套数据库，各技术栈独立实现、独立部署。",
   },
   {
     value: "why-multi-stack",
@@ -19,7 +19,7 @@ export const FAQ_ITEMS = [
   },
   {
     value: "shared-database",
-    title: "五个版本共用数据库吗？",
+    title: "各版本共用数据库吗？",
     content:
       "是。全部版本共用同一个 Supabase 托管的 PostgreSQL 数据库，TypeScript 各端 ORM 统一为 Drizzle，Schema、数据模型、业务规则、数据类型与 API Contract 五项跨栈保持一致。迁移只在 NestJS 端发起。",
   },
@@ -27,13 +27,13 @@ export const FAQ_ITEMS = [
     value: "ui-consistency",
     title: "不同技术栈的 UI 如何保持一致？",
     content:
-      "React 版本是项目的 UI Source of Truth：页面结构、组件行为、交互与 Design Tokens 均以它为基准，其余技术栈按基准复刻。React 与 Next.js 用 Hero UI，Vue 与 Nuxt 用 Nuxt UI v4，组件库不同但视觉与交互对齐；功能对齐优先于像素级对齐。",
+      "React 版本是项目的 UI Source of Truth：页面结构、组件行为、交互与 Design Tokens 均以它为基准，其余技术栈按基准复刻。React 与 Next.js 用 Hero UI，Vue 与 Nuxt 用 Nuxt UI v4，Svelte 用 shadcn-svelte；组件库不同但视觉与交互对齐，功能对齐优先于像素级对齐。",
   },
   {
     value: "api-contract",
     title: "API 契约在哪里定义？",
     content:
-      "OpenAPI 是 API Contract 的唯一事实来源（apps/nest/openapi/openapi.yaml），先定义 Contract 再实现。React / Vue 走 NestJS REST API，Next.js / Nuxt 各自实现同等契约的 Server API。改契约前必须逐端评估影响面。",
+      "OpenAPI 是 API Contract 的唯一事实来源（apps/nest/openapi/openapi.yaml），先定义 Contract 再实现。React / Vue / Svelte 走 NestJS REST API，Next.js / Nuxt 各自实现同等契约的 Server API。改契约前必须逐端评估影响面。",
   },
   {
     value: "auth-rbac",
@@ -43,9 +43,9 @@ export const FAQ_ITEMS = [
   },
   {
     value: "function-parity",
-    title: "四个前端的功能对齐到什么程度了？",
+    title: "前端功能对齐到什么程度了？",
     content:
-      "共 30 项功能，四个前端均为 30 / 30，功能已全部对齐。差异只剩两处有意保留的架构选择：Next.js 无页面保活原语、认证载体用 httpOnly Cookie 而非 Bearer——契约与功能完全一致。",
+      "共 30 项功能，首批四个前端（React / Vue / Next.js / Nuxt）均为 30 / 30，功能已全部对齐。差异只剩两处有意保留的架构选择：Next.js 无页面保活原语、认证载体用 httpOnly Cookie 而非 Bearer——契约与功能完全一致。Svelte 端 M0–M4 已全部实现，30 项可适用功能为 🔧（Playground 为 9 页演示 + 1 页不支持提示），待合入并首次上线后转 ✅。Java 后端实现同一契约（77/77 操作契约测试通过），只交付代码、不部署。",
   },
   {
     value: "open-source",

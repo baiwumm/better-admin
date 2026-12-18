@@ -110,7 +110,7 @@ export const users = pgTable(
 
 ## 跨端一致性约束
 
-数据库只有一份，四个前端共用。因此：
+数据库只有一份，各前端共用。因此：
 
 - **Schema、数据模型、业务规则、数据类型、API Contract 五项必须一致**，不能因为某个前端框架"顺手"就改结构。
 - **迁移只能从 NestJS 端发起**（`db:generate` → `db:migrate`）。Next.js 端的 `db:pull` 只做反向内省、生成类型，不产迁移也不执行迁移；Nuxt 端没有数据库脚本。

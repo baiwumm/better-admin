@@ -1,7 +1,7 @@
-# 六端构建校验矩阵（审计台账 #45）
+# 各应用构建校验矩阵（审计台账 #45）
 #
 # 背景：此前仓库只有 check-locales（仅装 apps/next）与 clean-logs 两个 workflow，
-# 六端的 lint / typecheck / test / build **从未在 CI 上被验证过**——本轮上线前审计
+# 各应用的 lint / typecheck / test / build **从未在 CI 上被验证过**——本轮上线前审计
 # 发现的 Nuxt 缺 `/logs/{id}` 端点、文档站整片数字失真，本质都是"没有机器替我们看"。
 #
 # 设计约束（与 AGENTS §3 / §15 一致性对齐）：
@@ -120,6 +120,25 @@ jobs:
           - app: nuxt
             pnpm: 12.3.4
             step: check:api-types
+          # ---- Svelte（packageManager 钉 pnpm 12.3.4）----
+          - app: svelte
+            pnpm: 12.3.4
+            step: lint
+          - app: svelte
+            pnpm: 12.3.4
+            step: check-locales
+          - app: svelte
+            pnpm: 12.3.4
+            step: check:api-types
+          - app: svelte
+            pnpm: 12.3.4
+            step: typecheck
+          - app: svelte
+            pnpm: 12.3.4
+            step: test
+          - app: svelte
+            pnpm: 12.3.4
+            step: build
           # ---- NestJS（lint / build 入矩阵；e2e 见独立 job）----
           - app: nest
             pnpm: 11
@@ -435,12 +454,13 @@ jobs:
             apps/next/pnpm-lock.yaml
             apps/nuxt/pnpm-lock.yaml
             apps/react/pnpm-lock.yaml
+            apps/svelte/pnpm-lock.yaml
             apps/vue/pnpm-lock.yaml
             tests/pnpm-lock.yaml
 
       - name: Install
         run: |
-          for d in apps/nest apps/next apps/nuxt apps/react apps/vue tests; do
+          for d in apps/nest apps/next apps/nuxt apps/react apps/svelte apps/vue tests; do
             (cd "$d" && pnpm install --frozen-lockfile)
           done
 
@@ -451,24 +471,28 @@ jobs:
         env:
           # React / Vue 构建期内联 API 地址（指向本地 Nest 主实例）
           VITE_API_BASE_URL: http://localhost:3010/api
+          # Svelte 构建期公开变量（无前缀，src/env.ts defineEnvVars public + static）
+          API_BASE_URL: http://localhost:3010/api
         run: |
           (cd apps/nest && DATABASE_URL="postgresql://postgres:postgres@localhost:5432/contract_nest" pnpm build)
           (cd apps/next && DATABASE_URL="postgresql://postgres:postgres@localhost:5432/contract_next" pnpm build)
           (cd apps/nuxt && pnpm build)
           (cd apps/react && pnpm build)
+          (cd apps/svelte && pnpm build)
           (cd apps/vue && pnpm build)
 
       - name: Start servers
         run: |
           mkdir -p /tmp/e2e-logs
-          COMMON_ENV="JWT_SECRET=e2e-smoke-secret JWT_REFRESH_SECRET= CORS_ORIGINS=http://localhost:4173,http://localhost:4174"
+          COMMON_ENV="JWT_SECRET=e2e-smoke-secret JWT_REFRESH_SECRET= CORS_ORIGINS=http://localhost:4173,http://localhost:4174,http://localhost:4175"
           # Nest（演示模式开：冒烟经 demo-login 快捷登录；冒烟只读，守卫不拦截 GET）
           (env $COMMON_ENV DATABASE_URL="postgresql://postgres:postgres@localhost:5432/contract_nest" \
             DEMO_MODE=true THROTTLE_ENABLED=false LOG_API_ENABLED=false LOG_ERROR_ENABLED=false PORT=3010 \
             node apps/nest/dist/main.js > /tmp/e2e-logs/nest.log 2>&1 &)
-          # React / Vue 静态预览（vite preview）
+          # React / Vue / Svelte 静态预览（vite preview）
           (cd apps/react && npx vite preview --port 4173 --strictPort > /tmp/e2e-logs/react.log 2>&1 &)
           (cd apps/vue && npx vite preview --port 4174 --strictPort > /tmp/e2e-logs/vue.log 2>&1 &)
+          (cd apps/svelte && npx vite preview --port 4175 --strictPort > /tmp/e2e-logs/svelte.log 2>&1 &)
           # Next / Nuxt 自带服务端
           (cd apps/next && env $COMMON_ENV DATABASE_URL="postgresql://postgres:postgres@localhost:5432/contract_next" \
             DEMO_MODE=true npx next start -p 3100 > /tmp/e2e-logs/next.log 2>&1 &)
@@ -480,10 +504,11 @@ jobs:
             nest=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3010/api/health || true)
             react=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:4173/ || true)
             vue=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:4174/ || true)
+            svelte=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:4175/sign-in || true)
             next=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3100/sign-in || true)
             nuxt=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3101/sign-in || true)
-            echo "try $i: nest=$nest react=$react vue=$vue next=$next nuxt=$nuxt"
-            if [ "$nest" = 200 ] && [ "$react" = 200 ] && [ "$vue" = 200 ] && [ "$next" != 000 ] && [ "$nuxt" != 000 ]; then
+            echo "try $i: nest=$nest react=$react vue=$vue svelte=$svelte next=$next nuxt=$nuxt"
+            if [ "$nest" = 200 ] && [ "$react" = 200 ] && [ "$vue" = 200 ] && [ "$svelte" = 200 ] && [ "$next" != 000 ] && [ "$nuxt" != 000 ]; then
               ok=1; break
             fi
             sleep 2
@@ -500,7 +525,7 @@ jobs:
 
       - name: Run GUI smoke
         working-directory: tests
-        run: pnpm exec playwright test --config e2e/playwright.config.ts --project=react --project=vue --project=next --project=nuxt
+        run: pnpm exec playwright test --config e2e/playwright.config.ts --project=react --project=vue --project=svelte --project=next --project=nuxt
 
       # 失败现场：Playwright HTML 报告内含失败用例的 trace 与截图（可下载后本地打开
       # 排查），外加五个服务的完整日志。产物名带运行序号，避免重跑时同名冲突。
@@ -640,7 +665,7 @@ jobs:
         if: failure()
         run: tail -n 100 /tmp/contract-logs/*.log
 
-  # 分支保护的必需检查只认固定名字：矩阵 job 名带 app/step 变量（26 个组合），
+  # 分支保护的必需检查只认固定名字：矩阵 job 名带 app/step 变量（32 个组合），
   # 逐个登记会在每次增删组合时漏配。用聚合 job 把「矩阵全绿 + e2e 全绿 +
   # 契约测试全绿 + Java 构建测试全绿」收成单个必需状态（ruleset 只要求名为 gate 的这一项检查）。
   gate:

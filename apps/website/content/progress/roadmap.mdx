@@ -1,13 +1,13 @@
 ---
 title: 项目现状与部署
-description: 项目当前阶段、契约版本、六端部署与线上防护的现状说明。
+description: 项目当前阶段、契约版本、各端部署与线上防护的现状说明。
 ---
 
 <RoadmapDiagram />
 
 ## 当前阶段
 
-项目已完成规划阶段，进入持续迭代。核心业务、组织中心、基础设施与 Playground 演示场（10 页）在四端全部对齐，六个应用全部上线，线上即演示环境。
+项目已完成规划阶段，进入持续迭代。首批四个前端（React / Vue / Next.js / Nuxt）在 30 项功能上全部对齐（含 Playground 10 页）。Svelte 端 M0–M4 已全部实现（含 Playground 9 页演示 + 1 页不支持提示），已验收，30 项可适用功能为 🔧，待合入 `main` 并首次上线后转 ✅。Java 后端实现同一契约（77/77 操作契约测试通过），只交付代码、不部署。
 
 ## 契约现状
 
@@ -15,7 +15,7 @@ description: 项目当前阶段、契约版本、六端部署与线上防护的�
 
 ## 部署现状
 
-六个应用全部上线，域名生效，线上即演示环境（只读演示模式，登录页可快捷登录）：
+React / Vue / Next.js / Nuxt / NestJS 与文档站已上线，域名生效，线上即演示环境（只读演示模式，登录页可快捷登录）；Svelte 待首次上线，Java 只交付代码、不部署：
 
 | 应用 | 线上地址 | 平台 |
 | --- | --- | --- |
@@ -23,13 +23,15 @@ description: 项目当前阶段、契约版本、六端部署与线上防护的�
 | Vue | [vue.better-admin.cc](https://vue.better-admin.cc) | 腾讯云 EdgeOne Makers（静态 SPA） |
 | Next.js | [next.better-admin.cc](https://next.better-admin.cc) | Vercel |
 | Nuxt | [nuxt.better-admin.cc](https://nuxt.better-admin.cc) | Vercel |
+| Svelte | [svelte.better-admin.cc](https://svelte.better-admin.cc)（待首次上线） | 腾讯云 EdgeOne Makers（静态 SPA） |
 | NestJS | [api.better-admin.cc](https://api.better-admin.cc) | Render |
 | website（本站） | [www.better-admin.cc](https://www.better-admin.cc) | 腾讯云 EdgeOne Makers（静态导出） |
 
-- React / Vue 是纯静态 SPA，托管在腾讯云 EdgeOne Makers，深链回退由各端 `edgeone.json` 的 `rewrites: /* → /index.html` 提供。
+- React / Vue 是纯静态 SPA，托管在腾讯云 EdgeOne Makers，深链回退由各端 `edgeone.json` 的 `rewrites: /* → /index.html` 提供；Svelte 同为静态 SPA，回退目标为 `/* → /200.html`（adapter-static 产物）。
 - Next / Nuxt 依赖 postgres.js 的 TCP 直连，必须运行在支持长连接的平台（Vercel），不能部署到 Workers 运行时。
-- 演示模式开关只在 Nest / Next / Nuxt 三端配置 `DEMO_MODE=true`；React / Vue 通过 NestJS 继承该行为。
-- 部署按目录触发：React / Vue / website 由各自的 deploy workflow 在对应目录变化时更新 release 分支（`react-release` / `vue-release` / `website-release`），EdgeOne 只跟随该分支；Next / Nuxt 靠 `vercel.json` 的 `ignoreCommand`；NestJS 靠 Render 的 Root Directory。
+- 演示模式开关只在 Nest / Next / Nuxt 三端配置 `DEMO_MODE=true`；React / Vue / Svelte 通过 NestJS 继承该行为。
+- Java 后端不部署、无线上地址，通过 CI 契约测试验证与 NestJS 行为一致。
+- 部署按目录触发：React / Vue / Svelte / website 由各自的 deploy workflow 在对应目录变化时更新 release 分支（`react-release` / `vue-release` / `svelte-release` / `website-release`），EdgeOne 只跟随该分支；Next / Nuxt 靠 `vercel.json` 的 `ignoreCommand`；NestJS 靠 Render 的 Root Directory。
 
 ## 线上保活与防刷
 
@@ -37,12 +39,12 @@ description: 项目当前阶段、契约版本、六端部署与线上防护的�
 | --- | --- | --- |
 | Render 保活 | `GET /api/health`（无鉴权、不访问数据库） | UptimeRobot 以 HTTP(S) 类型每 5 分钟探活；不要用 PING 类型 |
 | Vercel WAF | Next / Nuxt 的 `/api/auth/*` | Fixed Window 60 秒 / 20 次 per IP，超限 429 |
-| NestJS throttler | React / Vue 的认证入口 | `login` / `demo-login` 20 次/60s，`refresh` 60 次/60s，超限统一 429 信封 |
+| NestJS throttler | React / Vue / Svelte 的认证入口 | `login` / `demo-login` 20 次/60s，`refresh` 60 次/60s，超限统一 429 信封 |
 
 Render 入口实际是 3 跳代理（CF for SaaS 边缘 + 私网代理），Nest 的 `trust proxy` 必须定值 3，限流计数才不会抖散。
 
 ## CI
 
-六端矩阵覆盖 `lint` / `typecheck` / `test` / `build`，另有 Nest e2e 使用 CI 内的自托管 Postgres 容器（不连 Supabase）。线上 API 一致性由 `contract-diff` 脚本按契约逐项比对。
+各端 CI 矩阵覆盖 `lint` / `typecheck` / `test` / `build`（Svelte 另有 `check-locales` / `check:api-types` 防漂移），另有 Nest e2e 使用 CI 内的自托管 Postgres 容器（不连 Supabase）。线上 API 一致性由 `contract-diff` 脚本按契约逐项比对。
 
 部署顺序、环境变量与回滚步骤见仓库 `docs/launch-runbook.md`。

@@ -21,6 +21,7 @@ const DEMO_LINKS = [
   { label: "Vue 版", href: "https://vue.better-admin.cc" },
   { label: "Next.js 版", href: "https://next.better-admin.cc" },
   { label: "Nuxt 版", href: "https://nuxt.better-admin.cc" },
+  { label: "Svelte 版", href: "https://svelte.better-admin.cc" },
 ];
 
 export function Footer() {
@@ -41,7 +42,7 @@ export function Footer() {
               type="body-xs"
             >
               同一套 Admin 产品的多技术栈全栈实现。React 是本项目的 UI Source of
-              Truth，Vue、Next.js、Nuxt 按基准复刻。
+              Truth，Vue、Next.js、Nuxt、Svelte 按基准复刻。
             </Typography>
             <a
               className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-xs text-muted transition-colors hover:text-foreground"

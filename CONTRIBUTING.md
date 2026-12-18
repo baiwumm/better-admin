@@ -4,11 +4,11 @@
 
 ## 先了解这个仓库
 
-同一个后台系统由 **React / Vue / Next.js / Nuxt / NestJS** 五套技术栈独立实现，共用同一个 PostgreSQL 数据库与同一份 OpenAPI 契约。改动前请先读：
+同一个后台系统由 **React / Vue / Next.js / Nuxt / Svelte / NestJS** 六套技术栈独立实现，共用同一个 PostgreSQL 数据库与同一份 OpenAPI 契约；另有实现同一契约、只交付代码的 Java 后端。改动前请先读：
 
 - 项目定位与架构：[`docs/requirements.md`](docs/requirements.md)
-- 开发硬性规则（含提交规范、五端一致性、UI 基准）：[`AGENTS.md`](AGENTS.md)
-- 四端功能对齐现状：[`docs/feature-matrix.md`](docs/feature-matrix.md)
+- 开发硬性规则（含提交规范、跨端一致性、UI 基准）：[`AGENTS.md`](AGENTS.md)
+- 前端功能对齐现状：[`docs/feature-matrix.md`](docs/feature-matrix.md)
 - 完整文档站：<https://www.better-admin.cc>
 
 ## 环境准备
@@ -16,7 +16,7 @@
 各 `apps/*` 都是**独立应用**（不共享 workspace、各有自己的 lockfile 与依赖），单独安装、单独启动：
 
 ```bash
-cd apps/react   # 或 vue / next / nuxt / nest
+cd apps/react   # 或 vue / next / nuxt / svelte / nest
 pnpm install
 pnpm dev
 ```

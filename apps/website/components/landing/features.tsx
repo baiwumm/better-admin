@@ -17,7 +17,7 @@ const FEATURES = [
   {
     icon: Layers,
     title: "多技术栈同构",
-    body: "同一套产品与业务逻辑，五端各完整落地一遍，用来横向对照多栈工程实践。",
+    body: "同一套产品与业务逻辑，各技术栈完整落地一遍，用来横向对照多栈工程实践。",
   },
   {
     icon: FileJson,
@@ -32,7 +32,7 @@ const FEATURES = [
   {
     icon: Database,
     title: "一个数据库",
-    body: "五端共用同一个 Supabase PostgreSQL，Schema、业务规则与数据类型不分叉。",
+    body: "各前端共用同一个 Supabase PostgreSQL，Schema、业务规则与数据类型不分叉。",
   },
   {
     icon: GitBranch,
@@ -42,7 +42,7 @@ const FEATURES = [
   {
     icon: KeyRound,
     title: "JWT 双 Token 会话",
-    body: "认证由应用自身实现，不依赖 Supabase Auth；刷新与吊销五端行为一致。",
+    body: "认证由应用自身实现，不依赖 Supabase Auth；刷新与吊销各前端行为一致。",
   },
   {
     icon: Boxes,
@@ -52,7 +52,7 @@ const FEATURES = [
   {
     icon: Server,
     title: "UI 基准单一",
-    body: "React 是 UI Source of Truth；Vue 与 Nuxt 用 Nuxt UI v4 对齐功能与交互。",
+    body: "React 是 UI Source of Truth；Vue / Nuxt 用 Nuxt UI v4，Svelte 用 shadcn-svelte 对齐功能与交互。",
   },
   {
     icon: Terminal,

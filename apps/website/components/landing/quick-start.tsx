@@ -16,7 +16,7 @@ const LINES: { kind: "comment" | "command" | "output"; text: string }[] = [
   { kind: "output", text: "→ VITE ready · http://localhost:5173" },
   {
     kind: "comment",
-    text: "# 其余四端同构：Nest 端先启 API，Next / Nuxt 直连数据库",
+    text: "# 其余各端同构：Nest 端先启 API，Next / Nuxt 直连数据库",
   },
 ];
 
@@ -27,11 +27,11 @@ const STEPS = [
   },
   {
     title: "按 .env.example 配环境变量",
-    body: "数据库连接串与 JWT 密钥只存在于服务端，前端变量必须带公开前缀。",
+    body: "数据库连接串与 JWT 密钥只存在于服务端；前端可见变量按各端公开机制声明。",
   },
   {
     title: "由 Nest 端发起数据库迁移",
-    body: "五端共用同一个 Supabase PostgreSQL，Schema 只有一份真源。",
+    body: "各端共用同一个 Supabase PostgreSQL，Schema 只有一份真源。",
   },
 ];
 
@@ -41,7 +41,7 @@ export function QuickStart() {
       <div className="mx-auto w-full max-w-6xl px-6 py-20 sm:py-24">
         <SectionHeader
           eyebrow="01 / 开始"
-          sub="五个应用都能独立运行、独立构建、独立部署；本地对照只需要两个命令。"
+          sub="各个应用都能独立运行、独立构建、独立部署；本地对照只需要两个命令。"
           title="两个命令，把任一端跑起来"
         />
 

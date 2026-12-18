@@ -1,9 +1,7 @@
 # Better Admin 上线操作手册
 
-> **上线执行日：2026-09-23**。待办与取证见 [`docs/launch-audit.md`](./launch-audit.md)；上线前夜全量测试结论（✅ 可上线）原记于仓库根 `nightly-fulltest-report.md`（一次性时点报告，2026-09-24 已删除，git 历史 `30e783e` 可查；六端检查结论已由 CI 17 步矩阵与本文件 §7 收官表承接）。
-> **用户已拍板（2026-09-22）：线上即演示环境**——Nest / Next / Nuxt 三端 `DEMO_MODE=true`。
-> **✅ 2026-09-23 收官**：六端全部完成部署与上线冒烟（HTTP 层 + 用户浏览器 GUI 走查），收官线上 contract-diff 31 步一致（见 §7 总勾选表）。
-> **域名迁移（2026-12-12）**：六端域名由 `*.baiwumm.com` 迁至 `better-admin.cc`（`www.` 文档站、`react.` / `vue.` / `next.` / `nuxt.` 四端、`api.` 为 NestJS），React / Vue 同步由 Vercel 迁至腾讯云 EdgeOne Makers。本文件的现状表与操作步骤按迁移后口径维护；带日期的冒烟勾选与事故注记保留当时域名，不回改（AGENTS §13）。
+> **状态（2026-12-18）**：React / Vue / Next.js / Nuxt / NestJS 与文档站已上线（线上即演示环境，Nest / Next / Nuxt `DEMO_MODE=true`）；Svelte 端 M0–M4 与补收尾已实现（Playground 10 路由 = 9 页演示 + 1 页不支持提示；30 项可适用功能 🔧），已验收通过，待合入 `main` 并首次上线；Java 后端只交付代码、不部署。待办与取证见 [`docs/launch-audit.md`](./launch-audit.md)。
+> **域名**：统一 `better-admin.cc`（`www.` 文档站、`react.` / `vue.` / `next.` / `nuxt.`、`svelte.` 待首次上线、`api.` 为 NestJS）；Svelte 首次上线步骤、`svelte-release` 初始化与冒烟清单见 §8。
 > **使用方式**：按「全局节」顺序逐端部署，每完成一端的部署与冒烟，把结果记入该端的冒烟勾选表。
 
 ---
@@ -13,14 +11,14 @@
 ### 0.1 上线顺序（必须遵守）
 
 ```text
-① Nest（Render）→ ② Nest 外部保活 → ③ React / Vue（腾讯云 EdgeOne Makers）→ ④ Next / Nuxt（Vercel）→ ⑤ website（腾讯云 EdgeOne Makers 静态导出）→ ⑥ 收官线上契约冒烟
+① Nest（Render，新增 Svelte 域名 CORS）→ ② Nest 外部保活 → ③ React / Vue / Svelte（腾讯云 EdgeOne Makers）→ ④ Next / Nuxt（Vercel）→ ⑤ website（腾讯云 EdgeOne Makers 静态导出）→ ⑥ 收官线上契约冒烟
 ```
 
-Nest 必须最先：React / Vue 的 API 直接指向它；保活必须紧随其后（Render 免费层 15 分钟不活跃即休眠，且 Nest 进程内的日志 / refresh_token 清理 cron 依赖常驻才执行）。
+Nest 必须最先：React / Vue / Svelte 的 API 直接指向它；保活必须紧随其后（Render 免费层 15 分钟不活跃即休眠，且 Nest 进程内的日志 / refresh_token 清理 cron 依赖常驻才执行）。Svelte 首次上线前须先在 Render 的 `CORS_ORIGINS` 追加 `https://svelte.better-admin.cc`（该变量一旦设置即整体替换内置白名单，漏了则所有请求被拦，详见 §8）。
 
 ### 0.2 数据库与密钥总则
 
-- 除 website 外的五端共用**同一个 Supabase PostgreSQL**：dev 与线上本就是同一个库，任何环境都不存在「独立测试库」，线上冒烟因此只做只读 + 登录验证。
+- 除文档站与只交付代码、不部署的 Java 端外，各线上应用共用**同一个 Supabase PostgreSQL**：dev 与线上本就是同一个库，任何环境都不存在「独立测试库」，线上冒烟因此只做只读 + 登录验证。
 - `DATABASE_URL` 一律使用 **6543 transaction pooler** 端口（本地 dev 用 5432 session pooler 的差异不要带上线）；**URL 中禁止携带 `sslmode` 参数**——SSL 由代码层配置，URL 带了会因证书链校验连库失败。
 - 数据库 TLS 默认保留兼容模式；生产建议设置 `DATABASE_SSL_REJECT_UNAUTHORIZED=true` 使用系统信任链验证服务端证书。若使用私有 CA，设置 `DATABASE_SSL_CA_CERT` 为 PEM 证书（配置后强制校验，不能与上一项 `false` 同时使用）。Nest 迁移与 Next / Nuxt 日志清理脚本共用同一口径。
 - JWT 密钥：`JWT_SECRET` 必填强随机值（Nest 缺失或纯空白**启动即抛错**，无明文兜底）；`JWT_REFRESH_SECRET` 建议独立设置，留空回退 `JWT_SECRET`。
@@ -30,7 +28,7 @@ Nest 必须最先：React / Vue 的 API 直接指向它；保活必须紧随其�
 
 ### 0.3 Vercel 防火墙限流规则（2026-10-14 新增，Next / Nuxt 两项目各自配置）
 
-背景：Next / Nuxt 的 `/api/auth/*` 三个公开入口（`login` / `demo-login` / `refresh`）应用层无限流，且线上 `DEMO_MODE=true` 时 `demo-login` 可免密铸造会话；六端共用同一个 Supabase 库，接口被刷会先拖垮 6543 pooler 连接。故在 **Vercel WAF** 平台层配限流——零代码改动，且被 429 的请求不产生函数调用。
+背景：Next / Nuxt 的 `/api/auth/*` 三个公开入口（`login` / `demo-login` / `refresh`）应用层无限流，且线上 `DEMO_MODE=true` 时 `demo-login` 可免密铸造会话；各线上应用共用同一个 Supabase 库，接口被刷会先拖垮 6543 pooler 连接。故在 **Vercel WAF** 平台层配限流——零代码改动，且被 429 的请求不产生函数调用。
 
 **规则内容**（Dashboard → 项目 → Firewall → Configure → 新建 Rate Limit 规则「Auth API 限流 · IP 防刷」，`next` 与 `nuxt` 两个项目**各配一份**）：
 
@@ -62,7 +60,7 @@ Next / Nuxt 两个 Vercel 项目配置了 `ignoreCommand`：`git diff --quiet HE
 - **验证方式**：提交一次只改 `docs/` 的改动，两个项目的 Vercel 检查应为 skipped 且不产生新部署；反之只改某一个 `apps/*` 时，仅该项目构建。
 - **回滚**：删除 `ignoreCommand` 即恢复「每次提交全量构建」。
 
-### 0.5 EdgeOne 构建按目录过滤（2026-12-12 新增，React / Vue / website 通用）
+### 0.5 EdgeOne 构建按目录过滤（2026-12-12 新增，React / Vue / Svelte / website 通用）
 
 EdgeOne Makers 生产环境的自动部署关不掉，无法像 Vercel 那样按目录跳过构建。做法是让生产环境只跟随一个专用 release 分支，而该分支仅当对应目录变化时才由 workflow 更新：
 
@@ -70,16 +68,17 @@ EdgeOne Makers 生产环境的自动部署关不掉，无法像 Vercel 那样按
 | --- | --- | --- | --- |
 | React | `.github/workflows/deploy-react.yml` | `apps/react/**` | `react-release` |
 | Vue | `.github/workflows/deploy-vue.yml` | `apps/vue/**` | `vue-release` |
+| Svelte | `.github/workflows/deploy-svelte.yml` | `apps/svelte/**` | `svelte-release` |
 | website | `.github/workflows/deploy-website.yml` | `apps/website/**` | `website-release` |
 
 - **机制**：push 到 `main` 且触及监听路径时，workflow 把该提交 `git push --force` 到 release 分支；EdgeOne 生产环境的关联分支指向它，于是只有相关改动会触发构建，main 上的其余提交到不了 release 分支。
-- **初始化**：`git push origin main:refs/heads/<release 分支>` 建分支 → EdgeOne 控制台「环境管理 → 生产 → 编辑 → 关联分支」切到该分支（自动部署保持开启，它关不掉）。三个分支由 workflow 强推维护——**不要删除，也不要直接往里提交**。
+- **初始化**：`git push origin main:refs/heads/<release 分支>` 建分支 → EdgeOne 控制台「环境管理 → 生产 → 编辑 → 关联分支」切到该分支（自动部署保持开启，它关不掉）。四个分支由 workflow 强推维护——**不要删除，也不要直接往里提交**。Svelte 端首次上线前初始化 `svelte-release`。
 - **合入方式**：workflow 只在 push 到 `main` 时触发；仓库只允许 squash 合入，PR 合并后自动完成镜像。push 其他分支（含 PR）不触发生产部署。
 - **手动重建**（改了控制台配置、没有代码改动时）：控制台「重新部署」，或 `git push --force origin main:refs/heads/<release 分支>`。
 - **限制**：release 分支是 main 的完整镜像（含其它目录），构建只用得到自己目录的文件，无副作用；同一应用连续两次 push 由 `concurrency` 串行，旧的 run 不会覆盖新的部署。
 - **预览环境必须保持自动部署关闭**：EdgeOne 每个项目自带生产与预览两个环境，预览关联「所有未分配给其他环境的 Git 分支」，即 `main` 与另外两个 release 分支也在其中。一旦开启，合入时的 main push 与每次强推 release 分支都会让另两个项目各做一次无意义的预览构建。
 - **workflow 绿勾不等于平台构建成功**：workflow 只负责镜像，不校验 EdgeOne 的构建结果；改过 `edgeone.json`（尤其 `nodeVersion`，必须在官方预装列表内）或发布后，到 EdgeOne 控制台看部署记录。
-- **验证方式**：提交一次只改 `docs/` 的改动，三个 workflow 均不运行；只改某一个 `apps/*` 时，仅对应的 workflow 运行。
+- **验证方式**：提交一次只改 `docs/` 的改动，四个 workflow 均不运行；只改某一个 `apps/*` 时，仅对应的 workflow 运行。
 - **回滚**：EdgeOne 控制台回滚到上一版本（具体入口以控制台为准）。
 
 ---
@@ -107,7 +106,7 @@ EdgeOne Makers 生产环境的自动部署关不掉，无法像 Vercel 那样按
 | `JWT_REFRESH_SECRET` | 建议 | 独立强随机串；留空回退 `JWT_SECRET`（空串视为未设置） |
 | `JWT_EXPIRES_IN` | 可省 | 默认 `1h` |
 | `REFRESH_EXPIRES_IN` / `REFRESH_EXPIRES_IN_SHORT` | 可省 | 默认 `30d` / `1d`（记住我 / 短会话） |
-| `CORS_ORIGINS` | ✅ | `https://react.better-admin.cc,https://vue.better-admin.cc`——**只列 React / Vue 两域**（Next / Nuxt 独立全栈不调本服务）。该变量一旦设置就整体替换内置列表；不设才用 main.ts 内置白名单（含 localhost 五端口 + 两生产域） |
+| `CORS_ORIGINS` | ✅ | `https://react.better-admin.cc,https://vue.better-admin.cc,https://svelte.better-admin.cc`——**列出 React / Vue / Svelte 三域**（Next / Nuxt 独立全栈不调本服务）。该变量一旦设置就整体替换内置列表；不设才用 main.ts 内置白名单（含 localhost 六端口 + 三生产域） |
 | `DEMO_MODE` | ✅ | `true`（2026-09-22 拍板：线上即演示环境；开启后非白名单写请求一律 403 `DEMO_READONLY`，并开放 `POST /api/auth/demo-login` 快捷登录） |
 | `LOG_API_SKIP_GET` | ✅ | `true`（演示环境 GET 不落 api 日志降噪；非 GET 照记） |
 | `THROTTLE_ENABLED` | 可省 | 默认 `true`（契约 v1.14.1：auth 三口限流开关，login/demo-login 20 次/60s per IP、refresh 60 次/60s，超限 429 `TOO_MANY_REQUESTS`；进程内存计数不碰库。保持默认开启即可，勿关） |
@@ -333,7 +332,7 @@ Vercel Instant Rollback。
 | 构建 | 配置在 `apps/website/edgeone.json`：Node `22.21.1`、`pnpm install --frozen-lockfile`、`pnpm build` → `out/`（`next.config.mjs` 已配 `output:'export'` 静态导出）；裸域 → www 的 301 规则也在该文件 |
 | 生产分支 | `website-release`（构建按目录触发，见 §0.5） |
 | 部署 | 构建产物目录 `out/`；域名绑定、回滚等具体操作以 EdgeOne Makers 控制台项目配置为准。Cloudflare Workers 时期的 `apps/website/wrangler.jsonc` 已于 2026-11-04 删除（可从 git 历史找回） |
-| 环境变量 | **无服务端密钥变量**。构建期可选：`NEXT_PUBLIC_SITE_URL`（站点根地址，缺省 `https://www.better-admin.cc`）、`NEXT_PUBLIC_ICP` / `NEXT_PUBLIC_POLICE`（备案号，缺省用代码内默认值：ICP 为 `粤ICP备2023007649号-6`，公安备案号批复前为空、页脚隐藏对应条目）。⚠️ 控制台若显式配置过这些变量会覆盖代码默认值，换值时两处都要看。改值后需重新构建 |
+| 环境变量 | **无服务端密钥变量**。构建期可选：`NEXT_PUBLIC_SITE_URL`（站点根地址，缺省 `https://www.better-admin.cc`）、`NEXT_PUBLIC_ICP` / `NEXT_PUBLIC_POLICE`（备案号，缺省用代码内默认值：ICP 为 `粤ICP备2023007649号-6`，公安备案号为 `粤公网安备44030002021286号`）。⚠️ 控制台若显式配置过这些变量会覆盖代码默认值，换值时两处都要看。改值后需重新构建 |
 
 > **URL 规范（2026-11-18）**：仓库内已补全站 canonical、统一内链尾斜杠、sitemap 尾斜杠；**HTTP → HTTPS 301 与 HSTS 属于 EdgeOne Makers 控制台能力，不在仓库内**，需在项目域名/规则配置中开启（当前线上 `http://` 仍返回 200）。
 
@@ -386,3 +385,54 @@ CONTRACT_USER=admin CONTRACT_PASSWORD="$(grep -m1 '^CONTRACT_PASSWORD=' ../nest/
 | ⑥ | 线上 contract-diff | — | ☑ 2026-09-23（退出码 0，见上方 §7 记录） | — |
 
 > 引用：硬性规则见 [`AGENTS.md`](../AGENTS.md)（§9 环境变量、§17 部署规范）；业务真源见 [`docs/requirements.md`](./requirements.md)；UI 规范见 [`docs/ui-spec.md`](./ui-spec.md)。
+
+---
+
+## 8 · Svelte（腾讯云 EdgeOne Makers；随阶段三合入后首次上线）
+
+> **状态（2026-12-18）**：M0–M4 已全部实现（含两处键盘排序与 Playground 10 路由：9 页演示 + 1 页不支持提示），30 项可适用功能 🔧（Playground 上线后转 ✅ 并保留 `react-okr-tree` 跳过备注），2026-12-18 验收通过，待合入 `main` 并首次上线（M4-4）；上线前门禁与生产构建已复验通过。以下平台操作与冒烟勾选待授权后执行。
+
+| 项 | 值 |
+| --- | --- |
+| 平台 | 腾讯云 EdgeOne Makers（纯静态 SPA） |
+| 域名 | `https://svelte.better-admin.cc`（`better-admin.cc` zone 托管在腾讯云 DNSPod：CNAME 指向 EdgeOne 给的接入值） |
+| Root Directory | `apps/svelte` |
+| 构建 | `apps/svelte/edgeone.json`：Node `22.21.1`、`npx --yes pnpm@12.3.4 install --frozen-lockfile`、`pnpm build` → `build/` |
+| 配置 | `apps/svelte/edgeone.json` 的 `rewrites: /* → /200.html`——**SPA 深链回退的唯一来源**（adapter-static 产物是 `200.html`，不是 `index.html`；缺它刷新任意深链即 404）。EdgeOne 先匹配静态资源、未命中才回退 |
+| 生产分支 | `svelte-release`（构建按目录触发，见 §0.5） |
+
+### 8.1 环境变量表（⚠️ 构建期注入）
+
+| 变量 | 必填 | 取值说明 |
+| --- | --- | --- |
+| `API_BASE_URL` | ✅ | `https://api.better-admin.cc/api`——**构建前必须显式设置**：`.env.example` 与代码默认值都是 `http://localhost:3000/api`，`src/env.ts` 的 `defineEnvVars` 构建期静态内联，漏设 = 线上调本地 API 全挂 |
+| `APP_NAME` / `APP_DESC` | 可省 | 默认 Better Admin 品牌名与描述 |
+| `DOCS_URL` / `BLOG_URL` | 可省 | 默认 `https://www.better-admin.cc` / `https://www.baiwumm.com` |
+
+> Svelte 端公开变量**不带前缀**（`VITE_` / `NEXT_PUBLIC_` / `NUXT_PUBLIC_` 均不适用），由 `src/env.ts` 的 `defineEnvVars` 以 `public: true` / `static: true` 声明，原因见 `AGENTS.md` §9。
+
+### 8.2 部署步骤
+
+1. **先改跨域**：Render 上 Nest 的 `CORS_ORIGINS` 保留原有 `https://react.better-admin.cc,https://vue.better-admin.cc`，追加 `,https://svelte.better-admin.cc`（该变量一旦设置即整体替换内置白名单，漏了则所有请求被拦）；改后重启服务确认生效。各端 `main.ts` 内置白名单已含 `localhost:5175` / `localhost:4175` 与 `https://svelte.better-admin.cc`。
+2. 合入 `main` 后初始化 `svelte-release` 分支：`git push origin main:refs/heads/svelte-release`（§0.5）；当前 `main` 尚无 `apps/svelte`，不要提前创建。
+3. EdgeOne Makers 新建项目：导入仓库、**Root Directory = `apps/svelte`**，构建命令 / 输出目录 / Node 版本取自 `apps/svelte/edgeone.json`；生产环境关联 `svelte-release`，**预览环境自动部署保持关闭**。
+4. 项目环境变量配 `API_BASE_URL=https://api.better-admin.cc/api`（可选 `APP_NAME` / `APP_DESC` 等公开变量）。
+5. 自定义域名添加 `svelte.better-admin.cc`，按控制台给出的接入值在 DNSPod 加 `svelte` CNAME（明文解析），证书由平台签发。
+6. 部署完成后按 §8.3 冒烟，并复跑其余四端线上只读冒烟确认互不影响。
+
+### 8.3 上线后冒烟清单（待首次上线执行）
+
+- [ ] 首页 `/` 与 `/sign-in` 200（text/html），真实静态文件（`/favicon.svg`、`/site.webmanifest`、`/assets/*.js`）MIME 正确
+- [ ] **SPA 深链回退**：`/settings/users`、`/settings/roles`、`/account`、`/org/chart`、`/does-not-exist` 直开全部 200 + HTML，不 404（`/200.html` fallback 生效）
+- [ ] 产物 API 地址核验：递归爬取线上 JS chunk，确认指向 `https://api.better-admin.cc` 且 `localhost:3000` 零残留
+- [ ] 带 `Origin: https://svelte.better-admin.cc` 打线上 Nest，`Access-Control-Allow-Origin` 正确回显（未登录 401 为预期）
+- [ ] 登录链路：演示快捷登录（管理员 / 随机用户）、会话恢复、刷新轮换、登出回登录页；写操作返回 403 `DEMO_READONLY` 并本地化 toast 提示
+- [ ] 主题切换（页头主题模式 → 深色）与中英切换生效、刷新保持；控制台无 CORS / 页面报错
+- [ ] Playground 10 路由直开 200：9 页演示可交互（代码块高亮 / 复制、Number Flow、Animated Counter、Fluid Orb、Grid Reveal、Matrix Orb、GitHub Activity、Loaders、Theme Switch Animation 蒙版切换与反向模式），`/playground/okr-tree` 保留菜单与路径并展示「当前插件 react-okr-tree 不支持 Svelte」提示（英文提示同步切换）
+- [ ] 键盘排序：多标签栏与用户页列设置支持空格 / 回车拾起、方向键移动、空格 / 回车放下、Esc 还原；列设置 Esc 不关闭 Popover
+- [ ] 线上只读冒烟 workflow（`.github/workflows/e2e-prod-smoke.yml`，已包含 `svelte` 目标）五端单次运行通过
+- [ ] 原有四端线上只读冒烟复跑通过（受影响端互不影响）
+
+### 8.4 回滚
+
+EdgeOne Makers 控制台回滚到上一版本（具体入口以控制台为准）；若需整体撤销，revert 阶段三合入提交并重新触发 `deploy-svelte.yml`（或控制台回滚），同时按需从 Render `CORS_ORIGINS` 移除 Svelte 域名。

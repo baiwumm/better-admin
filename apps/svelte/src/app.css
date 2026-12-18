@@ -1,0 +1,1047 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn-svelte/tailwind.css';
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+	--background: oklch(1 0 0);
+	--foreground: oklch(0.145 0 0);
+	--card: oklch(1 0 0);
+	--card-foreground: oklch(0.145 0 0);
+	--popover: oklch(1 0 0);
+	--popover-foreground: oklch(0.145 0 0);
+	/* 默认主题色对齐 React 基准（默认蓝 oklch(62.04% 0.195 253.83)）；其余色板由下方 data-design-theme 覆写 */
+	--primary: oklch(62.04% 0.195 253.83);
+	--primary-foreground: oklch(99.11% 0 0);
+	--secondary: oklch(0.97 0 0);
+	--secondary-foreground: oklch(0.205 0 0);
+	--muted: oklch(0.97 0 0);
+	--muted-foreground: oklch(0.556 0 0);
+	--accent: oklch(0.97 0 0);
+	--accent-foreground: oklch(0.205 0 0);
+	--destructive: oklch(0.577 0.245 27.325);
+	/* 语义状态色对齐 React 端主题（成功 / 警告） */
+	--success: oklch(73.29% 0.1941 150.81);
+	--success-foreground: oklch(21.03% 0.0059 150.81);
+	--warning: oklch(78.19% 0.159 72.33);
+	--warning-foreground: oklch(21.03% 0.0059 72.33);
+	--border: oklch(0.922 0 0);
+	--input: oklch(0.922 0 0);
+	--ring: oklch(62.04% 0.195 253.83);
+	--chart-1: oklch(0.87 0 0);
+	--chart-2: oklch(0.556 0 0);
+	--chart-3: oklch(0.439 0 0);
+	--chart-4: oklch(0.371 0 0);
+	--chart-5: oklch(0.269 0 0);
+	--radius: 0.625rem;
+	--sidebar: oklch(0.985 0 0);
+	--sidebar-foreground: oklch(0.145 0 0);
+	--sidebar-primary: oklch(62.04% 0.195 253.83);
+	--sidebar-primary-foreground: oklch(99.11% 0 0);
+	--sidebar-accent: oklch(0.97 0 0);
+	--sidebar-accent-foreground: oklch(0.205 0 0);
+	--sidebar-border: oklch(0.922 0 0);
+	--sidebar-ring: oklch(0.708 0 0);
+}
+
+.dark {
+	--background: oklch(0.145 0 0);
+	--foreground: oklch(0.985 0 0);
+	--card: oklch(0.205 0 0);
+	--card-foreground: oklch(0.985 0 0);
+	--popover: oklch(0.205 0 0);
+	--popover-foreground: oklch(0.985 0 0);
+	--primary: oklch(62.04% 0.195 253.83);
+	--primary-foreground: oklch(99.11% 0 0);
+	--secondary: oklch(0.269 0 0);
+	--secondary-foreground: oklch(0.985 0 0);
+	--muted: oklch(0.269 0 0);
+	--muted-foreground: oklch(0.708 0 0);
+	--accent: oklch(0.269 0 0);
+	--accent-foreground: oklch(0.985 0 0);
+	--destructive: oklch(0.704 0.191 22.216);
+	--success: oklch(73.29% 0.1941 150.81);
+	--success-foreground: oklch(21.03% 0.0059 150.81);
+	--warning: oklch(82.03% 0.1392 76.34);
+	--warning-foreground: oklch(21.03% 0.0059 76.34);
+	--border: oklch(1 0 0 / 10%);
+	--input: oklch(1 0 0 / 15%);
+	--ring: oklch(62.04% 0.195 253.83);
+	--chart-1: oklch(0.87 0 0);
+	--chart-2: oklch(0.556 0 0);
+	--chart-3: oklch(0.439 0 0);
+	--chart-4: oklch(0.371 0 0);
+	--chart-5: oklch(0.269 0 0);
+	--sidebar: oklch(0.205 0 0);
+	--sidebar-foreground: oklch(0.985 0 0);
+	--sidebar-primary: oklch(62.04% 0.195 253.83);
+	--sidebar-primary-foreground: oklch(99.11% 0 0);
+	--sidebar-accent: oklch(0.269 0 0);
+	--sidebar-accent-foreground: oklch(0.985 0 0);
+	--sidebar-border: oklch(1 0 0 / 10%);
+	--sidebar-ring: oklch(0.556 0 0);
+}
+
+@theme inline {
+	/* 全局主字体与 React 基准一致：Maple Mono CN 自托管子集（ui-spec §6） */
+	--font-sans: 'Maple Mono CN', system-ui, Avenir, Helvetica, Arial, sans-serif;
+	--font-mono: 'Maple Mono CN', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	--color-sidebar-ring: var(--sidebar-ring);
+	--color-sidebar-border: var(--sidebar-border);
+	--color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+	--color-sidebar-accent: var(--sidebar-accent);
+	--color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+	--color-sidebar-primary: var(--sidebar-primary);
+	--color-sidebar-foreground: var(--sidebar-foreground);
+	--color-sidebar: var(--sidebar);
+	--color-chart-5: var(--chart-5);
+	--color-chart-4: var(--chart-4);
+	--color-chart-3: var(--chart-3);
+	--color-chart-2: var(--chart-2);
+	--color-chart-1: var(--chart-1);
+	--color-ring: var(--ring);
+	--color-input: var(--input);
+	--color-border: var(--border);
+	--color-success: var(--success);
+	--color-success-foreground: var(--success-foreground);
+	--color-warning: var(--warning);
+	--color-warning-foreground: var(--warning-foreground);
+	--color-destructive: var(--destructive);
+	--color-accent-foreground: var(--accent-foreground);
+	--color-accent: var(--accent);
+	--color-muted-foreground: var(--muted-foreground);
+	--color-muted: var(--muted);
+	--color-secondary-foreground: var(--secondary-foreground);
+	--color-secondary: var(--secondary);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-primary: var(--primary);
+	--color-popover-foreground: var(--popover-foreground);
+	--color-popover: var(--popover);
+	--color-card-foreground: var(--card-foreground);
+	--color-card: var(--card);
+	--color-foreground: var(--foreground);
+	--color-background: var(--background);
+	--radius-sm: calc(var(--radius) * 0.6);
+	--radius-md: calc(var(--radius) * 0.8);
+	--radius-lg: var(--radius);
+	--radius-xl: calc(var(--radius) * 1.4);
+	--radius-2xl: calc(var(--radius) * 1.8);
+	--radius-3xl: calc(var(--radius) * 2.2);
+	--radius-4xl: calc(var(--radius) * 2.6);
+}
+
+@layer base {
+	* {
+		@apply border-border outline-ring/50;
+	}
+	body {
+		@apply bg-background text-foreground;
+	}
+	html {
+		@apply font-sans;
+	}
+}
+
+/* Maple Mono CN —— 自托管子集字体（与 React / Vue 同源同 MD5，由 build-assets.py 校验一致性） */
+@font-face {
+	font-family: 'Maple Mono CN';
+	src: url('/fonts/maple-mono-cn-regular.woff2') format('woff2');
+	font-style: normal;
+	font-weight: 400;
+	font-display: swap;
+	unicode-range:
+		U+0020-007E, U+00B1, U+00B7, U+00D7, U+00F7, U+2014, U+2018-2019, U+201C-201D, U+2026,
+		U+3000-303F, U+4E00-9FFF, U+FF00-FFEF;
+}
+
+/* ============ 登录页专属样式（平移自 React sign-in.css，token 换为 shadcn-svelte 语义变量） ============ */
+
+/* 页面级背景：整页统一 40px 格子底纹（唯一背景层） */
+.sign-in-page {
+	isolation: isolate;
+}
+.sign-in-page::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	background-image:
+		linear-gradient(
+			to right,
+			color-mix(in oklch, var(--foreground) 5.5%, transparent) 1px,
+			transparent 1px
+		),
+		linear-gradient(
+			to bottom,
+			color-mix(in oklch, var(--foreground) 5.5%, transparent) 1px,
+			transparent 1px
+		);
+	background-size: 40px 40px;
+	pointer-events: none;
+}
+/* Dark 主题：网格略增强 */
+.dark .sign-in-page::before {
+	background-image:
+		linear-gradient(
+			to right,
+			color-mix(in oklch, var(--foreground) 8%, transparent) 1px,
+			transparent 1px
+		),
+		linear-gradient(
+			to bottom,
+			color-mix(in oklch, var(--foreground) 8%, transparent) 1px,
+			transparent 1px
+		);
+}
+
+/* 氛围光晕：2 个柔光球基于整页绝对定位（左上 / 右下），缓慢呼吸漂移 */
+.sign-in-glow {
+	position: absolute;
+	border-radius: 9999px;
+	filter: blur(80px);
+	opacity: 0.35;
+	pointer-events: none;
+	z-index: -1;
+	will-change: transform;
+	animation: sign-in-glow-drift 18s ease-in-out infinite alternate;
+}
+/* 左上：呼应品牌区与 Logo */
+.sign-in-glow--a {
+	top: -7%;
+	left: -9%;
+	width: 420px;
+	height: 420px;
+	background: color-mix(in oklch, var(--primary) 38%, transparent);
+}
+/* 右下：呼应表单区与版权行 */
+.sign-in-glow--b {
+	bottom: -16%;
+	right: -5%;
+	width: 360px;
+	height: 360px;
+	background: color-mix(in oklch, var(--primary) 45%, transparent);
+	animation-duration: 24s;
+	animation-direction: alternate-reverse;
+}
+
+@keyframes sign-in-glow-drift {
+	from {
+		transform: translate3d(0, 0, 0) scale(1);
+	}
+	to {
+		transform: translate3d(5%, -7%, 0) scale(1.16);
+	}
+}
+
+/* 表单卡片：入场缩放浮现 */
+.sign-in-card {
+	position: relative;
+	animation: sign-in-card-in 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+/* 滚动区：允许内部消化溢出内容，但视觉上不出现滚动条 */
+.sign-in-scroll-area {
+	overflow-y: auto;
+	scrollbar-width: none;
+	-ms-overflow-style: none;
+	overscroll-behavior: contain;
+}
+.sign-in-scroll-area::-webkit-scrollbar {
+	display: none;
+}
+
+@keyframes sign-in-card-in {
+	from {
+		opacity: 0;
+		transform: translateY(14px) scale(0.98);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0) scale(1);
+	}
+}
+
+/* 入场动画：fade-up 380ms */
+@keyframes sign-in-fade-up {
+	from {
+		opacity: 0;
+		transform: translateY(12px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+.sign-in-fade-up {
+	animation: sign-in-fade-up 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* 字段 stagger：3 个一组 60ms 间隔（80 / 140 / 200ms），第 4 项起 260ms */
+.sign-in-field {
+	animation: sign-in-fade-up 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.sign-in-field:nth-child(1) {
+	animation-delay: 80ms;
+}
+.sign-in-field:nth-child(2) {
+	animation-delay: 140ms;
+}
+.sign-in-field:nth-child(3) {
+	animation-delay: 200ms;
+}
+.sign-in-field:nth-child(n + 4) {
+	animation-delay: 260ms;
+}
+
+/* 主按钮：保留 Button 默认效果，仅接管入场 stagger 延迟 */
+.sign-in-submit {
+	animation: sign-in-fade-up 420ms cubic-bezier(0.16, 1, 0.3, 1) 320ms backwards;
+}
+
+/* 演示快捷登录按钮：hover 图标轻微放大 */
+.sign-in-demo svg {
+	transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+@media (hover: hover) {
+	.sign-in-demo:hover svg {
+		transform: scale(1.12);
+	}
+}
+
+/* 无障碍：尊重 prefers-reduced-motion（含光晕漂移全关） */
+@media (prefers-reduced-motion: reduce) {
+	.sign-in-fade-up,
+	.sign-in-field,
+	.sign-in-submit,
+	.sign-in-card,
+	.sign-in-glow {
+		animation: none;
+	}
+	.sign-in-card,
+	.sign-in-submit,
+	.sign-in-demo svg {
+		transition: none;
+	}
+}
+
+/* 公告富文本排版（Tiptap 编辑区与 DOMPurify 消毒后的渲染区共用，对齐 React 端 prose-notice） */
+.notice-prose {
+	line-height: 1.7;
+}
+.notice-prose p {
+	margin-block: 0.375rem;
+}
+.notice-prose h2 {
+	margin-block: 0.75rem 0.375rem;
+	font-size: 1.125rem;
+	font-weight: 600;
+	line-height: 1.5;
+}
+.notice-prose h2:first-child {
+	margin-top: 0;
+}
+.notice-prose ul {
+	list-style: disc;
+	padding-inline-start: 1.25rem;
+	margin-block: 0.375rem;
+}
+.notice-prose ol {
+	list-style: decimal;
+	padding-inline-start: 1.25rem;
+	margin-block: 0.375rem;
+}
+.notice-prose li {
+	margin-block: 0.125rem;
+}
+.notice-prose blockquote {
+	margin-block: 0.5rem;
+	border-inline-start: 3px solid var(--border);
+	padding-inline-start: 0.75rem;
+	color: var(--muted-foreground);
+}
+.notice-prose strong {
+	font-weight: 600;
+}
+.notice-prose em {
+	font-style: italic;
+}
+.notice-prose s {
+	text-decoration: line-through;
+}
+.notice-prose p:first-child,
+.notice-prose ul:first-child,
+.notice-prose ol:first-child,
+.notice-prose blockquote:first-child {
+	margin-top: 0;
+}
+.notice-prose p:last-child,
+.notice-prose ul:last-child,
+.notice-prose ol:last-child,
+.notice-prose blockquote:last-child {
+	margin-bottom: 0;
+}
+
+/*
+ * Dashboard 概览页专属样式（对齐 React 端 dashboard.css 的视觉语言，token 取 shadcn-svelte 语义变量）：
+ * - 卡片 hover 微升（不位移，避免暗示可点击）；
+ * - 区块入场 stagger（尊重 prefers-reduced-motion）；
+ * - 欢迎横幅：主色径向光晕 + 同心圆环装饰；
+ * - 毛玻璃 Tooltip（Unovis Tooltip 经 className 挂载）；
+ * - Unovis 图表主题变量映射到语义 token（Unovis 暗色选择器不含 .dark，统一用 CSS 变量覆盖）。
+ */
+.dashboard-card {
+	transition: box-shadow 200ms ease;
+}
+
+.dashboard-card:hover {
+	box-shadow: 0 8px 24px 0 rgb(0 0 0 / 0.08);
+}
+
+.dark .dashboard-card:hover {
+	box-shadow: 0 8px 24px 0 rgb(0 0 0 / 0.3);
+}
+
+@keyframes dashboard-section-in {
+	from {
+		opacity: 0;
+		transform: translateY(12px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+[data-dashboard-stagger] {
+	animation: dashboard-section-in 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+[data-dashboard-stagger='1'] {
+	animation-delay: 0ms;
+}
+[data-dashboard-stagger='2'] {
+	animation-delay: 60ms;
+}
+[data-dashboard-stagger='3'] {
+	animation-delay: 120ms;
+}
+[data-dashboard-stagger='4'] {
+	animation-delay: 180ms;
+}
+[data-dashboard-stagger='5'] {
+	animation-delay: 240ms;
+}
+
+/* html body 前缀提高特异度：Unovis 运行时注入的 tooltip 样式表晚于打包 CSS 加载 */
+html body .dashboard-chart-tooltip {
+	border-radius: 10px;
+	border: 1px solid var(--border);
+	background: color-mix(in oklch, var(--popover) 82%, transparent);
+	backdrop-filter: blur(8px);
+	box-shadow: 0 8px 24px 0 rgb(0 0 0 / 0.08);
+	padding: 8px 12px;
+}
+
+html.dark body .dashboard-chart-tooltip {
+	box-shadow: 0 8px 24px 0 rgb(0 0 0 / 0.3);
+}
+
+/* 主图表极弱主色光晕（主色 6% 透明度径向渐变，克制的品牌氛围） */
+.dashboard-trend-glow {
+	background: radial-gradient(
+		ellipse 80% 60% at 50% 0%,
+		color-mix(in oklch, var(--primary) 6%, transparent),
+		transparent
+	);
+}
+
+.dark .dashboard-trend-glow {
+	background: radial-gradient(
+		ellipse 80% 60% at 50% 0%,
+		color-mix(in oklch, var(--primary) 8%, transparent),
+		transparent
+	);
+}
+
+/* Unovis 登录趋势图：网格/刻度颜色映射语义 token，网格虚线对齐 React 端 */
+.dashboard-trend-chart {
+	--vis-axis-grid-color: var(--border);
+	--vis-axis-grid-line-dasharray: 3 3;
+	--vis-axis-tick-color: var(--muted-foreground);
+	--vis-axis-tick-label-color: var(--muted-foreground);
+	--vis-crosshair-line-stroke-color: var(--border);
+	--vis-axis-domain-color: transparent;
+	--vis-axis-font-size: 11px;
+	--vis-axis-label-font-size: 11px;
+	--vis-area-cursor: default;
+}
+
+/* Unovis 环形图：圆心文案与背景色跟随主题 token */
+.dashboard-donut {
+	--vis-donut-central-label-font-size: 22px;
+	--vis-donut-central-label-font-weight: 600;
+	--vis-donut-central-label-text-color: var(--foreground);
+	--vis-donut-central-sub-label-font-size: 12px;
+	--vis-donut-central-sub-label-text-color: var(--muted-foreground);
+	--vis-donut-background-color: var(--muted);
+}
+
+/* 欢迎横幅：主色径向光晕铺底 + 右上同心圆环装饰（纯 CSS，token 取色） */
+.dashboard-welcome {
+	background:
+		radial-gradient(
+			ellipse 55% 130% at 82% 50%,
+			color-mix(in oklch, var(--primary) 12%, transparent),
+			transparent 72%
+		),
+		radial-gradient(
+			ellipse 35% 90% at 100% 0%,
+			color-mix(in oklch, var(--primary) 8%, transparent),
+			transparent 70%
+		),
+		var(--card);
+}
+
+.dashboard-welcome::before,
+.dashboard-welcome::after {
+	content: '';
+	position: absolute;
+	border: 1px solid color-mix(in oklch, var(--primary) 20%, transparent);
+	border-radius: 9999px;
+	pointer-events: none;
+}
+
+.dashboard-welcome::before {
+	width: 320px;
+	height: 320px;
+	top: -170px;
+	right: 48px;
+}
+
+.dashboard-welcome::after {
+	width: 190px;
+	height: 190px;
+	top: -80px;
+	right: 128px;
+	border-color: color-mix(in oklch, var(--primary) 12%, transparent);
+}
+
+.dark .dashboard-welcome {
+	background:
+		radial-gradient(
+			ellipse 55% 130% at 82% 50%,
+			color-mix(in oklch, var(--primary) 16%, transparent),
+			transparent 72%
+		),
+		radial-gradient(
+			ellipse 35% 90% at 100% 0%,
+			color-mix(in oklch, var(--primary) 10%, transparent),
+			transparent 70%
+		),
+		var(--card);
+}
+
+.dark .dashboard-welcome::before {
+	border-color: color-mix(in oklch, var(--primary) 24%, transparent);
+}
+
+.dark .dashboard-welcome::after {
+	border-color: color-mix(in oklch, var(--primary) 16%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	[data-dashboard-stagger] {
+		animation: none;
+	}
+
+	.dashboard-card {
+		transition: none;
+	}
+}
+
+/* ============ M3 设计偏好：主题色色板 / 圆角 / 色彩模式（shadcn-svelte 语义变量） ============ */
+
+html[data-design-theme='sky']:not(.dark) {
+	--primary: oklch(78% 0.16 225);
+	--primary-foreground: oklch(15% 0.03 225);
+	--ring: oklch(78% 0.16 225);
+	--sidebar-primary: oklch(78% 0.16 225);
+	--sidebar-primary-foreground: oklch(15% 0.03 225);
+}
+
+html[data-design-theme='sky'].dark {
+	--primary: oklch(78% 0.16 225);
+	--primary-foreground: oklch(15% 0.03 225);
+	--ring: oklch(78% 0.16 225);
+	--sidebar-primary: oklch(78% 0.16 225);
+	--sidebar-primary-foreground: oklch(15% 0.03 225);
+}
+
+html[data-design-theme='lavender']:not(.dark) {
+	--primary: oklch(77% 0.13 305);
+	--primary-foreground: oklch(15% 0.026 305);
+	--ring: oklch(77% 0.13 305);
+	--sidebar-primary: oklch(77% 0.13 305);
+	--sidebar-primary-foreground: oklch(15% 0.026 305);
+}
+
+html[data-design-theme='lavender'].dark {
+	--primary: oklch(77% 0.13 305);
+	--primary-foreground: oklch(15% 0.026 305);
+	--ring: oklch(77% 0.13 305);
+	--sidebar-primary: oklch(77% 0.13 305);
+	--sidebar-primary-foreground: oklch(15% 0.026 305);
+}
+
+html[data-design-theme='mint']:not(.dark) {
+	--primary: oklch(82% 0.12 155);
+	--primary-foreground: oklch(15% 0.024 155);
+	--ring: oklch(82% 0.12 155);
+	--sidebar-primary: oklch(82% 0.12 155);
+	--sidebar-primary-foreground: oklch(15% 0.024 155);
+}
+
+html[data-design-theme='mint'].dark {
+	--primary: oklch(82% 0.12 155);
+	--primary-foreground: oklch(15% 0.024 155);
+	--ring: oklch(82% 0.12 155);
+	--sidebar-primary: oklch(82% 0.12 155);
+	--sidebar-primary-foreground: oklch(15% 0.024 155);
+}
+
+html[data-design-theme='netflix']:not(.dark),
+html[data-design-theme='netflix'].dark {
+	--primary: oklch(58.14% 0.2349 27.99);
+	--primary-foreground: oklch(99.11% 0 0);
+	--ring: oklch(58.14% 0.2349 27.99);
+	--sidebar-primary: oklch(58.14% 0.2349 27.99);
+	--sidebar-primary-foreground: oklch(99.11% 0 0);
+}
+
+html[data-design-theme='uber']:not(.dark) {
+	--primary: oklch(0 0 0);
+	--primary-foreground: oklch(99.11% 0 0);
+	--ring: oklch(0 0 0);
+	--sidebar-primary: oklch(0 0 0);
+	--sidebar-primary-foreground: oklch(99.11% 0 0);
+}
+
+html[data-design-theme='uber'].dark {
+	--primary: oklch(0.9848 0 0);
+	--primary-foreground: oklch(15% 0 0);
+	--ring: oklch(0.9848 0 0);
+	--sidebar-primary: oklch(0.9848 0 0);
+	--sidebar-primary-foreground: oklch(15% 0 0);
+}
+
+html[data-design-theme='spotify']:not(.dark),
+html[data-design-theme='spotify'].dark {
+	--primary: oklch(76.97% 0.2124 148.67);
+	--primary-foreground: oklch(15% 0.03 148.67);
+	--ring: oklch(76.97% 0.2124 148.67);
+	--sidebar-primary: oklch(76.97% 0.2124 148.67);
+	--sidebar-primary-foreground: oklch(15% 0.03 148.67);
+}
+
+html[data-design-theme='coinbase']:not(.dark),
+html[data-design-theme='coinbase'].dark {
+	--primary: oklch(52.82% 0.2628 262.87);
+	--primary-foreground: oklch(99.11% 0 0);
+	--ring: oklch(52.82% 0.2628 262.87);
+	--sidebar-primary: oklch(52.82% 0.2628 262.87);
+	--sidebar-primary-foreground: oklch(99.11% 0 0);
+}
+
+html[data-design-theme='airbnb']:not(.dark),
+html[data-design-theme='airbnb'].dark {
+	--primary: oklch(65.79% 0.2309 17.07);
+	--primary-foreground: oklch(99.11% 0 0);
+	--ring: oklch(65.79% 0.2309 17.07);
+	--sidebar-primary: oklch(65.79% 0.2309 17.07);
+	--sidebar-primary-foreground: oklch(99.11% 0 0);
+}
+
+html[data-design-theme='discord']:not(.dark),
+html[data-design-theme='discord'].dark {
+	--primary: oklch(57.74% 0.2091 273.85);
+	--primary-foreground: oklch(99.11% 0 0);
+	--ring: oklch(57.74% 0.2091 273.85);
+	--sidebar-primary: oklch(57.74% 0.2091 273.85);
+	--sidebar-primary-foreground: oklch(99.11% 0 0);
+}
+
+html[data-design-theme='rabbit']:not(.dark),
+html[data-design-theme='rabbit'].dark {
+	--primary: oklch(66.78% 0.2232 36.66);
+	--primary-foreground: oklch(15% 0.03 36.66);
+	--ring: oklch(66.78% 0.2232 36.66);
+	--sidebar-primary: oklch(66.78% 0.2232 36.66);
+	--sidebar-primary-foreground: oklch(15% 0.03 36.66);
+}
+
+html[data-radius='none'] {
+	--radius: 0rem;
+}
+
+html[data-radius='small'] {
+	--radius: 0.25rem;
+}
+
+html[data-radius='large'] {
+	--radius: 0.75rem;
+}
+
+html[data-color-vision='grayscale'] {
+	filter: grayscale(100%);
+}
+
+html[data-color-vision='color-weak'] {
+	filter: url('#better-admin-color-weak');
+}
+
+/* ============ M3 路由过渡动画：9 预设 / 3 档速度 / 方向反转 / reduced-motion ============ */
+
+.route-vt-main {
+	view-transition-name: main-content;
+}
+
+::view-transition-old(root),
+::view-transition-new(root),
+::view-transition-old(main-content),
+::view-transition-new(main-content) {
+	animation: none;
+	mix-blend-mode: normal;
+}
+
+:root {
+	--rt-speed: 1;
+	--rt-duration: calc(420ms * var(--rt-speed));
+	--rt-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+	--rt-dir-x: 1;
+	--rt-exit: calc(var(--rt-duration) * 0.6);
+	--rt-enter: calc(var(--rt-duration) * 0.65);
+	--rt-stagger: calc(var(--rt-duration) * 0.35);
+}
+
+html[data-rt-speed='slow'] {
+	--rt-speed: 1.45;
+}
+
+html[data-rt-speed='fast'] {
+	--rt-speed: 0.65;
+}
+
+html[data-rt-direction='back'] {
+	--rt-dir-x: -1;
+}
+
+html[data-route-vt]::view-transition-group(main-content) {
+	overflow: clip;
+}
+
+html[data-route-vt][data-route-transition='fade']::view-transition-old(main-content) {
+	animation: rt-fade-out var(--rt-duration) var(--rt-ease) both;
+}
+
+html[data-route-vt][data-route-transition='fade']::view-transition-new(main-content) {
+	animation: rt-fade-in var(--rt-duration) var(--rt-ease) both;
+}
+
+html[data-route-vt][data-route-transition='glide']::view-transition-old(main-content) {
+	animation: rt-glide-out var(--rt-exit) var(--rt-ease) both;
+}
+
+html[data-route-vt][data-route-transition='glide']::view-transition-new(main-content) {
+	animation: rt-glide-in var(--rt-enter) var(--rt-ease) var(--rt-stagger) both;
+}
+
+html[data-route-vt][data-route-transition='rise']::view-transition-old(main-content) {
+	animation: rt-rise-out var(--rt-exit) var(--rt-ease) both;
+}
+
+html[data-route-vt][data-route-transition='rise']::view-transition-new(main-content) {
+	animation: rt-rise-in var(--rt-enter) var(--rt-ease) var(--rt-stagger) both;
+}
+
+html[data-route-vt][data-route-transition='zoom']::view-transition-old(main-content) {
+	animation: rt-zoom-out var(--rt-exit) var(--rt-ease) both;
+}
+
+html[data-route-vt][data-route-transition='zoom']::view-transition-new(main-content) {
+	animation: rt-zoom-in var(--rt-enter) var(--rt-ease) var(--rt-stagger) both;
+}
+
+html[data-route-vt][data-route-transition='reveal']::view-transition-old(main-content) {
+	animation: rt-reveal-dim var(--rt-duration) var(--rt-ease) both;
+}
+
+html[data-route-vt][data-route-transition='reveal']::view-transition-new(main-content) {
+	animation: rt-reveal-in var(--rt-duration) var(--rt-ease) both;
+}
+
+html[data-route-vt][data-route-transition='cover']::view-transition-old(main-content) {
+	animation: rt-cover-out var(--rt-duration) var(--rt-ease) both;
+}
+
+html[data-route-vt][data-route-transition='cover']::view-transition-new(main-content) {
+	animation: rt-cover-in var(--rt-duration) var(--rt-ease) both;
+}
+
+html[data-route-vt][data-route-transition='circle']::view-transition-old(main-content) {
+	animation: rt-reveal-dim var(--rt-duration) var(--rt-ease) both;
+}
+
+html[data-route-vt][data-route-transition='circle']::view-transition-new(main-content) {
+	animation: rt-circle-in var(--rt-duration) var(--rt-ease) both;
+}
+
+html[data-route-vt][data-route-transition='blur']::view-transition-old(main-content) {
+	animation: rt-blur-out var(--rt-exit) var(--rt-ease) both;
+}
+
+html[data-route-vt][data-route-transition='blur']::view-transition-new(main-content) {
+	animation: rt-blur-in var(--rt-enter) var(--rt-ease) var(--rt-stagger) both;
+}
+
+html[data-rt-direction='back'][data-route-transition='cover']::view-transition-new(main-content) {
+	animation-name: rt-cover-in-reverse;
+}
+
+@keyframes rt-fade-out {
+	from {
+		opacity: 1;
+	}
+	to {
+		opacity: 0;
+	}
+}
+
+@keyframes rt-fade-in {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+
+@keyframes rt-glide-out {
+	from {
+		opacity: 1;
+		transform: translateX(0);
+	}
+	to {
+		opacity: 0;
+		transform: translateX(calc(-4% * var(--rt-dir-x)));
+	}
+}
+
+@keyframes rt-glide-in {
+	from {
+		opacity: 0.3;
+		transform: translateX(calc(5% * var(--rt-dir-x)));
+	}
+	to {
+		opacity: 1;
+		transform: translateX(0);
+	}
+}
+
+@keyframes rt-rise-out {
+	from {
+		opacity: 1;
+		transform: translateY(0);
+	}
+	to {
+		opacity: 0;
+		transform: translateY(-6px);
+	}
+}
+
+@keyframes rt-rise-in {
+	from {
+		opacity: 0;
+		transform: translateY(10px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+@keyframes rt-zoom-out {
+	from {
+		opacity: 1;
+		transform: scale(1);
+	}
+	to {
+		opacity: 0;
+		transform: scale(1.02);
+	}
+}
+
+@keyframes rt-zoom-in {
+	from {
+		opacity: 0;
+		transform: scale(0.99);
+	}
+	to {
+		opacity: 1;
+		transform: scale(1);
+	}
+}
+
+@keyframes rt-reveal-dim {
+	from {
+		opacity: 1;
+	}
+	to {
+		opacity: 0.85;
+	}
+}
+
+@keyframes rt-reveal-in {
+	from {
+		clip-path: inset(0 100% 0 0);
+	}
+	to {
+		clip-path: inset(0 0 0 0);
+	}
+}
+
+@keyframes rt-cover-out {
+	from {
+		opacity: 1;
+	}
+	to {
+		opacity: 0.6;
+	}
+}
+
+@keyframes rt-cover-in {
+	from {
+		clip-path: inset(0 0 0 100%);
+	}
+	to {
+		clip-path: inset(0 0 0 0);
+	}
+}
+
+@keyframes rt-cover-in-reverse {
+	from {
+		clip-path: inset(0 100% 0 0);
+	}
+	to {
+		clip-path: inset(0 0 0 0);
+	}
+}
+
+@keyframes rt-circle-in {
+	from {
+		opacity: 1;
+		clip-path: circle(0% at 50% 46%);
+	}
+	to {
+		opacity: 1;
+		clip-path: circle(142% at 50% 46%);
+	}
+}
+
+@keyframes rt-blur-out {
+	from {
+		opacity: 1;
+		filter: blur(0);
+	}
+	to {
+		opacity: 0;
+		filter: blur(8px);
+	}
+}
+
+@keyframes rt-blur-in {
+	from {
+		opacity: 0;
+		filter: blur(8px);
+	}
+	to {
+		opacity: 1;
+		filter: blur(0);
+	}
+}
+
+/* 主题色 / 模式揭示切换：临时把 main-content 并入 root 组，从 --tt-from 裁剪揭示 */
+html[data-theme-transition] .route-vt-main {
+	view-transition-name: none !important;
+}
+
+/*
+ * 演示场「主题切换动画」页（theme-switch-animation 库的 mask 揭示）：
+ * 库的动画只挂在 ::view-transition-new(root) 上，同样需要把带独立 view-transition-name
+ * 的区域（main-content）临时并入 root 单组——否则其快照组会静止叠放在 root 组之上，
+ * 遮挡 mask 揭示。属性 data-theme-demo-vt 由演示页在触发切换前后挂 / 摘。
+ * 不得复用 data-theme-transition（会同时激活上方主题揭示的 clip-path 动画，且
+ * html[attr] 前缀的特异性高于库注入的裸伪元素规则，会直接覆盖库的 mask 动画）。
+ */
+html[data-theme-demo-vt] [data-vt-name] {
+	view-transition-name: none !important;
+}
+
+html[data-theme-transition]::view-transition-old(root),
+html[data-theme-transition]::view-transition-new(root) {
+	animation: none;
+	mix-blend-mode: normal;
+}
+
+html[data-theme-transition]::view-transition-new(root) {
+	animation: theme-reveal 700ms ease-in-out both;
+}
+
+@keyframes theme-reveal {
+	from {
+		clip-path: var(--tt-from, inset(0 100% 0 0));
+	}
+	to {
+		clip-path: inset(0);
+	}
+}
+
+/* ============ M3 多标签页进场动画 ============ */
+
+@keyframes tab-enter {
+	from {
+		opacity: 0;
+		transform: translateX(calc(10px * var(--rt-dir-x, 1)));
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+[data-tab-enter='true'] {
+	animation: tab-enter 220ms var(--rt-ease, ease-out) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:root,
+	html[data-rt-speed],
+	html[data-rt-speed='slow'],
+	html[data-rt-speed='fast'] {
+		--rt-duration: 0.01ms;
+		--rt-exit: 0.01ms;
+		--rt-enter: 0.01ms;
+		--rt-stagger: 0ms;
+	}
+
+	::view-transition-old(main-content),
+	::view-transition-new(main-content),
+	[data-tab-enter='true'] {
+		animation: none !important;
+	}
+
+	html[data-theme-transition]::view-transition-new(root) {
+		animation: none !important;
+	}
+}

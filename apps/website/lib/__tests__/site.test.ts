@@ -7,7 +7,7 @@ import { DEMOS, SITE } from "@/lib/site";
 
 /**
  * 站点常量真源测试：GitHub 链接全部派生自本端 package.json 的 repository.url
- * （与四端 lib/env.ts 同一机制），换仓库归属只改 package.json。
+ * （与各前端 lib/env.ts 同一机制），换仓库归属只改 package.json。
  * 本测试把「派生结果」与「真源字段」钉死，防两类漂移：
  * repository.url 被改坏（parseGitHubRepo 静默产出错链接）、SITE 被手改绕过派生。
  */
@@ -37,8 +37,8 @@ describe("site", () => {
   });
 
   describe("DEMOS 演示站清单（侧栏外链）", () => {
-    it("恰好四个前端演示站，名称唯一", () => {
-      expect(DEMOS).toHaveLength(4);
+    it("恰好五个前端演示站，名称唯一", () => {
+      expect(DEMOS).toHaveLength(5);
       expect(new Set(DEMOS.map((d) => d.name)).size).toBe(DEMOS.length);
     });
 

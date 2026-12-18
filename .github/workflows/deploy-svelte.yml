@@ -1,0 +1,49 @@
+# EdgeOne Makers 生产环境的自动部署关不掉（控制台「生产环境默认开启」）。
+# 做法不是去关它，而是让生产环境只跟随一个专用 release 分支：该分支仅当
+# apps/svelte/** 变化时才由本 workflow 更新，main 上的其余提交到不了这个分支，
+# 因此不会触发构建。
+#
+# 初始化（按顺序）：
+#   1. git push origin main:refs/heads/svelte-release
+#   2. 控制台 > 环境管理 > 生产 > 编辑 > 关联分支 = svelte-release > 保存
+#      （自动部署保持开启——它关不掉）
+# 此后只有 apps/svelte/** 的变化会更新 svelte-release。本 workflow 随 PR 合入 main 时，
+# 合并提交本身触及 apps/svelte/**，会自动完成第一次 force-push；提前建分支只是为了让
+# 控制台可以先行切换关联分支。
+# 无改动强制重建：控制台「重新部署」，或
+#   git push --force origin main:refs/heads/svelte-release
+
+name: Deploy Svelte (EdgeOne Makers)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      # edgeone.json 也在该目录内，构建配置变化同样会触发部署
+      - 'apps/svelte/**'
+
+# 两次快速 push 都触及 apps/svelte 时会有两个 run 竞争同一个 force-push，
+# 旧的 run 不得覆盖更新的部署
+concurrency:
+  group: deploy-svelte
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout the triggering main commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+
+      - name: Mirror main onto the watched release branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git push --force origin "HEAD:refs/heads/svelte-release"
+          echo "svelte-release updated; EdgeOne Makers will build it"

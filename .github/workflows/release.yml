@@ -3,7 +3,7 @@ name: Release
 # 发布流水线（tag 触发，v1.0.0 起）：推送 vX.Y.Z 自动创建/更新 GitHub Release。
 #
 # 骨架取自 theme-switch-animation 仓 .github/workflows/release.yml，按本仓库形态裁剪：
-#   · 本仓库是同一产品的六端实现、**不发 npm 包**——去掉 changesets、Trusted
+#   · 本仓库是同一产品的多端实现、**不发 npm 包**——去掉 changesets、Trusted
 #     Publishing、npm 人工审批（environment: npm）整条链路；
 #   · 保留两道校验：tag 必须与根 package.json 的 version 一致（AGENTS §15 版本真源），
 #     且 tag 提交必须落在 origin/main 上（避免把没进主干的代码发布出去）；

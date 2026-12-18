@@ -5,7 +5,7 @@
  * 先把官方 SVG 拉到本地临时目录，再对那个目录跑本脚本：
  *
  *   mkdir -p /tmp/si && cd /tmp/si
- *   for s in react vuedotjs nextdotjs nuxt nestjs; do curl -s "https://cdn.simpleicons.org/$s" -o "$s.svg"; done
+ *   for s in react vuedotjs nextdotjs nuxt svelte nestjs; do curl -s "https://cdn.simpleicons.org/$s" -o "$s.svg"; done
  *   cd "<website>" && node scripts/gen-stack-icons.mjs "<svg 目录的绝对路径>"
  *
  * 生成结果直接提交进仓库，日常构建完全不依赖本脚本。
@@ -24,6 +24,7 @@ const STACKS = [
   { key: "vue", label: "Vue", file: "vuedotjs.svg" },
   { key: "nextjs", label: "Next.js", file: "nextdotjs.svg" },
   { key: "nuxt", label: "Nuxt", file: "nuxt.svg" },
+  { key: "svelte", label: "Svelte", file: "svelte.svg" },
   { key: "nestjs", label: "NestJS", file: "nestjs.svg" },
 ];
 
@@ -49,7 +50,7 @@ const out = `import type { SVGProps } from "react";
  *
  * 路径取自 Simple Icons（CC0 1.0 Universal，公共领域），由
  * \`scripts/gen-stack-icons.mjs\` 从官方 SVG 抽取内联：
- * 只装 5 个真正用到的品牌，避免为几枚图标引入整个图标库依赖。
+ * 只装 6 个真正用到的品牌，避免为几枚图标引入整个图标库依赖。
  * viewBox 统一 \`0 0 24 24\`，尺寸交给外部 class（fumadocs Tabs 已内置 \`[&_svg]:size-4\`）。
  */
 const STACK_PATHS = {
