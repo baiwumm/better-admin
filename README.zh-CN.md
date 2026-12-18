@@ -23,7 +23,7 @@
   <a href="https://github.com/baiwumm/better-admin/actions/workflows/ci.yml"><img src="https://github.com/baiwumm/better-admin/actions/workflows/ci.yml/badge.svg?branch=main&style=flat-square" alt="CI" /></a>
   <img src="https://img.shields.io/github/package-json/v/baiwumm/better-admin?style=flat-square&label=%E7%89%88%E6%9C%AC" alt="当前版本" />
   <img src="https://img.shields.io/badge/%E5%B7%B2%E4%B8%8A%E7%BA%BF-7-%E7%AB%99-2ea44f?style=flat-square" alt="已有 7 个线上站点" />
-  <a href="docs/feature-matrix.md"><img src="https://img.shields.io/badge/%E5%8A%9F%E8%83%BD%E5%AF%B9%E9%BD%90-30%2F30-2ea44f?style=flat-square" alt="首批四端功能对齐 30/30" /></a>
+  <a href="docs/feature-matrix.md"><img src="https://img.shields.io/badge/%E5%8A%9F%E8%83%BD%E5%AF%B9%E9%BD%90-30%2F30-2ea44f?style=flat-square" alt="五个前端功能对齐 30/30" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-0A0A0A?style=flat-square" alt="MIT License" /></a>
   <a href="https://hub.xerj.org/contributors/baiwumm"><img src="https://hub.xerj.org/contributors/baiwumm/badge.svg" alt="XERJ Corpus Hub contributor" /></a>
 </p>

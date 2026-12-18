@@ -269,7 +269,7 @@ NestJS 主要为 React 和 Vue 提供后端能力。
 数据流：
 
 ```text
-React / Vue
+React / Vue / Svelte
       ↓
 NestJS
       ↓
@@ -453,7 +453,7 @@ UI 组件库策略（§7.3）：React / Next.js 以 **Hero UI + 项目级自定�
 
 ## 7.2 UI 一致性要求
 
-四个前端版本需要尽可能保持一致：
+五个前端版本需要尽可能保持一致：
 
 ### 页面
 
@@ -723,10 +723,10 @@ API Contract 的唯一事实来源是 [`apps/nest/openapi/openapi.yaml`](../apps
 
 认证体系由应用自身实现。
 
-React / Vue：
+React / Vue / Svelte：
 
 ```text
-React / Vue
+React / Vue / Svelte
     ↓
 NestJS
     ↓
@@ -749,7 +749,7 @@ Nuxt
 Auth
 ```
 
-四个版本需要保持基本一致的：
+五个版本需要保持基本一致的：
 
 - 登录
 - 登出
@@ -768,7 +768,7 @@ Auth
 
 前端按运行形态分两类平台（单一来源见 `AGENTS.md` §17）：
 
-- **React / Vue**（纯静态 SPA）与**官方文档站**（静态导出）→ **腾讯云 EdgeOne Makers**：React / Vue 于 2026-12-12 随项目域名迁移由 Vercel 迁入，SPA 深链回退由各端 `edgeone.json` 的 `rewrites: /* → /index.html` 提供；构建配置同样在各端 `edgeone.json`，部署以控制台项目配置为准；
+- **React / Vue / Svelte**（纯静态 SPA）与**官方文档站**（静态导出）→ **腾讯云 EdgeOne Makers**：React / Vue 于 2026-12-12 随项目域名迁移由 Vercel 迁入；Svelte 于 2026-12-18 首次上线（`svelte-release` 分支，EdgeOne 构建 Node 固定 `24.18.0`）；三端 SPA 深链回退由各端 `edgeone.json` 的 `rewrites: /* → /index.html` 提供（EdgeOne 仅识别 `/index.html` 作为 SPA fallback，见 mechanisms §53）；构建配置同样在各端 `edgeone.json`，部署以控制台项目配置为准；
 - **Next.js / Nuxt**（全栈）→ **Vercel**；
 - Next.js / Nuxt 不能用 Workers：服务端 `postgres.js` TCP 直连数据层，Workers 运行时不支持。
 
@@ -1016,7 +1016,7 @@ Better Admin 不仅是一个 Admin 模板，也不是对某个开源模板的简
 
 它的最终定位是：
 
-> **一个以统一产品为基础，使用 React、Vue、Next.js、Nuxt、NestJS 等现代 Web 技术栈进行多版本实现的全栈 Admin 项目。**
+> **一个以统一产品为基础，使用 React、Vue、Next.js、Nuxt、Svelte、NestJS 等现代 Web 技术栈进行多版本实现的全栈 Admin 项目。**
 
 项目重点关注：
 
@@ -1053,3 +1053,4 @@ Better Admin 不仅是一个 Admin 模板，也不是对某个开源模板的简
 | 2026-12-17 | Svelte 阶段三补收尾：两处键盘排序对齐 React（标签栏与 DataTable 列设置；空格 / 回车拾起、方向键移动、空格 / 回车放下、Esc 取消还原且列设置 Popover 不关闭）；Playground 10 路由落地（8 页演示 + 2 页不支持提示，保留菜单与路径，不改语言包 JSON）；按方案 B 新增 `motion@13.2.0`、`prismjs@1.30.0`、dev `@types/prismjs@1.26.6`（§7.3 依赖评审）；功能矩阵 Playground 行转 🔧、30 项口径、单测 23 文件 163 用例；本地七门禁、svelte-autofixer（40 文件 issues 0）与 GUI / Playwright 冒烟通过；§2 / §4.7 / §10 / §13 / §14.1 / §15 / §16 / §17 现状同步为 30 项可适用功能待上线，上线后 Playground 转 ✅ 并保留跳过备注 |
 | 2026-12-18 | Svelte Playground 接入 `theme-switch-animation@0.8.0`：§7.3 追加依赖评审（0.8.0 提供 `theme-switch-animation/svelte` 适配；受控接入既有 `designTheme` store；`pnpm-workspace.yaml` 临时放行）；`/playground/theme-switch-animation` 由不支持提示页改为演示页，Playground 口径改为 9 页演示 + 1 页不支持提示（仅 `react-okr-tree`）；§14.1 / §17 等现状表述同步；`check` / ESLint / `format:check` / `check-locales` / `test` 23 文件 163 用例 / `svelte-autofixer` / `build` 与 Playwright 冒烟通过；未提交、未 push、M4-4 待授权 |
 | 2026-12-16 | 阶段三（下）M4 收尾、第二阶段验收修复与文档口径统一：M4-1 演示场 ⬜、M4-2 文档与全仓现状复核、M4-3 上线配置核对完成；按验收报告修复 P0/P1（多标签 effect 自循环、命令面板搜索/onSelect、公告编辑串数据、KeepAlive glob 与 QueryClient 上下文、公告详情名单竞态、我的公告搜索清空、通讯录 URL 竞态、Dashboard Tooltip、主题属性避开 Unovis 暗色选择器、组织排序校验、图谱节点裁切、移动端搜索、标签栏滚轮、登出状态清理等）并补 command-model 单测（19 文件 152 用例）；§2 / §4.7 / §10 / §13 / §14.1 / §15 / §16 / §17 现状统一为 M0–M4 已实现并完成验收修复、待 M4-4 合入上线（功能矩阵 29 项可适用 🔧、演示场 ⬜） |
+| 2026-12-18 | Svelte 首次上线完成后的文档审计与现状同步：§7.2 / §11 认证数据流与「五个前端」口径补齐 Svelte；§12.1 前端部署架构补 Svelte（EdgeOne、`svelte-release`、Node 24.18.0、SPA fallback `index.html`）；§17 定位补 Svelte；§4.7 / §17 上线状态同步为已上线、30 项 ✅；`ui-spec.md` Dashboard / Playground 行状态改「五个前端」；`launch-runbook.md` §7 收官表补 svelte 行、§0.5 / §8.2 初始化说明标注已完成；`mechanisms.md` 文档站导出页数口径与 §60 验证记录同步；官网落地页 Svelte 描述收敛至与其他端一致并同步上线状态 |

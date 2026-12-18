@@ -45,7 +45,7 @@ export const FAQ_ITEMS = [
     value: "function-parity",
     title: "前端功能对齐到什么程度了？",
     content:
-      "共 30 项功能，首批四个前端（React / Vue / Next.js / Nuxt）均为 30 / 30，功能已全部对齐。差异只剩两处有意保留的架构选择：Next.js 无页面保活原语、认证载体用 httpOnly Cookie 而非 Bearer——契约与功能完全一致。Svelte 端 M0–M4 已全部实现并于 2026-12-18 首次上线，30 项可适用功能全部 ✅（Playground 为 9 页演示 + 1 页不支持提示）。Java 后端实现同一契约（77/77 操作契约测试通过），只交付代码、不部署。",
+      "共 30 项功能，五个前端（React / Vue / Next.js / Nuxt / Svelte）均为 30 / 30，功能已全部对齐。差异只剩两处有意保留的架构选择：Next.js 无页面保活原语、认证载体用 httpOnly Cookie 而非 Bearer——契约与功能完全一致（Svelte 的 Playground 为 9 页演示 + 1 页不支持提示）。Java 后端实现同一契约（77/77 操作契约测试通过），只交付代码、不部署。",
   },
   {
     value: "open-source",

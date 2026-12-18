@@ -50,11 +50,10 @@ const STACKS: {
   {
     name: "Svelte",
     icon: "svelte",
-    role: "纯前端 SPA，按 React 复刻；30 项可适用功能全部对齐（含 Playground 9 页演示 + 1 页不支持提示）",
+    role: "纯前端 SPA，按 React 版复刻",
     stack: "Svelte 5 · SvelteKit 3 · shadcn-svelte",
     url: "https://svelte.better-admin.cc",
     actionLabel: "在线演示",
-    status: "已上线",
   },
   {
     name: "NestJS",
@@ -140,8 +139,7 @@ export function Stacks() {
             <div className="flex items-baseline gap-2">
               <span className="font-mono text-lg tabular-nums">30 / 30</span>
               <Typography color="muted" type="body-xs">
-                首批四端 30 / 30 已对齐 · Svelte 30 项已上线 · Java
-                后端契约一致性通过
+                五个前端 30 / 30 已对齐 · Java 后端契约一致性通过
               </Typography>
             </div>
             <Link
@@ -154,7 +152,7 @@ export function Stacks() {
           </div>
           {/* 对齐进度：HeroUI Meter（react-aria Meter → role="meter" + aria-valuenow） */}
           <Meter
-            aria-label="首批四端功能对齐进度"
+            aria-label="五个前端功能对齐进度"
             className="mt-3"
             color="accent"
             size="sm"

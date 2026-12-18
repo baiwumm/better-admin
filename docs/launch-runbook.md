@@ -72,7 +72,7 @@ EdgeOne Makers 生产环境的自动部署关不掉，无法像 Vercel 那样按
 | website | `.github/workflows/deploy-website.yml` | `apps/website/**` | `website-release` |
 
 - **机制**：push 到 `main` 且触及监听路径时，workflow 把该提交 `git push --force` 到 release 分支；EdgeOne 生产环境的关联分支指向它，于是只有相关改动会触发构建，main 上的其余提交到不了 release 分支。
-- **初始化**：`git push origin main:refs/heads/<release 分支>` 建分支 → EdgeOne 控制台「环境管理 → 生产 → 编辑 → 关联分支」切到该分支（自动部署保持开启，它关不掉）。四个分支由 workflow 强推维护——**不要删除，也不要直接往里提交**。Svelte 端首次上线前初始化 `svelte-release`。
+- **初始化**：`git push origin main:refs/heads/<release 分支>` 建分支 → EdgeOne 控制台「环境管理 → 生产 → 编辑 → 关联分支」切到该分支（自动部署保持开启，它关不掉）。四个分支由 workflow 强推维护——**不要删除，也不要直接往里提交**。Svelte 端已于 2026-12-18 首次上线时由 `deploy-svelte.yml` 自动初始化 `svelte-release`（新建项目仍按上述顺序先建分支再关联）。
 - **合入方式**：workflow 只在 push 到 `main` 时触发；仓库只允许 squash 合入，PR 合并后自动完成镜像。push 其他分支（含 PR）不触发生产部署。
 - **手动重建**（改了控制台配置、没有代码改动时）：控制台「重新部署」，或 `git push --force origin main:refs/heads/<release 分支>`。
 - **限制**：release 分支是 main 的完整镜像（含其它目录），构建只用得到自己目录的文件，无副作用；同一应用连续两次 push 由 `concurrency` 串行，旧的 run 不会覆盖新的部署。
@@ -354,7 +354,7 @@ Vercel Instant Rollback。
 
 ---
 
-## 7 · 收官：线上契约冒烟（四端全部上线后）
+## 7 · 收官：线上契约冒烟（五个前端全部上线后）
 
 ```bash
 # 本地执行；CONTRACT_USER=admin，CONTRACT_PASSWORD 从 apps/nest/.env 读取（勿写进命令行历史）
@@ -379,6 +379,7 @@ CONTRACT_USER=admin CONTRACT_PASSWORD="$(grep -m1 '^CONTRACT_PASSWORD=' ../nest/
 | ①② | nest + 保活 | ☑ 2026-09-23 | ☑ 2026-09-23 全绿 | ☑ |
 | ③ | react | ☑ 2026-09-23 | ☑ 2026-09-23 HTTP 层全绿 | ☑ |
 | ③ | vue | ☑ 2026-09-23 | ☑ 2026-09-23 HTTP 层全绿 | ☑ |
+| ③ | svelte | ☑ 2026-12-18 | ☑ 2026-12-18（§8.3 全绿 + 五端只读冒烟通过） | ☑ |
 | ④ | next | ☑ 2026-09-23 | ☑ 2026-09-23 HTTP 层全绿 | ☑ |
 | ④ | nuxt | ☑ 2026-09-23 | ☑ 2026-09-23 HTTP 层全绿 | ☑ |
 | ⑤ | website | ☑ 2026-09-23 | ☑ 2026-09-23 HTTP 层全绿 | ☑ |
@@ -414,7 +415,7 @@ CONTRACT_USER=admin CONTRACT_PASSWORD="$(grep -m1 '^CONTRACT_PASSWORD=' ../nest/
 ### 8.2 部署步骤
 
 1. **先改跨域**：Render 上 Nest 的 `CORS_ORIGINS` 保留原有 `https://react.better-admin.cc,https://vue.better-admin.cc`，追加 `,https://svelte.better-admin.cc`（该变量一旦设置即整体替换内置白名单，漏了则所有请求被拦）；改后重启服务确认生效。各端 `main.ts` 内置白名单已含 `localhost:5175` / `localhost:4175` 与 `https://svelte.better-admin.cc`。
-2. 合入 `main` 后初始化 `svelte-release` 分支：`git push origin main:refs/heads/svelte-release`（§0.5）；当前 `main` 尚无 `apps/svelte`，不要提前创建。
+2. 合入 `main` 后初始化 `svelte-release` 分支：`git push origin main:refs/heads/svelte-release`（§0.5）；当前 `main` 尚无 `apps/svelte`，不要提前创建。（已完成：2026-12-18 合入时由 `deploy-svelte.yml` 自动创建并绑定。）
 3. EdgeOne Makers 新建项目：导入仓库、**Root Directory = `apps/svelte`**，构建命令 / 输出目录 / Node 版本取自 `apps/svelte/edgeone.json`；生产环境关联 `svelte-release`，**预览环境自动部署保持关闭**。
 4. 项目环境变量配 `API_BASE_URL=https://api.better-admin.cc/api`（可选 `APP_NAME` / `APP_DESC` 等公开变量）。
 5. 自定义域名添加 `svelte.better-admin.cc`，按控制台给出的接入值在 DNSPod 加 `svelte` CNAME（明文解析），证书由平台签发。

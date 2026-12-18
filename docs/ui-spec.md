@@ -68,7 +68,7 @@
 
 | 路由 | 页面 | 模块 | 主要 UI 模式 | 状态 |
 | --- | --- | --- | --- | --- |
-| `/` | Dashboard | 数据统计 | Dashboard 模式（欢迎横幅 + KPI 卡片行 + 主图表 / 环形图 + 最近动态 / 最新公告） | ✅ 已实现（首批四端；Svelte 🔧） |
+| `/` | Dashboard | 数据统计 | Dashboard 模式（欢迎横幅 + KPI 卡片行 + 主图表 / 环形图 + 最近动态 / 最新公告） | ✅ 已实现（五个前端） |
 | `/settings/users` | 用户管理 | 用户 | 列表模式（列表/搜索/分页/详情/新建/编辑/删除/状态） | ✅ 已实现 |
 | `/settings/roles` | 角色管理 | 角色 | 列表模式 + 菜单授权抽屉（树形授权 + 权限位多选） | ✅ 已实现 |
 | `/settings/permissions` | 权限管理 | 权限 | 只读位掩码枚举字典 | ✅ 已实现 |
@@ -84,7 +84,7 @@
 | `/my-notices` | 我的公告 | 组织 | 左列表右详情（URL `?noticeId=` 驱动） | ✅ 已实现 |
 | `/account` | 我的账户 | 用户 | 卡片式多分区设置 | ✅ 已实现 |
 | `/sign-in` 等 | 认证页 | 认证 | 认证模式（居中卡片布局）；`DEMO_MODE=true` 时展示「管理员 / 随机用户」快捷登录按钮（替代 GitHub / Google 占位；契约 v1.10.0 `POST /auth/demo-login`，写操作统一 403 `DEMO_READONLY` toast） | ✅ 已实现 |
-| `/playground/*` | Playground 演示场 | Playground | 演示模式（`PlaygroundIntro` 信息卡 + 组件演示区，10 页含三级菜单；详见 progress.md 2026-09-14 ~ 09-16 条目） | ✅ 已实现（首批四端；Svelte 🔧） |
+| `/playground/*` | Playground 演示场 | Playground | 演示模式（`PlaygroundIntro` 信息卡 + 组件演示区，10 页含三级菜单；详见 progress.md 2026-09-14 ~ 09-16 条目） | ✅ 已实现（五个前端） |
 | `/403` `/404` `/500` | 错误页 | 系统 | 全屏错误模式 | ✅ 已实现 |
 
 > **UI 组件库差异说明**：React / Next.js 使用 **Hero UI** 组件（Button / Modal / Tabs 等），Vue / Nuxt 使用 **Nuxt UI** 组件（布局用 Dashboard 套件）；组件库不同，但**页面功能、布局结构、交互逻辑、数据流保持一致**。

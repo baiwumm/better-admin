@@ -1146,7 +1146,7 @@ Unovis 已确认的代价（落地时按已知项接受，不要当成 bug 排�
 
 fumadocs 的 MDX 内容与 UI 层并非耦合：`fumadocs-core` 只承担 MDX 编译、路由生成与搜索索引，`fumadocs-ui` 提供的排版/组件层可以整层替换。做法是在 `mdx-components.tsx` 用 `useMDXComponents` 把默认映射全部覆盖为 `components/docs/` 自绘组件（docs-shell / sidebar-nav / doc-page / code-block / search-dialog / toc 等 15 个，黑白 beUI 风格），且**保持原组件 API 兼容（Callout / Card / Tabs / Steps / Accordion / Tabs.Tab 等）**——`content/**` 手写 MDX 一个字不用改。两点约束：① 搜索走静态导出，`/api/search` 须 `force-static` + 静态 GET（构建期固化索引，浏览器本地查），RootProvider 用 `type: 'static'`；② 静态导出下所有动态路由 / og / robots / sitemap 必须显式 `export const dynamic = 'force-static'`，缺一个 build 即报「dynamic/revalidate not configured on route」。
 
-- 依据：`apps/website/mdx-components.tsx` 头注与映射表、`components/docs/*`、`app/api/search/route.ts`；静态导出构建 20/20 页通过验证。
+- 依据：`apps/website/mdx-components.tsx` 头注与映射表、`components/docs/*`、`app/api/search/route.ts`；静态导出构建通过验证（2026-12-18 复跑：sitemap 15 条页面 URL + 404 页）。
 
 > **范围修正（2026-09-23 同日）**：§37 描述的「整层替换」落地数小时后按用户拍板**收窄**——beUI 自绘仅保留在首页（landing：按钮 / 卡片 / 顶部导航 / Badge / Questions 手风琴，`components/landing/accordion.tsx` 即迁移后的自绘组件）；`/docs` 文档区**回退 fumadocs-ui**（RootProvider / 侧栏 / 搜索 / TOC / Tabs / CodeBlock），靠 globals.css 的 `--color-fd-*` 覆盖段与站点黑白 token 对齐。「UI 层可整体替换」的机制结论本身仍成立，本节作为可行性取证保留。
 
@@ -1359,7 +1359,7 @@ beUI（<https://beui.dev>）是 shadcn registry，取用的是**逐字源码**�
 - **`@tanstack/svelte-table` v9 的响应式列定义要用 getter**：`createTable({ features, get columns() { return columns; } })`——列数组是 `$derived` 时，直接传值会冻结首次求值（语言切换 / 权限变化后的列头不更新）；getter 让 v9 在每次读取时重新求值。表特性用 `appTableFeatures`（table-core 的 sorting / pagination / selection）集中声明，避免每页漏配。
 - **Toast 与错误本地化的分层**：API 层只抛 `ApiClientError`（含契约 `code`），各模块 `get*ErrorMessage()` 负责 code → `errors.*` 翻译、页面用 `toast.error()` 呈现；不把翻译塞进 api-client（与 React / Vue 端保持同一分工），登录失败等表单内错误走 `Field.Error` 而非 toast。
 - **`<Dialog>` / `<Sheet>` 等浮层的开合用 `bind:open`**：shadcn-svelte（Bits UI）根组件用 `bind:open` 受控，关闭时由子组件写回父级；`Select` / `DropdownMenu` 的选项需在 Group 内（否则上下文缺失）。这是 Svelte 端与 React `useOverlayState()` 等价的状态契约（AGENTS §7.2 的 Hero UI 规则不适用于 Svelte）。
-- **验证现状（2026-12-15）**：`apps/svelte` 六门禁全绿（lint / check / check-locales / check:api-types / test 9 文件 48 用例 / build）；本地 Playwright `--project=svelte` 冒烟（登录 → 首屏 → 用户 / 角色 → 页头主题入口切深色 → 登出）通过；CI `app` 矩阵与 `e2e-smoke` 已接入 Svelte（待推送后由 CI 验证）。
+- **验证记录（2026-12-15 自检；最终上线验收见 progress 2026-12-18 条目与 `launch-runbook.md` §8）**：`apps/svelte` 六门禁全绿（lint / check / check-locales / check:api-types / test 9 文件 48 用例 / build）；本地 Playwright `--project=svelte` 冒烟（登录 → 首屏 → 用户 / 角色 → 页头主题入口切深色 → 登出）通过；CI `app` 矩阵与 `e2e-smoke` 随后接入并通过。
 
 ## 61. Svelte 端验收修复的框架行为与对齐结论（2026-12-16）
 

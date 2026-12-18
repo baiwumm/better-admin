@@ -11,11 +11,7 @@ const APPS: { dir: string; icon: StackKey; role: string }[] = [
   { dir: "apps/vue", icon: "vue", role: "Nuxt UI v4 复刻" },
   { dir: "apps/next", icon: "nextjs", role: "独立全栈" },
   { dir: "apps/nuxt", icon: "nuxt", role: "独立全栈" },
-  {
-    dir: "apps/svelte",
-    icon: "svelte",
-    role: "纯前端 SPA，按 React 复刻；30 项可适用功能全部对齐",
-  },
+  { dir: "apps/svelte", icon: "svelte", role: "shadcn-svelte 复刻" },
   { dir: "apps/nest", icon: "nestjs", role: "REST API" },
 ];
 

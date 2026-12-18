@@ -2,6 +2,13 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### 文档审计与落地页文案收敛（2026-12-18）
+
+- **审计范围**：Svelte 上线后的活跃文档（AGENTS / GLOSSARY / README 中英文 / `docs/` 根目录 / 各应用 README / 文档站 MDX 与落地页组件 / tests 说明 / workflows 注释）；`docs/archive/` 与 progress 历史条目按「历史不回改」原则不回改事实，仅修断链。
+- **修复的漂移**：`ui-spec.md` Dashboard 与 Playground 两行状态由「首批四端；Svelte 🔧」改为「五个前端」；`requirements.md` §7.2 / §11 认证数据流与「五个前端」口径补 Svelte、§12.1 前端部署架构补 Svelte（EdgeOne、`svelte-release`、Node `24.18.0`、SPA fallback `index.html`）、§17 定位补 Svelte；`launch-runbook.md` §7 标题与收官总勾选表补 svelte 行，§0.5 / §8.2 的 `svelte-release` 初始化说明标注已完成；`mechanisms.md` 文档站导出页数口径由过时的「20/20 页」改为当前实测（sitemap 15 条页面 URL + 404 页，共 18 个 HTML 文件），§60「验证现状（2026-12-15）」改为历史自检记录并指向最终上线验收；`README.zh-CN.md` 功能对齐徽章 alt 由「首批四端」改为「五个前端」；修复归档后 `plan-java-svelte.md` 指向 `AGENTS.md` 的相对链接层级（`../../AGENTS.md`）。
+- **落地页 / 文档站文案**：`spec-sheet.tsx` 的 `apps/svelte` 行收敛为「shadcn-svelte 复刻」（与 Vue 行「Nuxt UI v4 复刻」同风格）；`stacks.tsx` 的 Svelte role 收敛为「纯前端 SPA，按 React 版复刻」并移除多余的 `status: "已上线"`（与其他端统一走默认值），对齐进度文案与 `Meter` aria-label 改为「五个前端」；`hero.tsx` 统计标签由「首批四端对齐」改为「功能对齐」；架构图 `FeatureMatrixDiagram` 补入 Svelte 第 5 行并调整卡片位置（viewBox 300），FAQ / 首页 / roadmap / feature-matrix 文案统一为「五个前端 30/30」。
+- **验证**：`apps/website` lint（0 error）/ typecheck / test（2 文件 9 用例）/ build（18 个 HTML 文件、sitemap 15 条）通过；全仓 Markdown 本地相对链接扫描 125 条，唯一命中 `/docs/progress/roadmap/` 为站点绝对路由（非断链）。
+
 ### Svelte 上线冒烟人工走查确认闭环（2026-12-18）
 
 - **用户确认**：浏览器人工走查全部通过，暂未发现问题——随机用户快捷登录、会话恢复、刷新轮换、写操作 403 `DEMO_READONLY` 本地化 toast、页头主题切换与中英切换刷新保持、控制台无 CORS / 页面报错、Playground 9 页演示交互与 `/playground/okr-tree` 提示页中英切换、多标签栏与列设置键盘排序。

@@ -872,8 +872,8 @@ export function FrontendFlow({
 
 /* =================== 11. 功能对齐状态图 =================== */
 
-const MATRIX_ROWS = ["React", "Vue", "Next.js", "Nuxt"];
-/** 功能矩阵计数（真源：docs/feature-matrix.md 按行实测 30 项，首批四端均已对齐） */
+const MATRIX_ROWS = ["React", "Vue", "Next.js", "Nuxt", "Svelte"];
+/** 功能矩阵计数（真源：docs/feature-matrix.md 按行实测 30 项，五个前端均已对齐） */
 const MATRIX_TOTAL = 30;
 const MATRIX_DONE = 30;
 
@@ -884,8 +884,8 @@ export function FeatureMatrixDiagram() {
 
   return (
     <Frame
-      title={`功能对齐状态：首批四个前端均为 ${MATRIX_DONE} / ${MATRIX_TOTAL} 项；Svelte 30 项可适用功能已上线 ✅`}
-      viewBox="0 0 720 268"
+      title={`功能对齐状态：五个前端（含 Svelte）均为 ${MATRIX_DONE} / ${MATRIX_TOTAL} 项`}
+      viewBox="0 0 720 300"
     >
       {MATRIX_ROWS.map((name, index) => {
         const y = 20 + index * 40;
@@ -927,15 +927,15 @@ export function FeatureMatrixDiagram() {
         );
       })}
 
-      <Box dashed h={80} rx={12} w={680} x={20} y={182} />
-      <T className="fill-foreground text-[12px] font-semibold" x={38} y={206}>
+      <Box dashed h={80} rx={12} w={680} x={20} y={210} />
+      <T className="fill-foreground text-[12px] font-semibold" x={38} y={234}>
         两处有意保留的架构差异（不算功能缺失）
       </T>
       {/* SVG text 不自动换行：长句必须手动拆行，否则溢出 viewBox 被裁断 */}
-      <T className="fill-muted-foreground text-[10.5px]" x={38} y={224}>
+      <T className="fill-muted-foreground text-[10.5px]" x={38} y={252}>
         Next.js 无页面保活（App Router 无等价原语）
       </T>
-      <T className="fill-muted-foreground text-[10.5px]" x={38} y={240}>
+      <T className="fill-muted-foreground text-[10.5px]" x={38} y={268}>
         认证载体不同（React/Vue/Svelte 走 Bearer，Next 走 httpOnly Cookie）·
         契约完全一致
       </T>
@@ -979,7 +979,7 @@ const ROADMAP = [
 export function RoadmapDiagram() {
   return (
     <Frame
-      title="交付现状：首批四端与 Svelte 功能对齐 30 / 30、契约 48 条路径 / 77 个操作；React / Vue / Next.js / Nuxt / Svelte / NestJS 与文档站均已上线，Java 仅交付代码"
+      title="交付现状：五个前端功能对齐 30 / 30、契约 48 条路径 / 77 个操作；React / Vue / Next.js / Nuxt / Svelte / NestJS 与文档站均已上线，Java 仅交付代码"
       viewBox="0 0 720 214"
     >
       <line
