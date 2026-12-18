@@ -2,6 +2,12 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### CodeQL 告警处置：Java 端 CSRF 关闭判定为误报（2026-12-18）
+
+- **告警**：Security 概览页提示「Code scanning: one or more analysis tools are reporting problems / CodeQL is reporting warnings」，唯一开放项 #20 `java/spring-disabled-csrf-protection`（high，`apps/java/src/main/java/cc/betteradmin/security/SecurityConfig.java:197` 的 `.csrf(csrf -> csrf.disable())`，2026-12-15 创建）。
+- **判定（误报）**：Java 后端为无状态 JWT API——access token 仅经 `Authorization: Bearer` 头（`JwtAuthFilter`），refreshToken 走 JSON 请求体（`AuthController` / `AuthService`），全仓无 `Cookie` / `Set-Cookie`，`SessionCreationPolicy.STATELESS`，CORS 为显式白名单（`CorsFilter`）；跨站请求无法自动携带凭据，无 CSRF 攻击面，与 Nest 端纯 token 认证口径一致。
+- **处置**：code-scanning alert #20 以 `false positive` dismiss 并附理由；当前开放 Code scanning 告警 0 条（dismissed 14 / fixed 5）。
+
 ### 安全修复推送、告警清零与 Dependabot PR 自动关闭（2026-12-18）
 
 - **推送**：本地 `main` 6 个提交推送至 `origin/main`（`b17be5c2..12196f65`）；CI（含 `gate`）全绿、CodeQL 通过，Deploy React / Vue / Svelte / Website（EdgeOne）均成功。
