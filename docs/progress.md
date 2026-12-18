@@ -2,6 +2,11 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### Svelte 上线冒烟人工走查确认闭环（2026-12-18）
+
+- **用户确认**：浏览器人工走查全部通过，暂未发现问题——随机用户快捷登录、会话恢复、刷新轮换、写操作 403 `DEMO_READONLY` 本地化 toast、页头主题切换与中英切换刷新保持、控制台无 CORS / 页面报错、Playground 9 页演示交互与 `/playground/okr-tree` 提示页中英切换、多标签栏与列设置键盘排序。
+- **文档**：`launch-runbook.md` §8 状态与 §8.3 清单全部勾选（10/10），Svelte 首次上线验收闭环；M4-4 / M4-5 归档维持不变。
+
 ### Svelte 首次上线验收与文档归档（M4-4 / M4-5，2026-12-18）
 
 - **合入与上线**：PR #40 squash 合入 `main`（`f6cebf21`），`deploy-svelte.yml` 自动初始化 `svelte-release`；Render `CORS_ORIGINS` 追加 `https://svelte.better-admin.cc`；EdgeOne 项目（Root `apps/svelte`、Node `24.18.0`、构建期环境变量 `API_BASE_URL=https://api.better-admin.cc/api`、生产分支 `svelte-release`、预览自动部署关闭）、DNSPod `svelte` CNAME 与自定义域名绑定完成。

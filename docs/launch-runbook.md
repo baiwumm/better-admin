@@ -390,7 +390,7 @@ CONTRACT_USER=admin CONTRACT_PASSWORD="$(grep -m1 '^CONTRACT_PASSWORD=' ../nest/
 
 ## 8 · Svelte（腾讯云 EdgeOne Makers；2026-12-18 首次上线）
 
-> **状态（2026-12-18 · ✅ 已上线）**：M0–M4 已全部实现（含两处键盘排序与 Playground 10 路由：9 页演示 + 1 页不支持提示），30 项可适用功能全部 ✅（Playground 保留 `react-okr-tree` 跳过备注）；PR #40 squash 合入 `main`（`f6cebf21`），`deploy-svelte.yml` 初始化 `svelte-release`，Render `CORS_ORIGINS`、EdgeOne 项目（Root `apps/svelte`、Node `24.18.0`、环境变量 `API_BASE_URL`）、DNSPod `svelte` CNAME 均已完成，`https://svelte.better-admin.cc` 已上线。首次上线修复两处部署问题：① EdgeOne 构建 `ERR_PNPM_UNSUPPORTED_ENGINE`（`jsdom@30.0.1` engines vs `22.21.1`）→ `nodeVersion` 改 `24.18.0`；② `/* → /200.html` 被当普通重写拦截静态资源致白屏（JS 返回 HTML）→ SPA fallback 与 rewrite destination 统一 `index.html`（mechanisms §53）。§8.3 冒烟结果见该节勾选与备注，GUI 走查项待人确认。
+> **状态（2026-12-18 · ✅ 已上线）**：M0–M4 已全部实现（含两处键盘排序与 Playground 10 路由：9 页演示 + 1 页不支持提示），30 项可适用功能全部 ✅（Playground 保留 `react-okr-tree` 跳过备注）；PR #40 squash 合入 `main`（`f6cebf21`），`deploy-svelte.yml` 初始化 `svelte-release`，Render `CORS_ORIGINS`、EdgeOne 项目（Root `apps/svelte`、Node `24.18.0`、环境变量 `API_BASE_URL`）、DNSPod `svelte` CNAME 均已完成，`https://svelte.better-admin.cc` 已上线。首次上线修复两处部署问题：① EdgeOne 构建 `ERR_PNPM_UNSUPPORTED_ENGINE`（`jsdom@30.0.1` engines vs `22.21.1`）→ `nodeVersion` 改 `24.18.0`；② `/* → /200.html` 被当普通重写拦截静态资源致白屏（JS 返回 HTML）→ SPA fallback 与 rewrite destination 统一 `index.html`（mechanisms §53）。§8.3 冒烟已全部通过（机器验证 + 用户人工 GUI 走查 2026-12-18 确认无问题）。
 
 | 项 | 值 |
 | --- | --- |
@@ -420,16 +420,16 @@ CONTRACT_USER=admin CONTRACT_PASSWORD="$(grep -m1 '^CONTRACT_PASSWORD=' ../nest/
 5. 自定义域名添加 `svelte.better-admin.cc`，按控制台给出的接入值在 DNSPod 加 `svelte` CNAME（明文解析），证书由平台签发。
 6. 部署完成后按 §8.3 冒烟，并复跑其余四端线上只读冒烟确认互不影响。
 
-### 8.3 上线后冒烟清单（✅ 机器可验证项 2026-12-18 实测通过；GUI 走查项待人确认）
+### 8.3 上线后冒烟清单（✅ 全部通过：机器验证 + 用户人工 GUI 走查 2026-12-18）
 
 - [x] 首页 `/` 与 `/sign-in` 200（text/html）；真实静态文件 MIME 正确：`/favicon.svg` `image/svg+xml`、`/favicon.ico` `image/x-icon`、`/favicon-96x96.png` / `/apple-touch-icon.png` `image/png`、`/robots.txt` `text/plain`、`/_app/immutable/entry/start.*.js` `application/javascript`、`/_app/immutable/assets/*.css` `text/css`；`/site.webmanifest` 返回 `application/octet-stream`（446B JSON，与 React / Vue 线上一致，属平台对 `.webmanifest` 的固定行为）
 - [x] **SPA 深链回退**：`/sign-in`、`/settings/users`、`/settings/roles`、`/account`、`/org/chart`、`/does-not-exist`、`/playground/okr-tree`、`/playground/theme-switch-animation`、`/404` 直开全部 200 + `text/html`（4251B 同一 shell，`/index.html` fallback 生效）
 - [x] 产物 API 地址核验：从首页递归爬取 `/_app/` 全量 chunk 2355 个文件（2345 JS + 9 CSS，4.28 MB），`https://api.better-admin.cc/api` 命中，`localhost:3000` 零残留
 - [x] 带 `Origin: https://svelte.better-admin.cc` 打线上 Nest，`OPTIONS /api/auth/login` 返回 204 且 `Access-Control-Allow-Origin: https://svelte.better-admin.cc`（React / Vue 来源同验通过）
-- [ ] 登录链路：演示快捷登录（管理员 / 随机用户）、会话恢复、刷新轮换、登出回登录页；写操作返回 403 `DEMO_READONLY` 并本地化 toast 提示 —— 管理员快捷登录、路由守卫跳转、登出确认回登录页已由 `e2e-prod-smoke` 的 Svelte 用例硬断言通过；随机用户、会话恢复、刷新轮换与 403 toast 待人工 GUI 走查
-- [ ] 主题切换（页头主题模式 → 深色）与中英切换生效、刷新保持；控制台无 CORS / 页面报错 —— 命令面板切深色已由 `e2e-prod-smoke` 硬断言通过；页头主题、中英切换与刷新保持待人工 GUI 走查
-- [ ] Playground 10 路由直开 200：9 页演示可交互（代码块高亮 / 复制、Number Flow、Animated Counter、Fluid Orb、Grid Reveal、Matrix Orb、GitHub Activity、Loaders、Theme Switch Animation 蒙版切换与反向模式），`/playground/okr-tree` 保留菜单与路径并展示「当前插件 react-okr-tree 不支持 Svelte」提示（英文提示同步切换）—— 10 路由直开 200 + HTML 已实测（静态回退与首页同源）；页内交互待人工 GUI 走查
-- [ ] 键盘排序：多标签栏与用户页列设置支持空格 / 回车拾起、方向键移动、空格 / 回车放下、Esc 还原；列设置 Esc 不关闭 Popover —— 待人工 GUI 走查
+- [x] 登录链路：演示快捷登录（管理员 / 随机用户）、会话恢复、刷新轮换、登出回登录页；写操作返回 403 `DEMO_READONLY` 并本地化 toast 提示 —— 管理员快捷登录、路由守卫跳转、登出确认回登录页由 `e2e-prod-smoke` 的 Svelte 用例硬断言通过；随机用户、会话恢复、刷新轮换与 403 toast 经用户人工 GUI 走查通过（2026-12-18）
+- [x] 主题切换（页头主题模式 → 深色）与中英切换生效、刷新保持；控制台无 CORS / 页面报错 —— 命令面板切深色由 `e2e-prod-smoke` 硬断言通过；页头主题、中英切换与刷新保持经用户人工 GUI 走查通过（2026-12-18）
+- [x] Playground 10 路由直开 200：9 页演示可交互（代码块高亮 / 复制、Number Flow、Animated Counter、Fluid Orb、Grid Reveal、Matrix Orb、GitHub Activity、Loaders、Theme Switch Animation 蒙版切换与反向模式），`/playground/okr-tree` 保留菜单与路径并展示「当前插件 react-okr-tree 不支持 Svelte」提示（英文提示同步切换）—— 10 路由直开 200 + HTML 已实测；页内交互经用户人工 GUI 走查通过（2026-12-18）
+- [x] 键盘排序：多标签栏与用户页列设置支持空格 / 回车拾起、方向键移动、空格 / 回车放下、Esc 还原；列设置 Esc 不关闭 Popover —— 用户人工 GUI 走查通过（2026-12-18）
 - [x] 线上只读冒烟 workflow（`.github/workflows/e2e-prod-smoke.yml`，已包含 `svelte` 目标）五端单次运行通过（run 50236324537：`5 passed (1.9m)`）
 - [x] 原有四端线上只读冒烟复跑通过（同上一次运行，react / vue / next / nuxt 四目标均通过）
 
