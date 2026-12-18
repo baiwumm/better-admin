@@ -5,7 +5,7 @@ import Link from "next/link";
 import { type StackKey, StackGlyph } from "@/components/icons/stack-icons";
 import { SectionHeader } from "@/components/landing/section-header";
 
-/** 六个线上应用：React / Vue / Next.js / Nuxt / Svelte 五个前端 + NestJS API；Svelte 待首次上线；另有 Java 平行后端（不部署） */
+/** 六个线上应用：React / Vue / Next.js / Nuxt / Svelte 五个前端 + NestJS API；另有 Java 平行后端（不部署） */
 const STACKS: {
   name: string;
   icon: StackKey;
@@ -50,11 +50,11 @@ const STACKS: {
   {
     name: "Svelte",
     icon: "svelte",
-    role: "纯前端 SPA，按 React 复刻；30 项可适用功能已实现（含 Playground 9 页演示 + 1 页不支持提示），待首次上线转 ✅",
+    role: "纯前端 SPA，按 React 复刻；30 项可适用功能全部对齐（含 Playground 9 页演示 + 1 页不支持提示）",
     stack: "Svelte 5 · SvelteKit 3 · shadcn-svelte",
     url: "https://svelte.better-admin.cc",
-    actionLabel: "首次上线后可用",
-    status: "待首次上线",
+    actionLabel: "在线演示",
+    status: "已上线",
   },
   {
     name: "NestJS",
@@ -140,8 +140,8 @@ export function Stacks() {
             <div className="flex items-baseline gap-2">
               <span className="font-mono text-lg tabular-nums">30 / 30</span>
               <Typography color="muted" type="body-xs">
-                首批四端 30 / 30 已对齐 · Svelte 30 项已实现待首次上线 ·
-                Java 后端契约一致性通过
+                首批四端 30 / 30 已对齐 · Svelte 30 项已上线 · Java
+                后端契约一致性通过
               </Typography>
             </div>
             <Link

@@ -56,7 +56,7 @@ export const BEIAN = {
   police: process.env.NEXT_PUBLIC_POLICE ?? "粤公网安备44030002021286号",
 } as const;
 
-/** 五个前端演示站（线上即演示环境，DEMO_MODE=true 只读演示模式；Svelte 待首次上线），文档站侧栏图标用 */
+/** 五个前端演示站（线上即演示环境，DEMO_MODE=true 只读演示模式），文档站侧栏图标用 */
 export const DEMOS: { name: string; url: string; icon: StackKey }[] = [
   { name: "React", url: "https://react.better-admin.cc", icon: "react" },
   { name: "Vue", url: "https://vue.better-admin.cc", icon: "vue" },

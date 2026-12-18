@@ -14,7 +14,7 @@ const APPS: { dir: string; icon: StackKey; role: string }[] = [
   {
     dir: "apps/svelte",
     icon: "svelte",
-    role: "纯前端 SPA，按 React 复刻；30 项可适用功能已实现，待首次上线转 ✅",
+    role: "纯前端 SPA，按 React 复刻；30 项可适用功能全部对齐",
   },
   { dir: "apps/nest", icon: "nestjs", role: "REST API" },
 ];
@@ -33,7 +33,7 @@ export function SpecSheet() {
         <span className="flex items-center gap-1.5">
           <span aria-hidden className="size-1.5 rounded-full bg-accent" />
           <Typography className="font-mono" color="muted" type="body-xs">
-            5 个线上应用已上线 · Svelte 待上线
+            6 个线上应用已上线
           </Typography>
         </span>
       </div>

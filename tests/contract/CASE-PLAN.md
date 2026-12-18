@@ -2,7 +2,7 @@
 
 > **状态：已确认并执行（2026-12-13）**——断言套件按本清单落地于 `tests/contract/*.spec.ts`；契约补强随 v1.14.8 执行（见 GAP-REPORT §7）。本清单按 77 个操作列出黑盒场景。
 > **阶段一验收后的补强（2026-12-13，契约 v1.14.10）**：① X4 由「宽松豁免」收紧为「确实没有实现」的判据（见 §2）；② 列表排序由「不逐一断言值序」改为实断言（见 §0 第 7 条与 §4 usersList / deptsList / postsList / directoryList / noticesList 行）；③ 共享 404 组件改为五条命名示例，`MENU_NOT_FOUND` / `DICT_ITEM_NOT_FOUND` / `LOG_NOT_FOUND` 现在可从契约机器读取。
-> 硬性规则源：`docs/plan-java-svelte.md` §4 A2；本文不重复规则，只落场景。
+> 硬性规则源：`docs/archive/plan-java-svelte.md` §4 A2；本文不重复规则，只落场景。
 > 场景来源标注：〔e2e〕= 自 Nest e2e 的 HTTP 用例改写（文件名见括号）；〔新增〕= 契约 / 实现对账得出、e2e 未覆盖。
 
 ## 0. 断言口径（对全部用例生效）

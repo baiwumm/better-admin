@@ -2,6 +2,16 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### Svelte 首次上线验收与文档归档（M4-4 / M4-5，2026-12-18）
+
+- **合入与上线**：PR #40 squash 合入 `main`（`f6cebf21`），`deploy-svelte.yml` 自动初始化 `svelte-release`；Render `CORS_ORIGINS` 追加 `https://svelte.better-admin.cc`；EdgeOne 项目（Root `apps/svelte`、Node `24.18.0`、构建期环境变量 `API_BASE_URL=https://api.better-admin.cc/api`、生产分支 `svelte-release`、预览自动部署关闭）、DNSPod `svelte` CNAME 与自定义域名绑定完成。
+- **上线修复**：① 首次构建 `ERR_PNPM_UNSUPPORTED_ENGINE`（`jsdom@30.0.1` engines 要求 `^22.22.2 || ^24.15.0`，预装 22 线最高 `22.21.1`；`engineStrict: true`）→ `nodeVersion` 升 `24.18.0`（`7250da3e`）；② 白屏（`/* → /200.html` 被 EdgeOne 当普通重写拦截全量请求，JS / favicon / manifest 均返回 HTML）→ `adapter-static` fallback 与 rewrite destination 统一 `index.html`（`8e33d11f`，见 mechanisms §53 / §59）。
+- **线上冒烟（`launch-runbook.md` §8.3）**：首页 `/`、`/sign-in` 与深链（`/settings/users`、`/settings/roles`、`/account`、`/org/chart`、`/does-not-exist`、`/playground/okr-tree`、`/playground/theme-switch-animation`、`/404`）直开全部 200 + `text/html`；真实静态文件 MIME 正确（`favicon.svg` `image/svg+xml`、`favicon.ico` `image/x-icon`、png `image/png`、`robots.txt` `text/plain`、`/_app/immutable/**/*.js` `application/javascript`、CSS `text/css`；`site.webmanifest` 为 `application/octet-stream`，与 React / Vue 线上一致）；从首页递归爬取 `/_app/` 全量 2355 文件（2345 JS + 9 CSS，4.28 MB），`https://api.better-admin.cc/api` 命中且 `localhost:3000` 零残留；`OPTIONS /api/auth/login` 预检三端（react / vue / svelte）`Access-Control-Allow-Origin` 回显正确。
+- **五端线上只读冒烟**：手动触发 `.github/workflows/e2e-prod-smoke.yml`（run 50236324537）**5 passed（1.9m）**——未登录守卫跳登录页 → 管理员快捷登录 → 用户 / 角色页表格骨架 → Ctrl+K 命令面板切深色 → 登出确认回登录页，五端全过（原有四端复跑通过，Svelte 首次纳入）。
+- **功能矩阵与现状文档**：`feature-matrix.md` Svelte 列 30 项 🔧 → ✅（Playground 保留 `react-okr-tree` 跳过备注），统计 30/30；AGENTS §4 / §17 / §19、GLOSSARY、README 中英文、requirements、shadcn-svelte-guide、launch-runbook §8 / §8.3、`apps/svelte/README.md`、文档站 MDX / 落地页组件 / `llms.txt` 同步为「Svelte 已上线」；tests README 与 `playwright.config.ts` 注释同步五端启用。
+- **归档（M4-5）**：`plan-java-svelte.md`（v0.17）与 `svelte-dev-plan.md`（v1.0）标为全阶段完成并移入 `docs/archive/`，全仓引用同步（AGENTS §13 表格将归档计划归入 `docs/archive/` 行）；上线证据保留在 progress / mechanisms / launch-runbook。
+- **待人工确认**：§8.3 中浏览器交互类项（随机用户快捷登录、会话恢复 / 刷新轮换、403 `DEMO_READONLY` toast、页头主题与中英切换刷新保持、Playground 页内交互、键盘排序）未由本轮自动化覆盖，保留未勾选。
+
 ### Svelte 线上白屏修复：SPA fallback 统一为 index.html（2026-12-18）
 
 - **现象**：DNS 生效后打开 `https://svelte.better-admin.cc/` 白屏；实测首页 200 `text/html`（构建于 03:37 UTC，Node 24.18.0 构建成功、产物完整），但 `/_app/immutable/entry/start.*.js`、`/favicon.svg`、`/site.webmanifest`、`/robots.txt`、`/does-not-exist` 全部返回同一份 4251 字节 HTML（同 ETag）——浏览器报 module script `text/html` MIME 错误与 manifest JSON 语法错误。
@@ -31,7 +41,7 @@
 - **登录页与元信息**：React / Vue / Next.js / Nuxt / Svelte 5 端中英文 `auth.json` 更新为「一套产品，六种实现 / One Product, Six Implementations」，sloganDetail 与 stacks chip 补入 Svelte；根 `package.json` 描述改为 six stacks 并补 `svelte` 关键字。
 - **落地页与文档站**：首页 Svelte 卡片与 FAQ / 架构图改为 30 项可适用功能（Playground 9 页演示 + 1 页不支持提示）；NestJS 说明改为服务 React / Vue / Svelte；首页「功能对齐」改为「首批四端对齐」、线上应用份数口径统一；文档站项目概览、功能矩阵、项目现状、Svelte 前端页与 React / Next 前端页同步当前状态，概览补 Java 后端行，落地页说明补 Java 平行后端不部署。
 - **活文档**：AGENTS、GLOSSARY、README 中英文、requirements、feature-matrix、launch-runbook、ui-spec、shadcn-svelte-guide、tests 与 e2e 说明、GitHub 模板及注释统一为「首批四端 / 五个前端 / 线上站点」口径，删除过时的五端 / 六端汇总表述与冗余历史叙述；`progress.md` 保留进度日志，`mechanisms.md`、`docs/archive/` 等历史记录不回改；补充 Node.js ≥ 22 与 PostgreSQL 6543 / 5432 端口说明。
-- **归档判断**：`docs/plan-java-svelte.md` 同时承载已完成的 Java 阶段与仍待 M4-4 / M4-5 的 Svelte 阶段，`docs/svelte-dev-plan.md` 仍有未完成任务，均暂不归档；按 M4-5 在上线验证通过后统一归档。
+- **归档判断**：`docs/archive/plan-java-svelte.md` 同时承载已完成的 Java 阶段与仍待 M4-4 / M4-5 的 Svelte 阶段，`docs/archive/svelte-dev-plan.md` 仍有未完成任务，均暂不归档；按 M4-5 在上线验证通过后统一归档。
 - **附带修复**：Next / Vue / Nuxt 语言包补齐 React 与 Svelte 已有的 `features.users.form.entryDateClear` / `entryDatePlaceholder` 两个键，修复 `check-locales` 漂移。
 - **验证（2026-12-18）**：React / Next / Nuxt / Svelte `check-locales` 全部一致；`apps/svelte check` 0 error / 0 warning；`apps/website typecheck` / `test`（2 文件 9 用例）/ `build` 均通过，导出页未再出现「29 项 / 演示场 ⬜ / 五种实现 / 只服务 React / Vue」旧文案。
 
@@ -238,7 +248,7 @@
 
 ### 契约基建 A0：契约对账与元数据补全（2026-12-13）
 
-- **做了什么**：扩栈阶段一第一个子阶段（[`docs/plan-java-svelte.md`](plan-java-svelte.md) §4 A0，分支 `feat/contract-foundation` 草稿 PR #37）。契约 **v1.14.6 → v1.14.7**（纯元数据与文档修正，路径 / 请求响应结构 / 错误码零变化）：① 补全 76 个 `operationId`（与 tag 一致的「资源+动作」命名，77 个操作全量唯一），机器消费契约的前置；② 外提 4 个命名 schema——`RefreshResponse`（POST /auth/refresh 的 data）、`UserRoleSummary` / `UserPostSummary`（User.roles / User.posts 的内联 items）、`DeptSortItem`（DeptSortRequest.items 的内联项）；列表信封的数据部分全部已是命名 `$ref`，无需外提（计划预估 5–8 个，实际 4 个）；③ 8 处对账全部落定（见下）。对账脚本化核验：新旧契约结构化 diff 恰好为预期项（内联叶子删除、`info.version` / `info.description` / `User.tags` 三处变更、76 个 operationId 新增），断言全绿。
+- **做了什么**：扩栈阶段一第一个子阶段（[`docs/archive/plan-java-svelte.md`](archive/plan-java-svelte.md) §4 A0，分支 `feat/contract-foundation` 草稿 PR #37）。契约 **v1.14.6 → v1.14.7**（纯元数据与文档修正，路径 / 请求响应结构 / 错误码零变化）：① 补全 76 个 `operationId`（与 tag 一致的「资源+动作」命名，77 个操作全量唯一），机器消费契约的前置；② 外提 4 个命名 schema——`RefreshResponse`（POST /auth/refresh 的 data）、`UserRoleSummary` / `UserPostSummary`（User.roles / User.posts 的内联 items）、`DeptSortItem`（DeptSortRequest.items 的内联项）；列表信封的数据部分全部已是命名 `$ref`，无需外提（计划预估 5–8 个，实际 4 个）；③ 8 处对账全部落定（见下）。对账脚本化核验：新旧契约结构化 diff 恰好为预期项（内联叶子删除、`info.version` / `info.description` / `User.tags` 三处变更、76 个 operationId 新增），断言全绿。
 - **对账结论**（8 处，按计划 §4 A0 第 3 条处理表）：#1 `User.tokenVersion` 确认为幽灵字段——Nest `UserView` 显式排除、契约 schema 本就没有，四端手写类型的该字段在 A1 别名层自然消失；#2 `UserPostSummary` 以契约与 Nest 实际响应为准（`UserPostView = {id, name, category, isMain}`，users.service.ts 实证）——react 手写正确，vue / nuxt 手写偏离（`deptPath` 字段系误挂，该字段真实载体是 `Post` / `DirectoryEntry`；vue/nuxt 业务代码对 `user.posts` 只用 `id` / `isMain`，对齐安全），A1 别名层收敛；`PostCategory` 枚举契约为准；#3 `DeptCreateInput` / `DeptUpdateInput` / `DeptSortItem` 可选性以契约 `required` 为准（react 手写正确，vue / nuxt 把可选字段写成了必填），A1 收敛；#4 `User.tags` 契约补 `nullable`（Nest `UserView.tags: string[] | null`，文档修正）；#5 `POST /account/avatar` 改 Nest 返回 200（`account.controller.ts` 加 `@HttpCode(200)`，`@Post` 默认 201；契约与 Next / Nuxt 本就是 200；四端 grep 无 `status === 201` 依赖）。
 - **版本号出处同步**（8 处）：`main.ts` `setVersion('1.14.7')`、AGENTS §19、`apps/nest` README、requirements §9、`launch-runbook.md` 契约冒烟说明（v1.14.0 → v1.14.7）、`openapi-design.md` 变更记录表追加 v1.6 行（历史行零改写）、文档站 `api.mdx` / `roadmap.mdx`。
 - **验证**：契约 YAML 解析通过、77 操作 operationId 全量唯一；Nest `build` 通过、改动两文件 eslint 0 error；`contract-diff` 为 GET-only 硬编码步骤且不读 yaml，结构上不受影响（本机无服务无法实测，口径同计划 §10 第 12 项）；`git diff --check` 干净。
@@ -246,7 +256,7 @@
 
 ### 扩栈第二轮确认与开发计划立项（2026-12-13）
 
-- **做了什么**：用户就扩栈补充四项确认，本轮**只做文档、未动代码**。① Svelte 端**默认连接 NestJS API**（与 React / Vue 同列），不写第四个服务端实现，线上域名定为 `svelte.better-admin.cc`（规划中，未上线）。② Java 端**只交付代码**：不部署、不提供线上地址，只在本地与 CI 中运行；功能与 NestJS 对齐，完成标准是契约一致性验证全绿。③ 首轮建议的三项契约基建（框架无关契约测试套件 / 契约类型从 openapi.yaml 生成 / Playwright 跨端 GUI 冒烟）获准，排在 Java 之前完成。④ 新建 [`docs/plan-java-svelte.md`](plan-java-svelte.md) 作为扩栈执行计划（阶段、验收、风险、待确认事项），执行顺序为契约基建 → Java → Svelte；`AGENTS.md` §13 文档表与 §19 当前待办登记指针。
+- **做了什么**：用户就扩栈补充四项确认，本轮**只做文档、未动代码**。① Svelte 端**默认连接 NestJS API**（与 React / Vue 同列），不写第四个服务端实现，线上域名定为 `svelte.better-admin.cc`（规划中，未上线）。② Java 端**只交付代码**：不部署、不提供线上地址，只在本地与 CI 中运行；功能与 NestJS 对齐，完成标准是契约一致性验证全绿。③ 首轮建议的三项契约基建（框架无关契约测试套件 / 契约类型从 openapi.yaml 生成 / Playwright 跨端 GUI 冒烟）获准，排在 Java 之前完成。④ 新建 [`docs/archive/plan-java-svelte.md`](archive/plan-java-svelte.md) 作为扩栈执行计划（阶段、验收、风险、待确认事项），执行顺序为契约基建 → Java → Svelte；`AGENTS.md` §13 文档表与 §19 当前待办登记指针。
 - **口径同步**：`AGENTS.md` §4 / §17 / §22、ADR 0006、requirements §2 / §4.6 / §4.7 / §12.2 / §13 / §15 / §18、GLOSSARY（Svelte 端、Java 端，新增「契约基建」）、`docs/shadcn-svelte-guide.md` §1 与 feature-matrix 头部说明同步上述确认。feature-matrix 里 Java API 列的完成标准改为「由框架无关的契约测试套件判定」——原写法「现有 Nest e2e 业务用例与 `contract-diff`」并不成立，两者都跑不到 Java 上。
 - **事实更正**：契约 `components.schemas` 实际为 62 个（此前口头说的 163 不准确）；`docs/shadcn-svelte-guide.md` §6 的 `@tanstack/svelte-query` 版本更正为 5.x 线——registry `latest` 已是 6.4.10，而其余前端用的都是 TanStack Query 5.x，不跨大版本。
 - **SvelteKit 3 写法更正**：用 Svelte 官方文档工具（`npx @sveltejs/mcp`）取回原文核实后，更正上一轮写进指引与 `AGENTS.md` §22 的两处过时写法——库目录别名是 `#lib`（`$lib` 为旧别名），环境变量用 `src/env.ts` 的 `defineEnvVars`（`$env/*` 系列已废弃、SvelteKit 4 移除）；§22 新增「SvelteKit 3 已变更的写法（易错）」一条；路由过渡的官方入口 `onNavigate` 补入指引的 M0 清单（指引 v0.3）。

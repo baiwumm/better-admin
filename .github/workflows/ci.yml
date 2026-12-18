@@ -265,7 +265,7 @@ jobs:
         working-directory: apps/next
         run: node ../../scripts/check-isomorphic-drift.mjs
 
-  # 框架无关契约测试（扩栈阶段一 A2，docs/plan-java-svelte.md §4）：一套黑盒 HTTP
+  # 框架无关契约测试（扩栈阶段一 A2，docs/archive/plan-java-svelte.md §4）：一套黑盒 HTTP
   # 用例对 Nest / Next / Nuxt 三个目标各起「主实例 + 守卫实例」（演示模式与限流是
   # 进程级开关，黑盒只能靠怎么启动实例控制），证明实现与契约一致——同时是 Java 端
   # （阶段二）的验收工具。数据库用同一 TLS postgres 容器、每目标一库
@@ -544,7 +544,7 @@ jobs:
         if: failure()
         run: tail -n 100 /tmp/e2e-logs/*.log
 
-  # Java 后端构建、测试与契约验证（扩栈阶段二，docs/plan-java-svelte.md §5）：
+  # Java 后端构建、测试与契约验证（扩栈阶段二，docs/archive/plan-java-svelte.md §5）：
   # ① Maven Wrapper 构建 + 单元测试（含 Nest 令牌 / bcrypt 互认的固化用例）；
   # ② 起 TLS postgres 容器建 contract_java 库（迁移 / seed / 演示池与 contract job 同脚本），
   #    启动 Java 主实例 + 守卫实例，CONTRACT_TARGETS=[java] 跑全量契约套件

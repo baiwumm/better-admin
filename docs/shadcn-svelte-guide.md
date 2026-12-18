@@ -3,7 +3,7 @@
 > 本文档是 Svelte 端使用 **shadcn-svelte** 的操作性指引；硬性规则真源见 [`AGENTS.md`](../AGENTS.md) §22。
 > API 事实来源：shadcn-svelte 官方文档 https://shadcn-svelte.com/docs 与 Svelte / SvelteKit 官方文档 https://svelte.dev/docs 。**禁止凭记忆或猜测使用 Svelte / SvelteKit / shadcn-svelte API**，动手前必须查官方文档或已安装 Skill（见 §7）。
 > UI 对齐基准：React 端（页面结构 / 交互行为）；组件视觉直接使用 shadcn-svelte 默认风格。
-> **状态（2026-12-18）**：M0–M4 已全部实现并通过本地门禁、svelte-autofixer 与 GUI / Playwright 冒烟（Playground 为 9 页演示 + 1 页不支持提示；仅 `react-okr-tree` 保留提示页）；30 项可适用功能 🔧，验收通过，待合入 `main` 并首次上线后转 ✅（M4-4），上线后归档（M4-5）。§1–§7 是已核实的选型与官方事实（除标注外版本号为实际安装锁定版本）。
+> **状态（2026-12-18 · 已上线）**：M0–M4 已全部实现并通过本地门禁、svelte-autofixer 与 GUI / Playwright 冒烟（Playground 为 9 页演示 + 1 页不支持提示；仅 `react-okr-tree` 保留提示页）；2026-12-18 验收通过并首次上线 `svelte.better-admin.cc`，30 项可适用功能全部 ✅，已归档（M4-4 / M4-5）。§1–§7 是已核实的选型与官方事实（除标注外版本号为实际安装锁定版本）。
 
 ---
 
@@ -18,9 +18,9 @@ SvelteKit 官方的 SPA 模式（https://svelte.dev/docs/kit/single-page-apps �
 - 前提：仓库里不能有任何 `+page.server.ts`、`+layout.server.ts`、`+server.ts`。
 - SvelteKit 3 起 `svelte.config.js` 不再支持，配置写在 `vite.config.js`。
 
-后端：默认连接 NestJS API（2026-12-13 用户确认），API 地址经构建期公开环境变量配置。**写法与 React / Vue 的 `VITE_*` 不同**：SvelteKit 3 用 `src/env.ts` 里导出的 `defineEnvVars({ ... })` 声明变量，`public: true` 表示可被浏览器代码访问、`static: true` 表示构建期内联，`schema` 可选（Standard Schema 或返回值的函数，校验失败则启动或构建失败）；业务代码从 `$app/env/public` 导入。官方把 `$env/*` 系列模块标为 **SvelteKit 3 已废弃、SvelteKit 4 移除**，不得使用。变量命名约定见 [`plan-java-svelte.md`](plan-java-svelte.md) §10 第 18 项（已确认）。
+后端：默认连接 NestJS API（2026-12-13 用户确认），API 地址经构建期公开环境变量配置。**写法与 React / Vue 的 `VITE_*` 不同**：SvelteKit 3 用 `src/env.ts` 里导出的 `defineEnvVars({ ... })` 声明变量，`public: true` 表示可被浏览器代码访问、`static: true` 表示构建期内联，`schema` 可选（Standard Schema 或返回值的函数，校验失败则启动或构建失败）；业务代码从 `$app/env/public` 导入。官方把 `$env/*` 系列模块标为 **SvelteKit 3 已废弃、SvelteKit 4 移除**，不得使用。变量命名约定见 [`plan-java-svelte.md`](archive/plan-java-svelte.md) §10 第 18 项（已确认）。
 
-部署形态与 React / Vue 相同（静态 SPA，线上域名 `svelte.better-admin.cc`，待首次上线），深链回退规则见 `AGENTS.md` §17 与 `launch-runbook.md` §8。
+部署形态与 React / Vue 相同（静态 SPA，线上域名 `svelte.better-admin.cc`，2026-12-18 已上线），深链回退规则见 `AGENTS.md` §17 与 `launch-runbook.md` §8。
 
 ## 2. 组件优先级（硬性）
 
@@ -125,7 +125,7 @@ shadcn-svelte 只覆盖基础组件，其余能力的选型如下（版本号为
 | # | 事项 | 结论 | 证据 |
 | --- | --- | --- | --- |
 | 1 | `shadcn-svelte` CLI 在 SvelteKit 3 下初始化 | **可行** | `components.json` 的 `aliases`（components / utils / ui / hooks / lib）全部配成 `#lib` 后，CLI 拷入的组件内部统一 `#lib/utils.js` 导入，`pnpm check`（svelte-check）0 error；`vite.config.ts` 形式可用（无 `svelte.config.js`） |
-| 2 | SPA 模式构建 | **可行** | `@sveltejs/adapter-static` 配 `fallback: '200.html'`；`vite build` 产物含 `build/200.html`；`vite preview`（4175）访问 `/settings/users`、`/403`、`/does-not-exist` 均 200 返回同一 shell；`src` 下无 `+server.ts` / `*.server.*` |
+| 2 | SPA 模式构建 | **可行** | `@sveltejs/adapter-static` 配 `fallback: 'index.html'`；`vite build` 产物含 `build/index.html`；`vite preview`（4175）访问 `/settings/users`、`/403`、`/does-not-exist` 均 200 返回同一 shell；`src` 下无 `+server.ts` / `*.server.*`。⚠️ 2026-12-18 首次上线修正：M0 初版按「避免与预渲染冲突」选 `fallback: '200.html'`，但 EdgeOne 只把 `/* → /index.html` 当 SPA fallback、`/200.html` 被当普通重写拦截全部静态资源致白屏；本端无预渲染页，fallback 与 rewrite destination 统一改 `index.html`（mechanisms §53 / §59） |
 | 3 | 表单校验方案 | **回退定稿：Zod 4 + `Field`**（不引入 `sveltekit-superforms`） | `sveltekit-superforms` 面向 SvelteKit form actions 与服务端校验（渐进增强），本端 `ssr = false` 纯 SPA 没有服务端承载点；`zod@4.6.7` 已在 `password-validation` 使用，登录页用 `Field` + `data-invalid` / `aria-invalid` + `Field.Error` 手工校验已跑通；登记 `requirements.md` §7.3 |
 | 4 | 暗色模式切换器 | **可行，定稿 `mode-watcher@1.1.0`** | 根布局挂 `<ModeWatcher />`，`userPrefersMode.current` 读 system / light / dark，`setMode()` 切换 `.dark`；浏览器实测切深色后 `document.documentElement.classList` 含 `dark`，刷新后保持；登记 `requirements.md` §7.3 |
 | 5 | `i18next` 响应式封装 + 语言包同步 | **可行** | `reactive.svelte.ts` 监听 `languageChanged` 递增 `$state.version`，`t()` 读版本建立响应依赖——浏览器实测中英切换后 `h1` 与 `document.title` 即时更新、刷新后保持；七个命名空间扁平合并（`keySeparator: false` 兼容组键与子键共存）；`sync-locales.mjs` 直接复制 React 语言包（i18next 同格式，无需 `@` 转义），`check-locales.mjs` 14 文件一致 |

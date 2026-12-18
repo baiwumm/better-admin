@@ -1,7 +1,7 @@
 # 扩栈开发计划：契约基建、Java 后端与 Svelte 前端
 
-> **状态（2026-12-18）**：**阶段一、阶段二均已完成验收并合入 `main`**：阶段一为 PR #37（`b1687468`，2026-12-13），阶段二为 PR #39（`cf709793`，2026-12-15）。契约 **v1.14.10**；Java 77/77 契约操作全绿，与 Nest 令牌 / 密码互认，验收补修已随阶段二交付。**阶段三（Svelte）按 2026-12-16 用户明确口径一次交付：阶段三（上，M0 + M1）与阶段三（下，M2–M4）在同一分支 `feat/svelte-frontend` 已全部实现并完成验收修复、文档与上线准备（2026-12-16：M0 11/11、M1 12/13、M2 10/10、M3 6/6），并于 2026-12-17 完成补收尾：两处键盘排序对齐 React，Playground 10 路由落地（9 页演示 + 1 页不支持提示，保留菜单与路径；按用户批准的方案 B 引入 motion + prismjs，并于 2026-12-18 接入 theme-switch-animation 0.8.0 的 Svelte 适配，仅 react-okr-tree 为提示页），本地七门禁、svelte-autofixer 与 GUI / Playwright 冒烟通过；功能矩阵 30 项已实现 🔧（含 Playground），上线后 Playground 转 ✅ 并保留跳过备注；2026-12-18 用户验收通过、上线前门禁与生产构建产物复验通过；仅余 M4-4 合入 `main` / 一次部署上线（`svelte.better-admin.cc`）与 M4-5 上线后归档，待用户明确授权**。各阶段完成情况见 §3.1，子阶段情况见 §3.2；Svelte 任务与验证证据见 [`svelte-dev-plan.md`](svelte-dev-plan.md)。
-> **职责**：只存扩栈的执行计划——顺序、阶段门槛、技术验证项、待确认事项。硬性规则不在这里重复，一律指向 [`AGENTS.md`](../AGENTS.md)（§5、§6、§18、§22）与 [`requirements.md`](requirements.md) §15；两边不一致时以规则文档为准，并回来修本文。全部执行完成后按 AGENTS §13 归档。
+> **状态（2026-12-18）**：**阶段一、阶段二均已完成验收并合入 `main`**：阶段一为 PR #37（`b1687468`，2026-12-13），阶段二为 PR #39（`cf709793`，2026-12-15）。契约 **v1.14.10**；Java 77/77 契约操作全绿，与 Nest 令牌 / 密码互认，验收补修已随阶段二交付。**阶段三（Svelte）按 2026-12-16 用户明确口径一次交付：阶段三（上，M0 + M1）与阶段三（下，M2–M4）在同一分支 `feat/svelte-frontend` 已全部实现并完成验收修复、文档与上线准备（2026-12-16：M0 11/11、M1 12/13、M2 10/10、M3 6/6），并于 2026-12-17 完成补收尾：两处键盘排序对齐 React，Playground 10 路由落地（9 页演示 + 1 页不支持提示，保留菜单与路径；按用户批准的方案 B 引入 motion + prismjs，并于 2026-12-18 接入 theme-switch-animation 0.8.0 的 Svelte 适配，仅 react-okr-tree 为提示页），本地七门禁、svelte-autofixer 与 GUI / Playwright 冒烟通过；功能矩阵 30 项已实现 🔧（含 Playground），上线后 Playground 转 ✅ 并保留跳过备注；2026-12-18 用户验收通过，上线前门禁与生产构建产物复验通过；PR #40 已 squash 合入 `main`（`f6cebf21`）并首次上线 `svelte.better-admin.cc`，功能矩阵 30 项全部 ✅；**全部阶段执行完成并归档**（本文件与执行文档移入 `docs/archive/`）。各阶段完成情况见 §3.1，子阶段情况见 §3.2；Svelte 任务与验证证据见 [`svelte-dev-plan.md`](svelte-dev-plan.md)。
+> **职责**：只存扩栈的执行计划——顺序、阶段门槛、技术验证项、待确认事项。硬性规则不在这里重复，一律指向 [`AGENTS.md`](../AGENTS.md)（§5、§6、§18、§22）与 [`requirements.md`](../requirements.md) §15；两边不一致时以规则文档为准，并回来修本文。全部执行完成后按 AGENTS §13 归档。
 > **怎么用**：只看结论读 §0；推进与合入看 §3.1；开工后按 §3.2 的子阶段顺序做，每段的验收写在各自小节；仍需要你决定或操作的事项在 §10。
 
 ---
@@ -24,9 +24,9 @@
 - **三个 TypeScript 后端之间已经有行为差异。** 已登记不修的 4 条（`/permissions` 的 label、`/users` 的 tags、资料的 `phone` 传空串、`/health` 只有 Nest 有），另有 4 项能力只有 Nest 具备（限流、API 访问日志、定时发布、进程内定时任务）。契约测试必须显式登记这些，不能悄悄放宽。
 - **Next 与 Nuxt 的服务端目前没有任何「起服务 + 连数据库」的测试**，CI 也没有先例；现有的 `contract-diff` 只比两个实现的只读接口、不进 CI。契约测试套件是从零搭，这是基建里最重的一块。
 
-**怎么推进（已确认）。** 不在 `main` 上开发。契约基建、Java 后端各自一个分支，均已验收合入。Svelte 阶段三（2026-12-16 口径调整）：M0–M4 在同一分支 `feat/svelte-frontend` 上连续推进并已全部完成实现、验收修复、文档与上线准备（M4-1/2/3 完成）；M0–M4 已于 2026-12-18 验收通过；仅余 M4-4 一次合入 `main`、一次部署上线与 M4-5 上线后归档，待用户明确授权。每次合入均需你明确授权。阶段内部按子阶段顺序连续推进，自检通过后发进度并继续；A2 的中途确认点已在阶段一完成。分支与部署见 §3.1。
+**怎么推进（已确认）。** 不在 `main` 上开发。契约基建、Java 后端各自一个分支，均已验收合入。Svelte 阶段三（2026-12-16 口径调整）：M0–M4 在同一分支 `feat/svelte-frontend` 上连续推进并已全部完成实现、验收修复、文档与上线准备（M4-1/2/3 完成）；M0–M4 已于 2026-12-18 验收通过，随后一次合入 `main`（`f6cebf21`）并部署上线 `svelte.better-admin.cc`，M4-5 归档完成。每次合入均需你明确授权。阶段内部按子阶段顺序连续推进，自检通过后发进度并继续；A2 的中途确认点已在阶段一完成。分支与部署见 §3.1。
 
-**当前准备事项。** 阶段一、二均已完成并合入；阶段三 M0–M4 已实现并完成验收修复、文档与上线准备（2026-12-16：M0 11/11、M1 12/13、M2 10/10、M3 6/6、M4-1/2/3 完成），本地七门禁、Svelte GUI 冒烟与验收修复复测通过；2026-12-18 验收通过、上线前门禁与生产构建复验通过；M4-4 合入 / 上线待用户明确授权。M0 图标生成用的 Pillow 已解决（本机已装 13.0.0，`static/` 资产已生成）；首次上线平台操作（§10.3 与执行文档 §7）在合入 `main` 并获授权后执行；`svelte-release` 分支在最终上线前初始化，不提前创建。
+**当前状态（2026-12-18）。** 阶段一、二、三全部完成并已上线/归档：阶段一、二已合入 `main`；阶段三 M0–M4 于 2026-12-18 验收通过，PR #40 squash 合入 `main`（`f6cebf21`）并首次上线 `svelte.better-admin.cc`（`deploy-svelte.yml` 自动初始化 `svelte-release`）；Render `CORS_ORIGINS` 追加 Svelte 域名、EdgeOne 项目（Root `apps/svelte`、Node `24.18.0`、环境变量 `API_BASE_URL`）、DNSPod `svelte` CNAME 与自定义域名绑定均已配置；上线期间修复两处部署问题（jsdom engines 触发 `ERR_PNPM_UNSUPPORTED_ENGINE` → Node 升 24.18.0；EdgeOne 仅把 `/* → /index.html` 当 SPA fallback，`/200.html` 被当普通重写拦截静态资源致白屏 → fallback 与 rewrite 统一改 `index.html`）；功能矩阵 Svelte 30 项全部 ✅；线上只读冒烟五端 5 passed。M0 图标生成用的 Pillow 已解决（本机已装 13.0.0，`static/` 资产已生成）；执行文档与本计划已按 AGENTS §13 移入 `docs/archive/`。
 
 **本机环境**：Node / pnpm、JDK 25、Python（缺 Pillow）与本地隔离 PostgreSQL 已具备，没有 Docker；Maven 由 Wrapper 提供（版本快照见 §2.6）。阶段二已经用本地隔离数据库完成契约复验，完整 CI 仍是合入门禁，不再把「本机只能跑不连库测试」作为当前限制。Svelte 图标任务的 Pillow 缺口另见执行文档 §7。
 
@@ -137,10 +137,10 @@
 | --- | --- | --- | --- | --- |
 | 阶段一：契约基建 | `feat/contract-foundation` | A0–A3，另含此前两轮文档改动 | ✅ 已验收并合入 `main`；PR #37，`b1687468`（2026-12-13） | 已完成部署验证与四端线上冒烟；CI 接入 `contract`、`e2e-smoke` |
 | 阶段二：Java 后端 | `feat/java-backend` | B0–B5 及验收补修 | ✅ 已验收并合入 `main`；PR #39，`cf709793`（2026-12-15） | Java 只交付代码，不部署；随交付更新的文档站内容按目录触发部署 |
-| 阶段三（上）：Svelte | `feat/svelte-frontend` | M0 + M1 | 🔧 已实现并完成验收修复（2026-12-16，M0 11/11、M1 12/13）；不单独合入与上线 | 随阶段三（下）完成后统一首次上线；Nest 跨域配置、Svelte 部署配置与文档站同步已准备就绪 |
-| 阶段三（下）：Svelte | `feat/svelte-frontend`（同一分支） | M2–M4 | 🔧 M2、M3 已完成实现并通过本地七门禁与文档回写（2026-12-16，10/10、6/6）；M4-1 Playground 10 路由（9 页演示 + 1 页不支持提示）与两处键盘排序完成、M4-2 文档与现状复核、M4-3 上线配置核对完成，验收修复与补收尾完成（2026-12-17，19/21；余 M4-4/M4-5），2026-12-18 用户验收通过 | 待 M4-4 一次合入 `main`、一次部署 `svelte.better-admin.cc`（平台操作见 §10.3，须用户授权） |
+| 阶段三（上）：Svelte | `feat/svelte-frontend` | M0 + M1 | ✅ 已实现并完成验收修复（2026-12-16，M0 11/11、M1 12/13）；与阶段三（下）同批合入 | 随阶段三（下）于 2026-12-18 统一首次上线 `svelte.better-admin.cc` |
+| 阶段三（下）：Svelte | `feat/svelte-frontend`（同一分支） | M2–M4 | ✅ M2、M3 完成（10/10、6/6）；M4-1 Playground 10 路由（9 页演示 + 1 页不支持提示）与两处键盘排序完成、M4-2 文档与现状复核、M4-3 上线配置核对完成，验收修复与补收尾完成（2026-12-17，19/21）；M4-4/M4-5 完成（21/21），2026-12-18 用户验收通过 | ✅ 2026-12-18 squash 合入 `main`（`f6cebf21`）并首次上线 `svelte.better-admin.cc`；线上冒烟通过，M4-5 归档完成 |
 
-阶段三（上）与（下）共用 2026-12-15 从 `main@cf709793` 切出的 `feat/svelte-frontend`；原计划的 `feat/svelte-m2-m4` 不再新建。M0–M4 已在该分支完成实现、验收修复与文档同步，剩余 M4-4 整体合入 / 上线与 M4-5 上线后归档。
+阶段三（上）与（下）共用 2026-12-15 从 `main@cf709793` 切出的 `feat/svelte-frontend`；原计划的 `feat/svelte-m2-m4` 不再新建。M0–M4 已在该分支完成实现、验收修复与文档同步，2026-12-18 随 PR #40 squash 合入 `main`（`f6cebf21`）并首次上线，M4-5 归档完成；分支已删除。
 
 - **为什么是一个阶段一个分支，而不是 15 个子阶段各开一个**：每次合入 `main` 都会按目录触发线上部署，也会多一轮验收。
 - **为什么 Svelte 改为一次合入**：用户 2026-12-16 明确口径：M0–M4 全部做完并验收通过后再一次性合入 `main` 与部署上线；此前「M1 完成即上线、分两次验收 / 合入 / 上线」的安排取消。
@@ -347,7 +347,7 @@ Notices 9、Notifications 4。**这是 Nest 里最大也最复杂的模块**：�
 
 ## 6. 阶段 C：Svelte 前端（Phase 9）
 
-**当前完成情况**：Svelte M0–M4 已全部完成实现、本地自检、验收修复、文档与上线准备（2026-12-16：M0 11/11、M1 12/13、M2 10/10、M3 6/6），2026-12-17 完成补收尾：两处键盘排序对齐 React，Playground 10 路由落地（9 页演示 + 1 页不支持提示），功能矩阵 30 项已实现 🔧（含 Playground，上线后转 ✅ 并保留跳过备注）；按 2026-12-16 用户明确口径，阶段三（上）+（下）合并为一次交付：同一分支 `feat/svelte-frontend` 全部完成后一次验收、一次合入 `main`、一次部署上线（2026-12-18 验收通过；M4-4 待用户明确授权），M4-5 上线验证后归档。任务勾选与验证证据维护在 [`svelte-dev-plan.md`](svelte-dev-plan.md)，功能完成状态仍以 `feature-matrix.md` 为准。
+**当前完成情况**：Svelte M0–M4 已全部完成实现、本地自检、验收修复、文档与上线准备（2026-12-16：M0 11/11、M1 12/13、M2 10/10、M3 6/6），2026-12-17 完成补收尾：两处键盘排序对齐 React，Playground 10 路由落地（9 页演示 + 1 页不支持提示）；按 2026-12-16 用户明确口径，阶段三（上）+（下）合并为一次交付：同一分支 `feat/svelte-frontend` 全部完成后一次验收、一次合入 `main`、一次部署上线（2026-12-18 验收通过，PR #40 合入 `f6cebf21` 并首次上线 `svelte.better-admin.cc`），功能矩阵 30 项全部 ✅，M4-5 归档完成。任务勾选与验证证据见已归档的执行文档 [`svelte-dev-plan.md`](svelte-dev-plan.md)，功能完成状态仍以 `feature-matrix.md` 为准。
 
 里程碑定义以 `feature-matrix.md` 头部为准，下表把 30 行功能分配到各里程碑。
 
@@ -377,7 +377,7 @@ Notices 9、Notifications 4。**这是 Nest 里最大也最复杂的模块**：�
 
 **验收（2026-12-16 口径）**：M0 + M1 功能与自检、验收修复通过，Svelte GUI 冒烟加入 CI；M1 曾通过 M0 已有的主题入口验证深色切换，M3-4 补齐命令面板后五端统一走 Ctrl+K 断言。首发文档、部署配置与平台准备已就绪，随阶段三 M2–M4 全部完成后一并验收、合入 `main` 并部署上线。
 
-**上线后验收**：按 §7.4 首次上线，`svelte.better-admin.cc` 可访问并通过线上冒烟；feature-matrix 的 Svelte 列 30 项可适用功能在最终验收时转 ✅（M0 + M1 为前 14 行，Playground 上线后转 ✅ 并保留跳过备注）；M4-5 在合入上线验证通过后归档过程文档。
+**上线验收结果（2026-12-18）**：已按 §7.4 首次上线，`https://svelte.better-admin.cc` 可访问并通过 §8.3 冒烟（深链回退 200 + HTML、静态资源 MIME 正确、线上 chunk 内联 `https://api.better-admin.cc/api` 且 `localhost:3000` 零残留、CORS 回显正常）；feature-matrix 的 Svelte 列 30 项可适用功能全部 ✅（Playground 保留 `react-okr-tree` 跳过备注）；五端线上只读冒烟 `e2e-prod-smoke` 5 passed；过程文档已归档。
 
 ### M2 组织中心 8 项 + Dashboard
 
@@ -415,13 +415,15 @@ Notices 9、Notifications 4。**这是 Nest 里最大也最复杂的模块**：�
 
 `assets/logo/build-assets.py` 的端清单、各端 PNG 清单、webmanifest 循环都要加 Svelte；脚本输出路径写死为 `public/`，SvelteKit 的静态目录与 HTML 模板里的 head 声明在 M0 按官方文档确认。脚本里的 Chrome 路径写死在 `C:\Users\Administrator\…`，2026-12-15 已确认该文件存在；Pillow 未安装，见执行文档 §7。
 
-### 7.4 Svelte 上线步骤（阶段三全部完成并合入 `main` 后）
+### 7.4 Svelte 上线步骤（阶段三全部完成并合入 `main` 后）—— ✅ 2026-12-18 已完成
 
 1. **先改跨域**：Render 上 Nest 的 `CORS_ORIGINS` 追加 `https://svelte.better-admin.cc`。它一旦设置就整体替换内置白名单，漏了则所有请求被拦。本地开发端口 5175 与线上域名 `https://svelte.better-admin.cc` 同时加进 `main.ts` 的内置白名单（与 React / Vue 保持一致）。
 2. 初始化 `svelte-release` 分支；EdgeOne 新建项目，根目录 `apps/svelte`，生产环境关联该分支，预览环境自动部署保持关闭。
 3. EdgeOne 环境变量里显式配 API 地址——它是构建期内联的，漏配等于线上请求打到 `localhost`。
 4. DNSPod 给 `svelte` 加 CNAME，指向 EdgeOne 给的接入值。
 5. 验收顺序：深链刷新、登录全链路、爬线上 chunk 确认 API 地址、原有四端互不受影响。
+
+> **执行记录（2026-12-18）**：① Render `CORS_ORIGINS` 已追加 `https://svelte.better-admin.cc`（预检回显三端正常）；② `svelte-release` 由 `deploy-svelte.yml` 在合入 `main` 时自动初始化；③ EdgeOne 项目 Root `apps/svelte`、构建期环境变量 `API_BASE_URL=https://api.better-admin.cc/api`，两次构建问题已修（`nodeVersion` 22.21.1 → 24.18.0；SPA fallback 与 rewrite destination `/200.html` → `/index.html`）；④ DNSPod `svelte` CNAME → EdgeOne 接入值并绑定自定义域名；⑤ 线上冒烟通过，五端 `e2e-prod-smoke` 5 passed。
 6. 回写 `launch-runbook.md`：新增 `## 8 · Svelte`，并更新该手册的 §0.1、§0.5、§1.1、§7。
 
 ### 7.5 文档同步
@@ -475,7 +477,7 @@ Notices 9、Notifications 4。**这是 Nest 里最大也最复杂的模块**：�
 | # | 事项 | 状态 | 说明 |
 | --- | --- | --- | --- |
 | 1 | 确认本计划与推进流程 | 已确认（2026-12-13） | 三个阶段的顺序，以及「每阶段验收通过后合入 `main`、再进下一阶段」的节奏，见 §3.1 |
-| 2 | 两轮文档改动怎么提交 | 已定 | 不单独合入，作为阶段一分支 `feat/contract-foundation` 的第一批提交，拆四个：扩栈决策落地（`AGENTS.md`、GLOSSARY、requirements、ui-spec、feature-matrix、progress、`docs/adr/`、`docs/plan-java-svelte.md`、`docs/shadcn-svelte-guide.md`、`apps/nest/docs/database-design.md`）；对外文档的口径同步（中英文 README、`apps/nest` / `apps/nuxt` / `apps/website` 的 README、文档站的组件与内容，含功能矩阵 30/30、契约版本号、ORM 口径与两端规划说明）；两处存量更正（`docs/routing.md`、`docs/launch-runbook.md`）；安装 Svelte 相关 skills（`skills-lock.json` 与 `.agents/skills/` 下三个目录） |
+| 2 | 两轮文档改动怎么提交 | 已定 | 不单独合入，作为阶段一分支 `feat/contract-foundation` 的第一批提交，拆四个：扩栈决策落地（`AGENTS.md`、GLOSSARY、requirements、ui-spec、feature-matrix、progress、`docs/adr/`、`docs/archive/plan-java-svelte.md`、`docs/shadcn-svelte-guide.md`、`apps/nest/docs/database-design.md`）；对外文档的口径同步（中英文 README、`apps/nest` / `apps/nuxt` / `apps/website` 的 README、文档站的组件与内容，含功能矩阵 30/30、契约版本号、ORM 口径与两端规划说明）；两处存量更正（`docs/routing.md`、`docs/launch-runbook.md`）；安装 Svelte 相关 skills（`skills-lock.json` 与 `.agents/skills/` 下三个目录） |
 | 3 | **装 JDK** | 已处理（2026-12-14） | Temurin 25.0.5.1 LTS 免安装版（清华镜像下载）解压至 `E:\tools\jdk-25`，使用时显式设 `JAVA_HOME`，不改系统 PATH；Maven 未装，Wrapper 钉 3.9.16；本机镜像在用户级 `~/.m2/settings.xml`（不入仓库，CI 不受影响） |
 
 合入 `main` 由谁操作，每次合入前确认：合入前我会把验收清单发给你并等确认，合并由你在 GitHub 上操作，或你明确授权我用 `gh` 合并。
@@ -501,7 +503,7 @@ Notices 9、Notifications 4。**这是 Nest 里最大也最复杂的模块**：�
 | 18 | Svelte 公开环境变量的命名 | 不带前缀：`API_BASE_URL`、`APP_NAME`、`APP_DESC`、`DOCS_URL`、`BLOG_URL`；在 AGENTS §9 登记这一例外 | 沿用 `VITE_*` 以保持各端模板同名 | SvelteKit 3 没有前缀机制，`VITE_` 在这里没有含义；它改动了 AGENTS §9 的规则，M0 开工时在那里登记这一例外 | M0 |
 | 19 | Svelte 本地开发端口 | 5175 | — | 5173 是 React、5174 是 Vue，都开了 `strictPort` | M0 |
 | 20 | 扩栈期间的新功能 | Java 契约全绿之前，新功能只登记不动手；之后放开，Svelte 侧靠功能矩阵追踪 | 全程不冻结 | Java 收尾前每加一个接口，完成线就后移一点 | 已确认，即日生效 |
-| 21 | Svelte 部署平台与上线时点 | EdgeOne Makers（与 React / Vue 相同）；2026-12-16 口径修订为 M0–M4 全部完成后一次上线（取代 M1 完成即上线） | 等 M3 再上线 | 纯静态 SPA，与 React / Vue 同一形态；早上线可以早点拿到真实环境的反馈 | 已按 2026-12-16 口径修订；2026-12-18 验收通过，M4-4 待用户授权后一次合入上线 |
+| 21 | Svelte 部署平台与上线时点 | EdgeOne Makers（与 React / Vue 相同）；2026-12-16 口径修订为 M0–M4 全部完成后一次上线（取代 M1 完成即上线） | 等 M3 再上线 | 纯静态 SPA，与 React / Vue 同一形态；早上线可以早点拿到真实环境的反馈 | 已按 2026-12-16 口径修订；2026-12-18 验收通过、合入 `main` 并首次上线完成 |
 
 ### 10.3 上线时才需要你操作（阶段三全部完成并合入 `main` 后）
 
@@ -511,7 +513,7 @@ Notices 9、Notifications 4。**这是 Nest 里最大也最复杂的模块**：�
 | 23 | 新建项目并关联 `svelte-release` 分支、配 API 地址环境变量 | EdgeOne 控制台 |
 | 24 | 加 `svelte` 的 CNAME 记录 | DNSPod |
 
-另需在首次部署前初始化 `svelte-release` 分支（`git push origin main:refs/heads/svelte-release`，与 React / Vue 的 release 分支同模式；`deploy-svelte.yml` 在 M0-10 准备）。
+> 以上平台操作已于 2026-12-18 全部完成；`svelte-release` 已由 `deploy-svelte.yml` 在合入 `main` 时自动初始化（与 React / Vue 的 release 分支同模式），并已绑定 EdgeOne 生产环境。
 
 ### 10.4 可以晚些定
 
@@ -553,3 +555,4 @@ Notices 9、Notifications 4。**这是 Nest 里最大也最复杂的模块**：�
 | 2026-12-17 | v0.15 | **Svelte 阶段三补收尾完成**：两处键盘排序对齐 React（标签栏空格 / 回车拾起、方向键移动、空格 / 回车放下、Esc 取消还原且不关闭列设置 Popover；列设置新增把手键盘排序）；Playground 10 路由（8 页演示 + 2 页不支持提示，保留菜单与路径，不改语言包）；按方案 B 新增 `motion@13.2.0` + `prismjs@1.30.0` + dev `@types/prismjs@1.26.6`；功能矩阵 Playground 行转 🔧、30 项口径、单测 23 文件 163 用例；本地七门禁、svelte-autofixer（40 文件 issues 0）与 GUI / Playwright 冒烟通过（10 路由、列设置 / 标签栏键盘排序、中英切换、无 console / page error）；文档全仓同步 |
 | 2026-12-18 | v0.16 | **Svelte Playground 接入 theme-switch-animation 0.8.0**：新增通用依赖 `theme-switch-animation@0.8.0`（精确锁版，`pnpm-workspace.yaml` 发布不足 24h 临时放行），使用 `theme-switch-animation/svelte` 适配将 `/playground/theme-switch-animation` 改为真实演示页（受控接入 `designTheme` store，options 用稳定 getter 对象懒读），页面结构 / 交互对齐 React / Vue（15 类动画、5 类 `reverse`），不新增语言包 key；`app.css` 增 `html[data-theme-demo-vt] [data-vt-name]` 摘名规则；Playground 口径改为 9 页演示 + 1 页不支持提示（仅 `react-okr-tree`）；§3 / §6 / §9 / §10 #25 与文档站同步；`check` / ESLint / `format:check` / `check-locales` / `test` 23 文件 163 用例 / `svelte-autofixer` / `build` 与 Playwright 冒烟通过；M4-4/M4-5 仍待用户授权 |
 | 2026-12-16 | v0.14 | **阶段三（下）M2–M4 完成与第二阶段验收修复**：M2 组织中心 8 项 + Dashboard（10/10）、M3 偏好 / 多标签保活 / 列设置 / 命令面板 / 路由过渡（6/6）、M4-1 演示场 ⬜ / M4-2 文档与全仓现状复核 / M4-3 上线配置核对完成；按验收报告修复 P0/P1（多标签 effect 自循环、命令面板搜索与 onSelect、公告编辑串数据、KeepAlive glob 与 QueryClient 上下文、公告详情名单竞态、我的公告搜索清空、通讯录 URL 竞态、Dashboard Tooltip、主题属性避开 Unovis 暗色选择器、组织排序校验、图谱节点裁切、移动端搜索、标签栏滚轮、登出清理状态）并补 command-model 单测（19 文件 152 用例）；文档口径统一为 M0–M4 实现与收尾完成、29 项可适用功能 🔧 待 M4-4 合入 / 上线转 ✅ |
+| 2026-12-18 | v0.17 | **阶段三 Svelte 合入并首次上线，全部阶段完成归档**：PR #40 squash 合入 `main`（`f6cebf21`），`svelte-release` 由 `deploy-svelte.yml` 自动初始化；首次上线修复两处部署问题（EdgeOne `nodeVersion` 22.21.1 → 24.18.0 解决 `jsdom@30` engines 触发的 `ERR_PNPM_UNSUPPORTED_ENGINE`；SPA fallback / rewrite destination `/200.html` → `/index.html` 修复白屏）；`launch-runbook.md` §8.3 冒烟通过、五端 `e2e-prod-smoke` 5 passed；功能矩阵 Svelte 30 项 ✅（Playground 保留跳过备注）；本计划与 `svelte-dev-plan.md` 移入 `docs/archive/` |

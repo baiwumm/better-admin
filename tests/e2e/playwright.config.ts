@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 /**
- * Playwright 跨端 GUI 冒烟（扩栈阶段一 A3，docs/plan-java-svelte.md §4）：
+ * Playwright 跨端 GUI 冒烟（扩栈阶段一 A3，docs/archive/plan-java-svelte.md §4）：
  * 五个前端各一条「登录 → 首屏 → 模块页 → 切主题 → 登出」主干，只跑 Chromium。
  *
  * - 定位用角色 + 可访问名称，默认中文语言包（§10.2 第 16 项：第一版不新增 data-testid）

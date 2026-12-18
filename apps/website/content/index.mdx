@@ -21,7 +21,7 @@ Better Admin 是一个**同一套产品、同一套 UI、同一套业务逻辑�
 | `apps/vue` | 按 React 复刻，Nuxt UI v4 | → NestJS REST API |
 | `apps/next` | 独立全栈，**不依赖 NestJS** | → PostgreSQL 直连 |
 | `apps/nuxt` | 独立全栈，**不依赖 NestJS** | → PostgreSQL 直连 |
-| `apps/svelte` | 纯前端 SPA，按 React 复刻，shadcn-svelte；M0–M4 已实现并验收通过，30 项可适用功能待合入上线转 ✅（Playground 为 9 页演示 + 1 页不支持提示，仅 `react-okr-tree` 为提示页） | → NestJS REST API |
+| `apps/svelte` | 纯前端 SPA，按 React 复刻，shadcn-svelte；M0–M4 已实现并已上线，30 项可适用功能全部 ✅（Playground 为 9 页演示 + 1 页不支持提示，仅 `react-okr-tree` 为提示页） | → NestJS REST API |
 | `apps/nest` | 独立 REST 后端，服务 React / Vue / Svelte | → PostgreSQL |
 | `apps/java` | 平行后端，Spring Boot + jOOQ，实现同一契约；只交付代码、不部署 | → PostgreSQL |
 
@@ -55,7 +55,7 @@ API 设计**先定义 Contract，再动手实现**。契约真源是 `apps/nest/
 
 ## 当前状态
 
-首批四个前端（React / Vue / Next.js / Nuxt）功能对齐 **30 / 30（100%）**，只保留两处有意保留的架构差异。**Svelte 端** M0–M4 已全部实现（含 Playground 9 页演示 + 1 页不支持提示），已验收，30 项可适用功能为 🔧，待合入 `main` 并首次上线后转 ✅。**Java 后端**实现同一契约（77/77 操作契约测试通过），只交付代码、不部署。React / Vue / Next.js / Nuxt / NestJS 与文档站已上线，线上即演示环境（只读演示模式，登录页可快捷登录）；Svelte 待首次上线：
+首批四个前端（React / Vue / Next.js / Nuxt）功能对齐 **30 / 30（100%）**，只保留两处有意保留的架构差异。**Svelte 端** M0–M4 已全部实现（含 Playground 9 页演示 + 1 页不支持提示），2026-12-18 已首次上线，30 项可适用功能全部 ✅。**Java 后端**实现同一契约（77/77 操作契约测试通过），只交付代码、不部署。React / Vue / Next.js / Nuxt / Svelte / NestJS 与文档站均已上线，线上即演示环境（只读演示模式，登录页可快捷登录）：
 
 | 站点 | 地址 | 平台 |
 | --- | --- | --- |
@@ -64,7 +64,7 @@ API 设计**先定义 Contract，再动手实现**。契约真源是 `apps/nest/
 | Vue | [vue.better-admin.cc](https://vue.better-admin.cc) | 腾讯云 EdgeOne Makers（静态 SPA） |
 | Next.js | [next.better-admin.cc](https://next.better-admin.cc) | Vercel |
 | Nuxt | [nuxt.better-admin.cc](https://nuxt.better-admin.cc) | Vercel |
-| Svelte | [svelte.better-admin.cc](https://svelte.better-admin.cc)（待首次上线） | 腾讯云 EdgeOne Makers（静态 SPA） |
+| Svelte | [svelte.better-admin.cc](https://svelte.better-admin.cc) | 腾讯云 EdgeOne Makers（静态 SPA） |
 | NestJS API | [api.better-admin.cc](https://api.better-admin.cc) | Render |
 
 <FeatureMatrixDiagram />

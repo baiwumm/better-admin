@@ -40,7 +40,7 @@ Better Admin 是一个基于现代 Web 技术栈构建的全栈 Admin 系统。
 - Vue
 - Next.js
 - Nuxt
-- Svelte（纯前端 SPA，默认连接 NestJS API；M0–M4 已实现，30 项可适用功能 🔧，待合入 `main` 并首次上线后转 ✅）
+- Svelte（纯前端 SPA，默认连接 NestJS API；M0–M4 已实现，2026-12-18 已合入 `main` 并首次上线，30 项可适用功能全部 ✅）
 
 同时提供独立的 NestJS 后端服务，为 React、Vue 和 Svelte 提供 API 支持；另有一个与 NestJS 平行的 **Java 后端**，实现同一份契约，只交付代码、不提供线上地址。
 
@@ -57,7 +57,7 @@ Better Admin 是一个基于现代 Web 技术栈构建的全栈 Admin 系统。
 | Next.js | 全栈 | Next.js Server |
 | Nuxt | 全栈 | Nuxt Server / Nitro |
 | NestJS | 后端 API | PostgreSQL |
-| Svelte | 前端（M0–M4 已实现，30 项可适用功能待合入上线转 ✅） | NestJS API |
+| Svelte | 前端（M0–M4 已实现并已上线，30 项可适用功能全部 ✅） | NestJS API |
 | Java | 后端 API（与 NestJS 平行；仅交付代码，不部署） | PostgreSQL |
 
 数据库统一使用：
@@ -304,7 +304,7 @@ PostgreSQL
 
 ---
 
-## 4.7 Svelte（M0–M4 已实现，待首次上线）
+## 4.7 Svelte（M0–M4 已实现并已上线）
 
 目录：
 
@@ -316,7 +316,7 @@ apps/svelte
 
 > Svelte 纯前端版本。
 
-Svelte 用 SvelteKit 的 SPA 模式（关闭 SSR），组件库为 shadcn-svelte，不自带服务端、不写第四个后端；默认连接 NestJS API，线上域名为 `svelte.better-admin.cc`；页面结构与交互对齐 React 基准。M0–M4 已全部实现：30 项可适用功能 🔧（Playground 为 9 页演示 + 1 页不支持提示，仅 `react-okr-tree` 保留提示页；标签栏与列设置键盘排序对齐 React），已验收，待合入 `main` 并首次上线转 ✅。
+Svelte 用 SvelteKit 的 SPA 模式（关闭 SSR），组件库为 shadcn-svelte，不自带服务端、不写第四个后端；默认连接 NestJS API，线上域名为 `svelte.better-admin.cc`；页面结构与交互对齐 React 基准。M0–M4 已全部实现：30 项可适用功能全部 ✅（Playground 为 9 页演示 + 1 页不支持提示，仅 `react-okr-tree` 保留提示页；标签栏与列设置键盘排序对齐 React），2026-12-18 验收通过并首次上线（`svelte.better-admin.cc`）。
 
 数据请求：
 
@@ -637,7 +637,7 @@ API Contract 的唯一事实来源是 [`apps/nest/openapi/openapi.yaml`](../apps
 
 # 10. 业务功能
 
-核心业务模块与组织中心。各模块的实现状态见 `docs/feature-matrix.md`（共 30 行，首批四端全部对齐 30/30；Java API 列全部 ✅；Svelte 端 M0–M4 已实现，30 项可适用功能 🔧 待首次上线转 ✅）。
+核心业务模块与组织中心。各模块的实现状态见 `docs/feature-matrix.md`（共 30 行，首批四端全部对齐 30/30；Svelte 端已上线，30 项可适用功能全部 ✅；Java API 列全部 ✅）。
 
 ## 10.1 用户管理
 
@@ -676,7 +676,7 @@ API Contract 的唯一事实来源是 [`apps/nest/openapi/openapi.yaml`](../apps
 - 系统状态
 - 快捷操作
 
-（**已实现**：首批四端 + NestJS 全 ✅；Svelte 🔧。数据由单一聚合接口 `GET /stats/overview` 提供（`loginTrend` 固定近 30 日，7/30 日区间由前端本地截取）；页面落地为欢迎横幅与快捷入口、4 张 KPI 卡（sparkline + 环比）、登录趋势面积图、角色占比环形图、最近动态与最新公告；原始规划项中的「系统状态」未单列区块。实施记录见 `docs/progress.md` 2026-09-19 条目（原方案文档 plan-dashboard-playground.md 已随文档清理删除）。）
+（**已实现**：首批四端 + Svelte + NestJS 全 ✅；数据由单一聚合接口 `GET /stats/overview` 提供（`loginTrend` 固定近 30 日，7/30 日区间由前端本地截取）；页面落地为欢迎横幅与快捷入口、4 张 KPI 卡（sparkline + 环比）、登录趋势面积图、角色占比环形图、最近动态与最新公告；原始规划项中的「系统状态」未单列区块。实施记录见 `docs/progress.md` 2026-09-19 条目（原方案文档 plan-dashboard-playground.md 已随文档清理删除）。）
 
 ## 10.6 日志
 
@@ -822,14 +822,14 @@ Supabase PostgreSQL。
 | React | `react.better-admin.cc` | 腾讯云 EdgeOne Makers（静态 SPA；2026-12-12 随域名迁移自 Vercel 迁入） |
 | Vue | `vue.better-admin.cc` | 腾讯云 EdgeOne Makers（静态 SPA；同上） |
 | NestJS API | `api.better-admin.cc` | Render |
-| Svelte（M0–M4 已实现，30 项可适用功能待合入上线） | `svelte.better-admin.cc` | 腾讯云 EdgeOne Makers（静态 SPA；待首次上线） |
+| Svelte（M0–M4 已实现并已上线，30 项可适用功能全部 ✅） | `svelte.better-admin.cc` | 腾讯云 EdgeOne Makers（静态 SPA） |
 
 > zone `better-admin.cc` 托管在腾讯云 DNSPod，各端为明文 CNAME，前面没有代理层。
 
 > **Java 端不部署、无域名**：只交付代码，契约一致性由 CI `java` job 的契约测试保证（§4.6）。
 
-> **上线状态（现状）**：React / Vue / Next.js / Nuxt / NestJS 与文档站已部署上线，域名全部生效，线上即演示环境（Nest / Next / Nuxt `DEMO_MODE=true`）；Svelte 待首次上线；Java 只交付代码、不部署。全过程与环境变量见 [`launch-runbook.md`](launch-runbook.md)；上线状态细节以 `AGENTS.md` §17 为准。
-> **平台分工（现状）**：React / Vue / Svelte / 文档站在腾讯云 EdgeOne Makers（Svelte 待首次上线）——React / Vue / Svelte 为纯静态 SPA，SPA 深链回退由各端 `edgeone.json` 的 `rewrites` 提供；文档站为静态导出。Next / Nuxt 全栈在 Vercel（`postgres.js` TCP 直连）。NestJS 在 Render，配合 UptimeRobot 每 5 分钟探活 `GET /api/health` 消除免费层冷启动。SPA 在浏览器直连 `api.better-admin.cc/api`，Nest CORS 白名单按域名维持。
+> **上线状态（现状）**：React / Vue / Next.js / Nuxt / Svelte / NestJS 与文档站已部署上线，域名全部生效，线上即演示环境（Nest / Next / Nuxt `DEMO_MODE=true`）；Java 只交付代码、不部署。全过程与环境变量见 [`launch-runbook.md`](launch-runbook.md)；上线状态细节以 `AGENTS.md` §17 为准。
+> **平台分工（现状）**：React / Vue / Svelte / 文档站在腾讯云 EdgeOne Makers——React / Vue / Svelte 为纯静态 SPA，SPA 深链回退由各端 `edgeone.json` 的 `rewrites` 提供；文档站为静态导出。Next / Nuxt 全栈在 Vercel（`postgres.js` TCP 直连）。NestJS 在 Render，配合 UptimeRobot 每 5 分钟探活 `GET /api/health` 消除免费层冷启动。SPA 在浏览器直连 `api.better-admin.cc/api`，Nest CORS 白名单按域名维持。
 
 ---
 
@@ -841,7 +841,7 @@ Supabase PostgreSQL。
 
 不因为技术栈不同而改变产品功能。
 
-Svelte 端（M0–M4 已实现，30 项可适用功能待合入上线）同此要求：对齐全部 30 项功能；Playground 仅 `react-okr-tree` 无 Svelte 包，保留菜单与路径并展示不支持提示；上线后 Playground 转 ✅ 并保留 `react-okr-tree` 跳过备注。
+Svelte 端（M0–M4 已实现并已上线，30 项可适用功能全部 ✅）同此要求：对齐全部 30 项功能；Playground 仅 `react-okr-tree` 无 Svelte 包，保留菜单与路径并展示不支持提示，保留 `react-okr-tree` 跳过备注。
 
 ---
 
@@ -906,7 +906,7 @@ pnpm start:dev
 
 不建议四套前端同时开发。
 
-> 当前进度：Phase 1-7 全部完成（首批四端功能对齐 30/30）；Phase 8 Java 后端已交付并合入 `main`；Phase 9 Svelte 已实现并验收通过，待合入上线——最新状态以 `AGENTS.md` §19 为准。
+> 当前进度：Phase 1-7 全部完成（首批四端功能对齐 30/30）；Phase 8 Java 后端已交付并合入 `main`；Phase 9 Svelte 已合入 `main` 并于 2026-12-18 首次上线（30 项可适用功能全部 ✅）——最新状态以 `AGENTS.md` §19 为准。
 
 推荐按照以下顺序：
 
@@ -947,7 +947,7 @@ Phase 7
 部署全部版本
 ```
 
-Phase 1-7 已全部完成。三项契约基建（框架无关的契约测试套件、契约类型从 openapi.yaml 生成、Playwright 跨端 GUI 冒烟）已完成并合入 `main`。**Phase 8（Java 后端）已完成并合入 `main`，只交付代码、不部署；Phase 9（Svelte 前端）M0–M4 已全部实现，30 项可适用功能 🔧，2026-12-18 验收通过，待 M4-4 合入 / 上线与 M4-5 上线后归档**，当前分支 `feat/svelte-frontend`，待用户明确授权。执行顺序与阶段状态见 [`plan-java-svelte.md`](plan-java-svelte.md)：
+Phase 1-7 已全部完成。三项契约基建（框架无关的契约测试套件、契约类型从 openapi.yaml 生成、Playwright 跨端 GUI 冒烟）已完成并合入 `main`。**Phase 8（Java 后端）已完成并合入 `main`，只交付代码、不部署；Phase 9（Svelte 前端）M0–M4 已全部实现并验收通过，2026-12-18 已合入 `main` 并首次上线，30 项可适用功能全部 ✅，M4-5 归档完成**。执行顺序与阶段状态见 [`plan-java-svelte.md`](archive/plan-java-svelte.md)：
 
 ```text
 Phase 8
@@ -982,7 +982,7 @@ Better Admin
 ├── Nuxt
 │   └── Nuxt UI v4 · Full-stack
 │
-├── Svelte（M0–M4 已实现，30 项待合入上线；Playground 9 页演示 + 1 页不支持提示）
+├── Svelte（M0–M4 已实现并已上线，30 项全部 ✅；Playground 9 页演示 + 1 页不支持提示）
 │   └── shadcn-svelte · SPA
 │
 ├── NestJS
@@ -1026,7 +1026,7 @@ Better Admin 不仅是一个 Admin 模板，也不是对某个开源模板的简
 - Next.js / Nuxt 全栈开发
 - NestJS 后端开发
 - Java / Spring Boot 后端开发（阶段二已交付）
-- Svelte / SvelteKit 前端开发（阶段三 M0–M4 已实现并验收通过（含验收修复与 Playground 移植），30 项可适用功能待合入上线）
+- Svelte / SvelteKit 前端开发（阶段三 M0–M4 已实现并验收通过（含验收修复与 Playground 移植），2026-12-18 已合入 `main` 并首次上线，30 项可适用功能全部 ✅）
 - Hero UI Design（项目级 Design Tokens 以其为参考基准）
 - PostgreSQL
 - TypeScript
@@ -1044,7 +1044,7 @@ Better Admin 不仅是一个 Admin 模板，也不是对某个开源模板的简
 | --- | --- |
 | 2026-09-12 | 对齐实际业务：§10 补字典管理与组织中心全套、权限管理改只读口径、用户/角色模块按实际形态修正；§9 改契约事实陈述（openapi.yaml v1.9.0 唯一真源）；§7.3 补 Vue / Nuxt 的 UForm + Zod 方案；域名收敛 §13 单源、补官方文档站与「统一上线」状态标记；§15 补当前进度指针 |
 | 2026-12-13 | 扩栈决策落地（用户拍板）：§2 / §4 / §16 新增 Java 后端与 Svelte 前端（均规划中，ADR 0006）；§6 ORM 由「一律 Drizzle」改为 TypeScript 技术栈统一、Java 端用 jOOQ（ADR 0007）；§7.3 补 Svelte 组件库（shadcn-svelte）；§9 契约版本更正为 v1.14.6，§10 / §15 对齐数字更正为 30 项；§14 补两端的一致性要求；§15 追加 Phase 8 / 9（未开始） |
-| 2026-12-13 | 扩栈第二轮确认（用户拍板）：Svelte 端默认连接 NestJS API，线上域名 `svelte.better-admin.cc`（§2 / §4.7 / §13）；Java 端只交付代码、不部署、不提供线上地址，以契约一致性验证全绿为完成标准（§2 / §4.6 / §12.2）；三项契约基建获准先行，在 Phase 8 之前完成（§15），执行计划见 [`plan-java-svelte.md`](plan-java-svelte.md) |
+| 2026-12-13 | 扩栈第二轮确认（用户拍板）：Svelte 端默认连接 NestJS API，线上域名 `svelte.better-admin.cc`（§2 / §4.7 / §13）；Java 端只交付代码、不部署、不提供线上地址，以契约一致性验证全绿为完成标准（§2 / §4.6 / §12.2）；三项契约基建获准先行，在 Phase 8 之前完成（§15），执行计划见 [`plan-java-svelte.md`](archive/plan-java-svelte.md) |
 | 2026-12-15 | 阶段二 Java 后端交付（B0–B5，分支 `feat/java-backend`）：§4.6 现状改为已交付（契约测试 77/77 操作全绿、与 Nest 令牌 / 密码互认）；§2 / §9 / §10 / §12.2 / §14.3 / §15 / §16 / §17 的「Java 规划中」表述同步为已交付；Phase 9（Svelte）仍规划中未开始 |
 | 2026-12-15 | 阶段二已验收合入 `main@cf709793`；阶段三 Svelte 按用户要求拆为 M0 + M1 首次验收 / 合入 / 上线，线上验证后再做 M2–M4 并第二次合入上线。Svelte 仍未开始实现 |
 | 2026-12-16 | 阶段三（上）M0 + M1 完成实现、本地自检与验收修复；按用户 2026-12-16 口径改为一次交付：阶段三（上）+（下）在同一分支 `feat/svelte-frontend` 全部完成（M0–M4）后一次验收、一次合入 `main`、一次部署上线；§2 / §4.7 / §7.3 / §10 / §13 / §14.1 / §15 / §16 / §17 的 Svelte 现状同步 |

@@ -22,7 +22,7 @@
   <a href="https://www.better-admin.cc"><img src="https://img.shields.io/badge/%E6%96%87%E6%A1%A3%E7%AB%99-%E5%9C%A8%E7%BA%BF-0A0A0A?style=flat-square" alt="官方文档站在线" /></a>
   <a href="https://github.com/baiwumm/better-admin/actions/workflows/ci.yml"><img src="https://github.com/baiwumm/better-admin/actions/workflows/ci.yml/badge.svg?branch=main&style=flat-square" alt="CI" /></a>
   <img src="https://img.shields.io/github/package-json/v/baiwumm/better-admin?style=flat-square&label=%E7%89%88%E6%9C%AC" alt="当前版本" />
-  <img src="https://img.shields.io/badge/%E5%B7%B2%E4%B8%8A%E7%BA%BF-6-%E7%AB%99-2ea44f?style=flat-square" alt="已有 6 个线上站点（Svelte 待首次上线）" />
+  <img src="https://img.shields.io/badge/%E5%B7%B2%E4%B8%8A%E7%BA%BF-7-%E7%AB%99-2ea44f?style=flat-square" alt="已有 7 个线上站点" />
   <a href="docs/feature-matrix.md"><img src="https://img.shields.io/badge/%E5%8A%9F%E8%83%BD%E5%AF%B9%E9%BD%90-30%2F30-2ea44f?style=flat-square" alt="首批四端功能对齐 30/30" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-0A0A0A?style=flat-square" alt="MIT License" /></a>
   <a href="https://hub.xerj.org/contributors/baiwumm"><img src="https://hub.xerj.org/contributors/baiwumm/badge.svg" alt="XERJ Corpus Hub contributor" /></a>
@@ -55,7 +55,7 @@
 ## ✨ 核心特性
 
 - **多端同构**：同一套产品、UI、业务逻辑与数据库，分别用 React、Vue、Next.js、Nuxt、Svelte 与 NestJS 独立实现、独立部署。
-- **功能对齐**：首批四个前端（React / Vue / Next.js / Nuxt）已在 30 项功能上全部对齐，只保留两处有意的架构差异；Svelte 端 M0–M4 已全部实现（含 Playground 9 页演示 + 1 页不支持提示），30 项可适用功能为 🔧，待合入 `main` 并首次上线后转 ✅；Java 后端实现同一契约（77/77 操作契约测试通过），只交付代码、不部署（[功能矩阵](docs/feature-matrix.md)）。
+- **功能对齐**：首批四个前端（React / Vue / Next.js / Nuxt）已在 30 项功能上全部对齐，只保留两处有意的架构差异；Svelte 端 M0–M4 已全部实现（含 Playground 9 页演示 + 1 页不支持提示），30 项可适用功能已于 2026-12-18 首次上线后全部 ✅；Java 后端实现同一契约（77/77 操作契约测试通过），只交付代码、不部署（[功能矩阵](docs/feature-matrix.md)）。
 - **认证与权限**：JWT 双 Token 会话 + RBAC 位掩码，服务端强制校验 API 权限（[认证与权限](https://www.better-admin.cc/docs/architecture/auth/)）。
 - **契约优先**：OpenAPI 是 API Contract 唯一真源，所有前端与后端共用同一份契约（[API 契约](https://www.better-admin.cc/docs/architecture/api/)）。
 - **统一数据层**：PostgreSQL + Drizzle ORM，17 张表跨端一致（[数据库设计](https://www.better-admin.cc/docs/architecture/database/)）。
@@ -72,10 +72,10 @@
 | Vue | <https://vue.better-admin.cc> | 腾讯云 EdgeOne Makers（静态 SPA） |
 | Next.js | <https://next.better-admin.cc> | Vercel |
 | Nuxt | <https://nuxt.better-admin.cc> | Vercel |
-| Svelte | <https://svelte.better-admin.cc> | 腾讯云 EdgeOne Makers（静态 SPA；待首次上线） |
+| Svelte | <https://svelte.better-admin.cc> | 腾讯云 EdgeOne Makers（静态 SPA） |
 | NestJS API | <https://api.better-admin.cc> | Render（UptimeRobot 保活） |
 
-文档站、React、Vue、Next.js、Nuxt、NestJS 已上线；Svelte 已实现并待首次上线；Java 后端只交付代码、不部署。
+六个前端（React、Vue、Next.js、Nuxt、Svelte）、文档站与 NestJS API 均已上线；Java 后端只交付代码、不部署。
 
 - API 文档（Swagger）：<https://api.better-admin.cc/docs>
 - API Contract 唯一真源：[`apps/nest/openapi/openapi.yaml`](apps/nest/openapi/openapi.yaml)
@@ -95,7 +95,7 @@
 | [Vue 实现](https://www.better-admin.cc/docs/frontends/vue/) | 用 Nuxt UI v4 复刻 React 基准 |
 | [Next.js 实现](https://www.better-admin.cc/docs/frontends/next/) | App Router 独立全栈实现 |
 | [Nuxt 实现](https://www.better-admin.cc/docs/frontends/nuxt/) | Nitro 独立全栈实现 |
-| [Svelte 实现](https://www.better-admin.cc/docs/frontends/svelte/) | SvelteKit SPA + shadcn-svelte 实现（M0–M4 已完成，含 Playground 9 页演示 + 1 页不支持提示；待首次上线） |
+| [Svelte 实现](https://www.better-admin.cc/docs/frontends/svelte/) | SvelteKit SPA + shadcn-svelte 实现（M0–M4 已完成并上线，含 Playground 9 页演示 + 1 页不支持提示） |
 
 ## 🤖 用 AI 查阅代码
 

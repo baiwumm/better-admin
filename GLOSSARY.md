@@ -17,11 +17,11 @@ NestJS（线上 REST API，服务 React / Vue / Svelte）与 Java（与 NestJS �
 _Avoid_：把 Java 称为线上服务
 
 **线上站点**：
-官方文档站 + React / Vue / Next.js / Nuxt / NestJS 已上线；Svelte 首次上线后计入；Java 不提供线上地址。
+官方文档站 + React / Vue / Next.js / Nuxt / Svelte / NestJS 均已上线；Java 不提供线上地址。
 _Avoid_：用「五端 / 六端」泛指部署集合（随扩栈已过时，按「五个前端」「线上站点」表述）
 
 **Svelte 端**：
-`apps/svelte`，纯前端 SPA、连接 NestJS API，组件库为 shadcn-svelte；M0–M4 已全部实现，30 项可适用功能为 🔧（Playground 为 9 页演示 + 1 页不支持提示，仅 `react-okr-tree` 保留提示页），待合入 `main` 并首次上线后转 ✅。
+`apps/svelte`，纯前端 SPA、连接 NestJS API，组件库为 shadcn-svelte；M0–M4 已全部实现，2026-12-18 已合入 `main` 并首次上线（`svelte.better-admin.cc`），30 项可适用功能全部 ✅（Playground 为 9 页演示 + 1 页不支持提示，仅 `react-okr-tree` 保留提示页）。
 _Avoid_：SvelteKit 端、第五端
 
 **Java 端**：

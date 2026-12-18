@@ -144,8 +144,7 @@ export function ArchitectureDiagram() {
       {/* 浏览器端分组 */}
       <Box dashed h={112} rx={14} w={708} x={6} y={16} />
       <T className="fill-muted-foreground text-[11px]" x={18} y={38}>
-        浏览器端｜独立前端应用（各自独立运行 / 构建 / 部署；Svelte M0–M4
-        已实现，待首次上线）
+        浏览器端｜独立前端应用（各自独立运行 / 构建 / 部署；Svelte 已上线）
       </T>
 
       {FRONTENDS.map((item) => (
@@ -885,7 +884,7 @@ export function FeatureMatrixDiagram() {
 
   return (
     <Frame
-      title={`功能对齐状态：首批四个前端均为 ${MATRIX_DONE} / ${MATRIX_TOTAL} 项；Svelte 30 项可适用功能已实现，待首次上线转 ✅`}
+      title={`功能对齐状态：首批四个前端均为 ${MATRIX_DONE} / ${MATRIX_TOTAL} 项；Svelte 30 项可适用功能已上线 ✅`}
       viewBox="0 0 720 268"
     >
       {MATRIX_ROWS.map((name, index) => {
@@ -973,14 +972,14 @@ const ROADMAP = [
     phase: "上线运行",
     status: "已上线",
     done: true,
-    desc: ["5 个线上应用 + 文档站", "Svelte 待首次上线"],
+    desc: ["6 个线上应用 + 文档站", "Svelte 已上线"],
   },
 ];
 
 export function RoadmapDiagram() {
   return (
     <Frame
-      title="交付现状：首批四端功能对齐 30 / 30、契约 48 条路径 / 77 个操作；React / Vue / Next.js / Nuxt / NestJS 与文档站已上线，Svelte 待首次上线，Java 仅交付代码"
+      title="交付现状：首批四端与 Svelte 功能对齐 30 / 30、契约 48 条路径 / 77 个操作；React / Vue / Next.js / Nuxt / Svelte / NestJS 与文档站均已上线，Java 仅交付代码"
       viewBox="0 0 720 214"
     >
       <line
