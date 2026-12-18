@@ -1,6 +1,6 @@
 # Better Admin 上线操作手册
 
-> **状态（2026-12-18）**：React / Vue / Next.js / Nuxt / NestJS 与文档站已上线（线上即演示环境，Nest / Next / Nuxt `DEMO_MODE=true`）；Svelte 端 M0–M4 与补收尾已实现（Playground 10 路由 = 9 页演示 + 1 页不支持提示；30 项可适用功能 🔧），待验收、合入 `main` 并首次上线；Java 后端只交付代码、不部署。待办与取证见 [`docs/launch-audit.md`](./launch-audit.md)。
+> **状态（2026-12-18）**：React / Vue / Next.js / Nuxt / NestJS 与文档站已上线（线上即演示环境，Nest / Next / Nuxt `DEMO_MODE=true`）；Svelte 端 M0–M4 与补收尾已实现（Playground 10 路由 = 9 页演示 + 1 页不支持提示；30 项可适用功能 🔧），已验收通过，待合入 `main` 并首次上线；Java 后端只交付代码、不部署。待办与取证见 [`docs/launch-audit.md`](./launch-audit.md)。
 > **域名**：统一 `better-admin.cc`（`www.` 文档站、`react.` / `vue.` / `next.` / `nuxt.`、`svelte.` 待首次上线、`api.` 为 NestJS）；Svelte 首次上线步骤、`svelte-release` 初始化与冒烟清单见 §8。
 > **使用方式**：按「全局节」顺序逐端部署，每完成一端的部署与冒烟，把结果记入该端的冒烟勾选表。
 
@@ -390,7 +390,7 @@ CONTRACT_USER=admin CONTRACT_PASSWORD="$(grep -m1 '^CONTRACT_PASSWORD=' ../nest/
 
 ## 8 · Svelte（腾讯云 EdgeOne Makers；随阶段三合入后首次上线）
 
-> **状态（2026-12-18）**：M0–M4 已全部实现（含两处键盘排序与 Playground 10 路由：9 页演示 + 1 页不支持提示），30 项可适用功能 🔧（Playground 上线后转 ✅ 并保留 `react-okr-tree` 跳过备注），待验收、合入 `main` 并首次上线（M4-4）；本地门禁、svelte-autofixer 与 GUI / Playwright 冒烟已通过。以下平台操作与冒烟勾选待授权后执行。
+> **状态（2026-12-18）**：M0–M4 已全部实现（含两处键盘排序与 Playground 10 路由：9 页演示 + 1 页不支持提示），30 项可适用功能 🔧（Playground 上线后转 ✅ 并保留 `react-okr-tree` 跳过备注），2026-12-18 验收通过，待合入 `main` 并首次上线（M4-4）；上线前门禁与生产构建已复验通过。以下平台操作与冒烟勾选待授权后执行。
 
 | 项 | 值 |
 | --- | --- |
@@ -414,7 +414,7 @@ CONTRACT_USER=admin CONTRACT_PASSWORD="$(grep -m1 '^CONTRACT_PASSWORD=' ../nest/
 ### 8.2 部署步骤
 
 1. **先改跨域**：Render 上 Nest 的 `CORS_ORIGINS` 保留原有 `https://react.better-admin.cc,https://vue.better-admin.cc`，追加 `,https://svelte.better-admin.cc`（该变量一旦设置即整体替换内置白名单，漏了则所有请求被拦）；改后重启服务确认生效。各端 `main.ts` 内置白名单已含 `localhost:5175` / `localhost:4175` 与 `https://svelte.better-admin.cc`。
-2. 初始化 `svelte-release` 分支：`git push origin main:refs/heads/svelte-release`（§0.5）。
+2. 合入 `main` 后初始化 `svelte-release` 分支：`git push origin main:refs/heads/svelte-release`（§0.5）；当前 `main` 尚无 `apps/svelte`，不要提前创建。
 3. EdgeOne Makers 新建项目：导入仓库、**Root Directory = `apps/svelte`**，构建命令 / 输出目录 / Node 版本取自 `apps/svelte/edgeone.json`；生产环境关联 `svelte-release`，**预览环境自动部署保持关闭**。
 4. 项目环境变量配 `API_BASE_URL=https://api.better-admin.cc/api`（可选 `APP_NAME` / `APP_DESC` 等公开变量）。
 5. 自定义域名添加 `svelte.better-admin.cc`，按控制台给出的接入值在 DNSPod 加 `svelte` CNAME（明文解析），证书由平台签发。
@@ -430,7 +430,7 @@ CONTRACT_USER=admin CONTRACT_PASSWORD="$(grep -m1 '^CONTRACT_PASSWORD=' ../nest/
 - [ ] 主题切换（页头主题模式 → 深色）与中英切换生效、刷新保持；控制台无 CORS / 页面报错
 - [ ] Playground 10 路由直开 200：9 页演示可交互（代码块高亮 / 复制、Number Flow、Animated Counter、Fluid Orb、Grid Reveal、Matrix Orb、GitHub Activity、Loaders、Theme Switch Animation 蒙版切换与反向模式），`/playground/okr-tree` 保留菜单与路径并展示「当前插件 react-okr-tree 不支持 Svelte」提示（英文提示同步切换）
 - [ ] 键盘排序：多标签栏与用户页列设置支持空格 / 回车拾起、方向键移动、空格 / 回车放下、Esc 还原；列设置 Esc 不关闭 Popover
-- [ ] 线上只读冒烟 workflow（`.github/workflows/e2e-prod-smoke.yml`）加入 `svelte` 目标后单次运行通过
+- [ ] 线上只读冒烟 workflow（`.github/workflows/e2e-prod-smoke.yml`，已包含 `svelte` 目标）五端单次运行通过
 - [ ] 原有四端线上只读冒烟复跑通过（受影响端互不影响）
 
 ### 8.4 回滚

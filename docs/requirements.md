@@ -316,7 +316,7 @@ apps/svelte
 
 > Svelte 纯前端版本。
 
-Svelte 用 SvelteKit 的 SPA 模式（关闭 SSR），组件库为 shadcn-svelte，不自带服务端、不写第四个后端；默认连接 NestJS API，线上域名为 `svelte.better-admin.cc`；页面结构与交互对齐 React 基准。M0–M4 已全部实现：30 项可适用功能 🔧（Playground 为 9 页演示 + 1 页不支持提示，仅 `react-okr-tree` 保留提示页；标签栏与列设置键盘排序对齐 React），待验收、合入 `main` 并首次上线转 ✅。
+Svelte 用 SvelteKit 的 SPA 模式（关闭 SSR），组件库为 shadcn-svelte，不自带服务端、不写第四个后端；默认连接 NestJS API，线上域名为 `svelte.better-admin.cc`；页面结构与交互对齐 React 基准。M0–M4 已全部实现：30 项可适用功能 🔧（Playground 为 9 页演示 + 1 页不支持提示，仅 `react-okr-tree` 保留提示页；标签栏与列设置键盘排序对齐 React），已验收，待合入 `main` 并首次上线转 ✅。
 
 数据请求：
 
@@ -906,7 +906,7 @@ pnpm start:dev
 
 不建议四套前端同时开发。
 
-> 当前进度：Phase 1-7 全部完成（首批四端功能对齐 30/30）；Phase 8 Java 后端已交付并合入 `main`；Phase 9 Svelte 已实现并待合入上线——最新状态以 `AGENTS.md` §19 为准。
+> 当前进度：Phase 1-7 全部完成（首批四端功能对齐 30/30）；Phase 8 Java 后端已交付并合入 `main`；Phase 9 Svelte 已实现并验收通过，待合入上线——最新状态以 `AGENTS.md` §19 为准。
 
 推荐按照以下顺序：
 
@@ -947,7 +947,7 @@ Phase 7
 部署全部版本
 ```
 
-Phase 1-7 已全部完成。三项契约基建（框架无关的契约测试套件、契约类型从 openapi.yaml 生成、Playwright 跨端 GUI 冒烟）已完成并合入 `main`。**Phase 8（Java 后端）已完成并合入 `main`，只交付代码、不部署；Phase 9（Svelte 前端）M0–M4 已全部实现，30 项可适用功能 🔧，待 M4-4 合入 / 上线与 M4-5 上线后归档**，当前分支 `feat/svelte-frontend`，待用户验收并明确授权。执行顺序与阶段状态见 [`plan-java-svelte.md`](plan-java-svelte.md)：
+Phase 1-7 已全部完成。三项契约基建（框架无关的契约测试套件、契约类型从 openapi.yaml 生成、Playwright 跨端 GUI 冒烟）已完成并合入 `main`。**Phase 8（Java 后端）已完成并合入 `main`，只交付代码、不部署；Phase 9（Svelte 前端）M0–M4 已全部实现，30 项可适用功能 🔧，2026-12-18 验收通过，待 M4-4 合入 / 上线与 M4-5 上线后归档**，当前分支 `feat/svelte-frontend`，待用户明确授权。执行顺序与阶段状态见 [`plan-java-svelte.md`](plan-java-svelte.md)：
 
 ```text
 Phase 8
@@ -1026,7 +1026,7 @@ Better Admin 不仅是一个 Admin 模板，也不是对某个开源模板的简
 - Next.js / Nuxt 全栈开发
 - NestJS 后端开发
 - Java / Spring Boot 后端开发（阶段二已交付）
-- Svelte / SvelteKit 前端开发（阶段三 M0–M4 已实现并完成验收修复与 Playground 移植，30 项可适用功能待合入上线）
+- Svelte / SvelteKit 前端开发（阶段三 M0–M4 已实现并验收通过（含验收修复与 Playground 移植），30 项可适用功能待合入上线）
 - Hero UI Design（项目级 Design Tokens 以其为参考基准）
 - PostgreSQL
 - TypeScript

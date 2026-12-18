@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 /**
- * 线上五演示站（Svelte 首次上线后加入）的只读冒烟（手动触发，见 .github/workflows/e2e-prod-smoke.yml）。
+ * 线上五个演示站（含 Svelte）的只读冒烟（手动触发，见 .github/workflows/e2e-prod-smoke.yml）。
  * 与本地配置的差异只有 baseURL（五个演示站）和关闭的重试；用例复用 smoke.spec.ts
  * （线上均为 DEMO_MODE=true 的演示环境，冒烟步骤全只读或走演示会话）。
  * 报告器与本地一致：失败的 HTML 报告内含 trace 与截图，由 workflow 上传。

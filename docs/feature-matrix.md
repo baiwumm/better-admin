@@ -1,6 +1,6 @@
 # 功能矩阵 — 跨技术栈功能对齐状态
 
-> 本文件记录 Better Admin 各功能模块在各前端实现中的完成状态：首批四端（React / Vue / Next.js / Nuxt）已全部对齐 30/30；**Svelte 端** M0–M4 已全部实现（Playground 为 9 页演示 + 1 页不支持提示），30 项可适用功能为 🔧，待合入 `main` 并首次上线后转 ✅（上线后 Playground 转 ✅ 并保留 `react-okr-tree` 跳过备注）；「Java API」列追踪与 NestJS 平行的 Java 后端，**Java API 列全部 ✅**（已合入 `main`，只交付代码、不部署线上）。
+> 本文件记录 Better Admin 各功能模块在各前端实现中的完成状态：首批四端（React / Vue / Next.js / Nuxt）已全部对齐 30/30；**Svelte 端** M0–M4 已全部实现并验收通过（Playground 为 9 页演示 + 1 页不支持提示），30 项可适用功能为 🔧，待合入 `main` 并首次上线后转 ✅（上线后 Playground 转 ✅ 并保留 `react-okr-tree` 跳过备注）；「Java API」列追踪与 NestJS 平行的 Java 后端，**Java API 列全部 ✅**（已合入 `main`，只交付代码、不部署线上）。
 > **每次新增功能或完成模块迁移时，必须同步更新本文件。**
 
 ***
@@ -15,7 +15,7 @@
 | **Nuxt M0-M5** | M0 基建 + 认证最小闭环 → M1 服务端全量移植 → M2 核心系统管理六模块 → M3 组织中心 + 我的账户 → M4 偏好 / 多标签 / 路由 VT / 命令面板 → M5 上线收官 | 2026-09-12 ~ 09-23 |
 | **Phase A / B** | Playground 演示场：菜单树定义与四端占位页 → React 基准先行、四端对齐（现为 10 页） | 09-14 / 09-16 |
 | **Phase 0 / C** | 演示环境加固（只读守卫 / 快捷登录 / 数据重置）→ Dashboard 概览四端对齐 | 09-18 / 09-19 |
-| **Svelte M0-M4** | M0 工程基建与骨架（SvelteKit SPA + shadcn-svelte + i18n + 主题 + 错误页 + 路由守卫 + 布局）→ M1 认证 / 我的账户 / 六个核心管理模块 → M2 组织中心 8 项 + Dashboard → M3 偏好 / 多标签 / 列设置 / 命令面板 / 路由动画 → M4 Playground（10 路由：9 页演示 + 1 页不支持提示）与文档收尾 | 已实现；待 M4-4 合入 / 上线与 M4-5 上线后归档（`feat/svelte-frontend`） |
+| **Svelte M0-M4** | M0 工程基建与骨架（SvelteKit SPA + shadcn-svelte + i18n + 主题 + 错误页 + 路由守卫 + 布局）→ M1 认证 / 我的账户 / 六个核心管理模块 → M2 组织中心 8 项 + Dashboard → M3 偏好 / 多标签 / 列设置 / 命令面板 / 路由动画 → M4 Playground（10 路由：9 页演示 + 1 页不支持提示）与文档收尾 | 已实现并验收通过；待 M4-4 合入 / 上线与 M4-5 上线后归档（`feat/svelte-frontend`） |
 
 ***
 
@@ -30,7 +30,7 @@
 - ⬜ 不适用（该技术栈无需实现）
 
 > **Svelte 列口径**：M0–M4 已实现并通过本地门禁、svelte-autofixer 与 GUI / Playwright 冒烟，30 项可适用功能登记 🔧，待合入 `main` 并首次上线转 ✅；Playground 为 9 页演示 + 1 页不支持提示，上线后转 ✅ 并保留 `react-okr-tree` 跳过备注，完成率分母为 30。
-> **当前交付状态**：首批四端、NestJS 与文档站已上线；Java 后端已合入 `main`（只交付代码、不部署）；Svelte 在 `feat/svelte-frontend` 分支完成，待 M4-4 验收、合入与首次上线，M4-5 上线后归档。
+> **当前交付状态**：首批四端、NestJS 与文档站已上线；Java 后端已合入 `main`（只交付代码、不部署）；Svelte 在 `feat/svelte-frontend` 分支完成并验收通过，待 M4-4 合入与首次上线，M4-5 上线后归档。
 > **Java API 列不分层**：后端只有一套契约，缺接口前端即 404，完成标准是契约无关的契约测试套件全绿（Java 目标 77/77 操作通过）；建设步骤见 [`plan-java-svelte.md`](plan-java-svelte.md) §4。
 
 ***

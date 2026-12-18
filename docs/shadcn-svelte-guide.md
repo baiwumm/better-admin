@@ -3,7 +3,7 @@
 > 本文档是 Svelte 端使用 **shadcn-svelte** 的操作性指引；硬性规则真源见 [`AGENTS.md`](../AGENTS.md) §22。
 > API 事实来源：shadcn-svelte 官方文档 https://shadcn-svelte.com/docs 与 Svelte / SvelteKit 官方文档 https://svelte.dev/docs 。**禁止凭记忆或猜测使用 Svelte / SvelteKit / shadcn-svelte API**，动手前必须查官方文档或已安装 Skill（见 §7）。
 > UI 对齐基准：React 端（页面结构 / 交互行为）；组件视觉直接使用 shadcn-svelte 默认风格。
-> **状态（2026-12-18）**：M0–M4 已全部实现并通过本地门禁、svelte-autofixer 与 GUI / Playwright 冒烟（Playground 为 9 页演示 + 1 页不支持提示；仅 `react-okr-tree` 保留提示页）；30 项可适用功能 🔧，待验收、合入 `main` 并首次上线后转 ✅（M4-4），上线后归档（M4-5）。§1–§7 是已核实的选型与官方事实（除标注外版本号为实际安装锁定版本）。
+> **状态（2026-12-18）**：M0–M4 已全部实现并通过本地门禁、svelte-autofixer 与 GUI / Playwright 冒烟（Playground 为 9 页演示 + 1 页不支持提示；仅 `react-okr-tree` 保留提示页）；30 项可适用功能 🔧，验收通过，待合入 `main` 并首次上线后转 ✅（M4-4），上线后归档（M4-5）。§1–§7 是已核实的选型与官方事实（除标注外版本号为实际安装锁定版本）。
 
 ---
 

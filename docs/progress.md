@@ -2,6 +2,15 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### Svelte 阶段三验收通过与上线前准备（2026-12-18）
+
+- **验收结论**：用户确认 Svelte 阶段三（M0–M4 与补收尾）验收通过；当前仍在 `feat/svelte-frontend`，30 项可适用功能保持 🔧，待 M4-4 合入 `main` 并首次上线后转 ✅，M4-5 上线后归档。
+- **上线前门禁复验（2026-12-18）**：`apps/svelte` lint 0 error；`check`（svelte-check）0 error / 0 warning；`check-locales` 14 文件与 React 一致；`check:api-types` 无 diff；`test` 23 文件 163 用例通过；`format:check` 通过；`build` 通过。
+- **生产构建产物核验**：使用 `API_BASE_URL=https://api.better-admin.cc/api CI=true` 构建；`build/200.html` 存在，产物内联 `https://api.better-admin.cc/api`，`build/` 无 `localhost:3000` 残留；`edgeone.json` 的 `rewrites: /* → /200.html`、Node `22.21.1`、pnpm `12.3.4` 与构建产物一致。
+- **部署配置核对**：`deploy-svelte.yml` 在 `main` 的 `apps/svelte/**` 变化时强推 `svelte-release`；`e2e-prod-smoke.yml` 与 `tests/e2e/playwright.prod.config.ts` 已含 `svelte` 目标；Nest 内置 CORS 白名单含 `https://svelte.better-admin.cc`，Render 上若设置了 `CORS_ORIGINS` 仍需手动追加；`svelte-release` 暂未创建（当前 `main` 尚无 `apps/svelte`，合入后再建或由 workflow 首次推送）。
+- **待用户操作（M4-4）**：① 授权推送本分支（本地领先 `origin/feat/svelte-frontend` 10 个提交）并 squash 合入 `main`；② Render `CORS_ORIGINS` 追加 `https://svelte.better-admin.cc` 并重启确认；③ 合入后初始化 `svelte-release`（或由 `deploy-svelte.yml` 自动推送）；④ EdgeOne 新建项目与绑定域名（Root Directory `apps/svelte`、生产分支 `svelte-release`、预览自动部署关闭、环境变量 `API_BASE_URL=https://api.better-admin.cc/api`，DNSPod 加 `svelte` CNAME）；⑤ 按 `docs/launch-runbook.md` §8.3 冒烟并手动运行五端线上只读冒烟。
+- **文档**：AGENTS、feature-matrix、launch-runbook、shadcn-svelte-guide、requirements、plan-java-svelte、svelte-dev-plan 与文档站当前状态同步为「验收通过，待合入上线」；历史记录不回改；`tests/e2e/playwright.prod.config.ts` 注释同步五端冒烟。
+
 ### 全仓文档与落地页口径审计（2026-12-18）
 
 - **背景**：扩栈新增 Svelte 与 Java 后，部分现状表述仍停留在首批四端时期，例如 5 个登录页仍写「一套产品，五种实现」且技术栈不含 Svelte，落地页仍有「29 项 / 演示场 ⬜ / NestJS 只服务 React / Vue」，文档混用「五端 / 六端」口径。
