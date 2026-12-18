@@ -1284,6 +1284,7 @@ beUI（<https://beui.dev>）是 shadcn registry，取用的是**逐字源码**�
 - **`redirects` 支持 `$host` / `$wwwhost` 变量**（仅自定义域名），可实现裸域 → www 的 301，路径与查询串保留；`rewrites` 只支持站内路径，静态资源优先匹配、未命中才回退（SPA 回退与 website 的 404 页由此区分）。
 - **`*.edgeone.run` 平台域名有访问保护**：必须用控制台「预览」链接（`eo_time` + 签名 token，3 小时有效）访问，直连 401；绑定自定义域名后无此限制——自动化验证一律走自定义域名。
 - **workflow 绿勾 ≠ 平台构建成功**：镜像 workflow 不校验 EdgeOne 构建结果；token-usage 曾因 `nodeVersion` 不在预装列表线上静默冻结两天而 CI 全绿。改配置后必须看控制台部署记录。
+- **`/* → /index.html` 是平台唯一识别的 SPA fallback 固定配置**（2026-12-18 Svelte 首次上线实测）：`rewrites` 的 destination 不是 `/index.html` 时（如 Svelte 原来写 `/* → /200.html`），EdgeOne 把它当**普通重写**在静态资源匹配之前拦截全量请求——首页 200 返回 `200.html`，但 `/_app/...js`、`/favicon.svg`、`/site.webmanifest` 全部返回同一份 `text/html`（浏览器报 module script MIME 错 + manifest 语法错，页面白屏）；构建本身成功、产物文件齐全、`deploy-svelte.yml` 绿，只有外部请求才暴露。destination 为 `/index.html` 时平台走 SPA fallback 固定分支：静态资源与函数接口优先匹配，仅在未命中任何路由时回落 HTML（React / Vue 同配置一直正常）。故 Svelte 端 `adapter-static` 的 `fallback` 与 `edgeone.json` 的 rewrite destination 统一改为 `index.html`（本端无预渲染页，不存在与预渲染冲突）。
 
 ## 54. openapi-typescript 7 的 default→required 惯例与别名层的嵌套收窄（契约基建 A1，2026-12-13）
 
@@ -1339,7 +1340,7 @@ beUI（<https://beui.dev>）是 shadcn registry，取用的是**逐字源码**�
 ## 59. Svelte 端 M0 工程基建的实测结论（SvelteKit 3 + shadcn-svelte，2026-12-15）
 
 - **SvelteKit 3 的三处写法差异**（与 SvelteKit 2 语料不同，以官方文档与安装版本为准）：库别名 `#lib`（`package.json#imports`，shadcn-svelte 的 `components.json` 的 `aliases` 也要全部配成 `#lib` 才能让拷入件内部的导入正确）；环境变量改 `src/env.ts` 的 `defineEnvVars` + `$app/env/public`（`$env/*` 已废弃、SvelteKit 4 移除）；配置写在 `vite.config.ts`（不再有 `svelte.config.js`）。
-- **SPA fallback 命名 `200.html`**：`@sveltejs/adapter-static` 的 `fallback` 不要用 `index.html`（与预渲染冲突），`edgeone.json` 的 rewrite 目标必须与之一致（`/* → /200.html`），否则深链刷新 404。
+- **SPA fallback 命名 `index.html`**：`@sveltejs/adapter-static` 的 `fallback` 与 `edgeone.json` 的 rewrite 目标必须一致且为 `index.html`（`/* → /index.html`）。M0 曾按「避免与预渲染冲突」选 `200.html`，2026-12-18 首次上线发现 EdgeOne 只把 `/index.html` 当 SPA fallback 固定配置，`/200.html` 被当普通重写吃掉全部静态资源（见 §53）；本端无预渲染页，改用 `index.html` 后深链与静态资源同时正常。
 - **`i18next` 扁平键必须关 `keySeparator`**：菜单 i18nKey 存在 `menu.settings` 与 `menu.settings.profile` 组键/子键共存，默认嵌套下钻取不到父键，须 `keySeparator: false` + 七个命名空间合并为单一 translation。
 - **i18next 的 Svelte 响应式桥**：i18next 实例本身不是 rune，`$state` 不会追踪其语言变化；在 `languageChanged` 时递增 `$state({ version: 0 })`，`t()` 读取 `version` 建立模板/派生的响应依赖，语言切换即时重渲染。
 - **bits-ui `Command` 的中文评分**：默认过滤 `computeCommandScore` 对中文按字符匹配——前缀命中 0.99、「管理」这种中间子串 0.17 仍 >0 可命中；纯拼音不命中（`"yh"`=0）。`Command.Item` 的 `keywords` 会拼进评分字符串，传 `["yh","yonghu"]` 后 `"yh"`=0.891、`"yonghu"`=0.9——M3 命令面板给菜单项配拼音 keywords 表即可同时支持中文与拼音前缀。

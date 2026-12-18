@@ -2,6 +2,13 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### Svelte 线上白屏修复：SPA fallback 统一为 index.html（2026-12-18）
+
+- **现象**：DNS 生效后打开 `https://svelte.better-admin.cc/` 白屏；实测首页 200 `text/html`（构建于 03:37 UTC，Node 24.18.0 构建成功、产物完整），但 `/_app/immutable/entry/start.*.js`、`/favicon.svg`、`/site.webmanifest`、`/robots.txt`、`/does-not-exist` 全部返回同一份 4251 字节 HTML（同 ETag）——浏览器报 module script `text/html` MIME 错误与 manifest JSON 语法错误。
+- **根因**：EdgeOne 只把 `rewrites` 中 destination 为 `/index.html` 的那条当 **SPA fallback 固定配置**（静态资源优先、未命中才回落）；Svelte 原配置 `/* → /200.html` 被当作**普通重写**在静态资源匹配前拦截全量请求。对照 React 线上 `/assets/index-*.js`、`/favicon.svg` 均正常返回 JS / SVG，排除平台整体故障；构建 / 发布分支 / DNS 均正常。
+- **修复**：`apps/svelte/vite.config.ts` 的 `adapter-static` `fallback` 改为 `index.html`（本端无预渲染页，无冲突），`apps/svelte/edgeone.json` 的 rewrite destination 改 `/index.html`，与 React / Vue 对齐。
+- **文档同步**：`AGENTS.md` §17、`apps/svelte/README.md`、`docs/launch-runbook.md` §8、`docs/mechanisms.md` §53 / §59、`docs/requirements.md`。
+
 ### Svelte 首次合入上线与 EdgeOne 首次构建修复（2026-12-18）
 
 - **合入与发布**：用户授权后 PR #40 转 Ready 并 squash 合入 `main`（`f6cebf21`，含 AI trailer）；`deploy-svelte.yml` 自动创建并推送 `svelte-release`；因该 PR 同时含各端 locale / env 改动，React / Vue / website 的 deploy workflow 也触发且成功（三个 release 分支同指向 `f6cebf21`）；`main` CI 全绿，原有站点复探 200。

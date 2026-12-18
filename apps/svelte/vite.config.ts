@@ -12,9 +12,10 @@ export default defineConfig({
 				runes: ({ filename }) =>
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
-			// SPA 模式（AGENTS §22）：纯静态产物 + 200.html 回退页（不用 index.html，避免与预渲染冲突）
+			// SPA 模式（AGENTS §22）：纯静态产物 + index.html 回退页
+			// （EdgeOne 只把 /* → /index.html 当 SPA fallback；destination 写 /200.html 会被当普通重写吃掉全部静态资源，见 mechanisms §53）
 			adapter: adapter({
-				fallback: '200.html'
+				fallback: 'index.html'
 			})
 		})
 	],

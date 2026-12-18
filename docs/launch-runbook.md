@@ -398,7 +398,7 @@ CONTRACT_USER=admin CONTRACT_PASSWORD="$(grep -m1 '^CONTRACT_PASSWORD=' ../nest/
 | 域名 | `https://svelte.better-admin.cc`（`better-admin.cc` zone 托管在腾讯云 DNSPod：CNAME 指向 EdgeOne 给的接入值） |
 | Root Directory | `apps/svelte` |
 | 构建 | `apps/svelte/edgeone.json`：Node `24.18.0`（EdgeOne 预装列表内；`jsdom@30.0.1` engines 要求 `^22.22.2 \|\| ^24.15.0 \|\| >=26.0.0`，而预装 22 线最高只有 `22.21.1`，`engineStrict: true` 下首次构建报 `ERR_PNPM_UNSUPPORTED_ENGINE`，见 mechanisms §53）、`npx --yes pnpm@12.3.4 install --frozen-lockfile`、`pnpm build` → `build/` |
-| 配置 | `apps/svelte/edgeone.json` 的 `rewrites: /* → /200.html`——**SPA 深链回退的唯一来源**（adapter-static 产物是 `200.html`，不是 `index.html`；缺它刷新任意深链即 404）。EdgeOne 先匹配静态资源、未命中才回退 |
+| 配置 | `apps/svelte/edgeone.json` 的 `rewrites: /* → /index.html`——**SPA 深链回退的唯一来源**（adapter-static fallback 产物是 `index.html`；缺它刷新任意深链即 404）。EdgeOne 只把 destination 为 `/index.html` 的这条当 SPA fallback 固定配置（先匹配静态资源、未命中才回退）；destination 写成 `/200.html` 会被当普通重写拦截全部请求，JS 也返回 HTML、页面白屏（2026-12-18 首次上线实测，见 mechanisms §53） |
 | 生产分支 | `svelte-release`（构建按目录触发，见 §0.5） |
 
 ### 8.1 环境变量表（⚠️ 构建期注入）
@@ -423,7 +423,7 @@ CONTRACT_USER=admin CONTRACT_PASSWORD="$(grep -m1 '^CONTRACT_PASSWORD=' ../nest/
 ### 8.3 上线后冒烟清单（待首次上线执行）
 
 - [ ] 首页 `/` 与 `/sign-in` 200（text/html），真实静态文件（`/favicon.svg`、`/site.webmanifest`、`/assets/*.js`）MIME 正确
-- [ ] **SPA 深链回退**：`/settings/users`、`/settings/roles`、`/account`、`/org/chart`、`/does-not-exist` 直开全部 200 + HTML，不 404（`/200.html` fallback 生效）
+- [ ] **SPA 深链回退**：`/settings/users`、`/settings/roles`、`/account`、`/org/chart`、`/does-not-exist` 直开全部 200 + HTML，不 404（`/index.html` fallback 生效）
 - [ ] 产物 API 地址核验：递归爬取线上 JS chunk，确认指向 `https://api.better-admin.cc` 且 `localhost:3000` 零残留
 - [ ] 带 `Origin: https://svelte.better-admin.cc` 打线上 Nest，`Access-Control-Allow-Origin` 正确回显（未登录 401 为预期）
 - [ ] 登录链路：演示快捷登录（管理员 / 随机用户）、会话恢复、刷新轮换、登出回登录页；写操作返回 403 `DEMO_READONLY` 并本地化 toast 提示

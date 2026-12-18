@@ -5,7 +5,7 @@ The **Svelte SPA implementation** of Better Admin: it replicates the React app's
 - Live demo: <https://svelte.better-admin.cc> (Tencent Cloud EdgeOne Makers, static SPA; first launch after stage 3 completes and merges)
 - Data source: all requests go through the **NestJS API** (start `apps/nest` locally; see `API_BASE_URL` in [`.env.example`](./.env.example)); no direct database access
 - Components: **shadcn-svelte** (vendored source, imported via the `#lib` alias) + project-level custom components; icons `@lucide/svelte`, toasts `svelte-sonner`
-- Core stack: Svelte 5 (runes) · SvelteKit 3 (SPA mode: `ssr = false` + `@sveltejs/adapter-static`, fallback `200.html`) · TanStack Query (`@tanstack/svelte-query`) · TanStack Table (`@tanstack/svelte-table`) · i18next · mode-watcher · Tailwind CSS 4 · TypeScript
+- Core stack: Svelte 5 (runes) · SvelteKit 3 (SPA mode: `ssr = false` + `@sveltejs/adapter-static`, fallback `index.html`) · TanStack Query (`@tanstack/svelte-query`) · TanStack Table (`@tanstack/svelte-table`) · i18next · mode-watcher · Tailwind CSS 4 · TypeScript
 
 ## Features
 
@@ -44,4 +44,4 @@ Values are inlined at build time. Missing values fall back to the defaults above
 
 ## Deployment
 
-Tencent Cloud EdgeOne Makers (static SPA): Root Directory = `apps/svelte`, build output `build/`; build settings (Node / pnpm / build command / output) live in [`edgeone.json`](./edgeone.json). SPA deep-link fallback is provided by its `rewrites: [{ "source": "/*", "destination": "/200.html" }]` — without it, refreshing any deep link returns 404 (static assets are matched first). The public `API_BASE_URL` is inlined at build time and **must be set explicitly** in the EdgeOne environment (otherwise requests go to `localhost`). Deploys are path-scoped: `.github/workflows/deploy-svelte.yml` mirrors `main` onto the `svelte-release` branch only when `apps/svelte/**` changes, and the EdgeOne production environment follows that branch.
+Tencent Cloud EdgeOne Makers (static SPA): Root Directory = `apps/svelte`, build output `build/`; build settings (Node / pnpm / build command / output) live in [`edgeone.json`](./edgeone.json), which also carries the SPA fallback `rewrites: [{ "source": "/*", "destination": "/index.html" }]` — EdgeOne only recognises the fixed `destination: "/index.html"` form as an SPA fallback (static assets still match first); a different destination such as `/200.html` is treated as an ordinary rewrite and intercepts every request, including JS chunks. Without it, refreshing any deep link returns 404. The public `API_BASE_URL` is inlined at build time and **must be set explicitly** in the EdgeOne environment (otherwise requests go to `localhost`). Deploys are path-scoped: `.github/workflows/deploy-svelte.yml` mirrors `main` onto the `svelte-release` branch only when `apps/svelte/**` changes, and the EdgeOne production environment follows that branch.
