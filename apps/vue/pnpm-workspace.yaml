@@ -16,3 +16,6 @@ overrides:
   'glob@>=13.0.5 <=14.0.5': 14.0.6
   'cross-spawn@<7.1.0': 7.1.2
   'minimatch@>=10.0.0 <11.0.8': 11.0.10
+  # 2026-12-18 Dependabot 安全告警（semver ReDoS，medium）：受影响区间抬到修复版本
+  'semver@>=7.0.0 <7.8.6': 7.8.6
+  'semver@>=6.0.0 <6.3.2': 6.3.2

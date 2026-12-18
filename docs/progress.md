@@ -2,6 +2,16 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### Dependabot 安全告警聚合修复（2026-12-18）
+
+- **范围（分支 `fix/deps-security-2026-12`，基于 `main@58b4eaad`）**：聚合修复 9 条开放告警（3 critical + 6 medium），全部以 `pnpm-workspace.yaml` 的 `overrides` 把受影响区间抬到已修复版本，lockfile 同步。
+- **`vite`（critical，开发服务器 RCE）**：`apps/nest` 8.3.3 → 8.3.8（override 区间由 `>=8.3.0 <=8.3.2` 改为 `>=8.3.0 <8.3.7`）；`apps/next` 8.3.5 → 8.3.8（新增同款 override）；`apps/nuxt` 8.2.4 → 8.2.6（区间 `>=8.2.0 <8.2.5`）——GitHub 给的 nuxt 首个修复版本 `8.2.5` 在 npm 不存在（8.2.x 只有 8.2.0 / 8.2.1 / 8.2.2 / 8.2.4 / 8.2.6），实际取 8.2.6。
+- **`semver`（medium，ReDoS）**：六端 lockfile 的 6.3.1 / 7.8.5 收敛到 6.3.2 / 7.8.6（新增 `semver@>=6.0.0 <6.3.2` 与 `semver@>=7.0.0 <7.8.6` 两条 override；含无告警但同款的 react 端一致性收敛；svelte 端已是 7.8.6 未改）。
+- **未新增白名单**：vite 8.3.8（2026-11-11）/ 8.2.6（2026-11-09）与 semver 7.8.6 / 6.3.2（2026-11-02）均发布远超 24h，无需 `minimumReleaseAgeExclude`。
+- **为何不用 Dependabot PR**：#41–#44 覆盖不全（vue 的 semver、nuxt 与 nest 的 vite 无 PR），且 #42 把 next 的 vite 拉到 8.4.4 并连带 rolldown 1.5.1 / @oxc 0.163 大范围变动；沿用 #25 / #31 / #33 的聚合修复先例、锁最小修复版本，4 个 PR 待推送后手动关闭。
+- **验证（2026-12-18）**：React lint / test（19 文件 133 用例）/ build；Vue lint / test（20 文件 134 用例）/ build（含 type-check）；Website lint / typecheck / test（2 文件 9 用例）/ build；Next lint / test（33 文件 182 用例）/ build（`DATABASE_URL` 占位）；Nuxt lint / typecheck / test（31 文件 178 用例）/ build；Nest lint / build（e2e 需 `DATABASE_TEST_URL`，本地未跑）；六端 `pnpm install --frozen-lockfile` 全过。
+- **待办**：本分支提交在 `fix/deps-security-2026-12`；合入 `main` 与 6 处已过 24h 的 `minimumReleaseAgeExclude` 清理（17:40 后）待做，推送待用户指令。
+
 ### 收尾项关账：公安备案号线上核实、EdgeOne 复验补勾与分支清理（2026-12-18）
 
 - **公安备案号（销项，历史条目「待操作」不回改）**：实测 `https://www.better-admin.cc` 页脚已渲染公安备案条目——文案含 `粤公网安备44030002021286号`、链接 `https://beian.mps.gov.cn/#/query/webSearch?code=44030002021286`、图标 `/beian/gongan.png` 200 `image/png`（`f6cebf21` 带代码默认值并已触发 website 重建）。附注：EdgeOne 若显式配置了旧值或空串的 `NEXT_PUBLIC_POLICE`，页脚会隐藏该条目；实测已显示即线上结果正确，控制台变量核对属可选清理。
