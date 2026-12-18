@@ -167,13 +167,11 @@
 							<MenuIcon name={entry.icon} class="size-4 shrink-0" />
 							{#if lastTrail(entry)}
 								<span class="truncate text-muted-foreground">
-									{lastTrail(entry)} ›
+									{lastTrail(entry)}
 								</span>
+								<ChevronRight class="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
 							{/if}
 							<span class="truncate">{entry.label}</span>
-							{#if entry.trail.length === 0}
-								<ChevronRight class="ml-auto size-3.5 opacity-40" aria-hidden="true" />
-							{/if}
 						</Command.Item>
 					{/each}
 				</Command.Group>
