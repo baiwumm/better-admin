@@ -397,7 +397,7 @@ CONTRACT_USER=admin CONTRACT_PASSWORD="$(grep -m1 '^CONTRACT_PASSWORD=' ../nest/
 | 平台 | 腾讯云 EdgeOne Makers（纯静态 SPA） |
 | 域名 | `https://svelte.better-admin.cc`（`better-admin.cc` zone 托管在腾讯云 DNSPod：CNAME 指向 EdgeOne 给的接入值） |
 | Root Directory | `apps/svelte` |
-| 构建 | `apps/svelte/edgeone.json`：Node `22.21.1`、`npx --yes pnpm@12.3.4 install --frozen-lockfile`、`pnpm build` → `build/` |
+| 构建 | `apps/svelte/edgeone.json`：Node `24.18.0`（EdgeOne 预装列表内；`jsdom@30.0.1` engines 要求 `^22.22.2 \|\| ^24.15.0 \|\| >=26.0.0`，而预装 22 线最高只有 `22.21.1`，`engineStrict: true` 下首次构建报 `ERR_PNPM_UNSUPPORTED_ENGINE`，见 mechanisms §53）、`npx --yes pnpm@12.3.4 install --frozen-lockfile`、`pnpm build` → `build/` |
 | 配置 | `apps/svelte/edgeone.json` 的 `rewrites: /* → /200.html`——**SPA 深链回退的唯一来源**（adapter-static 产物是 `200.html`，不是 `index.html`；缺它刷新任意深链即 404）。EdgeOne 先匹配静态资源、未命中才回退 |
 | 生产分支 | `svelte-release`（构建按目录触发，见 §0.5） |
 

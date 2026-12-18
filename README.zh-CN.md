@@ -145,7 +145,7 @@ cd apps/react && pnpm install && pnpm dev    # 或 apps/vue / apps/svelte
 cd apps/next && pnpm install && pnpm dev     # 或 apps/nuxt（独立全栈，直连数据库）
 ```
 
-前置要求：Node.js ≥ 22（SvelteKit 3 要求 ≥ 22.17，CI / 部署使用 22.21.1）、pnpm（版本按各端 `packageManager` 字段）、PostgreSQL 连接信息（服务端环境变量，见各子项目 `.env.example`；**密钥严禁提交仓库**）。
+前置要求：Node.js ≥ 22（SvelteKit 3 要求 ≥ 22.17，CI 用 Node 22，EdgeOne 部署按端固定预装版本：`22.21.1`，Svelte 为 `24.18.0`）、pnpm（版本按各端 `packageManager` 字段）、PostgreSQL 连接信息（服务端环境变量，见各子项目 `.env.example`；**密钥严禁提交仓库**）。
 
 ## 📚 仓库文档
 

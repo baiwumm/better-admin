@@ -136,7 +136,7 @@ cd apps/react && pnpm install && pnpm dev    # or apps/vue / apps/svelte
 cd apps/next && pnpm install && pnpm dev     # or apps/nuxt (full-stack, connects to the DB directly)
 ```
 
-Requirements: Node.js ≥ 22 (SvelteKit 3 requires ≥ 22.17; CI and deployment use 22.21.1), pnpm (version pinned per app), and a PostgreSQL connection string in server-side env vars (see each app's `.env.example`).
+Requirements: Node.js ≥ 22 (SvelteKit 3 requires ≥ 22.17; CI uses Node 22, EdgeOne deployments pin a preinstalled version per app: `22.21.1`, Svelte `24.18.0`), pnpm (version pinned per app), and a PostgreSQL connection string in server-side env vars (see each app's `.env.example`).
 
 ## 🤖 Ask an AI About the Code
 

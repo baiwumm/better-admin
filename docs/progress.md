@@ -2,6 +2,13 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### Svelte 首次合入上线与 EdgeOne 首次构建修复（2026-12-18）
+
+- **合入与发布**：用户授权后 PR #40 转 Ready 并 squash 合入 `main`（`f6cebf21`，含 AI trailer）；`deploy-svelte.yml` 自动创建并推送 `svelte-release`；因该 PR 同时含各端 locale / env 改动，React / Vue / website 的 deploy workflow 也触发且成功（三个 release 分支同指向 `f6cebf21`）；`main` CI 全绿，原有站点复探 200。
+- **CORS 实测**：Render `CORS_ORIGINS` 已追加 `https://svelte.better-admin.cc`；预检实测回显 `https://react.better-admin.cc`、`https://vue.better-admin.cc`、`https://svelte.better-admin.cc` 三个 Origin。
+- **EdgeOne 首次构建失败与修复**：用户新建项目后首次构建在安装阶段失败——`ERR_PNPM_UNSUPPORTED_ENGINE`：`jsdom@30.0.1` engines 要求 `^22.22.2 || ^24.15.0 || >=26.0.0`，而 `nodeVersion: 22.21.1` 不满足，`pnpm-workspace.yaml` 的 `engineStrict: true` 使其成为硬错误。改为 EdgeOne 预装列表内唯一满足的 `24.18.0`（`apps/svelte/edgeone.json`）；同步 README 中英文、`launch-runbook.md` §8、`mechanisms.md` §53 记录预装列表与 engines 校验口径。React / Vue / website 无该依赖仍用 `22.21.1`。
+- **待办**：修复提交推送后由 `deploy-svelte.yml` 镜像到 `svelte-release` 触发 EdgeOne 重建；成功后按 `launch-runbook.md` §8.3 冒烟、手动触发五端线上只读冒烟，回写功能矩阵 30 项 ✅ 与 M4-4 / M4-5。
+
 ### Svelte 阶段三验收通过与上线前准备（2026-12-18）
 
 - **验收结论**：用户确认 Svelte 阶段三（M0–M4 与补收尾）验收通过；当前仍在 `feat/svelte-frontend`，30 项可适用功能保持 🔧，待 M4-4 合入 `main` 并首次上线后转 ✅，M4-5 上线后归档。

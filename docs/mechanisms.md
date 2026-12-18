@@ -1280,6 +1280,7 @@ beUI（<https://beui.dev>）是 shadcn registry，取用的是**逐字源码**�
 - **生产环境的关联分支可以修改**：官方构建指南写「生产、预览为系统环境，名称与关联分支固定，不支持修改」，实测 website 项目已由 `main` 改为 `website-release`——文档与实际不符。
 - **生产环境自动部署关不掉**：解法是让生产环境只跟随专用 release 分支（`<端>-release`），分支由 GitHub Actions 按 `paths` 过滤后 force-push 维护；预览环境关联「所有未分配分支」，其自动部署必须手动保持关闭，否则无关推送触发另两个项目构建。
 - **`installCommand` 必须固定 pnpm 版本**：裸 `pnpm` 走平台预装，平台升级预装版本后构建突然失败。pnpm 11.24.0 的 engines 要求 Node ≥ 22.13，Node 22.11.0 装不上——`nodeVersion` 与 pnpm 版本必须成对校验（`npx --yes pnpm@11.24.0` + Node 22.21.1）。
+- **`nodeVersion` 还必须满足全部依赖（含 devDependencies）的 engines**：预装列表（2026-12-18 文档）为 `14.21.3 / 16.20.2 / 18.20.4 / 20.18.0 / 22.11.0 / 22.17.1 / 22.21.1 / 24.5.0 / 24.11.0 / 24.18.0`；Svelte 端 `pnpm-workspace.yaml` 开了 `engineStrict: true`，`jsdom@30.0.1` 的 engines 为 `^22.22.2 || ^24.15.0 || >=26.0.0`，预装 22 线最高只有 `22.21.1`，首次构建在 `pnpm install` 阶段即 `ERR_PNPM_UNSUPPORTED_ENGINE`（连本地构建都还没开始，CI Node 22 是最新 22.x 因而一路绿）。预装版本中只有 `24.18.0` 满足，故 Svelte 端 `edgeone.json` 取 `24.18.0`；React / Vue / website 无该依赖仍用 `22.21.1`。升级依赖或新增 devDependency 后要按 engines 复核本端 `nodeVersion`。
 - **`redirects` 支持 `$host` / `$wwwhost` 变量**（仅自定义域名），可实现裸域 → www 的 301，路径与查询串保留；`rewrites` 只支持站内路径，静态资源优先匹配、未命中才回退（SPA 回退与 website 的 404 页由此区分）。
 - **`*.edgeone.run` 平台域名有访问保护**：必须用控制台「预览」链接（`eo_time` + 签名 token，3 小时有效）访问，直连 401；绑定自定义域名后无此限制——自动化验证一律走自定义域名。
 - **workflow 绿勾 ≠ 平台构建成功**：镜像 workflow 不校验 EdgeOne 构建结果；token-usage 曾因 `nodeVersion` 不在预装列表线上静默冻结两天而 CI 全绿。改配置后必须看控制台部署记录。
