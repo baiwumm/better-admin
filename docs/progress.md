@@ -2,6 +2,14 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### pnpm 供应链配置清理与本地合入 main（2026-12-18）
+
+- **本地合入**：`fix/deps-security-2026-12`（`7feb2c4e`）快进合入本地 `main`（未推送，`main` 领先 `origin/main` 5 个提交）。
+- **清理 6 处 `minimumReleaseAgeExclude`**：`theme-switch-animation@0.8.0` 发布于 2026-12-17T09:40:45Z，24h 释放窗口于 2026-12-18 17:40:45 到期；next / nuxt / react / svelte / vue / website 六端删除该条及注释。
+- **pnpm-workspace 审计（等待期间指令）**：① `allowBuilds` 删除 3 条失效项——svelte 的 `esbuild: true`（Vite 8.4.2 走 rolldown，lockfile 与 node_modules 均无 esbuild）、nuxt 的 `@tailwindcss/oxide: false` 与 `unrs-resolver: false`（4.3.3 / 1.13.0 无生命周期脚本，空转）；② next / website 的 `sharp: true`、`@tailwindcss/oxide: true` 保留——当前版本虽无 install / postinstall 脚本，但 pnpm 11.24.0 在已有 node_modules 状态下去掉会报 `ERR_PNPM_IGNORED_BUILDS`（pnpm 11 会记住历史 allowBuilds），CI 的 next 用 pnpm 11，不宜删；③ `overrides` 未动——按「移除全部 overrides 且无 lockfile 全新解析」实测，仅 nest（multer / picomatch / glob / minimatch）、next（minimatch）、nuxt（tar / minimatch）、react（minimatch）、vue（glob / minimatch）共 10 条仍在拦截受影响区间，其余安全区间 override 是防上游区间回退的护栏，删除还需重写 7 份 lockfile 的 overrides 段；兼容 / 行为 pin（`@internationalized/date`、`vue`、`eslint-plugin-import-x`）保留；④ `trustPolicyIgnoreAfter: 525600` 保留（pnpm 12 默认 `trustPolicy: no-downgrade`）。
+- **验证**：七端 `pnpm install --frozen-lockfile` 全部通过（next 12.11.2、nuxt 12.3.4、react 11.24.0、svelte 12.3.4、vue 11.24.0、website 11.24.0、nest 12.11.2）。
+- **待办**：推送待用户指令；推送后合并 / 关闭 Dependabot PR #41–#44、确认告警清零后手动关闭。
+
 ### Dependabot 安全告警聚合修复（2026-12-18）
 
 - **范围（分支 `fix/deps-security-2026-12`，基于 `main@58b4eaad`）**：聚合修复 9 条开放告警（3 critical + 6 medium），全部以 `pnpm-workspace.yaml` 的 `overrides` 把受影响区间抬到已修复版本，lockfile 同步。

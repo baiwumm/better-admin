@@ -1,6 +1,1 @@
 engineStrict: true
-allowBuilds:
-  esbuild: true
-# theme-switch-animation 0.8.0 发布不足 24h（2026-12-18），临时放行；到期后删除本条
-minimumReleaseAgeExclude:
-  - theme-switch-animation@0.8.0
