@@ -47,7 +47,7 @@ Next.js 端不追求和 NestJS 后端"代码一样"，只追求**契约一样**�
 
 ### ① 认证传输：httpOnly Cookie，而不是 Bearer 头
 
-React / Vue 端把 Token 放在请求头，Next.js 端则写进 **httpOnly + Secure + SameSite=Lax** 的 Cookie，由浏览器自动携带：
+React / Vue / Svelte 端把 Token 放在请求头，Next.js 端则写进 **httpOnly + Secure + SameSite=Lax** 的 Cookie，由浏览器自动携带：
 
 ```ts
 // src/lib/auth-cookies.ts

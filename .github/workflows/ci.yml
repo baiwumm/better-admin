@@ -1,7 +1,7 @@
-# 六端构建校验矩阵（审计台账 #45）
+# 各应用构建校验矩阵（审计台账 #45）
 #
 # 背景：此前仓库只有 check-locales（仅装 apps/next）与 clean-logs 两个 workflow，
-# 六端的 lint / typecheck / test / build **从未在 CI 上被验证过**——本轮上线前审计
+# 各应用的 lint / typecheck / test / build **从未在 CI 上被验证过**——本轮上线前审计
 # 发现的 Nuxt 缺 `/logs/{id}` 端点、文档站整片数字失真，本质都是"没有机器替我们看"。
 #
 # 设计约束（与 AGENTS §3 / §15 一致性对齐）：

@@ -25,7 +25,7 @@
 - [Vue 演示](https://vue.better-admin.cc)
 - [Next.js 演示](https://next.better-admin.cc)
 - [Nuxt 演示](https://nuxt.better-admin.cc)
-- [Svelte 演示](https://svelte.better-admin.cc)（阶段三 M0–M4 已实现，待合入 `main` 后首次上线）
+- [Svelte 演示](https://svelte.better-admin.cc)（M0–M4 已实现，待合入 `main` 后首次上线）
 - [NestJS 接口文档](https://api.better-admin.cc/docs)
 
 ## 源码

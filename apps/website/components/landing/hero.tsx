@@ -11,8 +11,8 @@ import { GithubIcon } from "@/components/ui/brand-icons";
 import { SITE } from "@/lib/site";
 
 const STATS: { label: string; total?: number; value: number }[] = [
-  { label: "应用", value: 6 },
-  { label: "功能对齐", value: 30, total: 30 },
+  { label: "线上应用", value: 6 },
+  { label: "首批四端对齐", value: 30, total: 30 },
   { label: "权限位", value: 10 },
   { label: "数据库", value: 1 },
 ];

@@ -14,14 +14,14 @@ const APPS: { dir: string; icon: StackKey; role: string }[] = [
   {
     dir: "apps/svelte",
     icon: "svelte",
-    role: "纯前端 SPA（M0–M4 已实现并完成验收修复、文档与上线准备：29 项可适用功能 🔧、演示场 ⬜，待 M4-4 合入上线）",
+    role: "纯前端 SPA，按 React 复刻；30 项可适用功能已实现，待首次上线转 ✅",
   },
   { dir: "apps/nest", icon: "nestjs", role: "REST API" },
 ];
 
 export function SpecSheet() {
   return (
-    <section aria-label="六个应用的分工一览" className="frame">
+    <section aria-label="六个线上应用的分工一览" className="frame">
       <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-2.5">
         <Typography
           className="font-mono tracking-[0.18em] uppercase"
@@ -33,7 +33,7 @@ export function SpecSheet() {
         <span className="flex items-center gap-1.5">
           <span aria-hidden className="size-1.5 rounded-full bg-accent" />
           <Typography className="font-mono" color="muted" type="body-xs">
-            5 端已上线 · Svelte 待上线
+            5 个线上应用已上线 · Svelte 待上线
           </Typography>
         </span>
       </div>
@@ -57,7 +57,7 @@ export function SpecSheet() {
 
       <div className="border-t border-border px-4 py-2.5">
         <Typography className="font-mono" color="muted" type="body-xs">
-          1 PostgreSQL · 1 OpenAPI contract · first four 30/30 features
+          1 PostgreSQL · 1 OpenAPI contract · 6 apps + Java parallel backend
         </Typography>
       </div>
     </section>

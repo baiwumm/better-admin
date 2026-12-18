@@ -3,7 +3,7 @@
 > 本文档是 Svelte 端使用 **shadcn-svelte** 的操作性指引；硬性规则真源见 [`AGENTS.md`](../AGENTS.md) §22。
 > API 事实来源：shadcn-svelte 官方文档 https://shadcn-svelte.com/docs 与 Svelte / SvelteKit 官方文档 https://svelte.dev/docs 。**禁止凭记忆或猜测使用 Svelte / SvelteKit / shadcn-svelte API**，动手前必须查官方文档或已安装 Skill（见 §7）。
 > UI 对齐基准：React 端（页面结构 / 交互行为）；组件视觉直接使用 shadcn-svelte 默认风格。
-> **状态**：Svelte 端于 2026-12-13 决策新增；**M0 工程基建已完成自检（2026-12-15）并通过验收修复（2026-12-16）**，§8 的 13 项实测已回写结论，反直觉项见 `mechanisms.md` §59 / §61；**M1（认证 / 我的账户 / 六模块）已实现并通过本地自检与验收修复（2026-12-16）**，补充见 §8.1 / §8.2；**M2（组织中心 / 公告 / Dashboard）已实现并通过本地七门禁与文档回写（2026-12-16，10/10）**，补充见 §8.3；**M3（偏好 / 多标签 / 列设置 / 命令面板 / 路由过渡）已实现并通过本地七门禁与文档回写（2026-12-16，6/6）**，补充见 §8.4；**M4 文档收尾与上线配置核对完成（M4-2 文档与全仓现状复核、M4-3 上线配置核对，2026-12-16）**，并完成第二阶段验收修复（见 §8.5）；**2026-12-17 完成补收尾：两处键盘排序对齐 React、Playground 10 路由（9 页演示 + 1 页不支持提示；2026-12-18 接入 theme-switch-animation 0.8.0 的 Svelte 适配，仅 react-okr-tree 为提示页）移植并通过本地七门禁、svelte-autofixer 与 GUI / Playwright 冒烟（见 §8.8）**；阶段三（上）+（下）同分支 `feat/svelte-frontend` 已全部完成，30 项可适用功能 🔧（含 Playground），一次验收、一次合入 `main`、一次部署上线待用户授权（M4-4），上线后 Playground 转 ✅ 并保留跳过备注。§1–§7 是已核实的选型与官方事实（除标注外版本号为实际安装锁定版本）。
+> **状态（2026-12-18）**：M0–M4 已全部实现并通过本地门禁、svelte-autofixer 与 GUI / Playwright 冒烟（Playground 为 9 页演示 + 1 页不支持提示；仅 `react-okr-tree` 保留提示页）；30 项可适用功能 🔧，待验收、合入 `main` 并首次上线后转 ✅（M4-4），上线后归档（M4-5）。§1–§7 是已核实的选型与官方事实（除标注外版本号为实际安装锁定版本）。
 
 ---
 
@@ -20,7 +20,7 @@ SvelteKit 官方的 SPA 模式（https://svelte.dev/docs/kit/single-page-apps �
 
 后端：默认连接 NestJS API（2026-12-13 用户确认），API 地址经构建期公开环境变量配置。**写法与 React / Vue 的 `VITE_*` 不同**：SvelteKit 3 用 `src/env.ts` 里导出的 `defineEnvVars({ ... })` 声明变量，`public: true` 表示可被浏览器代码访问、`static: true` 表示构建期内联，`schema` 可选（Standard Schema 或返回值的函数，校验失败则启动或构建失败）；业务代码从 `$app/env/public` 导入。官方把 `$env/*` 系列模块标为 **SvelteKit 3 已废弃、SvelteKit 4 移除**，不得使用。变量命名约定见 [`plan-java-svelte.md`](plan-java-svelte.md) §10 第 18 项（已确认）。
 
-部署形态与 React / Vue 相同（静态 SPA，线上域名 `svelte.better-admin.cc`，随阶段三整体验收合入 `main` 后首次上线，当前待上线），深链回退规则见 `AGENTS.md` §17 与 `launch-runbook.md` §8。
+部署形态与 React / Vue 相同（静态 SPA，线上域名 `svelte.better-admin.cc`，待首次上线），深链回退规则见 `AGENTS.md` §17 与 `launch-runbook.md` §8。
 
 ## 2. 组件优先级（硬性）
 

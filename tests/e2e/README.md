@@ -11,7 +11,7 @@
   演示池 → Nest（演示模式）+ React / Vue / Svelte（构建期内联 API 地址，`vite preview`）+
   Next / Nuxt（各自服务端）），再跑 `pnpm exec playwright test --config e2e/playwright.config.ts`
 - 线上只读冒烟：`.github/workflows/e2e-prod-smoke.yml`（**手动触发**，不默认开定时；
-  `e2e/playwright.prod.config.ts` 仅把 baseURL 换成五个演示站、关闭重试；Svelte 随阶段三合入上线后可用）。用例与 CI 完全同一份，
+  `e2e/playwright.prod.config.ts` 仅把 baseURL 换成五个前端演示站、关闭重试；Svelte 待首次上线后启用）。用例与 CI 完全同一份，
   因为显示名等易变信息一律从响应里取（见下）。本机可直接跑线上配置：
   `pnpm exec playwright test --config e2e/playwright.prod.config.ts`
 - 本机跑 CI 配置则需先手动拉起五个前端与 Nest（本机无数据库时不可用，走 CI）
@@ -32,7 +32,7 @@
 `layout.prefs.themeMode.dark`（「深色」）。选中后面板自行关闭，主题经主题 store 写入 `<html>` 的 `dark` 类
 （View Transition 回调里异步写入，用轮询等待）。这一段是**硬断言**，不再是「尽力而为」。
 
-Svelte 端于 M1 接入后原走页头「主题模式」入口；M3-4 补齐命令面板后已与其他四端统一走 Ctrl+K → 主题项「深色」硬断言（2026-12-16）。
+五个前端统一走 Ctrl+K → 主题项「深色」硬断言。
 
 ## 已知限制
 

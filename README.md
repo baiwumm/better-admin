@@ -52,11 +52,11 @@
 ## ✨ Highlights
 
 - **Multi-stack parity**: one product, one UI, one set of business logic, one database — implemented independently with React, Vue, Next.js, Nuxt, Svelte, and NestJS.
-- **Feature parity**: the first four frontends are aligned at 30/30, with only two intentional architecture differences; Svelte has implemented all of stage 3 (M0–M4) with acceptance fixes, docs, launch preparation, keyboard sorting, and the Playground port (10 routes: 9 demo pages + 1 unsupported notice; theme-switch-animation 0.8.0 Svelte adapter connected) complete — 30 applicable features are implemented and pending the first launch to turn ✅, with Playground turning ✅ after launch while keeping the skip note — and will ship together with the stage-3 single acceptance, merge, and first launch ([feature matrix](docs/feature-matrix.md)).
+- **Feature parity**: the first four frontends (React / Vue / Next.js / Nuxt) are aligned at 30/30 with only two intentional architecture differences; Svelte has implemented all of M0–M4 (Playground: 9 demo pages + 1 unsupported notice), with 30 applicable features marked 🔧 pending merge and first launch; the Java backend implements the same contract (77/77 operations verified), ships code only, and is not deployed ([feature matrix](docs/feature-matrix.md)).
 - **Auth & RBAC**: dual-token JWT sessions and permission bitmasks, enforced on the server ([auth docs](https://www.better-admin.cc/docs/architecture/auth/)).
-- **Contract-first API**: OpenAPI is the single source of truth for every app ([API contract](https://www.better-admin.cc/docs/architecture/api/)).
+- **Contract-first API**: OpenAPI is the single source of truth for every frontend and backend ([API contract](https://www.better-admin.cc/docs/architecture/api/)).
 - **One data layer**: PostgreSQL + Drizzle ORM with the same 17 tables across stacks ([database design](https://www.better-admin.cc/docs/architecture/database/)).
-- **UI consistency**: React is the UI source of truth; Hero UI and Nuxt UI v4 are aligned visually and behaviorally ([UI spec](https://www.better-admin.cc/docs/design/ui/)).
+- **UI consistency**: React is the UI source of truth; Hero UI, Nuxt UI v4, and shadcn-svelte align page structure, interactions, and visuals to that baseline ([UI spec](https://www.better-admin.cc/docs/design/ui/)).
 
 ## 🌐 Live Demo
 
@@ -69,10 +69,10 @@ All sites run in read-only demo mode: the login page offers one-click "Admin / R
 | Vue | <https://vue.better-admin.cc> | Tencent Cloud EdgeOne Makers (static SPA) |
 | Next.js | <https://next.better-admin.cc> | Vercel |
 | Nuxt | <https://nuxt.better-admin.cc> | Vercel |
-| Svelte | <https://svelte.better-admin.cc> | Tencent Cloud EdgeOne Makers (static SPA; first launch after the stage-3 merge, pending) |
+| Svelte | <https://svelte.better-admin.cc> | Tencent Cloud EdgeOne Makers (static SPA; pending first launch) |
 | NestJS API | <https://api.better-admin.cc> | Render |
 
-The six sites above Docs / React / Vue / Next.js / Nuxt / NestJS are live; Svelte's stage 3 (M0–M4) is fully implemented with acceptance fixes and launch preparation done, awaiting user sign-off for the single merge into `main` and first launch.
+Docs, React, Vue, Next.js, Nuxt, and NestJS are live; Svelte is implemented and pending first launch; the Java backend ships code only and is not deployed.
 
 - Swagger: <https://api.better-admin.cc/docs>
 - API contract (single source of truth): [`apps/nest/openapi/openapi.yaml`](apps/nest/openapi/openapi.yaml)
@@ -92,7 +92,7 @@ The six sites above Docs / React / Vue / Next.js / Nuxt / NestJS are live; Svelt
 | [Vue implementation](https://www.better-admin.cc/docs/frontends/vue/) | React parity with Nuxt UI v4 |
 | [Next.js implementation](https://www.better-admin.cc/docs/frontends/next/) | Full-stack App Router implementation |
 | [Nuxt implementation](https://www.better-admin.cc/docs/frontends/nuxt/) | Full-stack Nitro implementation |
-| [Svelte implementation](https://www.better-admin.cc/docs/frontends/svelte/) | SvelteKit SPA + shadcn-svelte implementation (stage 3 M0–M4 implemented with docs/launch prep, keyboard sorting, and Playground 9 demos + 1 unsupported notice; 30 applicable features pending first launch to turn ✅, Playground turning ✅ with react-okr-tree skip note) |
+| [Svelte implementation](https://www.better-admin.cc/docs/frontends/svelte/) | SvelteKit SPA + shadcn-svelte implementation (M0–M4 complete, including Playground 9 demos + 1 unsupported notice; pending first launch) |
 
 ## 🧱 Tech Stack
 
@@ -104,6 +104,7 @@ The six sites above Docs / React / Vue / Next.js / Nuxt / NestJS are live; Svelt
 | Nuxt | [`apps/nuxt`](apps/nuxt) | Nuxt 4 + Nitro (full-stack, no NestJS dependency) | Nuxt UI v4 |
 | Svelte | [`apps/svelte`](apps/svelte) | Svelte 5 + SvelteKit 3 SPA (pure frontend) + TanStack Query/Table | shadcn-svelte |
 | NestJS | [`apps/nest`](apps/nest) | Nest 11 + Drizzle ORM + PostgreSQL | — |
+| Java | [`apps/java`](apps/java) | Java + Spring Boot + jOOQ (parallel backend, code only, not deployed) | — |
 | Docs site | [`apps/website`](apps/website) | Next 16 static export; fumadocs for `/docs` | fumadocs-ui |
 
 React is the **UI source of truth**: the frontends share page structure, interactions, and behavior (see [`docs/ui-spec.md`](docs/ui-spec.md)); the first four share the same design tokens, while Svelte uses shadcn-svelte defaults.
@@ -125,7 +126,7 @@ Each app is self-contained: no pnpm workspace, separate lockfile / install / bui
 ## 🚀 Quick Start
 
 ```bash
-# Backend API (data source for React / Vue; inject server-side env vars first, see AGENTS.md §9)
+# Backend API (data source for React / Vue / Svelte; inject server-side env vars first, see AGENTS.md §9)
 cd apps/nest && pnpm install
 pnpm db:migrate && pnpm db:seed
 pnpm start:dev            # http://localhost:3000/api (Swagger at /docs)
@@ -135,7 +136,7 @@ cd apps/react && pnpm install && pnpm dev    # or apps/vue / apps/svelte
 cd apps/next && pnpm install && pnpm dev     # or apps/nuxt (full-stack, connects to the DB directly)
 ```
 
-Requirements: Node.js ≥ 20, pnpm (version pinned per app), and a PostgreSQL connection string in server-side env vars (see each app's `.env.example`).
+Requirements: Node.js ≥ 22 (SvelteKit 3 requires ≥ 22.17; CI and deployment use 22.21.1), pnpm (version pinned per app), and a PostgreSQL connection string in server-side env vars (see each app's `.env.example`).
 
 ## 🤖 Ask an AI About the Code
 

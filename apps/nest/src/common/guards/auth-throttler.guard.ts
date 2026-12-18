@@ -16,7 +16,7 @@ export function isThrottleEnabled(): boolean {
  * auth 接口限流守卫（挂 AuthController 类级，契约 v1.14.1）。
  *
  * 背景：/api/auth/login、/api/auth/demo-login、/api/auth/refresh 是无鉴权公开口，
- * 应用层此前无限流；六端共用同一个 Supabase 库，接口被刷会先拖垮 6543 pooler。
+ * 应用层此前无限流；各线上应用共用同一个 Supabase 库，接口被刷会先拖垮 6543 pooler。
  * Nest 部署于 Render 免费 Web Service（单实例常驻进程，UptimeRobot 保活），
  * 进程内计数即全局计数，无需 Redis；将来横向扩多实例时再换 ThrottlerModule 的
  * storage 实现（@nestjs/throttler 预留接口）。

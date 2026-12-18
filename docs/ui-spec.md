@@ -68,7 +68,7 @@
 
 | 路由 | 页面 | 模块 | 主要 UI 模式 | 状态 |
 | --- | --- | --- | --- | --- |
-| `/` | Dashboard | 数据统计 | Dashboard 模式（欢迎横幅 + KPI 卡片行 + 主图表 / 环形图 + 最近动态 / 最新公告） | ✅ 已实现（四端，契约 v1.11.0 → v1.12.0） |
+| `/` | Dashboard | 数据统计 | Dashboard 模式（欢迎横幅 + KPI 卡片行 + 主图表 / 环形图 + 最近动态 / 最新公告） | ✅ 已实现（首批四端；Svelte 🔧） |
 | `/settings/users` | 用户管理 | 用户 | 列表模式（列表/搜索/分页/详情/新建/编辑/删除/状态） | ✅ 已实现 |
 | `/settings/roles` | 角色管理 | 角色 | 列表模式 + 菜单授权抽屉（树形授权 + 权限位多选） | ✅ 已实现 |
 | `/settings/permissions` | 权限管理 | 权限 | 只读位掩码枚举字典 | ✅ 已实现 |
@@ -84,7 +84,7 @@
 | `/my-notices` | 我的公告 | 组织 | 左列表右详情（URL `?noticeId=` 驱动） | ✅ 已实现 |
 | `/account` | 我的账户 | 用户 | 卡片式多分区设置 | ✅ 已实现 |
 | `/sign-in` 等 | 认证页 | 认证 | 认证模式（居中卡片布局）；`DEMO_MODE=true` 时展示「管理员 / 随机用户」快捷登录按钮（替代 GitHub / Google 占位；契约 v1.10.0 `POST /auth/demo-login`，写操作统一 403 `DEMO_READONLY` toast） | ✅ 已实现 |
-| `/playground/*` | Playground 演示场 | Playground | 演示模式（`PlaygroundIntro` 信息卡 + 组件演示区，10 页含三级菜单；详见 progress.md 2026-09-14 ~ 09-16 条目） | ✅ 已实现（四端） |
+| `/playground/*` | Playground 演示场 | Playground | 演示模式（`PlaygroundIntro` 信息卡 + 组件演示区，10 页含三级菜单；详见 progress.md 2026-09-14 ~ 09-16 条目） | ✅ 已实现（首批四端；Svelte 🔧） |
 | `/403` `/404` `/500` | 错误页 | 系统 | 全屏错误模式 | ✅ 已实现 |
 
 > **UI 组件库差异说明**：React / Next.js 使用 **Hero UI** 组件（Button / Modal / Tabs 等），Vue / Nuxt 使用 **Nuxt UI** 组件（布局用 Dashboard 套件）；组件库不同，但**页面功能、布局结构、交互逻辑、数据流保持一致**。
@@ -103,7 +103,7 @@
 - **定位**：只读可视化。允许画布平移、缩放、Fit View、点击节点、折叠 / 展开组织节点；禁用节点自由拖拽、连线创建 / 编辑、拖拽改变组织结构——图谱可视化引擎，不做成流程编辑器。
 - **交互**：节点点击跳转通讯录统一 URL Query `/org/directory?deptId=xxx`（禁用路由 state）；第一版控件提供 Zoom Controls / Fit View / 画布平移，Minimap 不默认必备，按实际节点规模决定；不设图谱虚拟根节点（顶级组织直接作为根层），初始默认仅展开前两级，更深层级点击节点底部折叠钮展开（2026-09-17 调整）。
 - **视觉**：节点卡片用项目 Design Tokens + HeroUI 组件（React / Next 端）渲染，停用组织沿用置灰；连线与画布背景提供 light / dark 两套值（对齐 §17.2）；数据加载 / 空状态对齐 §14 / §13。
-- **四端一致性原则**：统一「数据模型 + 节点字段 / 状态 + 节点 / 连线视觉 + 交互规范」，实现库各端自选（React / Next → `@xyflow/react`；Vue / Nuxt → `@vue-flow/core`，届时确认维护状态），一致性靠本规范保证而非同一实现库。
+- **跨端一致性原则**：统一「数据模型 + 节点字段 / 状态 + 节点 / 连线视觉 + 交互规范」，实现库各端自选（React / Next → `@xyflow/react`；Vue / Nuxt → `@vue-flow/core`；Svelte → `@xyflow/svelte`），一致性靠本规范保证而非同一实现库。
 - **实现约束**：`@xyflow/react` 随图谱页面懒加载（React.lazy / `next/dynamic`），默认不做 SSR；`write-excel-file` 在用户触发导出时动态 `import()`（不占通讯录页初始包体积）；d3-hierarchy 等布局库在确认布局需求前不引入；数据源复用 `GET /org/depts/tree`（无契约变更）。
 
 ---
@@ -297,7 +297,7 @@ AppSidebar（w-64 / w-16，flex-col，bg-surface）
 
 1. 默认字体 **Maple Mono CN**（全局主字体，自托管子集，OFL-1.1）；正文与 UI 统一使用；**不做字体切换**（早期规划的「可选 Inter / Manrope / system + `/settings/appearance` 切换」从未实现，该路由不存在，现状见 §6.1）。
 2. 字号阶梯固定：页面标题 `text-2xl font-bold tracking-tight`（可选 `md:text-3xl`）→ 区块标题 `text-lg font-medium/semibold` → 正文 `text-sm` → 辅助 `text-xs` → 表单标签 `text-sm font-medium`。
-3. 如将来要恢复字体切换能力，必须四端同步落地并提供与 Maple Mono 同口径的**自托管子集资产**（禁止重新引入 Google Fonts 外链），同时把该项并入「主题设置抽屉」的偏好清单。
+3. 如将来要恢复字体切换能力，必须各前端同步落地并提供与 Maple Mono 同口径的**自托管子集资产**（禁止重新引入 Google Fonts 外链），同时把该项并入「主题设置抽屉」的偏好清单。
 4. 中文回退由字体栈承担（`system-ui, Avenir, Helvetica, Arial, sans-serif`，见 §6.1），不在业务代码中另写 `font-family`。
 
 ---
@@ -530,7 +530,7 @@ HeroUI v3.2.6 派生的令牌（取证：`node_modules/@heroui/styles/dist/herou
 
 ### 14.2 Better Admin Loading 规范
 
-1. 列表页加载：表格区域显示骨架（表头 + 6 行 `Skeleton`，`DataTable` 内置，React / Next / Vue / Nuxt 四端一致；有数据时的 refetch 仍用 Spinner 遮罩保留旧数据）。
+1. 列表页加载：表格区域显示骨架（表头 + 6 行 `Skeleton`，`DataTable` 内置，各前端一致；有数据时的 refetch 仍用 Spinner 遮罩保留旧数据）。
 2. Dashboard 加载：统计卡片与图表区域分别显示骨架卡片。
 3. 按钮加载：提交/保存中显示 spinner（lucide `LoaderCircle` 旋转）+ 禁用，文案保持动作含义。
 4. 路由切换保留顶部进度条；`refetchOnWindowFocus` 全站关闭（窗口聚焦不自动重拉，见 §14.1）。
@@ -638,7 +638,7 @@ HeroUI v3.2.6 派生的令牌（取证：`node_modules/@heroui/styles/dist/herou
 
 ## 18.3 UI 组件库策略（React / Next.js：Hero UI + 项目级自定义组件）
 
-> 本小节为项目级 UI 组件库核心规则的**细则单源**（策略级见 `AGENTS.md` §7.2；`requirements.md` §7.3 与本文一致），React / Next.js 必须遵循；Vue / Nuxt 采用 **Nuxt UI v4**（规则见 `AGENTS.md` §21 与 `nuxt-ui-guide.md`）；Svelte（规划中）采用 **shadcn-svelte**（规则见 `AGENTS.md` §22 与 `shadcn-svelte-guide.md`）。
+> 本小节为项目级 UI 组件库核心规则的**细则单源**（策略级见 `AGENTS.md` §7.2；`requirements.md` §7.3 与本文一致），React / Next.js 必须遵循；Vue / Nuxt 采用 **Nuxt UI v4**（规则见 `AGENTS.md` §21 与 `nuxt-ui-guide.md`）；Svelte 采用 **shadcn-svelte**（规则见 `AGENTS.md` §22 与 `shadcn-svelte-guide.md`）。
 >
 > ⚠️ **Shadcn UI 已从本策略中移除（2026-09-22 用户拍板作废，见 `docs/launch-audit.md` #18）**：历史上本文与 `AGENTS.md` §7.2 / `requirements.md` 都写着「Hero UI 为主 + **Shadcn UI 补充**」并给出三级优先级，但两端**从未引入过 Shadcn**——`apps/react` 与 `apps/next` 的 `package.json` 里没有任何 shadcn / radix / cmdk / sonner 依赖，也不存在 `src/components/ui/` 目录（Hero UI 模板初始即无）。原「补充」列里点名的 Command / Sidebar / Form / Dialog / Toast 实为**项目自建组件或 Hero UI 组件**（见下表）。保留该层级只会持续误导选型，故正式作废：React / Next.js 只有两级。
 

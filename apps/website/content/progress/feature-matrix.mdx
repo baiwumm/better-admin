@@ -19,7 +19,7 @@ description: 逐项查看 React、Vue、Next.js、Nuxt、Svelte 各前端的功�
 
 > 分母按 `docs/feature-matrix.md` 的表格行数计。新增功能行时同步更新分母，不能只改表格。
 
-**Svelte 端**已于 2026-12-13 决策新增，按 M0–M4 里程碑分批对齐，不计入上面的首批四端。当前 **M0–M4 已全部实现并完成验收修复、文档与上线准备（2026-12-16），并于 2026-12-17 完成补收尾（两处键盘排序 + Playground 10 路由：9 页演示 + 1 页不支持提示（theme-switch-animation 0.8.0 的 Svelte 适配已接入））**：全站 i18n / 主题 / 错误页 / 异常页菜单 / 路由守卫 + 认证 / 演示模式 / 我的账户 / 用户 / 角色 / 权限 / 菜单 / 字典 / 日志（M0 + M1，14 行）+ 组织中心 8 项 + Dashboard（M2，10 行含回归测试）+ 偏好设置 / 多标签页 / 列设置 / 命令面板 / 路由过渡动画（M3，5 行）+ Playground 演示场（M4，1 行）共 30 项可适用功能登记 🔧 已实现待首次上线转 ✅；Playground 行不再整行标 ⬜，上线后转 ✅ 并保留仅 `react-okr-tree` 无 Svelte 包的跳过备注（`theme-switch-animation@0.8.0` 已提供 Svelte 适配并接入）；M4-2 文档与全仓现状复核、M4-3 上线配置核对完成；阶段三全部完成后一次验收、一次合入 `main`、一次上线（M4-4 待用户授权）。与 NestJS 平行的 **Java 后端**已于 2026-12-15 完成阶段二交付（B0–B5 与验收补修，77/77 契约操作全绿）并合入 `main`，只交付代码、不部署。
+**Svelte 端** M0–M4 已全部实现（含 Playground 9 页演示 + 1 页不支持提示，仅 `react-okr-tree` 无 Svelte 包保留提示页），两处键盘排序与 React 对齐；30 项可适用功能当前为 🔧，待合入 `main` 并首次上线后转 ✅（Playground 转 ✅ 并保留 `react-okr-tree` 跳过备注）。**Java 后端**与 NestJS 平行，实现同一契约（77/77 操作契约测试通过），只交付代码、不部署。
 
 ## 两处有意保留的架构差异
 
@@ -28,7 +28,7 @@ description: 逐项查看 React、Vue、Next.js、Nuxt、Svelte 各前端的功�
 | 差异项 | 表现 | 为什么保留 |
 | --- | --- | --- |
 | **页面保活（KeepAlive）** | React 端有多标签页保活池，Next.js 端没有 | Next.js 的 App Router 没有对应的保活原语，硬做会破坏其路由模型 |
-| **认证传输载体** | React / Vue 走 `Authorization: Bearer`，Next.js 走 httpOnly Cookie | 两者契约完全一致，只是 Token 存放位置不同；Next 端用 Cookie 换来对 XSS 的天然免疫 |
+| **认证传输载体** | React / Vue / Svelte 走 `Authorization: Bearer`，Next.js 走 httpOnly Cookie | 两者契约完全一致，只是 Token 存放位置不同；Next 端用 Cookie 换来对 XSS 的天然免疫 |
 
 <Callout title="对齐的判定标准是功能，不是代码">
 
@@ -42,7 +42,7 @@ description: 逐项查看 React、Vue、Next.js、Nuxt、Svelte 各前端的功�
 
 ## 部署状态
 
-**六个应用已上线**，域名全部生效，线上即演示环境（只读演示模式，登录页可快捷登录）；Svelte 端待首次上线：
+**React / Vue / Next.js / Nuxt / NestJS 与文档站已上线**，域名全部生效，线上即演示环境（只读演示模式，登录页可快捷登录）；Svelte 待首次上线，Java 只交付代码、不部署：
 
 | 应用 | 线上地址 | 平台 |
 | --- | --- | --- |

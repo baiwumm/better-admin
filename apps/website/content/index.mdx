@@ -21,8 +21,9 @@ Better Admin 是一个**同一套产品、同一套 UI、同一套业务逻辑�
 | `apps/vue` | 按 React 复刻，Nuxt UI v4 | → NestJS REST API |
 | `apps/next` | 独立全栈，**不依赖 NestJS** | → PostgreSQL 直连 |
 | `apps/nuxt` | 独立全栈，**不依赖 NestJS** | → PostgreSQL 直连 |
-| `apps/svelte` | 纯前端 SPA，按 React 复刻，shadcn-svelte（阶段三 M0–M4 已实现并完成验收修复、键盘排序与 Playground 移植：30 项可适用功能待合入上线转 ✅，Playground 为 9 页演示 + 1 页不支持提示（theme-switch-animation 0.8.0 的 Svelte 适配已接入，仅 react-okr-tree 为提示页），上线后转 ✅ 并保留 react-okr-tree 跳过备注） | → NestJS REST API |
+| `apps/svelte` | 纯前端 SPA，按 React 复刻，shadcn-svelte；M0–M4 已实现，30 项可适用功能待合入上线转 ✅（Playground 为 9 页演示 + 1 页不支持提示，仅 `react-okr-tree` 为提示页） | → NestJS REST API |
 | `apps/nest` | 独立 REST 后端，服务 React / Vue / Svelte | → PostgreSQL |
+| `apps/java` | 平行后端，Spring Boot + jOOQ，实现同一契约；只交付代码、不部署 | → PostgreSQL |
 
 各个应用都能**独立运行、独立构建、独立部署**。仓库不引入 pnpm workspace，也不因为放在同一目录而产生依赖耦合。
 
@@ -54,7 +55,7 @@ API 设计**先定义 Contract，再动手实现**。契约真源是 `apps/nest/
 
 ## 当前状态
 
-首批四个前端（React / Vue / Next.js / Nuxt）的功能对齐度为 **30 / 30（100%）**，只剩两处有意保留的架构差异；**六个应用已上线**，线上即演示环境（只读演示模式，登录页可快捷登录）。**Svelte 端**阶段三 M0–M4 已全部实现并完成验收修复、文档与上线准备（2026-12-16：M0 骨架、M1 认证 / 我的账户与用户 / 角色 / 权限 / 菜单 / 字典 / 日志六个核心管理模块、M2 组织中心 8 项 + Dashboard、M3 偏好 / 多标签保活 / 列设置 / 命令面板 / 路由过渡、M4 Playground 10 路由（9 页演示 + 1 页不支持提示，2026-12-18 接入 theme-switch-animation 0.8.0 的 Svelte 适配）与文档、上线准备完成，2026-12-17 补齐两处键盘排序；30 项可适用功能已实现 🔧，上线后 Playground 转 ✅ 并保留跳过备注，待合入 `main` 并首次上线转 ✅）；阶段三全部完成后一次验收、合入并首次上线：
+首批四个前端（React / Vue / Next.js / Nuxt）功能对齐 **30 / 30（100%）**，只保留两处有意保留的架构差异。**Svelte 端** M0–M4 已全部实现（含 Playground 9 页演示 + 1 页不支持提示），30 项可适用功能为 🔧，待合入 `main` 并首次上线后转 ✅。**Java 后端**实现同一契约（77/77 操作契约测试通过），只交付代码、不部署。React / Vue / Next.js / Nuxt / NestJS 与文档站已上线，线上即演示环境（只读演示模式，登录页可快捷登录）；Svelte 待首次上线：
 
 | 站点 | 地址 | 平台 |
 | --- | --- | --- |
@@ -63,7 +64,7 @@ API 设计**先定义 Contract，再动手实现**。契约真源是 `apps/nest/
 | Vue | [vue.better-admin.cc](https://vue.better-admin.cc) | 腾讯云 EdgeOne Makers（静态 SPA） |
 | Next.js | [next.better-admin.cc](https://next.better-admin.cc) | Vercel |
 | Nuxt | [nuxt.better-admin.cc](https://nuxt.better-admin.cc) | Vercel |
-| Svelte | [svelte.better-admin.cc](https://svelte.better-admin.cc)（随阶段三合入后首次上线） | 腾讯云 EdgeOne Makers（静态 SPA） |
+| Svelte | [svelte.better-admin.cc](https://svelte.better-admin.cc)（待首次上线） | 腾讯云 EdgeOne Makers（静态 SPA） |
 | NestJS API | [api.better-admin.cc](https://api.better-admin.cc) | Render |
 
 <FeatureMatrixDiagram />
@@ -84,7 +85,7 @@ API 设计**先定义 Contract，再动手实现**。契约真源是 `apps/nest/
 
   <Card href="/docs/frontends/react/" title="React 实现" description="UI 基准版本的技术栈、目录结构与开发命令" />
 
-  <Card href="/docs/frontends/svelte/" title="Svelte 实现" description="SvelteKit SPA + shadcn-svelte 的里程碑与开发命令" />
+  <Card href="/docs/frontends/svelte/" title="Svelte 实现" description="SvelteKit SPA + shadcn-svelte 实现与开发命令" />
 
   <Card href="/docs/progress/feature-matrix/" title="功能矩阵" description="各前端实现的功能对齐状态" />
 

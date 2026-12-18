@@ -1,7 +1,7 @@
 import { repository } from '../../package.json'
 
 /**
- * 仓库标识真源：本端 package.json 的 `repository.url`（六端同值）。
+ * 仓库标识真源：本端 package.json 的 `repository.url`（各端同值）。
  * owner 与仓库名由这一处解析，GitHub 链接不再往源码里散字面量。
  * 编译期常量，不经 runtimeConfig（换仓库只需改 package.json 并重新构建）。
  * ⚠️ 不可改用 `pkg.name` 推导：各应用包名带端后缀（better-admin-nuxt 等），

@@ -2,6 +2,16 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### 全仓文档与落地页口径审计（2026-12-18）
+
+- **背景**：扩栈新增 Svelte 与 Java 后，部分现状表述仍停留在首批四端时期，例如 5 个登录页仍写「一套产品，五种实现」且技术栈不含 Svelte，落地页仍有「29 项 / 演示场 ⬜ / NestJS 只服务 React / Vue」，文档混用「五端 / 六端」口径。
+- **登录页与元信息**：React / Vue / Next.js / Nuxt / Svelte 5 端中英文 `auth.json` 更新为「一套产品，六种实现 / One Product, Six Implementations」，sloganDetail 与 stacks chip 补入 Svelte；根 `package.json` 描述改为 six stacks 并补 `svelte` 关键字。
+- **落地页与文档站**：首页 Svelte 卡片与 FAQ / 架构图改为 30 项可适用功能（Playground 9 页演示 + 1 页不支持提示）；NestJS 说明改为服务 React / Vue / Svelte；首页「功能对齐」改为「首批四端对齐」、线上应用份数口径统一；文档站项目概览、功能矩阵、项目现状、Svelte 前端页与 React / Next 前端页同步当前状态，概览补 Java 后端行，落地页说明补 Java 平行后端不部署。
+- **活文档**：AGENTS、GLOSSARY、README 中英文、requirements、feature-matrix、launch-runbook、ui-spec、shadcn-svelte-guide、tests 与 e2e 说明、GitHub 模板及注释统一为「首批四端 / 五个前端 / 线上站点」口径，删除过时的五端 / 六端汇总表述与冗余历史叙述；`progress.md` 保留进度日志，`mechanisms.md`、`docs/archive/` 等历史记录不回改；补充 Node.js ≥ 22 与 PostgreSQL 6543 / 5432 端口说明。
+- **归档判断**：`docs/plan-java-svelte.md` 同时承载已完成的 Java 阶段与仍待 M4-4 / M4-5 的 Svelte 阶段，`docs/svelte-dev-plan.md` 仍有未完成任务，均暂不归档；按 M4-5 在上线验证通过后统一归档。
+- **附带修复**：Next / Vue / Nuxt 语言包补齐 React 与 Svelte 已有的 `features.users.form.entryDateClear` / `entryDatePlaceholder` 两个键，修复 `check-locales` 漂移。
+- **验证（2026-12-18）**：React / Next / Nuxt / Svelte `check-locales` 全部一致；`apps/svelte check` 0 error / 0 warning；`apps/website typecheck` / `test`（2 文件 9 用例）/ `build` 均通过，导出页未再出现「29 项 / 演示场 ⬜ / 五种实现 / 只服务 React / Vue」旧文案。
+
 ### 文档站补齐公安备案号（2026-12-18）
 
 - **背景**：公安备案号 `粤公网安备44030002021286号` 已批复；此前 `apps/website/lib/site.ts` 的 `BEIAN.police` 默认值为空串，页脚隐藏公安备案条目。

@@ -885,7 +885,7 @@ export function FeatureMatrixDiagram() {
 
   return (
     <Frame
-      title={`功能对齐状态：首批四个前端均为 ${MATRIX_DONE} / ${MATRIX_TOTAL} 项；Svelte M0–M4 已实现并完成收尾（29 项可适用功能待上线转 ✅，演示场 ⬜）`}
+      title={`功能对齐状态：首批四个前端均为 ${MATRIX_DONE} / ${MATRIX_TOTAL} 项；Svelte 30 项可适用功能已实现，待首次上线转 ✅`}
       viewBox="0 0 720 268"
     >
       {MATRIX_ROWS.map((name, index) => {
@@ -937,7 +937,7 @@ export function FeatureMatrixDiagram() {
         Next.js 无页面保活（App Router 无等价原语）
       </T>
       <T className="fill-muted-foreground text-[10.5px]" x={38} y={240}>
-        认证载体不同（React/Vue 走 Bearer，Next 走 httpOnly Cookie）·
+        认证载体不同（React/Vue/Svelte 走 Bearer，Next 走 httpOnly Cookie）·
         契约完全一致
       </T>
     </Frame>
@@ -970,17 +970,17 @@ const ROADMAP = [
   },
   {
     x: 620,
-    phase: "六端上线",
+    phase: "上线运行",
     status: "已上线",
     done: true,
-    desc: ["域名全部生效", "线上即演示环境"],
+    desc: ["5 个线上应用 + 文档站", "Svelte 待首次上线"],
   },
 ];
 
 export function RoadmapDiagram() {
   return (
     <Frame
-      title="交付现状：首批四端功能对齐 30 / 30、契约 48 条路径 / 77 个操作、六端已上线（Svelte 待首次上线）"
+      title="交付现状：首批四端功能对齐 30 / 30、契约 48 条路径 / 77 个操作；React / Vue / Next.js / Nuxt / NestJS 与文档站已上线，Svelte 待首次上线，Java 仅交付代码"
       viewBox="0 0 720 214"
     >
       <line

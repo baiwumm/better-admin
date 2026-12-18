@@ -5,7 +5,7 @@ import Link from "next/link";
 import { type StackKey, StackGlyph } from "@/components/icons/stack-icons";
 import { SectionHeader } from "@/components/landing/section-header";
 
-/** 六个线上应用：React / Vue / Next.js / Nuxt / Svelte 五个前端 + NestJS API；Svelte 首次上线后可用 */
+/** 六个线上应用：React / Vue / Next.js / Nuxt / Svelte 五个前端 + NestJS API；Svelte 待首次上线；另有 Java 平行后端（不部署） */
 const STACKS: {
   name: string;
   icon: StackKey;
@@ -50,7 +50,7 @@ const STACKS: {
   {
     name: "Svelte",
     icon: "svelte",
-    role: "纯前端 SPA，按 React 复刻（M0–M4 已实现并完成验收修复、文档与上线准备：29 项可适用功能 🔧、演示场 ⬜）",
+    role: "纯前端 SPA，按 React 复刻；30 项可适用功能已实现（含 Playground 9 页演示 + 1 页不支持提示），待首次上线转 ✅",
     stack: "Svelte 5 · SvelteKit 3 · shadcn-svelte",
     url: "https://svelte.better-admin.cc",
     actionLabel: "首次上线后可用",
@@ -59,7 +59,7 @@ const STACKS: {
   {
     name: "NestJS",
     icon: "nestjs",
-    role: "REST API，只服务 React / Vue",
+    role: "REST API，服务 React / Vue / Svelte",
     stack: "NestJS · Drizzle ORM",
     // 接口文档（Scalar UI）：main.ts 的 SwaggerModule.setup('docs')，无全局 api 前缀
     url: "https://api.better-admin.cc/docs",
@@ -72,7 +72,7 @@ export function Stacks() {
     <section className="border-t border-border" id="stacks">
       <div className="mx-auto w-full max-w-6xl px-6 py-20 sm:py-24">
         <SectionHeader
-          eyebrow="03 / 六个应用"
+          eyebrow="03 / 线上应用"
           sub="每个应用独立运行、独立构建、独立部署，共用同一个 PostgreSQL 数据库。"
           title="技术栈与线上入口"
         />
@@ -140,8 +140,8 @@ export function Stacks() {
             <div className="flex items-baseline gap-2">
               <span className="font-mono text-lg tabular-nums">30 / 30</span>
               <Typography color="muted" type="body-xs">
-                首批四端功能已全部对齐 · Svelte M0–M4 已实现，29
-                项可适用功能待首次上线转 ✅
+                首批四端 30 / 30 已对齐 · Svelte 30 项已实现待首次上线 ·
+                Java 后端契约一致性通过
               </Typography>
             </div>
             <Link

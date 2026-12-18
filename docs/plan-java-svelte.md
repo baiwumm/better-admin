@@ -463,7 +463,6 @@ Notices 9、Notifications 4。**这是 Nest 里最大也最复杂的模块**：�
 - 迁移或替换 Nuxt 的 `contract-diff`；迁移 Nest e2e 的白盒用例。
 - 首轮建议里的其它方向：数据权限、认证深度、实时通知、跨栈对比文章、量化对比页、脚手架分发。
 - 为 Svelte 重写 `react-okr-tree`、`vue3-okr-tree`（§10 第 25 项）；`theme-switch-animation` 已于 0.8.0 提供 Svelte 适配并接入，无需重写。
-- Svelte 上线之前，预先清理全仓「四端 / 五端 / 六端」的现状表述。
 
 ---
 

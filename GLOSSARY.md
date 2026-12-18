@@ -4,28 +4,28 @@
 
 ## Language
 
-**四端**：
-React、Vue、Next.js、Nuxt 四个前端实现，是首批完成功能对齐的一组。
+**四端（首批四端）**：
+React、Vue、Next.js、Nuxt 四个首批前端实现。
 _Avoid_：四个版本、四个项目
 
-**五端**：
-四端加上 NestJS——NestJS 只提供 REST API，不参与 UI 对齐。
-_Avoid_：五个版本
-
-**六端**：
-五端加上官网文档站 `apps/website`，用于部署与 CI 口径；Svelte 端随阶段三（M0–M4 全部实现并完成验收修复、文档与上线准备）一次合入 `main` 并首次上线后按部署列表另行计入（当前 29 项可适用功能 🔧 待上线转 ✅，演示场 ⬜；M4-4 合入 / 上线待用户授权）。
-_Avoid_：六个应用（除非明确指应用目录集合）
-
-**前端实现**：
-参与功能对齐与 UI 一致性判定的前端实现集合；当前为四端与 Svelte 端。
+**五个前端**：
+React、Vue、Next.js、Nuxt、Svelte 五个前端实现，参与功能对齐与 UI 一致性判定。
 _Avoid_：全部端、前端总数
 
+**后端**：
+NestJS（线上 REST API，服务 React / Vue / Svelte）与 Java（与 NestJS 平行的后端，实现同一契约，只交付代码、不部署）。
+_Avoid_：把 Java 称为线上服务
+
+**线上站点**：
+官方文档站 + React / Vue / Next.js / Nuxt / NestJS 已上线；Svelte 首次上线后计入；Java 不提供线上地址。
+_Avoid_：用「五端 / 六端」泛指部署集合（随扩栈已过时，按「五个前端」「线上站点」表述）
+
 **Svelte 端**：
-`apps/svelte`，React、Vue 之外的第三种前端范式实现，纯前端、默认连接 NestJS API，按里程碑分批对齐；M0–M4 已全部实现并完成验收修复、文档与上线准备（演示场 ⬜，29 项可适用功能待上线转 ✅）；阶段三完成后一次验收、合入并首次上线（M4-4 待用户授权）。
+`apps/svelte`，纯前端 SPA、连接 NestJS API，组件库为 shadcn-svelte；M0–M4 已全部实现，30 项可适用功能为 🔧（Playground 为 9 页演示 + 1 页不支持提示，仅 `react-okr-tree` 保留提示页），待合入 `main` 并首次上线后转 ✅。
 _Avoid_：SvelteKit 端、第五端
 
 **Java 端**：
-`apps/java`，与 NestJS 平行的后端实现，只提供 REST API，实现同一份契约；只交付代码，不部署（阶段二 B0–B5 及验收补修已交付并合入 `main`）。
+`apps/java`，与 NestJS 平行的后端实现，Spring Boot + jOOQ，实现同一份契约；已合入 `main`，只交付代码、不部署。
 _Avoid_：Spring 端、Java 版本
 
 **UI Source of Truth**：
@@ -41,15 +41,15 @@ _Avoid_：全栈端、后端替代品
 _Avoid_：接口文档、API 规范
 
 **契约版本**：
-契约文件自身的版本号（如 v1.14.1），与产品版本（根 `package.json` 的 `version`）相互独立。
+契约文件自身的版本号（如 v1.14.10），与产品版本（根 `package.json` 的 `version`）相互独立。
 _Avoid_：接口版本、API 版本号
 
 **契约基建**：
-为新增实现先行补齐的三项能力——框架无关的契约测试套件、契约类型生成、Playwright 跨端 GUI 冒烟；执行计划见 `docs/plan-java-svelte.md`。
+为新增实现先行补齐的三项能力——框架无关的契约测试套件、契约类型生成、Playwright 跨端 GUI 冒烟；已于阶段一完成并合入 `main`。
 _Avoid_：基础设施（与功能矩阵里的「基础设施」功能分组重名）、前置工程
 
 **演示场**：
-`/playground/*` 下的组件演示页面集合，四端保持一致；它是组件橱窗，不属于 Admin 产品功能。
+`/playground/*` 下的组件演示页面集合，五个前端保持一致（Svelte 为 9 页演示 + 1 页不支持提示）；它是组件橱窗，不属于 Admin 产品功能。
 _Avoid_：Playground 示例、demo 页
 
 **功能矩阵**：
