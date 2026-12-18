@@ -2,6 +2,13 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### 安全修复推送、告警清零与 Dependabot PR 自动关闭（2026-12-18）
+
+- **推送**：本地 `main` 6 个提交推送至 `origin/main`（`b17be5c2..12196f65`）；CI（含 `gate`）全绿、CodeQL 通过，Deploy React / Vue / Svelte / Website（EdgeOne）均成功。
+- **告警清零**：推送后 Dependabot 重扫，9 条开放告警（3 critical vite + 6 medium semver，#223–#235）全部转为 `fixed`（2026-12-18T10:03Z），当前开放告警 0 条。
+- **PR 自动关闭**：#41–#44 由 dependabot 于 10:05Z 自动关闭并删除分支（评论「Looks like … is no longer updatable, so this is no longer needed.」），无需手动关闭。
+- **收尾**：本轮待办全部完成；本地分支 `fix/deps-security-2026-12` 仍指向 `7feb2c4e`（已合入 `main`）。
+
 ### pnpm 供应链配置清理与本地合入 main（2026-12-18）
 
 - **本地合入**：`fix/deps-security-2026-12`（`7feb2c4e`）快进合入本地 `main`（未推送，`main` 领先 `origin/main` 5 个提交）。
