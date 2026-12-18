@@ -2,6 +2,14 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### 收尾项关账：公安备案号线上核实、EdgeOne 复验补勾与分支清理（2026-12-18）
+
+- **公安备案号（销项，历史条目「待操作」不回改）**：实测 `https://www.better-admin.cc` 页脚已渲染公安备案条目——文案含 `粤公网安备44030002021286号`、链接 `https://beian.mps.gov.cn/#/query/webSearch?code=44030002021286`、图标 `/beian/gongan.png` 200 `image/png`（`f6cebf21` 带代码默认值并已触发 website 重建）。附注：EdgeOne 若显式配置了旧值或空串的 `NEXT_PUBLIC_POLICE`，页脚会隐藏该条目；实测已显示即线上结果正确，控制台变量核对属可选清理。
+- **`launch-runbook.md` §2.6 EdgeOne 迁移复验（React / Vue，6/6 全勾）**：5 条机器项实测补勾——深链 5 条（`/settings/users`、`/org/depts`、`/playground/okr-tree`、`/sign-in`、`/org/notices/12`）两端全 200 `text/html`（React 6265 B / Vue 9462 B，同一份 `index.html`）；静态文件 MIME 正确（`favicon.svg` `image/svg+xml`、`favicon.ico` `image/x-icon`、`apple-touch-icon.png` `image/png`、`site.webmanifest` `application/octet-stream` 与既有口径一致）；递归抓取 JS chunk（React 400 个达本轮采集上限、Vue 134 个）`api.better-admin.cc` 命中 1 处、`localhost:3000` 零命中；`OPTIONS /api/auth/login` 预检对 `https://react.better-admin.cc` / `https://vue.better-admin.cc` 均 204 且回显各自 Origin；构建按目录触发由 workflow 记录证实——`7250da3e` / `8e33d11f`（仅 `apps/svelte`）未触发 deploy-react / deploy-vue / deploy-website，`b17be5c2`（含 `apps/website`）只触发 website。第 6 条 GUI 走查（快捷登录可用 / 深链刷新后状态不丢 / 控制台无报错）经用户 2026-12-18 确认通过（`e2e-prod-smoke` 五端自动冒烟另覆盖快捷登录 / 命令面板 / 登出），清单 6/6 闭环。
+- **分支与引用清理**：`git fetch --prune` 移除已删远程分支的 stale 引用 `origin/feat/svelte-frontend`；删除 4 个 2026-12-04 预 squash 的本地分支（tips `8dd34652` / `db8fd838` / `63228736` / `55dbadaa`）——`fix/audit-security-2026-12` 经 `git cherry` 全部已入 `main`（#25），其余三个内容已被 `main` 的 #25 / #31 / #33 及后续提交覆盖。
+- **顺带发现（未处理，待决策）**：fetch 时发现今日 03:25 UTC 新开 4 个 Dependabot 安全 PR——#41 `apps/nest` semver 7.8.5→7.8.6、#42 `apps/next` 安全组 2 项、#43 `apps/website` semver 6.3.1→6.3.2、#44 `apps/nuxt` semver 6.3.1→6.3.2。
+- **本轮未推送**：仅本地文档改动与分支清理，`main` 仍领先 `origin/main` 的既有 3 个提交未动。
+
 ### 全端 theme-switch-animation 统一升级至 0.8.0（2026-12-18）
 
 - **升级范围**：React / Next / Vue / Nuxt / Website 五端 `theme-switch-animation` `0.6.1 → 0.8.0`（精确锁版）；Svelte 端此前已为 `0.8.0`，全仓六端版本统一。五端 `pnpm-workspace.yaml` 的 `minimumReleaseAgeExclude` 由过期的 `theme-switch-animation@0.6.1` 更新为 `@0.8.0`（0.8.0 发布于 2026-12-17，不足 24h 临时放行，到期后删除）；`pnpm install` 更新各端 lockfile（React lockfile 附带 pnpm 对等依赖 `supports-color` 快照归一化，非实际依赖变更）。

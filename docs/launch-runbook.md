@@ -207,12 +207,12 @@ EdgeOne Makers 控制台回滚到上一版本（具体入口以控制台为准�
 
 ### 2.6 EdgeOne 迁移复验（2026-12-12 起，React / Vue 两端通用）
 
-- [ ] 深链直开全部 200 + HTML：`/settings/users`、`/org/depts`、`/playground/okr-tree`、`/sign-in`、`/org/notices/12`
-- [ ] 真实静态文件未被 rewrites 吃掉：`/assets/index-*.js`、`/favicon.svg`、`/favicon.ico`、`/apple-touch-icon.png`、`/site.webmanifest`（MIME 均正确）
-- [ ] 产物 API 地址核验：线上 JS chunk 指向 `https://api.better-admin.cc`，`localhost:3000` 零残留
-- [ ] 带 `Origin: https://react.better-admin.cc` / `https://vue.better-admin.cc` 打线上 Nest，CORS 回显正常
-- [ ] 构建按目录触发：只改其它目录的提交不触发构建（§0.5）
-- [ ] GUI 走查：快捷登录可用 / 深链刷新后状态不丢 / 控制台无报错
+- [x] 深链直开全部 200 + HTML：`/settings/users`、`/org/depts`、`/playground/okr-tree`、`/sign-in`、`/org/notices/12`——2026-12-18 实测两端 5 条全 200 `text/html`（React 6265 B / Vue 9462 B，同一份 `index.html`）
+- [x] 真实静态文件未被 rewrites 吃掉：`/assets/index-*.js`、`/favicon.svg`、`/favicon.ico`、`/apple-touch-icon.png`、`/site.webmanifest`（MIME 均正确）——2026-12-18 实测两端 `favicon.svg` `image/svg+xml`、`favicon.ico` `image/x-icon`、`apple-touch-icon.png` `image/png`、`site.webmanifest` `application/octet-stream`（与既有口径一致）
+- [x] 产物 API 地址核验：线上 JS chunk 指向 `https://api.better-admin.cc`，`localhost:3000` 零残留——2026-12-18 递归抓取 JS chunk（React 400 个达采集上限 / Vue 134 个）`api.better-admin.cc` 命中 1 处、`localhost:3000` 零命中
+- [x] 带 `Origin: https://react.better-admin.cc` / `https://vue.better-admin.cc` 打线上 Nest，CORS 回显正常——2026-12-18 `OPTIONS /api/auth/login` 两端均 204，`Access-Control-Allow-Origin` 回显各自 Origin
+- [x] 构建按目录触发：只改其它目录的提交不触发构建（§0.5）——2026-12-18 由 workflow 记录证实：`7250da3e` / `8e33d11f`（仅 `apps/svelte`）未触发 deploy-react / deploy-vue / deploy-website，`b17be5c2`（含 `apps/website`）只触发 website
+- [x] GUI 走查：快捷登录可用 / 深链刷新后状态不丢 / 控制台无报错——用户 2026-12-18 确认通过（`e2e-prod-smoke` 五端自动冒烟另覆盖快捷登录 / 命令面板 / 登出）
 
 ---
 
