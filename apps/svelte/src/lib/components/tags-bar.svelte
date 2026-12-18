@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import ArrowLeftToLine from '@lucide/svelte/icons/arrow-left-to-line';
 	import ArrowRightToLine from '@lucide/svelte/icons/arrow-right-to-line';
@@ -36,6 +37,7 @@
 	let canRight = $state(false);
 	let dragPath = $state<string | null>(null);
 	let dragMoved = $state(false);
+	let keyboardDrag = $state<{ path: string; startIndex: number } | null>(null);
 
 	let ctxOpen = $state(false);
 	let ctxTarget = $state<string | null>(null);
@@ -162,6 +164,16 @@
 		openContextAt(event.clientX, event.clientY, path);
 	}
 
+	async function focusTab(path: string) {
+		await tick();
+
+		const target = Array.from(rootEl?.querySelectorAll<HTMLElement>('[data-tab-key]') ?? []).find(
+			(element) => element.dataset.tabKey === path
+		);
+
+		target?.querySelector<HTMLElement>('button')?.focus();
+	}
+
 	function handleTabKeydown(event: KeyboardEvent, path: string) {
 		if (event.key === 'F10' && event.shiftKey) {
 			event.preventDefault();
@@ -170,6 +182,61 @@
 			const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
 
 			openContextAt(rect.left + rect.width / 2, rect.top + rect.height / 2, path);
+
+			return;
+		}
+
+		// 键盘排序对齐 React dnd-kit KeyboardSensor：空格 / 回车拾起，
+		// 左右方向键移动，空格 / 回车放下，Esc 取消并回到拾起前位置。
+		if (isPinnedTab(path)) return;
+
+		const active = keyboardDrag?.path === path;
+
+		if (!active) {
+			if (event.key === ' ' || event.key === 'Enter') {
+				event.preventDefault();
+				event.stopPropagation();
+				keyboardDrag = { path, startIndex: paths.indexOf(path) };
+			}
+
+			return;
+		}
+
+		if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+			event.preventDefault();
+			event.stopPropagation();
+
+			const current = paths.indexOf(path);
+			const next = current + (event.key === 'ArrowLeft' ? -1 : 1);
+
+			if (next < 1 || next >= paths.length) return;
+
+			tabsStore.moveTab(path, next);
+			void focusTab(path);
+
+			return;
+		}
+
+		if (event.key === ' ' || event.key === 'Enter') {
+			event.preventDefault();
+			event.stopPropagation();
+			keyboardDrag = null;
+
+			return;
+		}
+
+		if (event.key === 'Escape') {
+			event.preventDefault();
+			event.stopPropagation();
+
+			const startIndex = keyboardDrag?.startIndex ?? -1;
+
+			keyboardDrag = null;
+
+			if (startIndex >= 0) {
+				tabsStore.moveTab(path, startIndex);
+				void focusTab(path);
+			}
 		}
 	}
 
@@ -179,6 +246,7 @@
 			return;
 		}
 
+		keyboardDrag = null;
 		dragPath = path;
 		dragMoved = false;
 		event.dataTransfer?.setData('text/plain', path);
@@ -300,13 +368,15 @@
 				{@const icon = iconOf(path)}
 				<li
 					class={cn(
-						'flex shrink-0 items-center',
+						'flex shrink-0 items-center rounded-md',
 						!pinned && 'cursor-grab',
-						dragPath === path && 'opacity-60',
+						(dragPath === path || keyboardDrag?.path === path) && 'opacity-60',
+						keyboardDrag?.path === path && 'ring-2 ring-ring ring-offset-1',
 						pinned && 'cursor-default'
 					)}
 					data-tab-enter="true"
 					data-tab-item="true"
+					data-tab-key={path}
 					draggable={!pinned}
 					ondragstart={(event) => handleDragStart(event, path)}
 					ondragover={handleDragOver}

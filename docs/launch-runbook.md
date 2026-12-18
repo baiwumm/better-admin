@@ -4,7 +4,7 @@
 > **用户已拍板（2026-09-22）：线上即演示环境**——Nest / Next / Nuxt 三端 `DEMO_MODE=true`。
 > **✅ 2026-09-23 收官**：六端全部完成部署与上线冒烟（HTTP 层 + 用户浏览器 GUI 走查），收官线上 contract-diff 31 步一致（见 §7 总勾选表）。
 > **域名迁移（2026-12-12）**：六端域名由 `*.baiwumm.com` 迁至 `better-admin.cc`（`www.` 文档站、`react.` / `vue.` / `next.` / `nuxt.` 四端、`api.` 为 NestJS），React / Vue 同步由 Vercel 迁至腾讯云 EdgeOne Makers。本文件的现状表与操作步骤按迁移后口径维护；带日期的冒烟勾选与事故注记保留当时域名，不回改（AGENTS §13）。
-> **Svelte 首次上线（随阶段三合入，待执行）**：阶段三 M0–M4 已全部实现并完成验收修复、文档与上线准备（2026-12-16：M0 11/11、M1 12/13、M2 10/10、M3 6/6、M4-1/2/3 完成；功能矩阵 29 项可适用功能 🔧、演示场 ⬜，待首次上线转 ✅）；按用户 2026-12-16 口径，M0–M4 在同一分支 `feat/svelte-frontend` 全部完成后一次验收、一次合入 `main` 并随合入首次上线（M4-4 待用户验收并明确授权）。部署配置、`svelte-release` 分支初始化步骤与冒烟清单见 §8。上线前须先完成 Nest `CORS_ORIGINS` 追加与平台操作，上线后回填 §8 勾选。
+> **Svelte 首次上线（随阶段三合入，待执行）**：阶段三 M0–M4 已全部实现并完成验收修复、文档与上线准备（2026-12-16），2026-12-17 完成补收尾：两处键盘排序 + Playground 10 路由（9 页演示 + 1 页不支持提示，保留菜单与路径；2026-12-18 接入 theme-switch-animation 0.8.0 的 Svelte 适配，仅 react-okr-tree 为提示页）；本地七门禁、svelte-autofixer 与 GUI / Playwright 冒烟通过；功能矩阵 30 项可适用功能 🔧（含 Playground），上线后 Playground 转 ✅ 并保留跳过备注，待首次上线转 ✅；按用户 2026-12-16 口径，M0–M4 在同一分支 `feat/svelte-frontend` 全部完成后一次验收、一次合入 `main` 并随合入首次上线（M4-4 待用户验收并明确授权）。部署配置、`svelte-release` 分支初始化步骤与冒烟清单见 §8。上线前须先完成 Nest `CORS_ORIGINS` 追加与平台操作，上线后回填 §8 勾选。
 > **使用方式**：按「全局节」顺序逐端部署，每完成一端的部署与冒烟，把结果记入该端的冒烟勾选表。
 
 ---
@@ -393,7 +393,7 @@ CONTRACT_USER=admin CONTRACT_PASSWORD="$(grep -m1 '^CONTRACT_PASSWORD=' ../nest/
 
 ## 8 · Svelte（腾讯云 EdgeOne Makers；随阶段三合入后首次上线）
 
-> **状态（2026-12-16）**：阶段三 M0–M4 已全部实现并完成验收修复、文档与上线准备（29 项可适用功能 🔧 待首次上线转 ✅，演示场 ⬜）；按用户 2026-12-16 口径，阶段三全部完成（M0–M4）后一次验收、一次合入 `main` 并随合入首次上线（M4-4 待用户验收并明确授权）。以下平台操作与冒烟勾选留待合入授权后执行。
+> **状态（2026-12-17）**：阶段三 M0–M4 已全部实现并完成验收修复、文档与上线准备，并完成补收尾（两处键盘排序 + Playground 10 路由：9 页演示 + 1 页不支持提示；30 项可适用功能 🔧 含 Playground，上线后 Playground 转 ✅ 并保留 react-okr-tree 跳过备注，待首次上线转 ✅）；本地七门禁、svelte-autofixer 与 GUI / Playwright 冒烟已通过；按用户 2026-12-16 口径，阶段三全部完成（M0–M4）后一次验收、一次合入 `main` 并随合入首次上线（M4-4 待用户验收并明确授权）。以下平台操作与冒烟勾选留待合入授权后执行。
 
 | 项 | 值 |
 | --- | --- |
@@ -431,6 +431,8 @@ CONTRACT_USER=admin CONTRACT_PASSWORD="$(grep -m1 '^CONTRACT_PASSWORD=' ../nest/
 - [ ] 带 `Origin: https://svelte.better-admin.cc` 打线上 Nest，`Access-Control-Allow-Origin` 正确回显（未登录 401 为预期）
 - [ ] 登录链路：演示快捷登录（管理员 / 随机用户）、会话恢复、刷新轮换、登出回登录页；写操作返回 403 `DEMO_READONLY` 并本地化 toast 提示
 - [ ] 主题切换（页头主题模式 → 深色）与中英切换生效、刷新保持；控制台无 CORS / 页面报错
+- [ ] Playground 10 路由直开 200：9 页演示可交互（代码块高亮 / 复制、Number Flow、Animated Counter、Fluid Orb、Grid Reveal、Matrix Orb、GitHub Activity、Loaders、Theme Switch Animation 蒙版切换与反向模式），`/playground/okr-tree` 保留菜单与路径并展示「当前插件 react-okr-tree 不支持 Svelte」提示（英文提示同步切换）
+- [ ] 键盘排序：多标签栏与用户页列设置支持空格 / 回车拾起、方向键移动、空格 / 回车放下、Esc 还原；列设置 Esc 不关闭 Popover
 - [ ] 线上只读冒烟 workflow（`.github/workflows/e2e-prod-smoke.yml`）加入 `svelte` 目标后单次运行通过
 - [ ] 原有四端线上只读冒烟复跑通过（受影响端互不影响）
 

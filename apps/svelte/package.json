@@ -61,7 +61,10 @@
 		"dompurify": "3.5.0",
 		"i18next": "27.2.12",
 		"mode-watcher": "1.1.0",
+		"motion": "13.2.0",
+		"prismjs": "1.30.0",
 		"svelte-sonner": "1.2.3",
+		"theme-switch-animation": "0.8.0",
 		"write-excel-file": "4.1.1",
 		"zod": "4.6.7"
 	},
@@ -73,6 +76,7 @@
 		"@sveltejs/vite-plugin-svelte": "7.3.3",
 		"@tailwindcss/vite": "4.3.5",
 		"@types/node": "22.20.8",
+		"@types/prismjs": "1.26.6",
 		"bits-ui": "2.20.0",
 		"cn": "0.5.2",
 		"eslint": "10.17.0",

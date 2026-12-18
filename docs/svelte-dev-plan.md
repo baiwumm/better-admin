@@ -1,6 +1,6 @@
 # Svelte 前端开发执行文档（阶段 C · Phase 9）
 
-> **状态（2026-12-16）**：阶段一、二均已完成验收并合入 `main`；**阶段三（按 2026-12-16 用户口径改为一次交付）：阶段三（上，M0 + M1）已完成实现、本地自检与验收修复（M0 11/11，M1-1～M1-12 完成；M1-13 改为阶段三全部完成后统一验收、首次合入与上线）；阶段三（下）M2、M3 已完成实现、本地门禁与文档回写（10/10、6/6），M4-1/M4-2/M4-3 已完成（演示场默认 ⬜、文档与上线配置核对完成），仅余 M4-4 合入 / 上线与 M4-5 上线后归档；上下半阶段在同一分支 `feat/svelte-frontend` 全部完成后一次验收、一次合入 `main`、一次部署上线**。Svelte 部署未执行。
+> **状态（2026-12-18）**：阶段一、二均已完成验收并合入 `main`；**阶段三（按 2026-12-16 用户口径改为一次交付）：阶段三（上，M0 + M1）已完成实现、本地自检与验收修复（M0 11/11，M1-1～M1-12 完成；M1-13 改为阶段三全部完成后统一验收、首次合入与上线）；阶段三（下）M2、M3 已完成实现、本地门禁与文档回写（10/10、6/6），M4-1/M4-2/M4-3 已完成（2026-12-17 补齐两处键盘排序与 Playground 10 路由：9 页演示 + 1 页不支持提示（2026-12-18 接入 theme-switch-animation 0.8.0 的 Svelte 适配，仅 react-okr-tree 为提示页）；功能矩阵 30 项可适用功能 🔧、上线后 Playground 转 ✅ 并保留 react-okr-tree 跳过备注；本地七门禁、svelte-autofixer 与 GUI / Playwright 冒烟通过），仅余 M4-4 合入 / 上线与 M4-5 上线后归档；上下半阶段在同一分支 `feat/svelte-frontend` 全部完成后一次验收、一次合入 `main`、一次部署上线**。Svelte 部署未执行。
 > **当前分支**：`feat/svelte-frontend`（2026-12-15 从 `main@cf709793` 切出），阶段三（上）+（下）全阶段共用；原计划的 `feat/svelte-m2-m4` 不再新建。
 > **规则真源**：`AGENTS.md` §7 / §13 / §15 / §16 / §17 / §18 / §22；`docs/plan-java-svelte.md` §6 / §7 / §10；`docs/shadcn-svelte-guide.md`；`docs/feature-matrix.md`。与规则文档冲突时以规则文档为准。
 > **用途**：细化阶段 C（M0–M4）的任务清单与验证证据；阶段完成情况、分支与合入安排以 [`plan-java-svelte.md`](plan-java-svelte.md) §3.1 / §3.2 为准，功能完成状态以 [`feature-matrix.md`](feature-matrix.md) 为准。**每个任务完成后同步勾选并填证据**；每次只按本阶段范围验收，线上收尾在合入后记录。
@@ -43,7 +43,7 @@
 | SvelteKit 3 + shadcn-svelte CLI 兼容性 | ⚠ 待 M0-2 实测（非阻塞） | 计划 §8 第 1 项已知风险：CLI 文档仍写 `$lib` / `svelte.config.js` / `vite.config.js`，项目约定 `#lib` / `vite.config.ts`。包元数据正常（`shadcn-svelte@1.8.2` peer `svelte ^5`；`kit@3.5.2` peer `vite ^8`，与计划 Vite 线一致），M0-2 第一优先实测；解决不了带备选方案报告。 |
 | 页面保活（多标签） | ⚠ M0-3 给结论（最大工程风险） | Svelte 无 KeepAlive 原语；M0 第 7 项验证，做不了按计划登记为已知差异并在功能矩阵如实标注。 |
 | M0 其余实测项（§8 #2–#13） | ⚠ 里程碑内逐项验证 | 见 M0-3 子表；表单项库/暗色切换器版本均可用（#26 待 M0 定稿并登记 requirements §7.3）。 |
-| Playground 三依赖 | 默认方案已定（非阻塞） | `react-okr-tree` / `vue3-okr-tree` / `theme-switch-animation` 无 Svelte 版（计划 §10 #25）；M4 默认把 Svelte 端演示场标 ⬜，无需重复确认。如用户另行提供 Svelte 包，再评估实现。 |
+| Playground 三依赖 | 已完成（2026-12-17 方案 B；2026-12-18 更新） | `theme-switch-animation@0.8.0` 已提供 `theme-switch-animation/svelte` 适配并接入（第 9 页演示）；`react-okr-tree` 仍无 Svelte 版，保留菜单与路径并展示提示。当前 10 路由为 9 页演示 + 1 页不支持提示（计划 §10 #25）。 |
 | M2 尚未定型的库选型 | ⚠ 里程碑内决策 | 公告富文本、架构图可视化、Excel 导出在 Svelte 侧需选框架无关/可评审实现（Vue 用 Tiptap / @vue-flow/core / write-excel-file）；M2 开始前完成选型并记录评审（§7）。 |
 | M1 头像裁剪方案 | ⚠ M1-3 实施前评估 | 复核 React 的 Canvas 裁剪与 WebP 输出逻辑；明确 Svelte 裁剪交互的实现与依赖评审，不能因缺少现成绑定省略裁剪功能。 |
 | M1 GUI 冒烟依赖 | ⚠ 接入时适配 | 现有 `smoke.spec.ts` 通过 Ctrl+K 命令面板切深色；Svelte 完整命令面板在 M3。M1 应通过 M0 已有主题入口完成深色硬断言，保留其他四端现有断言；M3 再补完整命令面板覆盖。 |
@@ -69,9 +69,9 @@ cd /e/personal-project/better-admin
 | 交付阶段 | 合入前验收 | 合入后上线验收 | 完成后允许做什么 |
 | --- | --- | --- | --- |
 | 阶段三（上）：M0 + M1（合并交付） | 功能自检、共用门禁与 Svelte GUI 冒烟通过；验收报告问题修复完成；首发文档与部署配置完成（已达成，2026-12-16） | 随阶段三（下）完成后统一首次部署 `svelte.better-admin.cc`（不再单独上线） | 同分支继续 M2–M4（待用户指令），不单独合入 / 上线 |
-| 阶段三（下）：M2–M4（合并交付） | 阶段三（上）+（下）全部功能自检、共用门禁与验收修复通过；CI 五个前端 GUI 冒烟通过（含 Svelte Ctrl+K 命令面板）；贯穿测试与功能矩阵核对完成（默认演示场 ⬜，其余 29 项已实现 🔧 待上线转 ✅）；收尾文档完成；待用户验收并明确授权合入（M4-4） | 一次部署 `svelte.better-admin.cc`；深链刷新、登录 / 演示登录 / 会话恢复 / 登出、主题切换与线上只读冒烟通过；复跑五个前端线上只读冒烟；功能矩阵 29 项转 ✅；记录部署与验证证据 | 全计划完成后按 AGENTS §13 归档过程文档 |
+| 阶段三（下）：M2–M4（合并交付） | 阶段三（上）+（下）全部功能自检、共用门禁与验收修复通过；CI 五个前端 GUI 冒烟通过（含 Svelte Ctrl+K 命令面板）；贯穿测试与功能矩阵核对完成（30 项可适用功能已实现 🔧 含 Playground，上线后 Playground 转 ✅ 并保留跳过备注）；收尾文档完成；待用户验收并明确授权合入（M4-4） | 一次部署 `svelte.better-admin.cc`；深链刷新、登录 / 演示登录 / 会话恢复 / 登出、主题切换与线上只读冒烟通过；复跑五个前端线上只读冒烟；功能矩阵 30 项转 ✅（Playground 保留跳过备注）；记录部署与验证证据 | 全计划完成后按 AGENTS §13 归档过程文档 |
 
-**当前完成情况**：阶段三（上）M0 + M1 已完成实现、本地自检与验收修复（2026-12-16）；阶段三（下）M2、M3 已完成实现、本地门禁与文档回写（2026-12-16，M2 10/10、M3 6/6）；M4-1 演示场标 ⬜、M4-2 文档与全仓现状复核、M4-3 上线配置核对已完成，验收报告问题修复与文档口径同步完成（2026-12-16，19 文件 152 用例）。按 2026-12-16 口径，阶段三（上）+（下）全部完成后一次验收、一次合入、一次上线；**M4-4 合入 / 上线与 M4-5 上线后归档待用户验收并明确授权后执行**。
+**当前完成情况**：阶段三（上）M0 + M1 已完成实现、本地自检与验收修复（2026-12-16）；阶段三（下）M2、M3 已完成实现、本地门禁与文档回写（2026-12-16，M2 10/10、M3 6/6）；M4-1 Playground 10 路由（9 页演示 + 1 页不支持提示）与两处键盘排序完成、M4-2 文档与全仓现状复核、M4-3 上线配置核对已完成，验收报告问题修复与文档口径同步完成（2026-12-16，19 文件 152 用例；2026-12-17 补 Playground 单测至 23 文件 163 用例；2026-12-18 接入 theme-switch-animation 0.8.0 的 Svelte 适配，七门禁、svelte-autofixer 与 GUI / Playwright 冒烟通过）。按 2026-12-16 口径，阶段三（上）+（下）全部完成后一次验收、一次合入、一次上线；**M4-4 合入 / 上线与 M4-5 上线后归档待用户验收并明确授权后执行**。
 
 ---
 
@@ -82,7 +82,7 @@ cd /e/personal-project/better-admin
 | 阶段一 | A0–A3 契约基建 | ✅ 全部完成 | 已验收并合入 `main@b1687468`（2026-12-13），部署与线上冒烟完成 |
 | 阶段二 | B0–B5 Java 后端及验收补修 | ✅ 全部完成 | 已验收并合入 `main@cf709793`（2026-12-15）；Java 不部署 |
 | 阶段三（上） | M0 + M1 | ✅ 实现、自检与验收修复完成（2026-12-16；M1-1～M1-12 完成，M1-13 随阶段三统一次验收 / 上线） | 不单独验收 / 合入 / 上线；与阶段三（下）合并交付 |
-| 阶段三（下） | M2–M4 | 🔧 M2、M3 完成（16/16）；M4-1/M4-2/M4-3 完成（19/21）；验收报告修复完成 | 与阶段三（上）一起一次验收 / 合入 / 上线（M4-4 待授权） |
+| 阶段三（下） | M2–M4 | 🔧 M2、M3 完成（16/16）；M4-1/M4-2/M4-3 完成（19/21）；验收报告修复与 2026-12-17 补收尾（键盘排序 + Playground 10 路由）完成 | 与阶段三（上）一起一次验收 / 合入 / 上线（M4-4 待授权） |
 
 下表追踪 Svelte 的具体任务；交付阶段安排见主计划 §3.1。
 
@@ -92,12 +92,12 @@ cd /e/personal-project/better-admin
 | **M1** | 认证、我的账户、六个核心管理模块 + GUI 冒烟 + 首次上线（并入阶段三统一次上线） | 13 | 12 | 🔧 M1-1～M1-12 已实现、自检并完成验收修复（2026-12-16）；M1-13 待阶段三全部完成后统一验收、合入与首次上线 |
 | **M2** | 组织中心 8 项 + Dashboard | 10 | 10 | 🔧 已实现并通过本地七门禁（2026-12-16，10/10；功能矩阵 9 行 🔧 待阶段三合入上线转 ✅） |
 | **M3** | 偏好设置、多标签、列设置、命令面板、路由过渡、门禁回写 | 6 | 6 | 🔧 已实现并通过本地七门禁（2026-12-16，6/6；功能矩阵 5 行 🔧 待阶段三整体上线转 ✅） |
-| **M4** | Playground（可选）、文档收尾、上线准备与最终验收 | 5 | 3 | 🔧 M4-1/M4-2/M4-3 已完成；M4-4/M4-5 待合入上线后完成 |
+| **M4** | Playground（可选）、文档收尾、上线准备与最终验收 | 5 | 3 | 🔧 M4-1/M4-2/M4-3 已完成（2026-12-17 补收尾：键盘排序 + Playground 9 页演示 + 1 页不支持提示）；M4-4/M4-5 待合入上线后完成 |
 | **合计** | | **45** | **42** | |
 | **贯穿** | 前端纯逻辑回归测试 / 文档与进度同步 / 依赖评审（持续） | — | — | 持续 |
 
-> Svelte 功能矩阵目标：M0 完成 5 项 → M1 后 14 项 → M2 后 23 项 → M3 后 28 项 → M4 后终态除演示场（允许 ⬜）外全部 ✅（`docs/feature-matrix.md` 口径）。
-> 当前里程碑：**阶段三（下）M4 收尾与验收修复已完成（2026-12-16）**——M4-1 演示场标 ⬜、M4-2 文档与全仓现状复核、M4-3 上线配置核对完成，验收报告问题（P0/P1 与对齐差异）已修复并通过本地七门禁与 GUI 复测；下一步 **M4-4 整体验收 / 合入 / 上线（待用户授权）**。M1-13 与 M4-4 合并为同一次验收、首次合入与上线；M0–M3 功能行在 `feature-matrix.md` 登记 🔧（29 项已实现待上线转 ✅，演示场 ⬜）。
+> Svelte 功能矩阵目标：M0 完成 5 项 → M1 后 14 项 → M2 后 23 项 → M3 后 28 项 → M4 后 30 项终态全部 ✅（上线后 Playground 转 ✅ 并保留跳过备注）（`docs/feature-matrix.md` 口径）。
+> 当前里程碑：**阶段三（下）M4 收尾与验收修复已完成（2026-12-16）**——M4-1 Playground 10 路由（9 页演示 + 1 页不支持提示）与两处键盘排序完成、M4-2 文档与全仓现状复核、M4-3 上线配置核对完成，验收报告问题（P0/P1 与对齐差异）已修复并通过本地七门禁、svelte-autofixer 与 GUI / Playwright 冒烟复测（2026-12-17）；下一 步 **M4-4 整体验收 / 合入 / 上线（待用户授权）**。M1-13 与 M4-4 合并为同一次验收、首次合入与上线；M0–M4 功能行在 `feature-matrix.md` 登记 🔧（30 项已实现待上线转 ✅，含 Playground；上线后 Playground 转 ✅ 并保留跳过备注）。
 
 ---
 
@@ -133,7 +133,7 @@ cd /e/personal-project/better-admin
 | 8 | 路由过渡动画（`onNavigate` 返回 Promise 配合 `document.startViewTransition`，9 预设 / 3 档速度 / reduced-motion 降级） | [x] | 可行：官方文档核实 + `app-root.svelte` 基础编排；降级已处理；9 预设 / 3 档在 M3 以 CSS 变量落地 |
 | 9 | DataTable 组合件对接 `@tanstack/svelte-table`（列显隐/排序/分页/行选择） | [x] | 可行：v9 `createTable` + `tableFeatures` + `FlexRender`，table-core 含 sorting / pagination / selection；M1-4 落地 |
 | 10 | 偏好设置九项落到 shadcn-svelte CSS 变量并持久化 | [x] | 可行：九项均可走 CSS 变量 / `data-*` 属性 + localStorage；M3 落地 |
-| 11 | 演示场依赖决策（三包无 Svelte 版；沿用默认 M4 标 ⬜，如需改变再评估） | [x] | 沿用默认：M4-1 标 ⬜ |
+| 11 | 演示场依赖决策（Playground 三依赖） | [x] | 2026-12-17 用户确认方案 B：10 路由完成；2026-12-18 接入 theme-switch-animation 0.8.0 的 Svelte 适配，当前为 9 页演示 + 1 页不支持提示（仅 react-okr-tree） |
 | 12 | 公开环境变量（`defineEnvVars`；构建期内联与缺省提示） | [x] | 可行：产物 chunk 内联默认 API 地址；缺省打印提示；`.env.example` |
 | 13 | 本地开发端口 5175 + Nest CORS 白名单 + 文档端口表 | [x] | 已落地：5175 / 4175 strictPort；Nest 白名单 + svelte 域名；`.env.example` 注释；文档站端口表随 M1-12 |
 
@@ -189,8 +189,8 @@ M1-11 的主题步骤通过 M0 已有的主题入口完成深色硬断言，并�
 | 编号 | 任务 | 状态 | 验收 / 证据 |
 | --- | --- | --- | --- |
 | M3-1 | **偏好设置抽屉**：九项全部落地（主题色含随机换色 + Black / 模式 / 色彩模式正常灰色彩弱 / 动画方向 / 路由动画 9 预设 / 速度 3 档 / 圆角 4 档 / 多标签显隐 / 重置）；落到 shadcn-svelte CSS 变量；持久化与首屏恢复；与路由动画/多标签/列设置联动 | [x] | 2026-12-16 本地自检通过（待阶段三统一验收上线）：`lib/themes/design-theme.ts`、`lib/stores/design-theme-store.svelte.ts`（8 项偏好 + 重置 + `runViewTransition` 揭示）、`lib/components/theme-settings-drawer.svelte`（主题色 11 色板 + 随机换色含极客黑、模式 3、色彩模式 3、方向 4、路由动画 9、速度 3、圆角 4、多标签开关、重置）、`app.css` 色板/圆角/色彩模式 CSS、`app.html` 色弱滤镜；`initDesignTheme` 在根布局启动恢复；`theme-mode-switcher` 改走该 store（后于 2026-12-16 验收修复中移除，登录页与顶栏统一用 `theme-settings-drawer` 对齐 React）；`lib/__tests__/design-theme.test.ts` 5 用例 |
-| M3-2 | **多标签页与页面保活**：移植 `tabs-model` 及单测（32 用例口径参考 Vue/React）；tabs store（sessionStorage 持久化 + 标题快照/动态标题）；TagsBar（固定控制台、关闭热区/中键、右键菜单、横向滚动/拖拽/键盘可达视 React 口径）；保活按 M0 结论实现真实保活，或按计划登记已知差异并在 feature-matrix 标注；显隐开关接偏好 | [x] | 2026-12-16 本地自检通过：`lib/tabs-model.ts` + 39 用例（对齐 React 现行完整口径，含 `allowPrefixes`）、`lib/keepalive-pool.ts` + 16 用例；`lib/stores/tabs-store.svelte.ts`（`better-admin-tabs` sessionStorage + `refreshSeq`）；`lib/components/tags-bar.svelte`（固定 `/`、关闭/中键、右键菜单、拖拽排序、横向滚动、Shift+F10）；布局常驻登记/菜单清理/标题快照，语言切换与登出清缓存；`keep-alive-outlet.svelte` + `keep-alive-pane.svelte` 用 `mount()/unmount()` 实例池（keepAlive 菜单精确保活，上限 10，刷新重建）；公告详情动态标题 + parentTitle 写入 meta、面包屑两级兜底 |
-| M3-3 | **DataTable 列设置**：列可见性勾选 + 拖拽排序（`column-setting:{userId}:{routePath}` 持久化 key，与其它端互读格式一致）；10 个列表页接入；重置/回退动画按 React 基准；Popover/拖拽组件按 shadcn 组件规则实现 | [x] | 2026-12-16 本地自检通过：`data-table/column-setting.ts`（v2 `{hidden, order}` + 兼容 v1；9 用例）与 `data-table-view-options.svelte`（勾选至少保留 1 列、原生 HTML5 拖拽排序、重置 200ms FLIP、reduced-motion 跳过）；`data-table-toolbar.svelte` 扩展 `table`/`columnSettingKey`；9 页经工具栏 + 组织页详情卡操作区 + 字典页右栏接入，共 10 个列表页；全默认不落存储；排序偏移基线按挂载默认顺序（不复制 React 纯排序不落盘 quirk，记入 mechanisms §63） |
+| M3-2 | **多标签页与页面保活**：移植 `tabs-model` 及单测（32 用例口径参考 Vue/React）；tabs store（sessionStorage 持久化 + 标题快照/动态标题）；TagsBar（固定控制台、关闭热区/中键、右键菜单、横向滚动/拖拽/键盘可达视 React 口径）；保活按 M0 结论实现真实保活，或按计划登记已知差异并在 feature-matrix 标注；显隐开关接偏好 | [x] | 2026-12-16 本地自检通过：`lib/tabs-model.ts` + 39 用例（对齐 React 现行完整口径，含 `allowPrefixes`）、`lib/keepalive-pool.ts` + 16 用例；`lib/stores/tabs-store.svelte.ts`（`better-admin-tabs` sessionStorage + `refreshSeq`）；`lib/components/tags-bar.svelte`（固定 `/`、关闭/中键、右键菜单、拖拽排序、横向滚动、Shift+F10）；布局常驻登记/菜单清理/标题快照，语言切换与登出清缓存；`keep-alive-outlet.svelte` + `keep-alive-pane.svelte` 用 `mount()/unmount()` 实例池（keepAlive 菜单精确保活，上限 10，刷新重建）；公告详情动态标题 + parentTitle 写入 meta、面包屑两级兜底；2026-12-17 补齐标签栏键盘排序（空格 / 回车拾起、方向键移动、空格 / 回车放下、Esc 还原；不越过固定控制台标签） |
+| M3-3 | **DataTable 列设置**：列可见性勾选 + 拖拽排序（`column-setting:{userId}:{routePath}` 持久化 key，与其它端互读格式一致）；10 个列表页接入；重置/回退动画按 React 基准；Popover/拖拽组件按 shadcn 组件规则实现 | [x] | 2026-12-16 本地自检通过：`data-table/column-setting.ts`（v2 `{hidden, order}` + 兼容 v1；9 用例）与 `data-table-view-options.svelte`（勾选至少保留 1 列、原生 HTML5 拖拽排序、重置 200ms FLIP、reduced-motion 跳过）；`data-table-toolbar.svelte` 扩展 `table`/`columnSettingKey`；9 页经工具栏 + 组织页详情卡操作区 + 字典页右栏接入，共 10 个列表页；全默认不落存储；排序偏移基线按挂载默认顺序（不复制 React 纯排序不落盘 quirk，记入 mechanisms §63）；2026-12-17 补齐键盘排序（把手带 `aria-label` 的 `Button`，空格 / 回车拾起、上下方向键移动、空格 / 回车放下、Esc 取消还原且不关闭 Popover） |
 | M3-4 | **命令面板**：`Command` 组件实现；Ctrl+K 打开；菜单树按顶层分组（以 React 端 command-menu 口径为准；注意 Vue/Nuxt 钻取是有意差异，以 React 基准对齐）；中文/拼音前缀搜索（M0 验证）；快捷链接组；主题组（走 design-theme-store 切换，带揭示动画）；懒加载 chunk 与可访问名称对齐 GUI 冒烟 | [x] | 2026-12-16 本地自检通过：`features/command/command-model.ts`（按顶层分组拍平 + 祖先链 searchText + 菜单 i18nKey 拼音全拼/首字母 keywords）、`components/command-palette.svelte`（bits-ui `Command.Dialog`、`shouldFilter=false` 自过滤、快捷链接组、主题组走 `designTheme.setThemeMode` 揭示动画、`title/description/aria-label` 本地化）；`app-header.svelte` 搜索按钮改命令面板入口；`tests/e2e/smoke.spec.ts` 五端统一 Ctrl+K + 深色 option 硬断言 |
 | M3-5 | **路由过渡动画**：用 SvelteKit `onNavigate` + `document.startViewTransition` 实现；复用 `themes/route-transitions.ts` 的 9 预设 / 3 档速度 / 方向反转 / `prefers-reduced-motion` 降级；偏好设置驱动；KeepAlive 刷新重播若适用；不引入第三方动画库 | [x] | 2026-12-16 本地自检通过：`lib/route-vt.ts`（`canRouteVt`/`startRouteVt` seq 门控/`applyRouteDirection` 菜单深度/`resetMainScroll`）、`app-root.svelte` `onNavigate` 仅 admin 布局内 pathname 变化播放并等待 `navigation.complete` + `tick()`；`app.css` 9 预设 keyframes + 变量 + `data-route-transition`/`data-route-vt`/`data-rt-speed`/`data-rt-direction` + reduced-motion；保活刷新按 `refreshSeq` 重建并重播动画；主题揭示 CSS 与路由 CSS 互斥 |
 | M3-6 | **M3 门禁与文档回写**：全门禁 + CI；`feature-matrix.md` M3 5 行 ✅（累计 28/30）；progress/mechanisms 更新 | [x] | 2026-12-16：本地七门禁全绿（`lint` 0 error、`check` 0 error 0 warning、`check-locales` 14 文件一致、`check:api-types` 无 diff、`test` 18 文件 144 用例、`build` 通过、`format:check` 通过）；改动组件 `svelte-autofixer` 无 issues；功能矩阵 M3 5 行 + 回归测试行登记 🔧（待阶段三整体上线转 ✅，累计 28 项已实现）；progress/mechanisms §63/指引 §8.4/AGENTS/requirements 已回写 |
@@ -199,12 +199,12 @@ M1-11 的主题步骤通过 M0 已有的主题入口完成深色硬断言，并�
 
 ## 6. M4 — Playground（可选）、第二次上线与文档收尾（5 项任务）
 
-**验收口径（2026-12-16 调整）**：阶段三（上）M0 + M1 与（下）M2–M4 合并交付，全部功能、贯穿测试与文档收尾完成后一次验收；演示场默认 ⬜、其余 29 项验收通过；受影响端门禁与 CI 绿，用户验收并明确授权后一次合入 `main`。**上线后验收**：部署 `svelte.better-admin.cc` 并复跑线上只读冒烟；功能矩阵最终按默认方案为 29/29（若另行实现演示场则 30/30），记录最终状态。上线配置与文档已在 M1 完成，M4 负责复核和补齐下半阶段的内容。
+**验收口径（2026-12-16 调整，2026-12-17 补收尾更新）**：阶段三（上）M0 + M1 与（下）M2–M4 合并交付，全部功能、贯穿测试与文档收尾完成后一次验收；30 项可适用功能（含 Playground 9 页演示 + 1 页不支持提示）验收通过；受影响端门禁与 CI 绿，用户验收并明确授权后一次合入 `main`。**上线后验收**：部署 `svelte.better-admin.cc` 并复跑线上只读冒烟；功能矩阵最终为 30/30（上线后 Playground 转 ✅ 并保留跳过备注），记录最终状态。上线配置与文档已在 M1 完成，M4 负责复核和补齐下半阶段的内容。
 
 | 编号 | 任务 | 状态 | 验收 / 证据 |
 | --- | --- | --- | --- |
-| M4-1 | **Playground 演示场处理**：三依赖无 Svelte 版（`react-okr-tree` / `vue3-okr-tree` / `theme-switch-animation`）。沿用已定默认方案，在功能矩阵标 ⬜，无需重复确认；如用户另行提供 / 批准 Svelte 实现，再评估对齐 10 页并标 ✅ | [x] | 2026-12-16 已完成：`feature-matrix.md` Playground 演示场行 Svelte 列标 ⬜（附默认方案说明）；其余 29 项为终态目标；矩阵与统计如实标注，完成率分母按 ⬜ 扣除 |
-| M4-2 | **下半阶段文档与全仓现状复核**：在 M1-12 的首发文档基础上补齐组织中心、Dashboard、偏好、多标签、列设置、命令面板与路由动画的说明；复核 README、文档站、AGENTS / requirements / GLOSSARY、功能矩阵、上线手册与组件指引；保留首批「四端」专名和历史记录，只更正已过时的当前功能 / 站点数量表述 | [x] | 2026-12-16：README 中英文、GLOSSARY、AGENTS §4/§17/§18/§19/§22、requirements 现状、docs/plan-java-svelte.md、shadcn-svelte-guide 状态与文档站（content/index、progress/roadmap、progress/feature-matrix、frontends/svelte、lib/faq、landing/spec-sheet、landing/stacks、docs/diagrams）已同步为 M0–M4 已实现并完成文档与上线准备、29 项可适用功能待上线转 ✅（演示场 ⬜ 不计入分母）；验收修复后统一口径为「待 M4-4 合入 / 上线」；保留历史记录与专名不变 |
+| M4-1 | **Playground 演示场处理**：按用户 2026-12-17 确认方案 B 实现 10 路由——2026-12-17 先演示 8 页（新增 `motion@13.2.0`、`prismjs@1.30.0`、dev `@types/prismjs@1.26.6`），2026-12-18 接入 `theme-switch-animation@0.8.0` 的 Svelte 适配成为第 9 页；仅 `react-okr-tree` 无 Svelte 包保留菜单与路径并展示 Svelte 本地不支持提示（不改语言包 JSON）；补标签栏与列设置键盘排序；功能矩阵 Playground 行转 🔧，上线后转 ✅ 并保留 `react-okr-tree` 跳过备注 | [x] | 2026-12-17 完成：8 页演示 + 2 页提示页与 10 路由；新增 Playground 单测至 23 文件 163 用例；本地七门禁、svelte-autofixer（40 文件 issues 0）与 Playwright 冒烟通过（10 路由、列设置 / 标签栏键盘排序、中英切换、无 console / page error）。2026-12-18 完成 theme-switch-animation 0.8.0 适配接入：`check` 0 error 0 warning、改动文件 ESLint、`format:check`、`check-locales`、`test` 23 文件 163 用例、`svelte-autofixer`（新增 / 改动文件 `issues: []`）、`build` 与 Playwright 冒烟通过 |
+| M4-2 | **下半阶段文档与全仓现状复核**：在 M1-12 的首发文档基础上补齐组织中心、Dashboard、偏好、多标签、列设置、命令面板与路由动画的说明；复核 README、文档站、AGENTS / requirements / GLOSSARY、功能矩阵、上线手册与组件指引；保留首批「四端」专名和历史记录，只更正已过时的当前功能 / 站点数量表述 | [x] | 2026-12-16：README 中英文、GLOSSARY、AGENTS §4/§17/§18/§19/§22、requirements 现状、docs/plan-java-svelte.md、shadcn-svelte-guide 状态与文档站（content/index、progress/roadmap、progress/feature-matrix、frontends/svelte、lib/faq、landing/spec-sheet、landing/stacks、docs/diagrams）已同步为 M0–M4 已实现并完成文档与上线准备、29 项可适用功能待上线转 ✅（演示场 ⬜ 不计入分母）；验收修复后统一口径为「待 M4-4 合入 / 上线」；保留历史记录与专名不变；2026-12-17 再次同步补收尾口径（30 项含 Playground 9 页演示 + 1 页不支持提示） |
 | M4-3 | **上线准备核对**：复核 M1 已就绪的 Render CORS、EdgeOne 项目 / 构建期 API 地址、DNSPod、`svelte-release`、`deploy-svelte.yml` 与 fallback 回退；确认下半阶段未引入新的平台配置依赖；线上冒烟补 M3 完整命令面板覆盖 | [x] | 2026-12-16 只读核对通过：`edgeone.json`（node 22.21.1 / pnpm 12.3.4 / build → `build` / rewrite `/* → /200.html`）、`.github/workflows/deploy-svelte.yml`（`apps/svelte/**` 触发 → force-push `svelte-release`）、`.env.example` 五个公开变量齐备；M3 未引入新的平台配置依赖；平台控制台操作仍须用户授权后执行；如有新增配置依赖则完成后再合入，无需重复建项目 / 分支 |
 | M4-4 | **阶段三整体验收、合入与上线**：`apps/svelte` 全门禁 + CI `gate`、五个前端 GUI 冒烟全绿；功能矩阵 / 统计 / 文档核对通过；提交阶段三（M0–M4）整体验收清单，等待用户明确「合入」后 squash 合入 `main`；部署后复跑线上冒烟并回写 progress / 阶段完成状态 | [ ] | 合入前门禁与用户验收通过；合入、部署与线上验证完成 |
 | M4-5 | **阶段文档收尾**：上线验证通过后将主计划与本执行文档标为全阶段完成，再按 AGENTS §13 归档并同步引用；确认无过期临时验收文件遗留 | [ ] | 2026-12-16 机制结论（§63）与指引（§8.4）已补齐；归档待 M4-4 上线验证通过后执行 |
@@ -220,7 +220,7 @@ M1-11 的主题步骤通过 M0 已有的主题入口完成深色硬断言，并�
 | EdgeOne Makers 项目 | 阶段三全部完成并合入 `main` 前；M4 复核 | 新建项目：根目录 `apps/svelte`，生产环境关联 `svelte-release` 分支（预览自动部署关闭），环境变量配置构建期 `API_BASE_URL`（如 `https://api.better-admin.cc/api`，同时按需 `APP_NAME`/`APP_DESC` 等公开变量） | ❗ 待操作 |
 | DNSPod CNAME | 阶段三全部完成后上线前；M4 复核 | 为 `svelte` 添加 CNAME 指向 EdgeOne 提供的接入值 | ❗ 待操作 |
 | `svelte-release` 分支 | 阶段三最终部署前 | 初始化该分支后关联 EdgeOne；生产代码由 `deploy-svelte.yml` 在阶段三合入 `main` 后更新。后续阶段继续复用该分支，不能直接提交业务代码 | ❗ 待操作（配置在 M0-10 准备） |
-| Playground 三依赖 | M4-1 | 无 Svelte 版，沿用计划默认标 ⬜；用户另有指示时再评估补包 | 已定默认方案，尚未执行 |
+| Playground 三依赖 | M4-1 | `react-okr-tree` 等仍无 Svelte 版；`theme-switch-animation@0.8.0` 已提供 Svelte 适配并接入；2026-12-17 用户确认方案 B：10 路由（9 页演示 + 1 页不支持提示），仅 `react-okr-tree` 保留提示页 | 已完成（2026-12-17；2026-12-18 更新） |
 | M2 选型（公告富文本 / 架构图 / Excel 导出） | M2 开始前 | 优先框架无关/可评审实现（如 Tiptap 需确认 Svelte 集成、架构图自定义 SVG/Canvas 或评审库、`write-excel-file` 直接使用需确认浏览器 API）；选型结论记录评审 | ✅ 已定：Tiptap v3（`@tiptap/core` / `starter-kit` / `pm` 3.34.0）+ DOMPurify 3.5.0；架构图 `@xyflow/svelte@2.1.0`；导出 `write-excel-file@4.1.1`（浏览器动态 import）；Dashboard `@unovis/svelte` / `@unovis/ts` 1.8.1 + `@number-flow/svelte@0.4.2`；测试环境 `jsdom@30.0.1`；记录见 `requirements.md` §7.3 / 指引 §6 |
 | 表单库/暗色切换器 | M0-3 | 候选 `sveltekit-superforms` / `mode-watcher`（版本已确认可用）；M0 实测定稿并登记 `requirements.md` §7.3 | ✅ 已定：Zod 4 + `Field`（不引 superforms）；`mode-watcher@1.1.0` |
 
@@ -269,3 +269,5 @@ M1-11 的主题步骤通过 M0 已有的主题入口完成深色硬断言，并�
 | 2026-12-15 | v0.5 | **M1-1～M1-12 完成实现与本地自检（12/13）**：认证 / 演示模式 / 我的账户（六卡 + 原生裁剪无新增依赖）/ DataTable + list query / 用户 / 角色 / 权限 / 菜单 / 字典 / 日志全部落地；Svelte GUI 冒烟接入 CI 并本地通过；首发文档与对外口径批量同步（README / 模板 / SECURITY / CONTRIBUTING / AGENTS / requirements / GLOSSARY / 文档站 5 演示站与 Svelte 页 / runbook §8）；`playwright.prod.config.ts` 与 `e2e-prod-smoke.yml` 加入 svelte；六门禁全绿（lint / check / check-locales / check:api-types / test 48 / build）；功能矩阵 14 行 🔧；M1-13 待用户验收授权、平台操作与首次上线 |
 | 2026-12-16 | v0.6 | **阶段三（上）验收修复完成；交付口径改为一次验收 / 合入 / 上线**：按验收报告推送 M1 实现，修复 P1（外链菜单点击抛错、用户列表三列排序失效、错误页未登录直出）与对齐差异（七处弹窗禁用 ESC/遮罩关闭、头像裁剪边界钳制与滚轮/双指缩放、侧栏 GitHub 外链、强确认弹窗文案去重、任意 lucide 图标动态加载、用户表单选项按打开拉取、侧栏折叠浮层子菜单与 defaultOpen/多级菜单、嵌套 `<main>`、表格换行列宽、进度条 200ms 显示延迟、`/auth/me` 快照每次覆盖、Prettier 格式化 + ignore 拷入件与语言包）及小项（Close 文案本地化、排序字段范围校验、必填星号、侧栏开关 aria、全屏按钮、品牌区技术栈下拉、邮箱校验对齐、静态 id 去重）；Nest 内置 CORS 补 4175；文档修正 README / feature-matrix 进度与计数。口径：阶段三（上）+（下）在 `feat/svelte-frontend` 全部完成后一次验收、一次合入 `main`、一次部署上线，M1-13 并入统一次验收 / 上线；M2–M4 未开始、待用户指令 |
 | 2026-12-16 | v0.7 | **阶段三（下）M4-2 / M4-3 收尾与第二阶段验收修复完成**：修复验收报告 P0/P1——`(app)/+layout.svelte` 多标签 effect 自循环（`untrack` 包裹 store 写入 + `syncMeta` 比较写回）、命令面板搜索与 `onSelect` 事件绑定（`onStateChange` + `onSelect`）、公告表单编辑回填串数据（移除 `keepPreviousData`、加 `isEdit`/id guard、清标题错误）、KeepAlive（`import.meta.glob` 过滤 `(app)`、注入 `$$_queryClient`、首帧同步池 / 刷新 key / 无 VT 回顶、实例 pathname 权限上下文）、公告详情抽屉名单缓存竞态、我的公告搜索/清空与 URL 同步、通讯录 `?deptId` 竞态、Dashboard 环图 Tooltip 解包与 CSS 特写度、主题属性改 `data-design-mode` 避开 Unovis 暗色选择器、深色主题 `--sidebar-primary-foreground`、组织排序校验 `sortFieldSchema`、图谱节点裁切、移动端搜索入口、标签栏滚轮与 ResizeObserver、登出清理 query/列表/标签状态等；新增 command-model 8 用例（19 文件 152 用例）。同步 `feature-matrix`（统计 0/29、计数口径）、`plan-java-svelte`、`requirements`、`launch-runbook`、`shadcn-svelte-guide`、`AGENTS`、README / GLOSSARY / 文档站为「M0–M4 实现与收尾完成，待 M4-4 合入 / 上线」 |
+| 2026-12-18 | v0.9 | **Svelte Playground 接入 theme-switch-animation 0.8.0**：新增通用依赖 `theme-switch-animation@0.8.0`（精确锁版，`pnpm-workspace.yaml` 临时放行），使用 `theme-switch-animation/svelte` 适配将 `/playground/theme-switch-animation` 改为真实演示页（第 9 页演示，受控接入 `designTheme` store，options 稳定 getter 懒读，15 类动画 / 5 类 `reverse` 对齐 React / Vue）；`app.css` 增 `html[data-theme-demo-vt] [data-vt-name]` 摘名规则；Playground 口径改为 9 页演示 + 1 页不支持提示（仅 `react-okr-tree`）；状态、§0.1、§1、§6 M4-1 与依赖表同步；`check` / ESLint / `format:check` / `check-locales` / `test` 23 文件 163 用例 / `svelte-autofixer` / `build` 与 Playwright 冒烟通过；M4-4/M4-5 仍待用户授权 |
+| 2026-12-17 | v0.8 | **Svelte 阶段三补收尾完成**：两处键盘排序对齐 React（标签栏 + DataTable 列设置；空格 / 回车拾起、方向键移动、空格 / 回车放下、Esc 取消还原且列设置 Popover 不关闭）；Playground 10 路由落地（8 页演示 + 2 页不支持提示，保留菜单与路径，不改语言包 JSON）；按方案 B 新增 `motion@13.2.0`、`prismjs@1.30.0`、dev `@types/prismjs@1.26.6`；功能矩阵 Playground 行 ⬜ → 🔧、30 项口径、单测 23 文件 163 用例；本地七门禁、svelte-autofixer（40 文件 issues 0）与 GUI / Playwright 冒烟通过；M4-4/M4-5 仍待用户授权 |

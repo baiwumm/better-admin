@@ -52,7 +52,7 @@
 ## ✨ Highlights
 
 - **Multi-stack parity**: one product, one UI, one set of business logic, one database — implemented independently with React, Vue, Next.js, Nuxt, Svelte, and NestJS.
-- **Feature parity**: the first four frontends are aligned at 30/30, with only two intentional architecture differences; Svelte has implemented all of stage 3 (M0–M4) with acceptance fixes, docs, and launch preparation complete — 29 applicable features are implemented and pending the first launch to turn ✅, with Playground marked ⬜ — and will ship together with the stage-3 single acceptance, merge, and first launch ([feature matrix](docs/feature-matrix.md)).
+- **Feature parity**: the first four frontends are aligned at 30/30, with only two intentional architecture differences; Svelte has implemented all of stage 3 (M0–M4) with acceptance fixes, docs, launch preparation, keyboard sorting, and the Playground port (10 routes: 9 demo pages + 1 unsupported notice; theme-switch-animation 0.8.0 Svelte adapter connected) complete — 30 applicable features are implemented and pending the first launch to turn ✅, with Playground turning ✅ after launch while keeping the skip note — and will ship together with the stage-3 single acceptance, merge, and first launch ([feature matrix](docs/feature-matrix.md)).
 - **Auth & RBAC**: dual-token JWT sessions and permission bitmasks, enforced on the server ([auth docs](https://www.better-admin.cc/docs/architecture/auth/)).
 - **Contract-first API**: OpenAPI is the single source of truth for every app ([API contract](https://www.better-admin.cc/docs/architecture/api/)).
 - **One data layer**: PostgreSQL + Drizzle ORM with the same 17 tables across stacks ([database design](https://www.better-admin.cc/docs/architecture/database/)).
@@ -92,7 +92,7 @@ The six sites above Docs / React / Vue / Next.js / Nuxt / NestJS are live; Svelt
 | [Vue implementation](https://www.better-admin.cc/docs/frontends/vue/) | React parity with Nuxt UI v4 |
 | [Next.js implementation](https://www.better-admin.cc/docs/frontends/next/) | Full-stack App Router implementation |
 | [Nuxt implementation](https://www.better-admin.cc/docs/frontends/nuxt/) | Full-stack Nitro implementation |
-| [Svelte implementation](https://www.better-admin.cc/docs/frontends/svelte/) | SvelteKit SPA + shadcn-svelte implementation (stage 3 M0–M4 implemented with docs/launch prep complete; 29 applicable features pending first launch to turn ✅, Playground ⬜) |
+| [Svelte implementation](https://www.better-admin.cc/docs/frontends/svelte/) | SvelteKit SPA + shadcn-svelte implementation (stage 3 M0–M4 implemented with docs/launch prep, keyboard sorting, and Playground 9 demos + 1 unsupported notice; 30 applicable features pending first launch to turn ✅, Playground turning ✅ with react-okr-tree skip note) |
 
 ## 🧱 Tech Stack
 

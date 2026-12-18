@@ -1408,3 +1408,11 @@ beUI（<https://beui.dev>）是 shadcn registry，取用的是**逐字源码**�
   3. `page.shallow.url` 与 `page.url` 同为 `$state.raw`，派生读取即可响应变化，不需要轮询 `location.search`。
 - **现象与修复**：我的公告与人员通讯录原先从 `appPage.url.searchParams` 读 `noticeId` / `deptId`，浅路由写入后 `page.url` 不变 → 读回的值始终是旧 URL（多为 `null`）→ 我的公告选中态永远回退 `notices[0]`、点击列表 / 上一条下一条无反应，通讯录点击组织节点后 URL query 反向被清 / 不生效。两处统一改为派生 `visibleUrl = $derived(appPage.shallow?.url ?? appPage.url)` 后读写 query；专项验证：我的公告点击第 2 条 / 下一条 / 上一条 / 关闭 / 重选第 4 条 / 深链整页加载均正确切换详情与 URL 且无 console 错误，通讯录点击组织节点写入 `deptId`、清除筛选移除 `deptId`。
 - ⚠️ 同类浅路由 URL 同步后续一律以 `page.shallow?.url ?? page.url` 为读取口径，不要再直接读 `page.url.searchParams`。
+
+## 65. Svelte Playground 接入 theme-switch-animation 0.8.0 的实现结论（2026-12-18）
+
+- **适配入口与受控模式**：库 0.8.0 提供 `theme-switch-animation/svelte`（`createThemeAnimation` 返回 `use:` action、`trigger` 与 readable `status` store）。受控模式需传 `isDark` getter 与 `onChange` 回调：本端以 `designTheme.resolvedTheme === 'dark'` 作为 getter，`onChange` 调用既有 `applyThemeModeInstant` 同步写 DOM，保证 `waitForThemeSync` 立即满足；不引入第二套主题状态。
+- **options 必须稳定引用并懒读**：库文档要求 options 对象引用稳定、字段可用 getter 现读；本端以工厂函数在组件 / hook 内创建一次 getter 对象，避免每帧重建选项导致 action 失效或读到旧参数。`trigger` 在 `onMount` 内注册，卡片与对齐触发点各自持有独立实例，但共享同一受控主题源。
+- **View Transition 命名分组**：本端布局给 `main-content` 设 `data-vt-name`（区别于库 playground 的类名写法）；`app.css` 新增 `html[data-theme-demo-vt] [data-vt-name] { view-transition-name: none !important; }`，使主内容并入 `::view-transition-new(root)` 单组，避免蒙版揭示期间出现独立的旧 / 新主内容快照叠层；动画结束后由模块级计时器移除属性。
+- **范围控制**：0.8.0 新增的 11 类 `reverse`、`cellSize` / `cellShape` 控件未在 React / Vue 端同步且语言包无对应 key，本端按 0.6.1 口径只开放 CIRCLE / FAN / RIPPLE / CLOCK_SWEEP / CURTAIN 5 类 `reverse`，不新增语言包 key；`okr-tree` 是唯一保留的 Playground 不支持提示页。
+- **验证（2026-12-18）**：`check` 0 error 0 warning、改动文件 ESLint、`format:check`、`check-locales`、`test` 23 文件 163 用例、`svelte-autofixer` `issues: []`、`build` 与 Playwright 冒烟（preview 4175，15 卡 / 主题切换 / `reverse` 控显 / `okr-tree` 提示 / 0 console error）通过。

@@ -39,6 +39,7 @@
 	let open = $state(false);
 	let listEl = $state<HTMLDivElement | null>(null);
 	let dragId = $state<string | null>(null);
+	let keyboardDrag = $state<{ id: string; startIndex: number } | null>(null);
 
 	const columns = $derived(table.getAllLeafColumns().filter((column) => column.getCanHide()));
 	const visibleCount = $derived(columns.filter((column) => column.getIsVisible()).length);
@@ -131,6 +132,20 @@
 		table.setColumnVisibility(visibility);
 	}
 
+	function moveColumn(id: string, targetIndex: number) {
+		const fromIndex = orderIds.indexOf(id);
+
+		if (fromIndex < 0 || targetIndex < 0 || targetIndex >= orderIds.length) return;
+		if (fromIndex === targetIndex) return;
+
+		const next = [...orderIds];
+		const [moved] = next.splice(fromIndex, 1);
+
+		next.splice(targetIndex, 0, moved);
+		orderIds = next;
+		applyOrder(next);
+	}
+
 	function handleDrop(targetId: string) {
 		const fromId = dragId;
 
@@ -138,17 +153,68 @@
 
 		if (!fromId || fromId === targetId) return;
 
-		const fromIndex = orderIds.indexOf(fromId);
-		const toIndex = orderIds.indexOf(targetId);
+		moveColumn(fromId, orderIds.indexOf(targetId));
+	}
 
-		if (fromIndex < 0 || toIndex < 0) return;
+	async function focusHandle(id: string) {
+		await tick();
 
-		const next = [...orderIds];
-		const [moved] = next.splice(fromIndex, 1);
+		const target = Array.from(
+			listEl?.querySelectorAll<HTMLElement>('[data-column-handle]') ?? []
+		).find((element) => element.dataset.columnHandle === id);
 
-		next.splice(toIndex, 0, moved);
-		orderIds = next;
-		applyOrder(next);
+		target?.focus();
+	}
+
+	function handleDragKeydown(event: KeyboardEvent, id: string) {
+		// 键盘排序对齐 React dnd-kit KeyboardSensor：空格 / 回车拾起，
+		// 上下方向键移动，空格 / 回车放下，Esc 取消并回到拾起前位置。
+		const active = keyboardDrag?.id === id;
+
+		if (!active) {
+			if (event.key === ' ' || event.key === 'Enter') {
+				event.preventDefault();
+				keyboardDrag = { id, startIndex: orderIds.indexOf(id) };
+			}
+
+			return;
+		}
+
+		if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+			event.preventDefault();
+
+			const current = orderIds.indexOf(id);
+			const next = current + (event.key === 'ArrowUp' ? -1 : 1);
+
+			if (next < 0 || next >= orderIds.length) return;
+
+			moveColumn(id, next);
+			void focusHandle(id);
+
+			return;
+		}
+
+		if (event.key === ' ' || event.key === 'Enter') {
+			event.preventDefault();
+			keyboardDrag = null;
+
+			return;
+		}
+
+		if (event.key === 'Escape') {
+			event.preventDefault();
+			// 阻止冒泡关闭列设置 Popover：Esc 只取消当前键盘排序并还位
+			event.stopPropagation();
+
+			const startIndex = keyboardDrag?.startIndex ?? -1;
+
+			keyboardDrag = null;
+
+			if (startIndex >= 0) {
+				moveColumn(id, startIndex);
+				void focusHandle(id);
+			}
+		}
 	}
 
 	async function resetColumns() {
@@ -227,12 +293,13 @@
 						<div
 							class={cn(
 								'flex items-center gap-1 rounded-md px-1 py-1 hover:bg-muted/60',
-								dragId === id && 'opacity-60'
+								(dragId === id || keyboardDrag?.id === id) && 'bg-muted opacity-60'
 							)}
 							role="listitem"
 							data-flip-id={id}
 							draggable={true}
 							ondragstart={(event) => {
+								keyboardDrag = null;
 								dragId = id;
 								event.dataTransfer?.setData('text/plain', id);
 							}}
@@ -243,13 +310,17 @@
 							}}
 							ondragend={() => (dragId = null)}
 						>
-							<span
-								class="inline-flex size-7 shrink-0 cursor-grab items-center justify-center rounded-md text-muted-foreground hover:bg-muted"
-								role="img"
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon-sm"
+								class="size-7 shrink-0 cursor-grab touch-none text-muted-foreground"
 								aria-label={t('common.datatable.columnDrag', { column: columnLabel(id) })}
+								data-column-handle={id}
+								onkeydown={(event: KeyboardEvent) => handleDragKeydown(event, id)}
 							>
-								<GripVertical class="size-4" />
-							</span>
+								<GripVertical />
+							</Button>
 							<Checkbox
 								checked={visible}
 								disabled={!canToggle}

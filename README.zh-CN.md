@@ -55,7 +55,7 @@
 ## ✨ 核心特性
 
 - **多端同构**：同一套产品、UI、业务逻辑与数据库，分别用 React、Vue、Next.js、Nuxt、Svelte 与 NestJS 独立实现、独立部署。
-- **功能对齐 30/30**：首批四个前端的功能矩阵完全对齐，只保留两处有意的架构差异；Svelte 端阶段三 M0–M4 已全部实现并完成验收修复、文档与上线准备（29 项可适用功能已实现 🔧、演示场 ⬜，待 M4-4 合入 `main` 并首次上线转 ✅），随阶段三一次验收、合入并首次上线（[功能矩阵](docs/feature-matrix.md)）。
+- **功能对齐 30/30**：首批四个前端的功能矩阵完全对齐，只保留两处有意的架构差异；Svelte 端阶段三 M0–M4 已全部实现并完成验收修复、文档与上线准备，2026-12-17 补齐两处键盘排序与 Playground 移植（10 路由：9 页演示 + 1 页不支持提示，theme-switch-animation 0.8.0 的 Svelte 适配已接入；功能矩阵 30 项可适用功能含 Playground 已实现 🔧，上线后 Playground 转 ✅ 并保留 react-okr-tree 跳过备注，待 M4-4 合入 `main` 并首次上线转 ✅），随阶段三一次验收、合入并首次上线（[功能矩阵](docs/feature-matrix.md)）。
 - **认证与权限**：JWT 双 Token 会话 + RBAC 位掩码，服务端强制校验 API 权限（[认证与权限](https://www.better-admin.cc/docs/architecture/auth/)）。
 - **契约优先**：OpenAPI 是 API Contract 唯一真源，六个应用共用同一份契约（[API 契约](https://www.better-admin.cc/docs/architecture/api/)）。
 - **统一数据层**：PostgreSQL + Drizzle ORM，17 张表跨端一致（[数据库设计](https://www.better-admin.cc/docs/architecture/database/)）。
@@ -95,7 +95,7 @@
 | [Vue 实现](https://www.better-admin.cc/docs/frontends/vue/) | 用 Nuxt UI v4 复刻 React 基准 |
 | [Next.js 实现](https://www.better-admin.cc/docs/frontends/next/) | App Router 独立全栈实现 |
 | [Nuxt 实现](https://www.better-admin.cc/docs/frontends/nuxt/) | Nitro 独立全栈实现 |
-| [Svelte 实现](https://www.better-admin.cc/docs/frontends/svelte/) | SvelteKit SPA + shadcn-svelte 实现（阶段三 M0–M4 已实现并完成收尾，29 项可适用功能待合入上线转 ✅，演示场 ⬜） |
+| [Svelte 实现](https://www.better-admin.cc/docs/frontends/svelte/) | SvelteKit SPA + shadcn-svelte 实现（阶段三 M0–M4 已实现并完成收尾，含键盘排序与 Playground 9 页演示 + 1 页不支持提示；30 项可适用功能待合入上线转 ✅，上线后 Playground 转 ✅ 并保留 react-okr-tree 跳过备注） |
 
 ## 🤖 用 AI 查阅代码
 

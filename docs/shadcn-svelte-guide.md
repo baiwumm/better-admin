@@ -3,7 +3,7 @@
 > 本文档是 Svelte 端使用 **shadcn-svelte** 的操作性指引；硬性规则真源见 [`AGENTS.md`](../AGENTS.md) §22。
 > API 事实来源：shadcn-svelte 官方文档 https://shadcn-svelte.com/docs 与 Svelte / SvelteKit 官方文档 https://svelte.dev/docs 。**禁止凭记忆或猜测使用 Svelte / SvelteKit / shadcn-svelte API**，动手前必须查官方文档或已安装 Skill（见 §7）。
 > UI 对齐基准：React 端（页面结构 / 交互行为）；组件视觉直接使用 shadcn-svelte 默认风格。
-> **状态**：Svelte 端于 2026-12-13 决策新增；**M0 工程基建已完成自检（2026-12-15）并通过验收修复（2026-12-16）**，§8 的 13 项实测已回写结论，反直觉项见 `mechanisms.md` §59 / §61；**M1（认证 / 我的账户 / 六模块）已实现并通过本地自检与验收修复（2026-12-16）**，补充见 §8.1 / §8.2；**M2（组织中心 / 公告 / Dashboard）已实现并通过本地七门禁与文档回写（2026-12-16，10/10）**，补充见 §8.3；**M3（偏好 / 多标签 / 列设置 / 命令面板 / 路由过渡）已实现并通过本地七门禁与文档回写（2026-12-16，6/6）**，补充见 §8.4；**M4 文档收尾与上线配置核对完成（M4-1 演示场默认 ⬜、M4-2 文档与全仓现状复核、M4-3 上线配置核对，2026-12-16）**，并完成第二阶段验收修复（见 §8.5）；阶段三（上）+（下）同分支 `feat/svelte-frontend` 已全部完成，一次验收、一次合入 `main`、一次部署上线待用户授权（M4-4）。§1–§7 是已核实的选型与官方事实（除标注外版本号为实际安装锁定版本）。
+> **状态**：Svelte 端于 2026-12-13 决策新增；**M0 工程基建已完成自检（2026-12-15）并通过验收修复（2026-12-16）**，§8 的 13 项实测已回写结论，反直觉项见 `mechanisms.md` §59 / §61；**M1（认证 / 我的账户 / 六模块）已实现并通过本地自检与验收修复（2026-12-16）**，补充见 §8.1 / §8.2；**M2（组织中心 / 公告 / Dashboard）已实现并通过本地七门禁与文档回写（2026-12-16，10/10）**，补充见 §8.3；**M3（偏好 / 多标签 / 列设置 / 命令面板 / 路由过渡）已实现并通过本地七门禁与文档回写（2026-12-16，6/6）**，补充见 §8.4；**M4 文档收尾与上线配置核对完成（M4-2 文档与全仓现状复核、M4-3 上线配置核对，2026-12-16）**，并完成第二阶段验收修复（见 §8.5）；**2026-12-17 完成补收尾：两处键盘排序对齐 React、Playground 10 路由（9 页演示 + 1 页不支持提示；2026-12-18 接入 theme-switch-animation 0.8.0 的 Svelte 适配，仅 react-okr-tree 为提示页）移植并通过本地七门禁、svelte-autofixer 与 GUI / Playwright 冒烟（见 §8.8）**；阶段三（上）+（下）同分支 `feat/svelte-frontend` 已全部完成，30 项可适用功能 🔧（含 Playground），一次验收、一次合入 `main`、一次部署上线待用户授权（M4-4），上线后 Playground 转 ✅ 并保留跳过备注。§1–§7 是已核实的选型与官方事实（除标注外版本号为实际安装锁定版本）。
 
 ---
 
@@ -95,7 +95,10 @@ shadcn-svelte 只覆盖基础组件，其余能力的选型如下（版本号为
 | 富文本编辑 | `@tiptap/core` + `@tiptap/starter-kit` + `@tiptap/pm` | 3.34.0 | 框架无关核心 + 原生 Svelte 5 编辑器组件包装（无官方 Svelte 绑定；与 Vue 端 Tiptap 同源）；渲染前用 `dompurify` 3.5.0 消毒 | 已定（M2 安装并落地） |
 | 架构图谱 | `@xyflow/svelte` | 2.1.0 | 对齐 Vue 端 `@vue-flow/core` 的节点 / 平移 / 缩放 / Fit View 能力；树布局自实现（`org-chart-layout.ts`），不引 d3-hierarchy | 已定（M2 安装并落地） |
 | Excel 导出 | `write-excel-file` | 4.1.1 | 与 React / Vue 端同库；浏览器入口 `write-excel-file/browser` 动态 import | 已定（M2 安装并落地） |
-| 数字滚动 | `@number-flow/svelte` | 0.4.2 | 与 React 端 `@number-flow/react` 等价 | 已定（M2 安装并落地） |
+| 数字滚动 | `@number-flow/svelte` | 0.4.2 | 与 React 端 `@number-flow/react` 等价；Playground 的 count-to 演示继续复用 | 已定（M2 安装并落地） |
+| Playground 动画 | `motion`（vanilla） | 13.2.0 | 用户确认方案 B；与 React 端 `motion` 同源（vanilla `animate` / `spring` / `inView`），用于 code-block 复制图标、animated-counter 滚轮、grid-reveal 说明条、github-activity tooltip、loaders spinner；不引 Svelte 绑定，保留 CSS 等效动画 | 已定（M4 补收尾安装并落地） |
+| 代码高亮 | `prismjs` + dev `@types/prismjs` | 1.30.0 / 1.26.6 | 与 React / Vue 同源代码高亮，按语言动态加载 `prismjs/components/*`；Svelte 端自建 `src/prismjs-components.d.ts` 模块声明 | 已定（M4 补收尾安装并落地） |
+| 主题切换动画 | `theme-switch-animation` | 0.8.0（精确） | 2026-12-18 依赖评审：提供 `theme-switch-animation/svelte` 适配（`createThemeAnimation` action + readable store，支持受控模式）；用于 `/playground/theme-switch-animation`，受控接入既有 `designTheme` store（`isDark` getter + `onChange` 调 `applyThemeModeInstant`）；发布不足 24h，`pnpm-workspace.yaml` 临时放行 | 已定（2026-12-18 安装并接入） |
 | 测试 DOM 环境 | `jsdom`（dev） | 30.0.1 | 仅 `sanitize.test.ts` 的 `@vitest-environment jsdom` 使用 | 已定（M2 安装） |
 | 图标 | `@lucide/svelte` | 1.91.0 | 官方安装文档的图标库 | 已定（M0 安装） |
 | i18n | `i18next` | 27.2.12 | 框架无关，语言包格式与 React / Next 一致，可复用同步脚本 | 已定（M0 安装；响应式封装 §8 #5） |
@@ -131,7 +134,7 @@ shadcn-svelte 只覆盖基础组件，其余能力的选型如下（版本号为
 | 8 | 路由过渡动画 | **可行** | 官方文档已核实 `onNavigate` 回调返回 Promise 时 SvelteKit 等其完成、可配合 `document.startViewTransition`；`app-root.svelte` 已落基础编排（不支持 `startViewTransition` 或 `prefers-reduced-motion: reduce` 时直接返回、导航正常）；9 预设 / 3 档速度在 M3 以 `<html data-rt-*>` + CSS 自定义属性映射到 `::view-transition-*`（与 React `route-transitions.css` 同口径），由偏好设置驱动 |
 | 9 | DataTable 对接 `@tanstack/svelte-table` | **可行** | 已安装 9.3.2（v9）：导出 `createTable` / `tableFeatures` / `FlexRender` / `createTableHook`，`table-core` 9.3.1 提供 row-sorting / row-pagination / row-selection 特性；headless 模型与 shadcn `Table` 组合件配合，列显隐在 M3 接列设置；v9 API 与 v8 不同，以包内 `skills/` 文档为准（M1-4 落地） |
 | 10 | 偏好设置九项 | **可行** | 九项都可落到现有机制：主题色 / Black → 运行时覆盖 `--primary` 等 CSS 变量；圆角 4 档 → `--radius`；模式 → mode-watcher；色彩模式 → `<html data-*>` + CSS filter；动画方向 / 路由动画 / 速度 → `data-rt-*` + CSS；多标签显隐与重置 → 偏好开关与清理；持久化沿用 React 端 localStorage key（M3 落地并逐项核对） |
-| 11 | 演示场依赖 | **沿用默认方案** | `react-okr-tree` / `vue3-okr-tree` 无 Svelte 版、`theme-switch-animation` 无 Svelte 入口；M4-1 把 Svelte 端演示场标 ⬜（功能矩阵允许长期 ⬜），如用户另行提供包再评估 |
+| 11 | 演示场依赖 | **方案 B（2026-12-17 已完成；2026-12-18 更新）** | `react-okr-tree` / `vue3-okr-tree` 无 Svelte 版；`theme-switch-animation` 于 0.8.0 提供 `theme-switch-animation/svelte` 适配并已接入，当前 10 路由为 9 页按 React 基准演示 + 1 页不支持提示（仅 `react-okr-tree`，展示 Svelte 本地「不支持 Svelte」提示，保留菜单与路径）；功能矩阵 Playground 行上线后转 ✅ 并保留 `react-okr-tree` 跳过备注 |
 | 12 | 公开环境变量 | **可行** | `src/env.ts` 用 `defineEnvVars` 声明 5 个 `public: true, static: true` 变量（无前缀，AGENTS §9 的 Svelte 例外），业务经 `#lib/env.js` 从 `$app/env/public` 读取；`vite build` 产物 chunk 中确认内联 `http://localhost:3000/api` 字面量；未传时回退默认值并打印 `[env] ... 未设置，使用默认值：...` |
 | 13 | 本地开发端口 + Nest CORS + 文档端口表 | **可行 / 已落地** | `vite.config.ts` `server.port: 5175` / `preview.port: 4175` 均 `strictPort`；Nest `main.ts` 内置白名单追加 `http://localhost:5175` 与 `https://svelte.better-admin.cc`；`apps/nest/.env.example` 注释补 5175 / 3100 与 svelte 域名；文档站「快速开始」端口表与「四端」现状表述随 M1-12 首发文档批量同步 |
 
@@ -197,6 +200,14 @@ shadcn-svelte 只覆盖基础组件，其余能力的选型如下（版本号为
 - **细则**：模板内条件 class 统一用 `cn()`；非浮层 `z-index` 就地注释；`h-0 w-0` 改 `size-0`。
 - **合理例外登记**：菜单动态图标映射（`menu-icon.svelte` / `icon-map.ts`）及主题抽屉动态 `OptionIcon` 保留 `size-*`（动态组件仅透传 class）；主题模式 sr-only radio 预览卡保留原生 radio；主题色圆形色块 `ToggleGroup.Item` 保留内联 `background-color`（色板 hex 为配置数据）；头像裁剪遮罩 `bg-black/80` / 网格 `bg-white/30` 为覆盖任意图片的固定半透明色；富文本工具栏 `Button` + `aria-pressed` 直接调用 Tiptap 命令；头像卡隐藏原生 file input 由 `Button` 触发；`welcome-banner`、`dept-tree-panel`、`depts-page` 选中详情、`org-chart-node`、`org-chart-page` 为自定义容器卡 / 图谱节点卡未用 `Card.Header`（均已就地注释）。
 
+### 8.8 Playground 移植与两处键盘排序补充（2026-12-17）
+
+- **Playground 10 路由**：菜单与路径不变，8 页按 React 基准移植——`code-block`（`prismjs` 高亮 + 行号 / 复制 / 高亮行 / 代码主题切换）、`count-to/number-flow`（既有 `@number-flow/svelte` 页补齐）、`count-to/animated-counter`（`motion` spring 滚轮 + Svelte `flip`/`fade` 数字列）、`ai-kit/fluid-orb`（既有 Canvas 引擎）、`ai-kit/grid-reveal`（复用 Canvas 引擎 + `motion` 说明条 + 视口 / KeepAlive 暂停）、`ai-kit/matrix-orb`（既有 Canvas 引擎，类型移至 `types.ts` 避开 `state` / `$state` 命名冲突）、`github-activity`（热力图 + 折叠面板，数据只经 props，静态资源复制到 `static/playground/`）、`loaders`（17 变体，spinner 旋转用 `motion`）；2026-12-18 接入 `theme-switch-animation@0.8.0` 的 `theme-switch-animation/svelte` 适配作为第 9 页演示（`use:` action + 受控 `designTheme` store，options 以稳定 getter 对象懒读，15 类动画 / 5 类 `reverse` 控件对齐 React / Vue；`app.css` 增 `html[data-theme-demo-vt] [data-vt-name]` 摘名使 `main-content` 并入 root 单组）；仅 `okr-tree` 保留菜单与路径，展示共享 `playground-unsupported.svelte`（`Empty`）提示，标题复用菜单 i18n key，说明文案为组件内 zh/en 常量（随 `languageStore.language` 切换，不改语言包 JSON）。
+- **两处键盘排序**：`tags-bar.svelte` 与 `data-table-view-options.svelte` 对齐 React dnd-kit 交互——空格 / 回车拾起，方向键移动（标签栏左右、列设置上下），空格 / 回车放下，Esc 取消并还原原位置；列设置 Esc 阻止冒泡，不关闭 Popover；标签栏不越过固定控制台标签；键盘拖起态用 `ring` + 透明度反馈，列设置把手为带 `aria-label` 的 `Button`。
+- **验证（2026-12-18）**：本地门禁通过——`check` 0 error 0 warning、改动文件 ESLint、`format:check`、`check-locales` 14 文件一致、`test` 23 文件 163 用例（未新增用例）、`build`；`svelte-autofixer` 覆盖 4 个新增 / 改动 `.svelte` 文件与 `use-demo-theme-animation.svelte.ts` `issues: []`（仅有 `attachment` / `$effect` 建议）；Playwright 冒烟（preview 4175）通过——演示登录后直开 `/playground/theme-switch-animation`，标题与 `theme-switch-animation@0.8.0` 依赖显示、15 张动画卡、卡片与参数区触发深浅色切换、`reverse` 仅在 5 类类型显示（CIRCLE 有 / BLINDS 无）、`/playground/okr-tree` 仍为不支持提示，console / page error 0。
+- **合理例外登记**：Playground 的代码块主题色、交通灯色、色板补丁与 `DemoSwatchPicker` 内联背景色属于演示数据 / 第三方视觉复刻，保留内联色值并就地注释；`contribution-grid` 的 tooltip / 指针事件挂在 `role="img"` 根节点；Playground 不支持提示页不做菜单 / 路由过滤，保留菜单可达性。
+- **验证（2026-12-17）**：本地七门禁全绿（`lint` / `check` 0 error 0 warning / `format:check` / `check-locales` 14 文件一致 / `check:api-types` 无 diff / `test` 23 文件 163 用例 / `build`）；`svelte-autofixer` 覆盖 40 个改动与新增 `.svelte` 文件 `issues: []`（仅 `$effect` / `attachment` 等建议）；Playwright 冒烟覆盖 10 个 Playground 路由（8 页演示交互 + 2 页提示中英切换）、标签栏与列设置键盘排序（空格 / 回车 / Esc 还原 / 列设置 Popover 保持打开）与命令面板，无 console / page error。
+
 ## 9. 变更记录
 
 | 日期 | 版本 | 说明 |
@@ -214,3 +225,5 @@ shadcn-svelte 只覆盖基础组件，其余能力的选型如下（版本号为
 | 2026-12-16 | v0.11 | §8.5 补登录页与顶栏对齐 React 的验收修复（`--font-sans` 改回 Maple Mono CN、登录页格子底纹 / 光晕 / 入场动效、浮层触发器统一 `Button ghost icon-sm`、登录页与顶栏统一「语言 + 偏好设置抽屉」并移除独立主题模式按钮）；补偏好设置抽屉横向选项按钮 + 标题 Tooltip 说明（需 `Tooltip.Provider`） |
 | 2026-12-17 | v0.12 | 新增 §8.6 用户表单入职日期改用 shadcn-svelte Date Picker（`Popover` + `Calendar` 组合，CLI 新增 vendor `calendar`；`Calendar` 的 `locale` 显式传当前语言）；§4 / §5 补日期选择与 `Switch` 对照 |
 | 2026-12-17 | v0.13 | 新增 §8.7 shadcn-svelte 用法审计修复补充（Dialog/Sheet 固定头尾与滚动区、Select/DropdownMenu Group、FieldGroup/FieldLabel/aria-invalid、ToggleGroup 与 Slider、Empty/Skeleton 复用、图标 `data-icon` 约定、`--success`/`--warning` 语义变量与例外登记）；§3 更新 CLI `update` 子命令与 `add --no-deps-install` 纪律；§4 同步弹窗/表单/按钮/按钮组/卡片/加载行口径 |
+| 2026-12-18 | v0.15 | 新增 theme-switch-animation 0.8.0 接入补充（依赖评审、§6 依赖表、§8 第 11 项、§8.8 受控模式与 getter options、`html[data-theme-demo-vt]` 摘名规则、Playground 口径改为 9 页演示 + 1 页不支持提示）与本地验证证据（`check` / ESLint / `format:check` / `check-locales` / `test` 23 文件 163 用例 / `svelte-autofixer` / `build` / Playwright 冒烟） |
+| 2026-12-17 | v0.14 | 新增 §8.8 Playground 移植与两处键盘排序补充（Playground 10 路由：8 页演示 + 2 页不支持提示；`motion` / `prismjs` 依赖评审与例外登记；标签栏 / 列设置键盘排序）及验证证据；§6 增 `motion`、`prismjs`、`@types/prismjs` 行；状态与 §8 第 11 项同步为方案 B 已完成、30 项可适用功能待上线 |
