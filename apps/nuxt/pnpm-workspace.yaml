@@ -5,9 +5,9 @@ allowBuilds:
   unrs-resolver: false
   vue-demi: false
 
-# theme-switch-animation 0.6.1 发布不足 24h（2026-11-19），临时放行；到期后可删除
+# theme-switch-animation 0.8.0 发布不足 24h（发布于 2026-12-17），临时放行；到期后可删除
 minimumReleaseAgeExclude:
-  - theme-switch-animation@0.6.1
+  - theme-switch-animation@0.8.0
 
 overrides:
   vue: 3.5.45

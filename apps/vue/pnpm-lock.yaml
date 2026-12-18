@@ -110,8 +110,8 @@ importers:
         specifier: 3.7.0
         version: 3.7.0
       theme-switch-animation:
-        specifier: 0.6.1
-        version: 0.6.1(@nuxt/kit@4.6.4(@nuxt/schema@4.6.4)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.27.7)(rolldown@1.2.19)(vite@8.3.8(@types/node@24.13.3)(esbuild@0.27.7)(jiti@2.7.0))))(vue@3.5.45(typescript@5.9.3))
+        specifier: 0.8.0
+        version: 0.8.0(@nuxt/kit@4.6.4(@nuxt/schema@4.6.4)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.27.7)(rolldown@1.2.19)(vite@8.3.8(@types/node@24.13.3)(esbuild@0.27.7)(jiti@2.7.0))))(@nuxt/schema@4.6.4)(vue@3.5.45(typescript@5.9.3))
       vue:
         specifier: ^3.5.45
         version: 3.5.45(typescript@5.9.3)
@@ -3286,20 +3286,26 @@ packages:
     resolution: {integrity: sha512-uxc/zpqFg6x7C8vOE7lh6Lbda8eEL9zmVm/PLeTPBRhh1xCgdWaQ+J1CUieGpIfm2HdtsUpRv+HshiasBMcc6A==}
     engines: {node: '>=6'}
 
-  theme-switch-animation@0.6.1:
-    resolution: {integrity: sha512-5lBcs1l0H39N/ItGkIC8IH25uFZb4A7cQcjdzo6nAUHpWjf5OL115M/tiK4P5hLaeJWnVf06EKBH6avzRKJ0bw==}
-    engines: {node: '>=18', pnpm: '>=9'}
+  theme-switch-animation@0.8.0:
+    resolution: {integrity: sha512-gMEv8cuDJQTztLSWjOAIaPE9vE8e+eu2A++JriK229ECWbvf9dR66n2qVMRVLmWgEyfnWtl6bfGMXs+fZv1bpg==}
+    engines: {node: '>=18', pnpm: '>=11'}
     peerDependencies:
       '@nuxt/kit': '>=3'
+      '@nuxt/schema': '>=3'
       react: '>=18'
       react-dom: '>=18'
+      svelte: '>=4'
       vue: '>=3'
     peerDependenciesMeta:
       '@nuxt/kit':
         optional: true
+      '@nuxt/schema':
+        optional: true
       react:
         optional: true
       react-dom:
+        optional: true
+      svelte:
         optional: true
       vue:
         optional: true
@@ -3920,7 +3926,7 @@ snapshots:
   '@babel/types@7.29.14':
     dependencies:
       '@babel/helper-string-parser': 7.29.14
-      '@babel/helper-validator-identifier': 7.29.7
+      '@babel/helper-validator-identifier': 7.29.17
 
   '@babel/types@7.29.8':
     dependencies:
@@ -6877,7 +6883,7 @@ snapshots:
 
   pkg-types@2.4.0:
     dependencies:
-      confbox: 0.3.1
+      confbox: 0.3.2
       exsolve: 1.2.0
       pathe: 2.0.3
 
@@ -7133,9 +7139,10 @@ snapshots:
 
   tapable@2.3.3: {}
 
-  theme-switch-animation@0.6.1(@nuxt/kit@4.6.4(@nuxt/schema@4.6.4)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.27.7)(rolldown@1.2.19)(vite@8.3.8(@types/node@24.13.3)(esbuild@0.27.7)(jiti@2.7.0))))(vue@3.5.45(typescript@5.9.3)):
+  theme-switch-animation@0.8.0(@nuxt/kit@4.6.4(@nuxt/schema@4.6.4)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.27.7)(rolldown@1.2.19)(vite@8.3.8(@types/node@24.13.3)(esbuild@0.27.7)(jiti@2.7.0))))(@nuxt/schema@4.6.4)(vue@3.5.45(typescript@5.9.3)):
     optionalDependencies:
       '@nuxt/kit': 4.6.4(@nuxt/schema@4.6.4)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.27.7)(rolldown@1.2.19)(vite@8.3.8(@types/node@24.13.3)(esbuild@0.27.7)(jiti@2.7.0)))
+      '@nuxt/schema': 4.6.4
       vue: 3.5.45(typescript@5.9.3)
 
   three@0.135.0: {}

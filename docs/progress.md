@@ -2,6 +2,13 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### 全端 theme-switch-animation 统一升级至 0.8.0（2026-12-18）
+
+- **升级范围**：React / Next / Vue / Nuxt / Website 五端 `theme-switch-animation` `0.6.1 → 0.8.0`（精确锁版）；Svelte 端此前已为 `0.8.0`，全仓六端版本统一。五端 `pnpm-workspace.yaml` 的 `minimumReleaseAgeExclude` 由过期的 `theme-switch-animation@0.6.1` 更新为 `@0.8.0`（0.8.0 发布于 2026-12-17，不足 24h 临时放行，到期后删除）；`pnpm install` 更新各端 lockfile（React lockfile 附带 pnpm 对等依赖 `supports-color` 快照归一化，非实际依赖变更）。
+- **依据（本地源码 `E:/personal-project/theme-switch-animation` CHANGELOG / git tag v0.8.0）**：0.6.2 仅 README 位置调整；0.7.0 `reverse` 补接 `HEXAGON` / `TRIANGLE`（接入面 9 → 11）；0.7.1 统一 duration / animationType / easing 非法值静默回落、修复 Nuxt 类型声明重复导出与自动导入面、子路径补 `default` 条件、受控模式观察器收紧、`blurMaskCache` 64 条 LRU 等；0.8.0 新增 `theme-switch-animation/svelte` 适配。无破坏性 API 变更，五端现有导入与调用（React `useThemeAnimation`、Vue `useThemeAnimation`、Nuxt 模块自动导入、Website `ThemeToggle` 的 `CIRCLE_BLUR` 受控模式）保持兼容；演示页 `REVERSE_CONSUMING_TYPES` 仍只开放 5 类控件，无 UI / 语言包改动。
+- **验证**：React lint / test（19 文件 133 用例）/ build；Next lint / test（33 文件 182 用例）/ build（CI 同款占位 `DATABASE_URL`）；Vue lint / test（20 文件 134 用例）/ build（含 type-check）；Nuxt `nuxt prepare` + lint / test（31 文件 178 用例）/ build（占位 `DATABASE_URL`）；Website lint / typecheck / test（2 文件 9 用例）/ build 全绿；Svelte 无改动（已是 0.8.0，前次门禁通过）。
+- **文档**：`requirements.md` §7.3 追加依赖记录与文末变更行；`mechanisms.md` §65 修正 0.8.0 变更口径（新增的 11 类 reverse 为 0.5–0.7 陆续补接，0.8.0 仅新增 Svelte 适配；五端统一 0.8.0 后 Svelte 演示页 5 类 reverse 控件口径不变）。
+
 ### 文档审计与落地页文案收敛（2026-12-18）
 
 - **审计范围**：Svelte 上线后的活跃文档（AGENTS / GLOSSARY / README 中英文 / `docs/` 根目录 / 各应用 README / 文档站 MDX 与落地页组件 / tests 说明 / workflows 注释）；`docs/archive/` 与 progress 历史条目按「历史不回改」原则不回改事实，仅修断链。
