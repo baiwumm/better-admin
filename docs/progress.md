@@ -2,6 +2,13 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### 文档站补齐公安备案号（2026-12-18）
+
+- **背景**：公安备案号 `粤公网安备44030002021286号` 已批复；此前 `apps/website/lib/site.ts` 的 `BEIAN.police` 默认值为空串，页脚隐藏公安备案条目。
+- **改动**：`apps/website/lib/site.ts` 将 `BEIAN.police` 缺省值设为 `粤公网安备44030002021286号`（页脚 `footer.tsx` 已按数字提取 `44030002021286` 生成 `beian.mps.gov.cn` 查询链接，并展示 `/beian/gongan.png` 图标）；同步更新 `apps/website/.env.example` 与 `docs/launch-runbook.md` §6 的环境变量说明。`docs/archive/domain-migration.md` 为历史归档记录，不回改。
+- **待操作**：文档站为静态导出，需重新构建并部署 website 后线上页脚才显示公安备案号；若 EdgeOne 控制台显式配置过 `NEXT_PUBLIC_POLICE`（旧值或空串）会覆盖代码默认值，需核对并清理后重建。
+- **验证（2026-12-18）**：`pnpm --dir apps/website run typecheck`、`test`（2 文件 9 用例）、`build` 通过；导出 `apps/website/out/index.html` 已包含 `粤公网安备44030002021286号`、查询链接 `code=44030002021286` 与 `/beian/gongan.png`。
+
 ### Svelte 端 Playground：theme-switch-animation 0.8.0 接入（2026-12-18）
 
 - **做了什么（\`apps/svelte\`，分支 \`feat/svelte-frontend\`）**：按本地库 \`E:/personal-project/theme-switch-animation\` 的 0.8.0 Svelte 适配，将 \`/playground/theme-switch-animation\` 从不支持提示页改为真实演示页（第 9 页演示；\`okr-tree\` 仍为唯一不支持提示页）。页面结构 / 交互与 React / Vue 版对齐：15 种动画类型卡片、参数区（时长 / 缓动 / 模糊强度 / 方向 / 叶片宽度 / 波长 / 扇叶数 / 5 类 \`reverse\` 控件）、三个对齐触发点、环境能力探测与复位；新增受控封装 \`use-demo-theme-animation.svelte.ts\`（action + store，受控接入既有 \`designTheme\` store 的 \`isDark\` getter 与 \`onChange\` 调 \`applyThemeModeInstant\`），options 用稳定 getter 对象懒读；\`app.css\` 增 \`html[data-theme-demo-vt] [data-vt-name]\` 摘名规则，使 \`main-content\` 并入 root 单组；不新增语言包 key。

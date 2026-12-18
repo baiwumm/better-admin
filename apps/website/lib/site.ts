@@ -49,11 +49,11 @@ export const OG_IMAGE = {
 /**
  * 备案信息：未设置环境变量时用代码默认值；显式设为空字符串（如 NEXT_PUBLIC_ICP=""）
  * 则隐藏对应条目。静态导出为构建期注入，改值后需重新构建。
- * 公安备案号待批复：批复前保持空串隐藏页脚条目，批复后填入并重新构建。
+ * 公安备案号（2026-12-18 批复）：缺省在页脚展示。
  */
 export const BEIAN = {
   icp: process.env.NEXT_PUBLIC_ICP ?? "粤ICP备2023007649号-6",
-  police: process.env.NEXT_PUBLIC_POLICE ?? "",
+  police: process.env.NEXT_PUBLIC_POLICE ?? "粤公网安备44030002021286号",
 } as const;
 
 /** 五个前端演示站（线上即演示环境，DEMO_MODE=true 只读演示模式；Svelte 首次上线后可用），文档站侧栏图标用 */
