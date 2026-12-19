@@ -169,7 +169,7 @@ better-admin/
 
 > 进度细节一律查 [`docs/progress.md`](docs/progress.md)（倒序）与 feature-matrix；本节只留快照与「勿遗忘」约束。
 
-- **当前阶段**：持续迭代，最新版本 **v1.2.4**（tag 见 release.yml 流程）。React / Vue / Next.js / Nuxt / NestJS 与文档站已上线，域名统一为 `better-admin.cc`，线上即演示环境（Nest / Next / Nuxt `DEMO_MODE=true`）；Java 后端已验收合入 `main`，只交付代码、不部署；Svelte 已于 2026-12-18 首次上线（`svelte.better-admin.cc`）。暂缓 / 接受风险项见 [`docs/code-review-backlog.md`](docs/code-review-backlog.md)。
+- **当前阶段**：持续迭代，最新版本 **v1.3.0**（tag 见 release.yml 流程）。React / Vue / Next.js / Nuxt / NestJS 与文档站已上线，域名统一为 `better-admin.cc`，线上即演示环境（Nest / Next / Nuxt `DEMO_MODE=true`）；Java 后端已验收合入 `main`，只交付代码、不部署；Svelte 已于 2026-12-18 首次上线（`svelte.better-admin.cc`）。暂缓 / 接受风险项见 [`docs/code-review-backlog.md`](docs/code-review-backlog.md)。
 - **当前待办**：无在途阶段任务。Svelte 阶段三（M0–M4 与补收尾：Playground 10 路由 = 9 页演示 + 1 页不支持提示；标签栏与列设置键盘排序）已于 2026-12-18 验收通过、合入 `main`（`f6cebf21`）并首次上线，30 项可适用功能全部 ✅（Playground 保留 `react-okr-tree` 跳过备注），M4-5 归档完成；阶段与任务详见 [`docs/archive/plan-java-svelte.md`](docs/archive/plan-java-svelte.md) §3.1 / §3.2 与 [`docs/archive/svelte-dev-plan.md`](docs/archive/svelte-dev-plan.md)。
 - 📌 **备忘（非待办）**：CI `nest-e2e` 走自托管 TLS postgres 容器，不连 Supabase（直连 / pooler 均不可用作 CI 测试库，原因见 mechanisms §42）；初版方案曾设计 `TEST_DATABASE_URL` secret，改判容器方案后从未实际创建。
 - ⚠️ **website 内容是手写 MDX、不是 `docs/` 的自动同步**（`apps/website/content/**` 独立维护）——`docs/` 每次口径变化必须人工回写文档站（曾因此积压过时数字，launch-audit #11 / #12）。

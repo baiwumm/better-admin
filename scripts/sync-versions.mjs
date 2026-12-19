@@ -43,7 +43,10 @@ for (const dir of SUB_PROJECTS) {
   const pkgPath = path.join(rootDir, dir, "package.json");
 
   if (existsSync(pkgPath)) {
-    const pkg = JSON.parse(readFileSync(pkgPath, "utf8"));
+    const pkgRaw = readFileSync(pkgPath, "utf8");
+    const pkg = JSON.parse(pkgRaw);
+    // 保留子项目原有缩进（svelte 用 tab，其余用 2 空格），避免发版提交产生整文件 diff
+    const indent = /^\{\r?\n\t/.test(pkgRaw) ? "\t" : 2;
 
     if (pkg.version === version) {
       unchanged += 1;
@@ -57,7 +60,7 @@ for (const dir of SUB_PROJECTS) {
 
     if (!checkOnly) {
       pkg.version = version;
-      writeFileSync(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`);
+      writeFileSync(pkgPath, `${JSON.stringify(pkg, null, indent)}\n`);
       updated += 1;
       console.log(`${dir}: ${previous} -> ${version}`);
     }

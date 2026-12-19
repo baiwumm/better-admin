@@ -2,6 +2,13 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### 发布 v1.3.0（2026-12-20）
+
+- **版本同步**：根 `package.json` `1.2.4 → 1.3.0`，`pnpm sync-versions` 同步 7 个 `apps/*/package.json` 与 `apps/java/pom.xml`（`--check` 校验 8 个一致）。
+- **发布范围（`v1.2.4..v1.3.0`，18 个提交）**：阶段一契约基建（v1.14.10 / 77 操作套件）、阶段二 Java 平行后端（只交付代码）、阶段三 Svelte 首次交付与上线（`svelte.better-admin.cc`），以及 2026-12-19 两批审计修复——Next 公告 SSR 500、公告部门范围、编辑/撤回写后 403、Next 登出/Playground、五端直开 e2e、角色授权边界（四端）、索引/事务/JWT/审计 IP、安全响应头等。
+- **发布流程**：release 分支 `chore/release-v1.3.0` 单提交合入 `main` 后打 `v1.3.0`；`release.yml` 校验 tag 与根 version 一致且 tag 提交在 `origin/main` 上，自动创建 / 更新 GitHub Release。
+- **部署影响**：版本文件变更位于各 `apps/` 目录，会按目录触发一轮全端部署（React / Vue / Svelte / website 的 EdgeOne、Next / Nuxt 的 Vercel、Nest 的 Render），属发版预期；发布后按 `docs/launch-runbook.md` 做五端冒烟。
+
 ### 审计建议落地：公告直开 e2e、角色授权边界与安全响应头（2026-12-19，PR #46）
 
 - **公告页直开回归**：`tests/e2e/smoke.spec.ts` 新增一条用例——登录后 `page.goto('/org/notices')` 与 `/my-notices`（完整硬导航，非客户端跳转），断言响应 200、表格/页面可见、HTML 无 `__next_error__`。该 spec 同时被 CI `e2e-smoke`（五端）与手动 `e2e-prod-smoke`（五端线上）复用，补上了 2026-12-19 P0 唯一漏掉的防线。
