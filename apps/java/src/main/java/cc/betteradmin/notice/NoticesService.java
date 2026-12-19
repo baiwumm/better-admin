@@ -1120,7 +1120,8 @@ public class NoticesService {
 			try {
 				// 条件更新 + 范围内站内信同一事务：通知写失败整条回滚，下一轮扫描重试；
 				// 单条失败只记日志并继续，避免一条坏数据中断整批定时发布。
-				Boolean publishedNow = dsl.transaction(config -> {
+				boolean[] publishedNow = { false };
+				dsl.transaction(config -> {
 					var ctx = config.dsl();
 					var updated = ctx.update(NOTICES)
 							.set(NOTICES.STATUS, "published")
@@ -1129,12 +1130,12 @@ public class NoticesService {
 							.returningResult(NOTICES.ID)
 							.fetch();
 					if (updated.isEmpty()) {
-						return Boolean.FALSE;
+						return;
 					}
 					notifyScopePublish(ctx, notice.getId(), notice.getTitle(), notice.getContent());
-					return Boolean.TRUE;
+					publishedNow[0] = true;
 				});
-				if (!Boolean.TRUE.equals(publishedNow)) {
+				if (!publishedNow[0]) {
 					continue;
 				}
 				// 日志在事务提交后写，避免日志失败影响已提交的发布结果

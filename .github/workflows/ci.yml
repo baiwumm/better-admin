@@ -58,32 +58,32 @@ jobs:
         include:
           # ---- React（UI Source of Truth）----
           - app: react
-            pnpm: 11.24.0.24.0
+            pnpm: 11.24.0
             step: lint
           - app: react
-            pnpm: 11.24.0.24.0
+            pnpm: 11.24.0
             step: test
           - app: react
-            pnpm: 11.24.0.24.0
+            pnpm: 11.24.0
             step: build
           - app: react
-            pnpm: 11.24.0.24.0
+            pnpm: 11.24.0
             step: check:api-types
           # ---- Vue ----
           - app: vue
-            pnpm: 11.24.0.24.0
+            pnpm: 11.24.0
             step: lint
           - app: vue
-            pnpm: 11.24.0.24.0
+            pnpm: 11.24.0
             step: type-check
           - app: vue
-            pnpm: 11.24.0.24.0
+            pnpm: 11.24.0
             step: test
           - app: vue
-            pnpm: 11.24.0.24.0
+            pnpm: 11.24.0
             step: build
           - app: vue
-            pnpm: 11.24.0.24.0
+            pnpm: 11.24.0
             step: check:api-types
           # ---- Next.js（build 内含类型检查）----
           - app: next
