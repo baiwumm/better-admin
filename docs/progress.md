@@ -2,6 +2,18 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### 全库审计 P0/P1/P2 修复批次（2026-12-19，PR #45）
+
+- **背景**：2026-12-19 全库只读审计发现 1 个线上 P0、7 个 P1 与若干 P2。P0 为 Next 公告三页在直链/刷新时 500，已用演示会话线上复现（`/org/notices`、`/my-notices`、`/org/notices/:id` 均 500，其余四端同路径 200）；根因是 `dompurify` 在 Node 下只导出无 `.sanitize` 的工厂函数，SSR 调 `.sanitize` 抛 TypeError，而 `next build` 因路由动态不预渲染所以未暴露。
+- **P0 修复**：`sanitizeNoticeHtml` 加服务端 guard（无 window 返回空串），新增 `useSanitizedNoticeHtml`（客户端挂载后消毒），三个公告页改用 hook；补 Node 无 window 与 `react-dom/server` 渲染测试，避免再次只测客户端跳转。
+- **P1 修复**：①「我的公告」部门范围由「用户部门向下展开」改为「用户部门祖先链（含自身）」，Nest/Java 同步，父部门公告对子部门成员可见；②公告编辑/撤回在事务提交后返回管理视图，不再因「只有 EDIT 无 SEARCH」在写成功后 403；③Next 登出在 access 过期 401 分支也清双令牌 Cookie，避免 proxy 静默刷新把用户送回站内；④Next proxy matcher 只排除 `playground/**` 静态扩展名，不再放过 `/playground/*` 页面，菜单 403 与静默刷新恢复；⑤Next refresh 轮换后的 sign-in / 403 redirect 回写 Cookie；⑥Vue/Nuxt 公告已读/未读名单改 `useInfiniteQuery` 累积分页，加载更多不再替换第 1 页；⑦Svelte 保活隐藏页用 `createDemoActive` 暂停 rAF/interval（Fluid/Matrix Orb、Number Flow），并把 KeepAliveOutlet 改为常驻 + overlay 覆盖，菜单失败不再销毁池；⑧Next/Vue/Nuxt 换账号清理 query cache 与 tabs（Next 补齐 `resetTabs` + `queryClient.clear`）。
+- **P2 修复**：Nest/Java 定时发布与站内信同事务、部门删除加事务/行锁、JWT 密钥 ≥32 字节、审计行级 IP 改 `trust proxy` 解析值、logout 删除叠加 `user_id`、新增 `users(dept_id)` / `refresh_tokens(expires_at)` 索引迁移 `0010`、异常页菜单进 seed + `migrate-menus-add-exception.ts`、日期真实日历校验；Java 默认 CORS 补 Svelte/本地端口、角色/菜单可选键与非空序列化对齐；Vue/Nuxt 公告名单分页 helper、api-client 非 JSON 保护、Nuxt users POST 非法 JSON 400、`<html lang>`、Nuxt 面包屑 `parentTitle`、5 个列表页错误态、角色名 20 上限、尾斜杠归一；Svelte Playground 10 路由标题、5 个列表页搜索初值、池上限 10→16、动态 import 失败错误态+重试；五端开放重定向统一 `isSafeInternalPath`（拒绝 `//`、`\`、危险协议、控制字符，`new URL` 同源校验）。
+- **测试与 CI**：契约套件修正 `roles-menus.spec` 的 `MENU_TO_EXISTS` 假断言（原两条 `to` 不同、`void dup` 零断言）、`users-permissions.spec` 的 `[403,400]` 弱断言，新增 `NOTICE_NOT_VISIBLE`（零权限用户读范围外公报）与 `DEPT_HAS_CHILDREN`；CI 新增 `versions` job（`sync-versions.mjs --check`）并纳入 `gate`，固定 Node `22.22.2` / pnpm `11.24.0`，Svelte 矩阵加 `format:check`，`e2e-prod-smoke` 加 `permissions: contents: read`，Dependabot 增 `github-actions`；契约/Java job 的 `JWT_SECRET` 测试值改为 ≥32 字节。
+- **文档**：`AGENTS §9` 修正 `DATABASE_URL` 端口口径（nest 线上 6543；next/nuxt 本地 5432、线上 6543 且 `prepare:false`；java 5432）与 `.env` 本地用法；`AGENTS §16` 修正 Vue 无 `pretest`、CI 七端矩阵；根 README「six → five」；Nest/Next/Nuxt README 的 `apps/*` Root Directory、三域 CORS、JWT 回退与 Playground/异常页脚本；`launch-runbook` 待办指向 `code-review-backlog`、新增 §9 备份恢复、HTTP→HTTPS 2026-12-19 复验；文档站 quick-start 的 Node 与端口说明；`openapi.yaml` 23 个 schema、CASE-PLAN 201→200、tests README 用例数不硬编码。
+- **本地验证**：React lint/tsc/test(133)/build；Vue lint/type-check/test(153)/build；Next lint/tsc/test(247)/build（占位 DATABASE_URL）；Nuxt lint/typecheck/test(194)/build；Svelte eslint/check(0/0)/test(188)/build；Nest eslint/tsc/build；website lint/typecheck/test(9)/build；React/Next/Nuxt/Svelte `check-locales` 全过；五端 `check:api-types` 全过；`git diff --check` 干净。Java `./mvnw verify` 与 `tests/contract` e2e 由 CI `java` / `contract` / `nest-e2e` 验证（本机无 JDK、无 Docker/测试库）。
+- **明确未做（登记 backlog）**：refresh token 家族与重用检测（Schema + Nest/Java 逻辑）；`role_menus.permissions` 是否强制为菜单声明位子集（产品授权语义需拍板）；`skills-lock.json` 3 个未登记 Skill（来源需用 CLI 重新生成，未猜测）；`docs/launch-audit.md` 仍在根目录（移动会牵动约 40 处引用，保留并已在 runbook 标注为历史取证）。
+- **部署**：分支 `fix/audit-2026-12`，PR #45；目标是一次 squash 合入 `main`，避免多次生产部署（Vercel/EdgeOne 按目录触发）。
+
 ### CodeQL 告警处置：Java 端 CSRF 关闭判定为误报（2026-12-18）
 
 - **告警**：Security 概览页提示「Code scanning: one or more analysis tools are reporting problems / CodeQL is reporting warnings」，唯一开放项 #20 `java/spring-disabled-csrf-protection`（high，`apps/java/src/main/java/cc/betteradmin/security/SecurityConfig.java:197` 的 `.csrf(csrf -> csrf.disable())`，2026-12-15 创建）。

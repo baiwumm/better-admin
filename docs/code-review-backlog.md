@@ -4,6 +4,17 @@
 > 本文件保留**行为级**项与属性级不可行项——修复涉及交互逻辑变更（违反「功能不变」约束），需单独决策评估。
 > **2026-09-12 经用户拍板执行一批键盘可达性修复（#1 / #2 / #4），#5 经核实四端行为已一致销项**，状态见各条。
 
+## 【2026-12-19 审计修复批次】
+
+> 本批修复见 `docs/progress.md` 2026-12-19 条目与 PR #45。以下只保留**仍未做 / 需决策**的残余项。
+
+- ⬜ **refresh token 家族与重用检测**：当前 `refresh_tokens` 只存单令牌哈希，轮换时删旧插新；检测到旧令牌重放只返回 401，不撤销同一家族的其他令牌，也不 bump `token_version`。需要 Schema 增 `family_id`（迁移 + Nest/Java 写入/轮换/重放处理）并补契约用例，改动面较大，单独立项。
+- ⬜ **`role_menus.permissions` 是否必须为菜单声明位子集**：Nest/Java 只校验「全局合法位」，未校验 `(roleBits & ~menu.permissions) === 0`；授权抽屉 UI 有限制，但直接调 API 可给菜单授予其未声明的位。需产品确认「GRANT 持有者的可授范围」语义后再决定是否收紧。
+- ⬜ **`skills-lock.json` 与 `.agents/skills` 不一致**：锁文件 17 条、实际 20 个目录，缺 `domain-modeling` / `pnpm` / `web-design-guidelines`。三个目录均被跟踪；需要 `skills` CLI 重新生成锁文件（含正确 source/commit/hash），本轮未猜测来源。
+- ⬜ **`docs/launch-audit.md` 仍在 `docs/` 根目录**：文件头已标「已归档只读」，runbook 原先把它当待办入口（本轮已改指 `code-review-backlog.md`）。移动进 `docs/archive/` 会牵动约 40 处引用，保留为「根目录归档例外」，待一次文档链接批量整理时处理。
+- ⬜ **Next 公告页直开回归测试尚未纳入线上冒烟**：本地/CI 已有 SSR 渲染测试，但 `e2e-prod-smoke` 仍只走客户端登录主链路；建议后续加一条直开 `/org/notices` 的线上只读断言（需登录态与稳定演示数据）。
+- ⬜ **Java 本机验证**：本轮只做代码级复核，`./mvnw verify` 与 `tests/contract` 的 Java 目标由 CI `java` job 验证；本机无 JDK 25。后续如需本地复跑，按 `apps/java/README.md` 安装 JDK 25。
+
 ## 【已修复】2026-09-12 批次
 
 1. ✅ **#1 标签关闭热区键盘关闭**（react / next / vue 三端）：关闭 span 补 `tabIndex={0}` +
