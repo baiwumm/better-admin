@@ -24,7 +24,7 @@ import { usePermissions } from '@/composables/use-permissions'
 type PermissionRow = PermissionItem & { order: number }
 
 const { t } = useI18n()
-const { data, isLoading } = usePermissions()
+const { data, isLoading, isError, refetch } = usePermissions()
 
 // 搜索采用提交式语义：输入框输入 → 「搜索」按钮 / Enter 应用，「重置」清空
 const searchInput = ref('')
@@ -142,9 +142,11 @@ const UIcon = resolveComponent('UIcon')
     </DataTableToolbar>
 
     <DataTable
+      :is-error="isError"
       :loading="isLoading"
       :min-width="'560px'"
       :table="table"
+      @retry="refetch()"
     />
   </div>
 </template>

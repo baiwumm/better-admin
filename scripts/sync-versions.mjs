@@ -26,6 +26,8 @@ const rootPkg = JSON.parse(
   readFileSync(path.join(rootDir, "package.json"), "utf8"),
 );
 
+const checkOnly = process.argv.includes("--check");
+
 if (!rootPkg.version) {
   console.error("根 package.json 缺少 version 字段，终止同步。");
 
@@ -35,6 +37,7 @@ if (!rootPkg.version) {
 const version = rootPkg.version;
 let updated = 0;
 let unchanged = 0;
+const drift = [];
 
 for (const dir of SUB_PROJECTS) {
   const pkgPath = path.join(rootDir, dir, "package.json");
@@ -50,10 +53,14 @@ for (const dir of SUB_PROJECTS) {
 
     const previous = pkg.version ?? "(缺失)";
 
-    pkg.version = version;
-    writeFileSync(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`);
-    updated += 1;
-    console.log(`${dir}: ${previous} -> ${version}`);
+    drift.push(`${dir}/package.json: ${previous} -> ${version}`);
+
+    if (!checkOnly) {
+      pkg.version = version;
+      writeFileSync(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`);
+      updated += 1;
+      console.log(`${dir}: ${previous} -> ${version}`);
+    }
   }
 
   // Java 端 Maven 项目：只改「项目自身」的 version（位于 </parent> 之后的第一处
@@ -82,14 +89,26 @@ for (const dir of SUB_PROJECTS) {
 
   const previous = versionMatch[1];
 
-  writeFileSync(
-    pomPath,
-    head + tail.replace(/<version>[^<]+<\/version>/, `<version>${version}</version>`),
-  );
-  updated += 1;
-  console.log(`${dir}/pom.xml: ${previous} -> ${version}`);
+  drift.push(`${dir}/pom.xml: ${previous} -> ${version}`);
+
+  if (!checkOnly) {
+    writeFileSync(
+      pomPath,
+      head + tail.replace(/<version>[^<]+<\/version>/, `<version>${version}</version>`),
+    );
+    updated += 1;
+    console.log(`${dir}/pom.xml: ${previous} -> ${version}`);
+  }
+}
+
+if (checkOnly && drift.length > 0) {
+  console.error(`版本不一致（目标 ${version}）：\n${drift.map((d) => `  - ${d}`).join("\n")}`);
+  console.error("请运行 `pnpm sync-versions` 后再提交。");
+  process.exit(1);
 }
 
 console.log(
-  `版本同步完成（目标 ${version}）：更新 ${updated} 个，一致 ${unchanged} 个。`,
+  checkOnly
+    ? `版本一致性检查通过（目标 ${version}）：${unchanged} 个一致。`
+    : `版本同步完成（目标 ${version}）：更新 ${updated} 个，一致 ${unchanged} 个。`,
 );

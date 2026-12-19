@@ -90,6 +90,9 @@ export default defineNuxtConfig({
   //   "shortcut icon" / "alternate icon"，而浏览器本就会自动请求 /favicon.ico 兜底。
   app: {
     head: {
+      // 默认语言与 language-store 初始值一致；语言切换时由 store 同步改写
+      // document.documentElement.lang（SPA 客户端渲染，避免 SSR 覆盖）
+      htmlAttrs: { lang: 'zh-CN' },
       link: [
         { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
         { rel: 'icon', type: 'image/png', sizes: '96x96', href: '/favicon-96x96.png' },

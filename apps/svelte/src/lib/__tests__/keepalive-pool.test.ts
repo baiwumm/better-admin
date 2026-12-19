@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
 	commitNavigation,
 	makePoolEntry,
@@ -10,6 +10,12 @@ import {
 
 const KEEP = new Set(['/keep/a', '/keep/b']);
 const OPEN_ALL = new Set(['/keep/a', '/keep/b', '/next']);
+
+describe('MAX_POOL_SIZE', () => {
+	it('与多标签页上限对齐为 16', () => {
+		expect(MAX_POOL_SIZE).toBe(16);
+	});
+});
 
 describe('makePoolEntry', () => {
 	it('keepAlive 命中为 permanent', () => {
@@ -60,6 +66,24 @@ describe('registerDisplayed', () => {
 		expect(next).toHaveLength(MAX_POOL_SIZE);
 		expect(next.some((entry) => entry.path === '/keep/new')).toBe(true);
 		expect(next.some((entry) => entry.path === '/keep/0')).toBe(false);
+	});
+
+	it('淘汰 permanent 时 console.warn 一次', () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+		try {
+			const pool: PoolEntry[] = Array.from({ length: MAX_POOL_SIZE }, (_, i) => ({
+				path: `/keep/${i}`,
+				permanent: true
+			}));
+			const keepAll = new Set([...pool.map((entry) => entry.path), '/keep/new']);
+
+			registerDisplayed(pool, '/keep/new', '/keep/new', keepAll);
+
+			expect(warn).toHaveBeenCalledTimes(1);
+		} finally {
+			warn.mockRestore();
+		}
 	});
 
 	it('无实质变更返回原引用', () => {

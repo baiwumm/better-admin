@@ -16,13 +16,9 @@
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import { getErrorMessage, t } from '#lib/i18n/index.js';
 	import { ApiClientError } from '#lib/api-client.js';
+	import { isSafeInternalPath } from '#lib/safe-redirect.js';
 	import { authStore } from '#lib/stores/auth-store.svelte.js';
 	import type { DemoLoginKind } from '#lib/api-types.js';
-
-	/** 登录回跳地址校验：仅允许站内绝对路径（以 / 开头且非协议相对 //），防开放重定向。 */
-	function isSafeRedirect(target: string): boolean {
-		return target.startsWith('/') && !target.startsWith('//');
-	}
 
 	const redirectTo = $derived(page.url.searchParams.get('redirect') ?? undefined);
 
@@ -38,7 +34,7 @@
 	const isLoading = $derived(authStore.isLoading);
 
 	async function finishSignIn() {
-		if (redirectTo && isSafeRedirect(redirectTo)) {
+		if (isSafeInternalPath(redirectTo, window.location.origin)) {
 			await goto(redirectTo, { replace: true });
 		} else {
 			await goto('/', { replace: true });

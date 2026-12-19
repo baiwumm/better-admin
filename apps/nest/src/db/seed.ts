@@ -253,6 +253,7 @@ async function seed(tx: SeedTransaction, passwordHash: string) {
     parentId: null,
     sort: 2,
     enabled: true,
+    keepAlive: false,
     permissions: 0n,
   });
   const mDepts = await resolveMenu('menu.depts', {
@@ -301,6 +302,46 @@ async function seed(tx: SeedTransaction, passwordHash: string) {
     enabled: true,
     permissions: menuFullBits,
   });
+  // 异常页（顶级菜单，纯演示页面：无按钮位、不缓存）
+  const mException = await resolveMenu('menu.exception', {
+    label: '异常页',
+    icon: 'shield-alert',
+    to: null,
+    parentId: null,
+    sort: 2,
+    enabled: true,
+    permissions: 0n,
+  });
+  const mException403 = await resolveMenu('menu.exception.403', {
+    label: '403',
+    icon: 'shield-x',
+    to: '/exception/403',
+    parentId: mException,
+    sort: 0,
+    enabled: true,
+    keepAlive: false,
+    permissions: 0n,
+  });
+  const mException404 = await resolveMenu('menu.exception.404', {
+    label: '404',
+    icon: 'file-question',
+    to: '/exception/404',
+    parentId: mException,
+    sort: 1,
+    enabled: true,
+    keepAlive: false,
+    permissions: 0n,
+  });
+  const mException500 = await resolveMenu('menu.exception.500', {
+    label: '500',
+    icon: 'server-crash',
+    to: '/exception/500',
+    parentId: mException,
+    sort: 2,
+    enabled: true,
+    keepAlive: false,
+    permissions: 0n,
+  });
 
   // ---------- 角色菜单授权 ----------
   // 关键防御：使用 SUPER_ADMIN_BITS（全量位 -1n），禁止硬编码 127。
@@ -319,6 +360,10 @@ async function seed(tx: SeedTransaction, passwordHash: string) {
     mDirectory,
     mNotices,
     mOrgChart,
+    mException,
+    mException403,
+    mException404,
+    mException500,
   ];
   await tx
     .insert(roleMenus)

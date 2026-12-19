@@ -5,7 +5,7 @@ import { getErrorMessage } from "@/i18n/config";
  *
  * 拆分原因：`fetch` 的 credentials/自动 Cookie 行为在两端不同，
  * 信封解析、错误结构、query string 序列化则完全一致——
- * lib/api-client.ts（浏览器端）与 lib/server-fetch.ts（服务端）都从本文件取用。
+ * lib/api-client.ts（浏览器端）与服务端 Route Handler 都从本文件取用。
  */
 
 /** API 全局前缀（与 Nest 端 openapi.yaml 的全局前缀语义一致） */

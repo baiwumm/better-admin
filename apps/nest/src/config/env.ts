@@ -23,6 +23,11 @@ export const DEFAULT_JWT_EXPIRES_IN = '1h';
 export const DEFAULT_REFRESH_EXPIRES_IN = '30d';
 /** refresh token 非记住我档默认有效期 */
 export const DEFAULT_REFRESH_EXPIRES_IN_SHORT = '1d';
+/**
+ * JWT 密钥最小强度：HS256 的密钥长度不应低于哈希输出长度（32 字节 / 256 位）。
+ * 按 UTF-8 字节数计（中文等多字节字符不会被误判为足够长）。
+ */
+const MIN_JWT_SECRET_BYTES = 32;
 
 /**
  * 读取环境变量并把空串 / 纯空白归一为「未设置」。
@@ -38,6 +43,20 @@ function readEnv(name: string): string | undefined {
   }
   const trimmed = raw.trim();
   return trimmed === '' ? undefined : trimmed;
+}
+
+/**
+ * 密钥强度校验：UTF-8 字节数 < 32 直接拒绝。
+ * 仅在缺少强度时抛错，错误信息点名具体变量，便于部署时定位。
+ */
+function assertSecretStrength(name: string, secret: string): string {
+  const bytes = Buffer.byteLength(secret, 'utf8');
+  if (bytes < MIN_JWT_SECRET_BYTES) {
+    throw new Error(
+      `[config] 环境变量 ${name} 强度不足：当前 ${bytes} 字节，HS256 要求至少 ${MIN_JWT_SECRET_BYTES} 字节（UTF-8）。请配置至少 32 字节的强随机密钥`,
+    );
+  }
+  return secret;
 }
 
 export interface AppConfig {
@@ -57,7 +76,7 @@ export function getJwtSecret(): string {
       '[config] 环境变量 JWT_SECRET 未设置或为空，无法签发/校验令牌（请配置强随机密钥）',
     );
   }
-  return secret;
+  return assertSecretStrength('JWT_SECRET', secret);
 }
 
 /** access token 有效期。 */
@@ -67,7 +86,8 @@ export function getJwtExpiresIn(): string {
 
 /** refresh token 专用密钥；未显式配置时回退 JWT_SECRET。 */
 export function getRefreshSecret(): string {
-  return readEnv('JWT_REFRESH_SECRET') ?? getJwtSecret();
+  const refresh = readEnv('JWT_REFRESH_SECRET');
+  return refresh ? assertSecretStrength('JWT_REFRESH_SECRET', refresh) : getJwtSecret();
 }
 
 /** refresh token 有效期，按「记住我」分长/短两档。 */

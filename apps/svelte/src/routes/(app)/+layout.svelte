@@ -6,6 +6,7 @@
 	import { createQuery } from '@tanstack/svelte-query';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
+	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import AppHeader from '#lib/components/app-header.svelte';
 	import AppSidebar from '#lib/components/app-sidebar.svelte';
@@ -145,8 +146,10 @@
 	];
 
 	const isFullWidthPage = $derived(FULL_WIDTH_ROUTES.includes(pathname));
+	// 首次取菜单（尚无数据、也不会是错误态）：用骨架占位；其余异常复用原有文案。
+	const isFirstLoading = $derived(isLoading && menuTree === undefined);
 	const showOverlay = $derived(
-		isLoading || (menuTree === undefined && !isError) || forbidden || isError
+		isFirstLoading || (menuTree === undefined && !isError) || forbidden || isError
 	);
 </script>
 
@@ -157,41 +160,69 @@
 		{#if showTabs}
 			<TagsBar menuTree={menuTree ?? []} {pathname} />
 		{/if}
-		<div
-			class={cn('route-vt-main min-h-0 flex-1 overflow-y-auto', !isFullWidthPage && 'p-4 md:p-6')}
-			data-vt-name="main-content"
-		>
-			{#if showOverlay}
-				{#if isError}
-					<div
-						class="flex min-h-[50vh] flex-col items-center justify-center gap-2 rounded-xl border border-border bg-card p-8 text-center"
-					>
-						<p class="font-medium">{t('layout.overlay.permissionCheckFailed')}</p>
-						<p class="max-w-sm text-sm text-muted-foreground">
-							{t('layout.overlay.permissionCheckFailedDesc')}
-						</p>
-						<Button
-							variant="outline"
-							size="sm"
-							class="mt-2"
-							onclick={() =>
-								void queryClient.refetchQueries({ queryKey: MENUS_QUERY_KEY, exact: true })}
-						>
-							{t('common.retry')}
-						</Button>
-					</div>
-				{:else}
-					<div
-						class="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-muted-foreground"
-					>
-						<Spinner class="size-6" />
-						<p class="text-sm">{t('layout.overlay.verifyingPermission')}</p>
-					</div>
-				{/if}
-			{:else}
+		<!-- 异常态（首次加载 / 菜单校验失败）不销毁保活池：overlay 绝对定位盖在常驻 outlet 之上 -->
+		<div class="relative min-h-0 flex-1">
+			<div
+				class={cn('route-vt-main h-full overflow-y-auto', !isFullWidthPage && 'p-4 md:p-6')}
+				data-vt-name="main-content"
+				inert={showOverlay}
+			>
 				<KeepAliveOutlet {pathname} menuTree={menuTree ?? []}>
 					{@render children()}
 				</KeepAliveOutlet>
+			</div>
+			{#if showOverlay}
+				<div
+					class={cn(
+						'absolute inset-0 z-20 overflow-y-auto bg-background',
+						!isFullWidthPage && 'p-4 md:p-6'
+					)}
+				>
+					{#if isError}
+						<div
+							class="flex min-h-[50vh] flex-col items-center justify-center gap-2 rounded-xl border border-border bg-card p-8 text-center"
+						>
+							<p class="font-medium">{t('layout.overlay.permissionCheckFailed')}</p>
+							<p class="max-w-sm text-sm text-muted-foreground">
+								{t('layout.overlay.permissionCheckFailedDesc')}
+							</p>
+							<Button
+								variant="outline"
+								size="sm"
+								class="mt-2"
+								onclick={() =>
+									void queryClient.refetchQueries({ queryKey: MENUS_QUERY_KEY, exact: true })}
+							>
+								{t('common.retry')}
+							</Button>
+						</div>
+					{:else if isFirstLoading}
+						<div class="flex flex-col gap-4" aria-hidden="true">
+							<div class="flex items-center justify-between gap-4">
+								<Skeleton class="h-7 w-40" />
+								<Skeleton class="h-9 w-24" />
+							</div>
+							<div class="flex flex-wrap gap-2">
+								<Skeleton class="h-9 w-56" />
+								<Skeleton class="h-9 w-32" />
+								<Skeleton class="h-9 w-32" />
+							</div>
+							<div class="flex flex-col gap-2 rounded-xl border border-border p-4">
+								{#each [...Array(8).keys()] as row (row)}
+									<Skeleton class="h-11 w-full" />
+								{/each}
+							</div>
+						</div>
+						<span class="sr-only" role="status">{t('layout.overlay.verifyingPermission')}</span>
+					{:else}
+						<div
+							class="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-muted-foreground"
+						>
+							<Spinner class="size-6" />
+							<p class="text-sm">{t('layout.overlay.verifyingPermission')}</p>
+						</div>
+					{/if}
+				</div>
 			{/if}
 		</div>
 	</Sidebar.Inset>

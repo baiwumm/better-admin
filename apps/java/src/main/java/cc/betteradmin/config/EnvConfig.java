@@ -3,6 +3,7 @@ package cc.betteradmin.config;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -21,6 +22,9 @@ import jakarta.annotation.PostConstruct;
  */
 @Component
 public class EnvConfig {
+
+	/** JWT 密钥最小强度：HS256 的密钥长度不应低于哈希输出长度（32 字节 / 256 位） */
+	private static final int MIN_SECRET_BYTES = 32;
 
 	/** access token 默认有效期（与 .env.example 与 Nest 实际生效值一致） */
 	public static final Duration DEFAULT_JWT_EXPIRES_IN = Duration.ofHours(1);
@@ -64,6 +68,25 @@ public class EnvConfig {
 			throw new IllegalStateException(
 					"[config] 环境变量 " + String.join("、", missing) + " 未设置或为空，无法启动（请配置数据库连接串与强随机密钥）");
 		}
+		assertSecretStrength("JWT_SECRET", readEnv("JWT_SECRET"));
+		String refresh = readEnv("JWT_REFRESH_SECRET");
+		if (refresh != null) {
+			assertSecretStrength("JWT_REFRESH_SECRET", refresh);
+		}
+	}
+
+	/**
+	 * 密钥强度校验：UTF-8 字节数小于 32 即拒绝（与 Nest env.ts 同口径）。
+	 * 只校验长度，不改变密钥内容。
+	 */
+	private static String assertSecretStrength(String name, String secret) {
+		int bytes = secret == null ? 0 : secret.getBytes(StandardCharsets.UTF_8).length;
+		if (bytes < MIN_SECRET_BYTES) {
+			throw new IllegalStateException(
+					"[config] 环境变量 " + name + " 强度不足：当前 " + bytes + " 字节，HS256 要求至少 "
+							+ MIN_SECRET_BYTES + " 字节（UTF-8）。请配置至少 32 字节的强随机密钥");
+		}
+		return secret;
 	}
 
 	public String databaseUrl() {
@@ -76,7 +99,7 @@ public class EnvConfig {
 		if (secret == null) {
 			throw new IllegalStateException("[config] 环境变量 JWT_SECRET 未设置或为空，无法签发/校验令牌");
 		}
-		return secret;
+		return assertSecretStrength("JWT_SECRET", secret);
 	}
 
 	/** access token 有效期。 */
@@ -87,7 +110,7 @@ public class EnvConfig {
 	/** refresh token 专用密钥；未显式配置时回退 JWT_SECRET。 */
 	public String refreshSecret() {
 		String refresh = readEnv("JWT_REFRESH_SECRET");
-		return refresh != null ? refresh : jwtSecret();
+		return refresh != null ? assertSecretStrength("JWT_REFRESH_SECRET", refresh) : jwtSecret();
 	}
 
 	/** refresh token 有效期，按「记住我」分长/短两档。 */
@@ -166,11 +189,15 @@ public class EnvConfig {
 		return List.of(
 				"http://localhost:5173",
 				"http://localhost:5174",
+				"http://localhost:5175",
 				"http://localhost:4173",
+				"http://localhost:4174",
+				"http://localhost:4175",
 				"http://localhost:3000",
 				"http://localhost:3001",
 				"http://localhost:3100",
 				"https://react.better-admin.cc",
-				"https://vue.better-admin.cc");
+				"https://vue.better-admin.cc",
+				"https://svelte.better-admin.cc");
 	}
 }

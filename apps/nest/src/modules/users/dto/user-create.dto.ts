@@ -3,6 +3,7 @@ import {
   IsArray,
   IsEmail,
   IsIn,
+  IsISO8601,
   IsOptional,
   IsString,
   Matches,
@@ -71,6 +72,8 @@ export class CreateUserDto {
 
   @IsOptional()
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  // strict: 拒绝 2024-13-01 / 2024-02-30 这类形状合法但日历非法的日期
+  @IsISO8601({ strict: true })
   entryDate?: string | null;
 
   /** 性别（v1.6.0 阶段 2 补充；male 男 / female 女，null = 未设置） */

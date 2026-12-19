@@ -70,11 +70,10 @@ public class RolesService {
 		view.setSort(row.getSort());
 		view.setCreatedAt(row.getCreatedAt());
 		view.setUpdatedAt(row.getUpdatedAt());
-		// 契约 v1.13.0：userCount / readers 是「管理列表接口回填」的可选扩展键，
-		// Nest 详情响应不带；生成模型序列化必输出键，null 违反 integer/array 类型，
-		// 故单查语义下回填中性值 0 / 空数组（列表 findAll 再覆盖真实值）
-		view.setUserCount(0);
-		view.setReaders(List.of());
+		// userCount / readers 是「管理列表接口回填」的可选键，Nest 详情不带；
+		// 这里保持 null，由 OptionalViewJsonConfig 在序列化时省略（列表 findAll 覆盖真实值）。
+		view.setUserCount(null);
+		view.setReaders(null);
 		return view;
 	}
 

@@ -14,6 +14,7 @@ import { useAuthSync } from "@/composables/use-auth-sync";
 import { MENUS_QUERY_KEY, useMenus } from "@/composables/use-menus";
 import { CONSOLE_MENU_NODE } from "@/lib/menu-fetch";
 import { ENV } from "@/lib/env";
+import { resolveMetaBreadcrumbs } from "@/lib/breadcrumb";
 import { filterHiddenMenus } from "@/lib/permission";
 import { findActivePath } from "@/lib/menu-utils";
 import { resolveRouteTitleKey } from "@/lib/route-access";
@@ -139,12 +140,10 @@ const crumbs = computed(() => {
     }));
   }
 
-  const liveMeta = tabsStore.meta[route.path];
+  const metaCrumbs = resolveMetaBreadcrumbs(tabsStore.meta[route.path]);
 
-  if (liveMeta?.title) {
-    return liveMeta.parentTitle
-      ? [{ label: liveMeta.parentTitle }, { label: liveMeta.title }]
-      : [{ label: liveMeta.title }];
+  if (metaCrumbs.length > 0) {
+    return metaCrumbs;
   }
 
   const titleKey = resolveRouteTitleKey(route.path);

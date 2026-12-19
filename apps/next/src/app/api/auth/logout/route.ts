@@ -22,7 +22,13 @@ export async function POST(request: NextRequest) {
     const user = await getAuthUser(request);
 
     if (!user) {
-      return jsonError(401, "UNAUTHORIZED", "未登录或 token 无效");
+      // 未认证分支同样清 Cookie：access 已过期、仅剩 refresh Cookie 时，
+      // 客户端主动退出必须能真正结束会话（否则过期 Cookie 残留到自然过期）
+      const response = jsonError(401, "UNAUTHORIZED", "未登录或 token 无效");
+
+      clearAuthCookies(response);
+
+      return response;
     }
 
     let bodyRefreshToken: string | undefined;
@@ -57,9 +63,14 @@ export async function POST(request: NextRequest) {
 
     return response;
   } catch (error) {
-    return handleRouteError(error, {
+    const response = await handleRouteError(error, {
       path: "/api/auth/logout",
       method: "POST",
     });
+
+    // 异常分支同样尽力清理双令牌 Cookie，避免登出失败后旧会话继续可用
+    clearAuthCookies(response);
+
+    return response;
   }
 }

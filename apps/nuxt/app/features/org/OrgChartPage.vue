@@ -6,6 +6,8 @@ import { useQuery, keepPreviousData } from '@tanstack/vue-query'
 
 import { DEPTS_TREE_QUERY_KEY, fetchDeptTree } from './dept-api'
 
+import ErrorContent from '@/components/common/ErrorContent.vue'
+
 // 图谱重组件懒加载（vue-flow + CSS 仅在进入本页时拉取）
 const OrgChart = defineAsyncComponent(() => import('./OrgChart.vue'))
 
@@ -108,6 +110,14 @@ export default { name: 'OrgChartPage' }
           <USkeleton class="h-28 w-60 rounded-xl" />
         </div>
       </div>
+
+      <ErrorContent
+        v-else-if="treeQuery.isError.value"
+        :retry-label="t('common.retry')"
+        :title="t('common.loadError')"
+        class="m-6"
+        @retry="treeQuery.refetch()"
+      />
 
       <div
         v-else-if="tree.length === 0"

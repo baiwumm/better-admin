@@ -457,54 +457,62 @@ export class DeptsService {
    * 校验通过后软删除（deleted_at 置位）。
    */
   async remove(id: string, operatorId: string | null) {
-    const existing = await db.query.depts.findFirst({
-      where: and(eq(depts.id, id), isNull(depts.deletedAt)),
+    // 行锁 + 计数 + 软删同一事务：先对 dept 行 select ... for update，
+    // 阻止「检查通过后并发写入子组织 / 岗位 / 在职人员」的检查-删除竞态。
+    const deleted = await db.transaction(async (tx) => {
+      const [existing] = await tx
+        .select({ id: depts.id, name: depts.name })
+        .from(depts)
+        .where(and(eq(depts.id, id), isNull(depts.deletedAt)))
+        .for('update');
+      if (!existing) {
+        throw new NotFoundException({
+          code: 'DEPT_NOT_FOUND',
+          message: '组织不存在',
+        });
+      }
+
+      const [childRow] = await tx
+        .select({ total: count() })
+        .from(depts)
+        .where(and(isNull(depts.deletedAt), eq(depts.parentId, id)));
+      if (Number(childRow.total) > 0) {
+        throw new ConflictException({
+          code: 'DEPT_HAS_CHILDREN',
+          message: '该组织下存在下级组织，请先删除下级组织',
+        });
+      }
+
+      const [postRow] = await tx
+        .select({ total: count() })
+        .from(posts)
+        .where(and(isNull(posts.deletedAt), eq(posts.deptId, id)));
+      if (Number(postRow.total) > 0) {
+        throw new ConflictException({
+          code: 'DEPT_HAS_POSTS',
+          message: '该组织下存在岗位，请先移除该组织下的岗位',
+        });
+      }
+
+      const [userRow] = await tx
+        .select({ total: count() })
+        .from(users)
+        .where(and(employedUserCondition, eq(users.deptId, id)));
+      if (Number(userRow.total) > 0) {
+        throw new ConflictException({
+          code: 'DEPT_HAS_ACTIVE_USERS',
+          message: '该组织下存在在职人员，请先调岗或离职处理',
+        });
+      }
+
+      await tx
+        .update(depts)
+        .set({ deletedAt: new Date() })
+        .where(eq(depts.id, id));
+      return existing;
     });
-    if (!existing) {
-      throw new NotFoundException({
-        code: 'DEPT_NOT_FOUND',
-        message: '组织不存在',
-      });
-    }
 
-    const [childRow] = await db
-      .select({ total: count() })
-      .from(depts)
-      .where(and(isNull(depts.deletedAt), eq(depts.parentId, id)));
-    if (Number(childRow.total) > 0) {
-      throw new ConflictException({
-        code: 'DEPT_HAS_CHILDREN',
-        message: '该组织下存在下级组织，请先删除下级组织',
-      });
-    }
-
-    const [postRow] = await db
-      .select({ total: count() })
-      .from(posts)
-      .where(and(isNull(posts.deletedAt), eq(posts.deptId, id)));
-    if (Number(postRow.total) > 0) {
-      throw new ConflictException({
-        code: 'DEPT_HAS_POSTS',
-        message: '该组织下存在岗位，请先移除该组织下的岗位',
-      });
-    }
-
-    const [userRow] = await db
-      .select({ total: count() })
-      .from(users)
-      .where(and(employedUserCondition, eq(users.deptId, id)));
-    if (Number(userRow.total) > 0) {
-      throw new ConflictException({
-        code: 'DEPT_HAS_ACTIVE_USERS',
-        message: '该组织下存在在职人员，请先调岗或离职处理',
-      });
-    }
-
-    await db
-      .update(depts)
-      .set({ deletedAt: new Date() })
-      .where(eq(depts.id, id));
-    await this.writeLog('dept.delete', operatorId, { id, name: existing.name });
+    await this.writeLog('dept.delete', operatorId, { id, name: deleted.name });
     return null;
   }
 

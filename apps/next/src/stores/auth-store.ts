@@ -7,12 +7,7 @@ import {
 } from "@/lib/api-types";
 import { fetchApi, ApiClientError } from "@/lib/api-client";
 import { queryClient } from "@/lib/query-client";
-
-/**
- * 当前用户快照（/auth/me）查询 key。定义在 auth-store（下层）供
- * use-auth-sync（N2）引用，避免 store ↔ hook 循环依赖。
- */
-export const AUTH_ME_QUERY_KEY = ["auth", "me"] as const;
+import { useTabsStore } from "@/stores/tabs-store";
 
 /**
  * 认证态（Next 适配版）。
@@ -73,8 +68,6 @@ export const useAuthStore = create<AuthState>()((set) => ({
         isAuthenticated: true,
         isLoading: false,
       });
-      // 登录成功后立即失效用户快照缓存（N2 布局期接管重取）
-      queryClient.removeQueries({ queryKey: AUTH_ME_QUERY_KEY });
     } catch (error) {
       set({ isLoading: false });
       throw error;
@@ -98,8 +91,6 @@ export const useAuthStore = create<AuthState>()((set) => ({
         isAuthenticated: true,
         isLoading: false,
       });
-      // 与 login 相同：立即失效用户快照缓存（N2 布局期接管重取）
-      queryClient.removeQueries({ queryKey: AUTH_ME_QUERY_KEY });
 
       return res.user;
     } catch (error) {
@@ -166,7 +157,10 @@ export const useAuthStore = create<AuthState>()((set) => ({
       rememberMe: false,
       isAuthenticated: false,
     });
-    // 用户快照缓存清除（防止换账号登录后命中上一账号的 /auth/me 缓存）
-    queryClient.removeQueries({ queryKey: AUTH_ME_QUERY_KEY });
+    // 换账号 / 会话失效：整体清空查询缓存（菜单、列表、详情等），避免
+    // 上一账号的响应被下一账号命中（与 Svelte 端 clear() 语义对齐）
+    queryClient.clear();
+    // 标签页与标题快照同为会话私有数据，一并重置（含 sessionStorage）
+    useTabsStore.getState().resetTabs();
   },
 }));

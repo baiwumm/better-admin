@@ -143,7 +143,7 @@ describe.each(TARGETS)('[$name] Permissions + Users（主实例）', ({ name, ma
       body: { displayName: 'self' },
     });
     // 受限用户对他人操作被 403 拦截（无 EDIT 位），SELF 操作语义由管理员本人触发
-    expect([403, 400]).toContain(selfOp.status);
+    expectError(selfOp, 403, 'FORBIDDEN');
 
     const selfByAdmin = await request(main, 'PUT', `/users/${fx.viewerUserId}`, {
       token: fx.adminToken,
@@ -229,7 +229,7 @@ describe.each(TARGETS)('[$name] Permissions + Users（主实例）', ({ name, ma
       body: { newPassword: 'ResetPass1A' },
     });
     // viewer 无 RESET_PASSWORD 位 → 403；本人口径为 400 SELF_OPERATION_FORBIDDEN（管理员视角）
-    expect([403, 400]).toContain(selfOp.status);
+    expectError(selfOp, 403, 'FORBIDDEN');
 
     const me = await request<{ data: { id: string } }>(main, 'GET', '/auth/me', { token: fx.adminToken });
     const adminId = expectEnvelope(me).data.id;

@@ -18,6 +18,7 @@ import {
 } from './menu-api'
 
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
+import ErrorContent from '@/components/common/ErrorContent.vue'
 import DataTableSearchReset from '@/components/data-table/DataTableSearchReset.vue'
 import DataTableToolbar from '@/components/data-table/DataTableToolbar.vue'
 import LoadingContent from '@/components/ui/loading-content/index.vue'
@@ -57,7 +58,7 @@ const searchInput = ref('')
 const appliedSearch = ref('')
 
 // staleTime 0：菜单数据要求强一致；keepPreviousData 搜索切换时保留旧数据
-const { data, isLoading, isFetching } = useQuery({
+const { data, isLoading, isFetching, isError, refetch } = useQuery({
   queryKey: computed(() => [...MENUS_TREE_QUERY_KEY, appliedSearch.value]),
   queryFn: () => fetchManageMenuTree(appliedSearch.value),
   placeholderData: previous => previous,
@@ -408,32 +409,40 @@ const columnOrder = computed<ColumnOrderState>({
     </DataTableToolbar>
 
     <div class="relative">
-      <LoadingContent v-if="isFetching || isLoading" />
-      <UTable
-        v-model:column-visibility="columnVisibility"
-        v-model:column-order="columnOrder"
-        sticky
-        :loading="isFetching || isLoading"
-        :data="data ?? []"
-        :columns="columns"
-        :get-sub-rows="menuSubRows"
-        :get-row-id="(row) => row.id"
-        :ui="{
-          thead: '[&>tr]:bg-elevated/50 [&>tr]:after:content-none',
-          tr: 'group',
-          td: 'group-has-[td:not(:empty)]:border-b border-default text-start'
-        }"
-      >
-        <template #empty>
-          <div class="flex items-center justify-center w-full">
-            <UEmpty
-              icon="i-lucide-inbox"
-              :title="t('common.datatable.empty')"
-              class="ring-0"
-            />
-          </div>
-        </template>
-      </UTable>
+      <ErrorContent
+        v-if="isError"
+        :retry-label="t('common.retry')"
+        :title="t('common.loadError')"
+        @retry="refetch()"
+      />
+      <template v-else>
+        <LoadingContent v-if="isFetching || isLoading" />
+        <UTable
+          v-model:column-visibility="columnVisibility"
+          v-model:column-order="columnOrder"
+          sticky
+          :loading="isFetching || isLoading"
+          :data="data ?? []"
+          :columns="columns"
+          :get-sub-rows="menuSubRows"
+          :get-row-id="(row) => row.id"
+          :ui="{
+            thead: '[&>tr]:bg-elevated/50 [&>tr]:after:content-none',
+            tr: 'group',
+            td: 'group-has-[td:not(:empty)]:border-b border-default text-start'
+          }"
+        >
+          <template #empty>
+            <div class="flex items-center justify-center w-full">
+              <UEmpty
+                icon="i-lucide-inbox"
+                :title="t('common.datatable.empty')"
+                class="ring-0"
+              />
+            </div>
+          </template>
+        </UTable>
+      </template>
     </div>
 
     <MenuFormModal

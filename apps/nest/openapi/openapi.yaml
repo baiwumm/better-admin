@@ -233,7 +233,7 @@ info:
      POST /account/avatar 成功状态码实现侧由 201 收敛为 200（Nest 加 @HttpCode(200)，
      与契约及 Next / Nuxt 对齐；前端无 201 依赖，grep 实证）。
      v1.14.8 契约补强（扩栈契约基建 A2，GAP-REPORT 确认后执行）——纯声明补齐，无路径 /
-     结构 / 运行时行为变化：① 21 个响应实体 schema 补 / 增补 required（User / Role / MenuNode /
+     结构 / 运行时行为变化：① 23 个响应实体 schema 补 / 增补 required（User / Role / MenuNode /
      PermissionItem / UserRoleSummary / UserPostSummary / DictType / DictItem / Log /
      RoleMenusResponse / Notification 十一个从无到有；AccountProfile / Notice / DirectoryEntry /
      NoticeReadStatEntry / NoticeScope / RoleReader / NoticeReader / StatsNoticeItem /

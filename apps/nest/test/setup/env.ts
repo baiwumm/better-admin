@@ -10,8 +10,9 @@ loadDotenv({ path: '.env', quiet: true });
 process.env.DATABASE_URL = withSearchPath(requireTestDatabaseUrl());
 
 // CI 等无 .env 场景的兜底密钥（仅保证 loadConfig fail-fast 通过，不用于生产）。
-process.env.JWT_SECRET ||= 'e2e-test-jwt-secret';
-process.env.JWT_REFRESH_SECRET ||= 'e2e-test-refresh-secret';
+// 长度须 ≥32 字节：HS256 密钥强度下限（src/config/env.ts assertSecretStrength）。
+process.env.JWT_SECRET ||= 'e2e-test-jwt-secret-0123456789abcdef';
+process.env.JWT_REFRESH_SECRET ||= 'e2e-test-refresh-secret-0123456789abcdef';
 
 // 与常规部署默认一致；demo.e2e-spec.ts 在文件内自行切换为 true。
 process.env.DEMO_MODE = 'false';

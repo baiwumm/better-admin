@@ -1418,3 +1418,10 @@ beUI（<https://beui.dev>）是 shadcn registry，取用的是**逐字源码**�
 - **View Transition 命名分组**：本端布局给 `main-content` 设 `data-vt-name`（区别于库 playground 的类名写法）；`app.css` 新增 `html[data-theme-demo-vt] [data-vt-name] { view-transition-name: none !important; }`，使主内容并入 `::view-transition-new(root)` 单组，避免蒙版揭示期间出现独立的旧 / 新主内容快照叠层；动画结束后由模块级计时器移除属性。
 - **范围控制**：库 0.8.0 已支持 11 类 `reverse`（0.5–0.7 陆续补接，0.8.0 本身只新增 Svelte 适配）及 `cellSize` / `cellShape` 控件，但 React / Vue / Next / Nuxt 演示页的 `reverse` 控件仍只开放 0.4.0 的 CIRCLE / FAN / RIPPLE / CLOCK_SWEEP / CURTAIN 5 类且语言包无新 key；本端按同一 UI 口径只开放这 5 类 `reverse`，不新增语言包 key（2026-12-18 五端依赖统一升 0.8.0 后该口径保持一致）；`okr-tree` 是唯一保留的 Playground 不支持提示页。
 - **验证（2026-12-18）**：`check` 0 error 0 warning、改动文件 ESLint、`format:check`、`check-locales`、`test` 23 文件 163 用例、`svelte-autofixer` `issues: []`、`build` 与 Playwright 冒烟（preview 4175，15 卡 / 主题切换 / `reverse` 控显 / `okr-tree` 提示 / 0 console error）通过。
+## 66. 2026-12-19 审计修复的技术结论（2026-12-19）
+
+- **DOMPurify 在 Node 下不是可调用 sanitizer**：`dompurify` 的默认导出是 `createDOMPurify(window)` 工厂；无 `window` 时提前返回、不挂 `.sanitize`，服务端直接 `DOMPurify.sanitize()` 会抛 `TypeError`。Next App Router 会对 `"use client"` 组件做服务端预渲染，所以「客户端跳转正常、直链/刷新 500」是典型现象。修法是渲染端 `typeof window === "undefined"` 返回空串，并用 `useState("") + useEffect` 的 hook 在客户端挂载后消毒；不要为 admin 页面引入 `isomorphic-dompurify`/jsdom（serverless 体积与冷启动代价高）。
+- **Next proxy matcher 的目录排除是前缀陷阱**：`playground/` 这类未锚定目录排除会同时吞掉 `/playground/*` 页面路径，导致登录/菜单门卫静默绕过。静态资源排除必须按扩展名/精确文件名（`playground/(?:[^/]+/)*[^/]+\.(png|jpe?g|...)$`），并为页面路径补 matcher 测试。
+- **公告部门范围的递归方向**：`notice_scopes` 存的是发布目标部门；「可见」应判断用户部门是否在目标部门的**子树**内。等价实现是反向展开用户部门的**祖先链（含自身）**再匹配 `target_id`，比「用户部门向下展开」少一次相关子查询，且方向正确；列表与 total 两段 SQL 必须同改。
+- **Svelte KeepAlive 隐藏页不等于暂停**：`keep-alive-outlet` 只切 `hidden` class，`$effect` 里的 rAF/interval 仍运行；需用 `createDemoActive()`（`getClientRects().length` + `offsetParent` 判定）在 active 翻转时起停循环，并保留时间累积量以便恢复续播。菜单 loading/error 时不要把 outlet 放进 `{:else}` 分支，否则一次网络失败会销毁整个保活池。
+- **换账号清理范围**：只删 `/auth/me` 与菜单 query 不够；标签栏（sessionStorage）和业务列表 query（`staleTime` 60s）会把上一账号的页面路径/标题/列表数据短暂展示给下一账号。登出统一 `queryClient.clear()` + `resetTabs()` + 用户级 store 重置，是跨端应一致的口径。

@@ -21,7 +21,7 @@ import { ArrowLeft, ArrowRight, BellRing, Search, X } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { fetchNoticeDetail } from "./notice-api";
-import { sanitizeNoticeHtml } from "./sanitize";
+import { useSanitizedNoticeHtml } from "./sanitize";
 
 import { EmptyContent } from "@/components/common/empty-content/empty-content";
 import { ErrorContent } from "@/components/common/error-content/error-content";
@@ -204,11 +204,8 @@ export function MyNoticesPage() {
     staleTime: 0,
   });
 
-  // 正文 DOMPurify 消毒按内容 memo：详情任意重渲染不重复对整篇富文本做全文解析
-  const sanitizedContent = useMemo(
-    () => sanitizeNoticeHtml(detailQuery.data?.content ?? ""),
-    [detailQuery.data?.content],
-  );
+  // 正文 DOMPurify 消毒：SSR 阶段返回空串（Node 无 DOM），客户端挂载后消毒
+  const sanitizedContent = useSanitizedNoticeHtml(detailQuery.data?.content);
 
   useEffect(() => {
     if (

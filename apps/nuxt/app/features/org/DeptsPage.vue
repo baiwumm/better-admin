@@ -17,6 +17,7 @@ import DeptFormDialog from './DeptFormDialog.vue'
 import DeptTreePanel from './DeptTreePanel.vue'
 
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
+import ErrorContent from '@/components/common/ErrorContent.vue'
 import UserInfo from '@/components/common/UserInfo.vue'
 import DataTable from '@/components/data-table/DataTable.vue'
 import DataTableViewOptions from '@/components/data-table/DataTableViewOptions.vue'
@@ -335,7 +336,15 @@ const deleteDescription = computed(() =>
 </script>
 
 <template>
+  <ErrorContent
+    v-if="treeQuery.isError.value"
+    :retry-label="t('common.retry')"
+    :title="t('common.loadError')"
+    @retry="treeQuery.refetch()"
+  />
+
   <div
+    v-else
     class="grid grid-cols-1 items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)]"
   >
     <!-- 左栏：组织树面板（与人员通讯录共用） -->

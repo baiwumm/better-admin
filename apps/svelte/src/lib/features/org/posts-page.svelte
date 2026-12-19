@@ -76,7 +76,8 @@
 	const pageSize = $derived(postsListStore.pageSize);
 	const search = $derived(postsListStore.search);
 
-	let searchInput = $state('');
+	// 模块级 store 会跨页面保留搜索词，输入框初值必须回填
+	let searchInput = $state(postsListStore.search);
 	const searchDirty = $derived(searchInput.trim() !== search);
 
 	const categoryOptions = $derived(

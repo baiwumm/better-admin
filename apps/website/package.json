@@ -1,6 +1,7 @@
 {
   "name": "better-admin-website",
   "version": "1.2.4",
+  "packageManager": "pnpm@11.24.0",
   "private": true,
   "description": "Better Admin — official documentation site, statically exported and deployed on Tencent EdgeOne Makers.",
   "author": {

@@ -2,6 +2,13 @@
  * 演示组件「运行中」信号：挂载可见时为 true，切到后台标签（KeepAlive 隐藏）或滚出视口时为 false。
  * 定时器 / RAF 以 `demo.state.active` 作为启动条件，避免后台保活页面继续烧帧。
  */
+export type DemoActiveNode = Pick<HTMLElement, 'getClientRects' | 'offsetParent'>;
+
+/** 可见性判定（纯函数，供单测）：隐藏页 `display:none` 时 rects 为空、offsetParent 为 null。 */
+export function isDemoElementActive(node: DemoActiveNode): boolean {
+	return node.getClientRects().length > 0 && node.offsetParent !== null;
+}
+
 export function createDemoActive() {
 	const state = $state({ active: false });
 
@@ -10,7 +17,7 @@ export function createDemoActive() {
 		let mutation: MutationObserver | null = null;
 
 		const update = () => {
-			state.active = node.getClientRects().length > 0 && node.offsetParent !== null;
+			state.active = isDemoElementActive(node);
 		};
 
 		update();

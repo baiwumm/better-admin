@@ -27,6 +27,29 @@ export const ROUTE_STATIC_META: ReadonlyMap<string, RouteStaticMeta> = new Map([
 	['/org/notices', { titleKey: 'menu.pageTitle.notices', icon: 'megaphone' }],
 	['/org/notices/$noticeId', { titleKey: 'menu.pageTitle.notices', icon: 'megaphone' }],
 	['/org/chart', { titleKey: 'menu.pageTitle.chart', icon: 'git-fork' }],
+	// Playground 10 路由：与 React staticData 的 titleKey / 菜单 icon 同源
+	['/playground/code-block', { titleKey: 'menu.playground.codeBlock', icon: 'square-code' }],
+	[
+		'/playground/count-to/number-flow',
+		{ titleKey: 'menu.playground.numberFlow', icon: 'arrow-up-1-0' }
+	],
+	[
+		'/playground/count-to/animated-counter',
+		{ titleKey: 'menu.playground.animatedCounter', icon: 'tally-5' }
+	],
+	['/playground/ai-kit/fluid-orb', { titleKey: 'menu.playground.fluidOrb', icon: 'orbit' }],
+	['/playground/ai-kit/grid-reveal', { titleKey: 'menu.playground.gridReveal', icon: 'grid-2x2' }],
+	['/playground/ai-kit/matrix-orb', { titleKey: 'menu.playground.matrixOrb', icon: 'atom' }],
+	[
+		'/playground/github-activity',
+		{ titleKey: 'menu.playground.githubActivity', icon: 'calendar-days' }
+	],
+	[
+		'/playground/theme-switch-animation',
+		{ titleKey: 'menu.playground.themeSwitchAnimation', icon: 'sun-moon' }
+	],
+	['/playground/loaders', { titleKey: 'menu.playground.loaders', icon: 'loader-circle' }],
+	['/playground/okr-tree', { titleKey: 'menu.playground.okrTree', icon: 'workflow' }],
 	['/exception/403', { titleKey: 'menu.exception.403' }],
 	['/exception/404', { titleKey: 'menu.exception.404' }],
 	['/exception/500', { titleKey: 'menu.exception.500' }],

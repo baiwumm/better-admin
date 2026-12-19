@@ -238,4 +238,59 @@ describe.each(TARGETS)('[$name] Notices + Notifications + Stats（主实例）',
     hit(target, 'statsOverview');
     expectSchema('StatsOverview', expectEnvelope(res).data);
   });
+
+  it('noticesGet：无 SEARCH 位且不在范围 → 403 NOTICE_NOT_VISIBLE', async () => {
+    const fx = await fixture(target);
+    const roleName = `契约零权限角色_${stamp()}`;
+    const roleId = expectEnvelope(
+      await request<{ data: { id: string } }>(main, 'POST', '/roles', {
+        token: fx.adminToken,
+        body: { name: roleName, code: `ctr_zero_${stamp()}`, enabled: true, sort: 0 },
+      }),
+    ).data.id;
+    await expectEnvelope(
+      await request(main, 'PUT', `/roles/${roleId}/menus`, {
+        token: fx.adminToken,
+        body: { menus: [] },
+      }),
+    );
+
+    const consumerName = `ctr_consumer_${stamp()}`;
+    const consumerPassword = 'Consumer1A';
+    const consumerId = expectEnvelope(
+      await request<{ data: { id: string } }>(main, 'POST', '/users', {
+        token: fx.adminToken,
+        body: {
+          username: consumerName,
+          email: `${consumerName}@contract.test`,
+          password: consumerPassword,
+          displayName: '契约零权限用户',
+          roleIds: [roleId],
+        },
+      }),
+    ).data.id;
+    const consumerToken = expectEnvelope(
+      await request<{ data: { accessToken: string } }>(main, 'POST', '/auth/login', {
+        body: { username: consumerName, password: consumerPassword },
+      }),
+    ).data.accessToken;
+
+    const noticeId = expectEnvelope(
+      await request<{ data: { id: string } }>(main, 'POST', '/notices', {
+        token: fx.adminToken,
+        body: {
+          title: `契约范围外公告_${stamp()}`,
+          content: '<p>仅指定用户可见</p>',
+          scopeTargets: [{ scopeType: 'user', targetId: fx.viewerUserId, targetName: null }],
+        },
+      }),
+    ).data.id;
+
+    const denied = await request(main, 'GET', `/notices/${noticeId}`, { token: consumerToken });
+    hit(target, 'noticesGet');
+    expectError(denied, 403, 'NOTICE_NOT_VISIBLE');
+
+    await expectEnvelope(await request(main, 'DELETE', `/notices/${noticeId}`, { token: fx.adminToken }));
+    await expectEnvelope(await request(main, 'DELETE', `/users/${consumerId}`, { token: fx.adminToken }));
+  });
 });

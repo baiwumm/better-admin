@@ -2,9 +2,10 @@
  * 页面保活池纯函数（对齐 React 端 lib/keepalive-pool.ts）：
  * - permanent：菜单 keepAlive=true 的页面，仅当标签仍打开时保留；
  * - transient：普通页面只为当前显示服务，导航提交时清理；
- * - 池上限 MAX_POOL_SIZE = 10，超限按池数组插入序淘汰最早可淘汰项。
+ * - 池上限 MAX_POOL_SIZE = 16，与多标签页上限 MAX_OPEN_TABS 对齐，
+ *   保证「16 个已打开标签」不会在池内被提前淘汰；超限按池数组插入序淘汰最早可淘汰项。
  */
-export const MAX_POOL_SIZE = 10;
+export const MAX_POOL_SIZE = 16;
 
 export type PoolEntry = { path: string; permanent: boolean };
 
@@ -45,6 +46,9 @@ function trimPool(entries: PoolEntry[], displayedPath: string, pathname: string)
 
 		if (!warned) {
 			warned = true;
+			console.warn(
+				`[keep-alive] 保活池超过 ${MAX_POOL_SIZE} 项，已淘汰已打开标签的 permanent 页面；请检查菜单 keepAlive 配置。`
+			);
 		}
 	}
 

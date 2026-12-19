@@ -24,15 +24,22 @@ export interface AuthJwtPayload {
 
 const TOKEN_ENCODER = new TextEncoder()
 
+/** HS256 最小密钥强度：RFC 7518 要求密钥长度不小于哈希输出长度（32 字节）。 */
+const MIN_SECRET_BYTES = 32
+
 /** access / refresh 各自的签名密钥（refresh 缺省回退 JWT_SECRET，对齐 Nest 端）。 */
 function tokenSecret(kind: 'access' | 'refresh'): Uint8Array {
   // 空串视为未设置：nest/.env 中 JWT_REFRESH_SECRET 可留空，实际应回退
   // JWT_SECRET——`??` 不会跳过空串，必须用 trim + || 显式回退
+  const refreshSecret = process.env.JWT_REFRESH_SECRET?.trim()
   const raw
     = kind === 'refresh'
-      ? process.env.JWT_REFRESH_SECRET?.trim() || process.env.JWT_SECRET
+      ? refreshSecret || process.env.JWT_SECRET
       : process.env.JWT_SECRET
   const value = raw?.trim() ? raw : undefined
+  // 报错时点名实际生效的变量：refresh 回退时最终值来自 JWT_SECRET
+  const envName
+    = kind === 'refresh' && refreshSecret ? 'JWT_REFRESH_SECRET' : 'JWT_SECRET'
 
   if (kind === 'refresh' && !value) {
     throw new Error(
@@ -44,7 +51,16 @@ function tokenSecret(kind: 'access' | 'refresh'): Uint8Array {
     throw new Error('JWT_SECRET 环境变量未设置，无法签发/校验 access 令牌。')
   }
 
-  return TOKEN_ENCODER.encode(value)
+  const secret = TOKEN_ENCODER.encode(value)
+
+  if (secret.byteLength < MIN_SECRET_BYTES) {
+    throw new Error(
+      `${envName} 强度不足：HS256 签名密钥至少需要 ${MIN_SECRET_BYTES} 字节`
+      + `（当前 ${secret.byteLength} 字节），请更换为更长的随机密钥。`
+    )
+  }
+
+  return secret
 }
 
 /**

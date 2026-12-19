@@ -6,7 +6,8 @@ import { findMenuPath } from '@/lib/permission'
 import {
   isLoginRequiredPath,
   isMenuRequiredPath,
-  isPublicPath
+  isPublicPath,
+  normalizePath
 } from '@/lib/route-access'
 import { useAuthStore } from '@/stores/auth-store'
 
@@ -29,11 +30,11 @@ import { useAuthStore } from '@/stores/auth-store'
  */
 export default defineNuxtRouteMiddleware(async (to) => {
   const auth = useAuthStore()
-  const pathname = to.path
+  const pathname = normalizePath(to.path)
 
   // 公共页（仅登录页）放行；已登录访问登录页 → 直接回首页。
   // 不消费 redirect 参数：与 React (auth) beforeLoad / Next proxy 一致，
-  // 且避免守卫层绕过登录页的 isSafeRedirect 校验。
+  // 且避免守卫层绕过登录页的 isSafeInternalPath 校验。
   // 独立错误页（/403 /404 /500）不在此列——它们要求登录，未登录会落到下方 ①，
   // 与 React 端 beforeLoad / Next 端 proxy.ts 行为一致。
   if (isPublicPath(pathname)) {

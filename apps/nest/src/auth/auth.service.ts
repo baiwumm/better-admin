@@ -432,9 +432,18 @@ export class AuthService {
     meta?: { ip?: string | null; userAgent?: string | null },
     refreshToken?: string | null,
   ) {
-    // 有 refreshToken 精确撤销本设备会话；否则撤销该用户全部托管会话（全端下线）
+    // 有 refreshToken 精确撤销本设备会话；否则撤销该用户全部托管会话（全端下线）。
+    // 精确撤销必须叠加 user_id：否则持有他人 refreshToken 的调用者可以定向踢掉
+    // 受害者会话（令牌哈希虽不可逆，但作为攻击面不应允许跨用户删除）。
     if (refreshToken) {
-      await db.delete(refreshTokens).where(eq(refreshTokens.tokenHash, this.hashToken(refreshToken)));
+      await db
+        .delete(refreshTokens)
+        .where(
+          and(
+            eq(refreshTokens.tokenHash, this.hashToken(refreshToken)),
+            eq(refreshTokens.userId, user.id),
+          ),
+        );
     } else {
       await db.delete(refreshTokens).where(eq(refreshTokens.userId, user.id));
     }

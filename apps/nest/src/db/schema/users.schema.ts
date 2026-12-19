@@ -5,6 +5,7 @@ import {
   text,
   timestamp,
   uniqueIndex,
+  index,
   date,
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
@@ -86,5 +87,7 @@ export const users = pgTable(
     uniqueIndex('users_email_unique_active')
       .on(table.email)
       .where(sql`${table.deletedAt} is null`),
+    // 通讯录 / 范围解析按组织过滤人员（users.dept_id = ?）
+    index('users_dept_id_idx').on(table.deptId),
   ],
 );

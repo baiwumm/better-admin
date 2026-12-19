@@ -75,7 +75,7 @@
 | Svelte | <https://svelte.better-admin.cc> | 腾讯云 EdgeOne Makers（静态 SPA） |
 | NestJS API | <https://api.better-admin.cc> | Render（UptimeRobot 保活） |
 
-六个前端（React、Vue、Next.js、Nuxt、Svelte）、文档站与 NestJS API 均已上线；Java 后端只交付代码、不部署。
+五个前端（React、Vue、Next.js、Nuxt、Svelte）、文档站与 NestJS API 均已上线；Java 后端只交付代码、不部署。
 
 - API 文档（Swagger）：<https://api.better-admin.cc/docs>
 - API Contract 唯一真源：[`apps/nest/openapi/openapi.yaml`](apps/nest/openapi/openapi.yaml)

@@ -12,10 +12,12 @@ import { useAuthSync } from '@/composables/use-auth-sync'
 import { MENUS_QUERY_KEY, useMenus } from '@/composables/use-menus'
 import { CONSOLE_MENU_NODE } from '@/lib/menu-fetch'
 import { ENV } from '@/lib/env'
+import { resolveMetaBreadcrumbs } from '@/lib/breadcrumb'
 import { filterHiddenMenus } from '@/lib/permission'
 import { findActivePath } from '@/lib/menu-utils'
 import { resolveRouteTitleKey } from '@/lib/route-access'
 import { type ThemeMode, useDesignThemeStore } from '@/stores/design-theme-store'
+import { useTabsStore } from '@/stores/tabs-store'
 import ConfigDrawer from '@/components/layout/ConfigDrawer.vue'
 import FullscreenButton from '@/components/layout/FullscreenButton.vue'
 import LanguageSwitch from '@/components/layout/LanguageSwitch.vue'
@@ -41,6 +43,7 @@ useAuthSync()
 const { t } = useI18n()
 const route = useRoute()
 const queryClient = useQueryClient()
+const tabsStore = useTabsStore()
 /** 命令面板开合状态（显式受控：开合归布局层所有，Esc / 快捷键关闭即时可见） */
 const commandOpen = ref(false)
 
@@ -116,8 +119,9 @@ const quickLinks = computed<NavigationMenuItem[][]>(() => [
 ])
 
 /**
- * 面包屑：当前路由在可见菜单树中的「分组 → 页面」链；非菜单路由回退
- * 路由静态标题键（tabs meta 快照回退分支随 M4 多标签页里程碑平移）。
+ * 面包屑：当前路由在可见菜单树中的「分组 → 页面」链；非菜单路由依次回退
+ * 页面写入的 tabs meta 快照（动态详情页两级「父级 › 标题」，对齐 React
+ * 端 app-header 的 tabsMeta 分支）与路由静态标题键。
  */
 const crumbs = computed(() => {
   const chain = findActivePath(
@@ -129,6 +133,12 @@ const crumbs = computed(() => {
     return chain.map(node => ({
       label: node.i18nKey ? t(node.i18nKey) : node.label
     }))
+  }
+
+  const metaCrumbs = resolveMetaBreadcrumbs(tabsStore.meta[route.path])
+
+  if (metaCrumbs.length > 0) {
+    return metaCrumbs
   }
 
   const titleKey = resolveRouteTitleKey(route.path)

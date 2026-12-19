@@ -60,7 +60,9 @@ public class ApiLoggingInterceptor implements HandlerInterceptor {
 			logsWriter.recordApiLog(request.getMethod(), path, response.getStatus(),
 					System.currentTimeMillis() - startMs,
 					userId instanceof String s ? s : null,
-					ClientIpResolver.leftmostForwardedIp(request), request.getHeader("user-agent"));
+					// 行级 ip 与限流同口径取 trust proxy 解析后的客户端 IP；
+					// XFF[0] 可由客户端伪造，不能作为审计行级 IP。
+					ClientIpResolver.trustedIp(request), request.getHeader("user-agent"));
 		} catch (Exception ignored) {
 			// best-effort：日志失败不影响主流程
 		}

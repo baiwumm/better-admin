@@ -24,7 +24,7 @@ tests/
 ## 当前状态
 
 - 契约 **v1.14.10**（48 条路径 / 77 个操作）：`contract/` 断言套件——helpers（http / contract-schema（ajv 8 + OpenAPI 3.0 转换层）/ fixtures / coverage）+ 7 个 spec 文件 + 覆盖收尾（`zz-coverage`，未覆盖且无豁免即失败，报告写到 `coverage-report.json`）。
-- CI `contract` job：TLS postgres 容器 → 每目标一库（Nest 迁移 + seed + 演示池种子）→ 三目标各起主/守卫两实例（共 6 个进程）→ 跑套件；`gate` 已接线。最近一次全绿：三目标 77/77 操作覆盖，149 个用例通过。
+- CI `contract` job：TLS postgres 容器 → 每目标一库（Nest 迁移 + seed + 演示池种子）→ 三目标各起主/守卫两实例（共 6 个进程）→ 跑套件；`gate` 已接线。三目标 77/77 操作覆盖；用例数随套件演进变化，以 CI 实际输出为准（不在文档硬编码）。
 - `e2e/` Playwright **1.66.0** 精确锁版，Chromium only，五个前端各一条冒烟：登录页可达 → demo-login 管理员 → 侧边栏核心菜单 → 用户 / 角色模块页表格 → 切深色（统一走 Ctrl+K → 主题项「深色」）→ 登出回登录页。定位全用角色 + 可访问名称，不新增 data-testid；**每一步都是硬断言，没有静默跳过的步骤**。
 - 排序用例：`/users`、`/org/depts`、`/org/posts`、`/org/directory`、`/notices` 的 `sort` / `order` 断言「参数真的生效」——唯一列下 asc 与 desc 恰为逆序，非白名单值回落默认列（契约 v1.14.10 的说明口径）。
 - 覆盖报告 `coverage-report.json` 是运行产物，**不入库**（`.gitignore` 已排除，CI 失败时随产物上传）。

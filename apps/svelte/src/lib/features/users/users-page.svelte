@@ -67,7 +67,8 @@
 	const pageSize = $derived(usersListStore.pageSize);
 	const search = $derived(usersListStore.search);
 
-	let searchInput = $state('');
+	// 模块级 store 会跨页面保留搜索词，输入框初值必须回填，否则会出现「框空但列表已过滤」
+	let searchInput = $state(usersListStore.search);
 	const searchDirty = $derived(searchInput.trim() !== search);
 
 	const filterOptions = $derived([

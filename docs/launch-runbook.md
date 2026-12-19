@@ -1,6 +1,6 @@
 # Better Admin 上线操作手册
 
-> **状态（2026-12-18）**：React / Vue / Next.js / Nuxt / Svelte / NestJS 与文档站均已上线（线上即演示环境，Nest / Next / Nuxt `DEMO_MODE=true`）；Svelte 端 M0–M4 与补收尾已实现（Playground 10 路由 = 9 页演示 + 1 页不支持提示；30 项可适用功能全部 ✅），2026-12-18 验收通过并首次上线 `svelte.better-admin.cc`（首上线修复：EdgeOne 构建 Node 升 `24.18.0`、SPA fallback 统一 `index.html`，见 §8）；Java 后端只交付代码、不部署。待办与取证见 [`docs/launch-audit.md`](./launch-audit.md)。
+> **状态（2026-12-18）**：React / Vue / Next.js / Nuxt / Svelte / NestJS 与文档站均已上线（线上即演示环境，Nest / Next / Nuxt `DEMO_MODE=true`）；Svelte 端 M0–M4 与补收尾已实现（Playground 10 路由 = 9 页演示 + 1 页不支持提示；30 项可适用功能全部 ✅），2026-12-18 验收通过并首次上线 `svelte.better-admin.cc`（首上线修复：EdgeOne 构建 Node 升 `24.18.0`、SPA fallback 统一 `index.html`，见 §8）；Java 后端只交付代码、不部署。待办与未修项见 [`docs/code-review-backlog.md`](./code-review-backlog.md)；历史取证见已归档的 [`docs/launch-audit.md`](./launch-audit.md)。
 > **域名**：统一 `better-admin.cc`（`www.` 文档站、`react.` / `vue.` / `next.` / `nuxt.`、`svelte.`、`api.` 为 NestJS）；Svelte 首次上线步骤、`svelte-release` 初始化与冒烟清单见 §8。
 > **使用方式**：按「全局节」顺序逐端部署，每完成一端的部署与冒烟，把结果记入该端的冒烟勾选表。
 
@@ -334,7 +334,7 @@ Vercel Instant Rollback。
 | 部署 | 构建产物目录 `out/`；域名绑定、回滚等具体操作以 EdgeOne Makers 控制台项目配置为准。Cloudflare Workers 时期的 `apps/website/wrangler.jsonc` 已于 2026-11-04 删除（可从 git 历史找回） |
 | 环境变量 | **无服务端密钥变量**。构建期可选：`NEXT_PUBLIC_SITE_URL`（站点根地址，缺省 `https://www.better-admin.cc`）、`NEXT_PUBLIC_ICP` / `NEXT_PUBLIC_POLICE`（备案号，缺省用代码内默认值：ICP 为 `粤ICP备2023007649号-6`，公安备案号为 `粤公网安备44030002021286号`）。⚠️ 控制台若显式配置过这些变量会覆盖代码默认值，换值时两处都要看。改值后需重新构建 |
 
-> **URL 规范（2026-11-18）**：仓库内已补全站 canonical、统一内链尾斜杠、sitemap 尾斜杠；**HTTP → HTTPS 301 与 HSTS 属于 EdgeOne Makers 控制台能力，不在仓库内**，需在项目域名/规则配置中开启（当前线上 `http://` 仍返回 200）。
+> **URL 规范（2026-12-19 复验）**：仓库内已补全站 canonical、统一内链尾斜杠、sitemap 尾斜杠；HTTP → HTTPS 301 与 HSTS 属于 EdgeOne Makers 控制台能力，不在仓库内。2026-12-19 实测 `http://www.better-admin.cc` → **301** `https://www.better-admin.cc/` 且带 `Strict-Transport-Security: max-age=31536000`；裸域 `http://better-admin.cc` 当前为「→ http://www → https://www」两跳，可后续在控制台收敛为一次 301。
 
 > **现状（2026-11-04 线上实测）**：响应头 `Server: edgeone makers` 与 `EO-LOG-UUID`，首页 `Last-Modified` 与最近一次构建时间一致，文档页深链 200；平台迁至腾讯云 EdgeOne Makers 后，原 `wrangler.jsonc` 已于 2026-11-04 删除。
 
@@ -437,3 +437,33 @@ CONTRACT_USER=admin CONTRACT_PASSWORD="$(grep -m1 '^CONTRACT_PASSWORD=' ../nest/
 ### 8.4 回滚
 
 EdgeOne Makers 控制台回滚到上一版本（具体入口以控制台为准）；若需整体撤销，revert 阶段三合入提交并重新触发 `deploy-svelte.yml`（或控制台回滚），同时按需从 Render `CORS_ORIGINS` 移除 Svelte 域名。
+
+## 9 · 数据备份与恢复（2026-12-19 补）
+
+> 本节为**运维口径**，不改变应用代码。线上所有应用共用一个 Supabase PostgreSQL 库，代码回滚不代表数据可回滚。
+
+### 9.1 现状与责任人
+
+- 备份能力取决于 Supabase 项目计划：Free 层通常只有有限的每日备份 / 无 PITR；Pro 及以上才提供可配置的自动备份与 Point-in-Time Recovery。**以控制台 Database → Backups 实际显示为准**，不要按文档假设。
+- 责任人：项目所有者（Supabase Organization Owner）负责确认计划层级、开启备份并每季度做一次恢复演练；应用侧不持有数据库超级权限。
+- 可接受丢失窗口：演示环境建议 ≤ 24h；若后续承载真实业务，必须升级到带 PITR 的计划并重新评估 RPO/RTO。
+
+### 9.2 迁移 / 批量脚本前的最低动作
+
+1. 在 Supabase 控制台确认最近一次自动备份成功，或手动创建一个 on-demand backup。
+2. 记录当前 `drizzle` 迁移版本（`select * from drizzle.__drizzle_migrations order by created_at desc limit 3;`）与本次将执行的迁移文件名。
+3. 对将发生结构 / 批量数据变更的表做行数快照（`users` / `roles` / `role_menus` / `menus` / `notices` / `notice_scopes`），便于恢复后核对。
+4. 迁移脚本只允许走 `pnpm db:migrate`（journal 幂等），不要手工执行半套 SQL；一次性脚本（`migrate-menus-*`、`demo-reset`）先在小库或 e2e schema 演练。
+
+### 9.3 恢复步骤（Supabase 控制台）
+
+1. 停止写入入口：Render 暂停 Nest 服务，Vercel / EdgeOne 可先切到维护页或回滚前端版本，避免恢复期间继续写库。
+2. 在 Supabase Database → Backups 选择目标时间点执行恢复（PITR）或选择备份恢复；**恢复会覆盖当前库**，恢复前先确认是否需要把当前库导出留档。
+3. 恢复完成后核对 9.2 的行数快照与迁移版本；若迁移版本落后于代码，按 `apps/nest` 的 `drizzle/` 顺序补跑。
+4. 重新启动 Nest，跑 `GET /api/health` 与登录 / 列表只读冒烟；再逐端恢复前端流量。
+5. 演示数据若被误重置，可按 `pnpm db:seed` + `pnpm db:demo-reset` 重建（注意：seed 对已存在的 admin 不会覆盖密码）。
+
+### 9.4 定期演练
+
+- 每季度至少一次：在独立 Supabase 项目（或本地 PostgreSQL）用最近备份恢复，跑 `pnpm db:migrate` + 只读冒烟，记录实际 RTO。
+- 演练结果写入 `docs/progress.md` 新条目；未演练前不要把「已有备份」当成「可恢复」。

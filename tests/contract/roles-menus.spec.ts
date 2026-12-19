@@ -190,17 +190,18 @@ describe.each(TARGETS)('[$name] Roles + Menus（主实例）', ({ name, main }) 
     });
     expectError(badSort, 400, 'VALIDATION_ERROR');
 
+    const uniqueTo = `/contract-${stamp()}`;
     const created = await request<{ data: { id: string } }>(main, 'POST', '/menus', {
       token: fx.adminToken,
-      body: { label, icon: 'circle', to: `/contract-${stamp()}`, sort: 0, keepAlive: false, hideInMenu: false, enabled: true, defaultOpen: false, permissions: '0' },
+      body: { label, icon: 'circle', to: uniqueTo, sort: 0, keepAlive: false, hideInMenu: false, enabled: true, defaultOpen: false, permissions: '0' },
     });
     const id = expectEnvelope(created).data.id;
 
     const dup = await request(main, 'POST', '/menus', {
       token: fx.adminToken,
-      body: { label: `${label}2`, icon: 'circle', to: `/contract-${stamp()}`, parentId: id, sort: 0, keepAlive: false, hideInMenu: false, enabled: true, defaultOpen: false, permissions: '0' },
+      body: { label: `${label}2`, icon: 'circle', to: uniqueTo, sort: 0, keepAlive: false, hideInMenu: false, enabled: true, defaultOpen: false, permissions: '0' },
     });
-    void dup; // 第二条 to 与第一条不同（stamp 不同），此例仅保证创建链路健壮
+    expectError(dup, 409, 'MENU_TO_EXISTS');
 
     const manageTree = await request<{ data: Array<{ id: string; label: string; children: unknown[] }> }>(main, 'GET', '/menus/tree', {
       token: fx.adminToken,

@@ -38,6 +38,7 @@ describe("proxy matcher", () => {
     "/site.webmanifest",
     "/fonts/maple-mono-cn-regular.woff2",
     "/playground/next-daily-hot.png",
+    "/playground/theme-switch-animation.svg",
   ])("静态资源 %s 不进入 proxy", (url) => {
     expect(matches(url)).toBe(false);
   });
@@ -49,6 +50,9 @@ describe("proxy matcher", () => {
     "/logo-demo",
     "/apiary",
     "/_nextish",
+    "/playground/loaders",
+    "/playground/code-block",
+    "/playground/count-to/number-flow",
   ])("页面路径 %s 仍进入 proxy", (url) => {
     expect(matches(url)).toBe(true);
   });
