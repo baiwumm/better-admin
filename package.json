@@ -1,7 +1,7 @@
 {
   "name": "better-admin",
   "private": true,
-  "version": "1.2.4",
+  "version": "1.3.0",
   "description": "One admin product, one database, six stacks: React, Vue, Next.js, Nuxt, Svelte and NestJS.",
   "license": "MIT",
   "author": {
