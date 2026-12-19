@@ -171,8 +171,8 @@ describe.each(TARGETS)('[$name] Roles + Menus（主实例）', ({ name, main }) 
       }
     };
     walk(expectEnvelope(rolesTree).data);
-    const usersMenu = flat.find((m) => m.label === '用户管理');
-    const rolesMenu = flat.find((m) => m.label === '角色管理');
+    const usersMenu = flat.find((m) => m.i18nKey === 'menu.users');
+    const rolesMenu = flat.find((m) => m.i18nKey === 'menu.roles');
     expect(usersMenu).toBeDefined();
     expect(rolesMenu).toBeDefined();
 
