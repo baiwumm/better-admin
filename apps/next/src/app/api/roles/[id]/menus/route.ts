@@ -71,7 +71,12 @@ export async function PUT(request: NextRequest, context: RouteContext) {
       menusPayload.push({ menuId, permissions });
     }
 
-    const result = await updateRoleMenus(id, menusPayload, operator.id);
+    const result = await updateRoleMenus(
+      id,
+      menusPayload,
+      operator.id,
+      operator.permissions,
+    );
 
     return jsonOk(result);
   } catch (error) {
