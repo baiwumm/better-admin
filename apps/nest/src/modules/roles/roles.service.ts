@@ -10,6 +10,8 @@ import { db } from '@/db/client';
 import { roles, roleMenus, userRoles, menus, logs, users } from '@/db/schema';
 import {
   assertValidBits,
+  SUPER_ADMIN_BITS,
+  SUPER_ADMIN_BITS_POSITIVE,
   SUPER_ADMIN_ROLE_CODE,
   normalizePermissionBits,
 } from '@/db/schema/permissions.enum';
@@ -394,7 +396,12 @@ export class RolesService {
   }
 
   /** PUT /api/roles/:id/menus — 全量替换角色菜单授权 */
-  async updateMenus(id: string, dto: RoleMenusUpdateDto, operatorId: string | null) {
+  async updateMenus(
+    id: string,
+    dto: RoleMenusUpdateDto,
+    operatorId: string | null,
+    operatorPermissions: string,
+  ) {
     const existing = await db.query.roles.findFirst({ where: eq(roles.id, id) });
     if (!existing) {
       throw new NotFoundException({
@@ -404,11 +411,12 @@ export class RolesService {
     }
     this.assertNotSuperAdmin(existing);
 
-    // 校验 menuId 全部存在
+    // 校验 menuId 全部存在，并取回菜单声明位（授权不得超出菜单声明范围）
     const menuIds = dto.menus.map((m) => m.menuId);
+    const declaredBits = new Map<string, bigint>();
     if (menuIds.length > 0) {
       const found = await db
-        .select({ id: menus.id })
+        .select({ id: menus.id, permissions: menus.permissions })
         .from(menus)
         .where(inArray(menus.id, menuIds));
       const foundSet = new Set(found.map((m) => m.id));
@@ -419,11 +427,43 @@ export class RolesService {
           message: '部分 menuId 不存在',
         });
       }
+      for (const menu of found) declaredBits.set(menu.id, menu.permissions);
     }
 
-    // 校验每个 permissions 位掩码合法
+    // 校验位掩码合法，并限制「不得超出菜单声明位 / 不得授出操作者自身没有的位」。
+    // 超管（全量位）不受自身 bits 限制，但仍不能给普通角色写全量位。
+    const operatorBits = BigInt(operatorPermissions);
+    const operatorIsSuperAdmin =
+      operatorBits === SUPER_ADMIN_BITS ||
+      operatorBits === SUPER_ADMIN_BITS_POSITIVE;
+
     for (const m of dto.menus) {
-      assertValidBits(m.permissions);
+      const bits = assertValidBits(m.permissions);
+      const declared = declaredBits.get(m.menuId) ?? 0n;
+
+      if (
+        (bits === SUPER_ADMIN_BITS || bits === SUPER_ADMIN_BITS_POSITIVE) &&
+        !operatorIsSuperAdmin
+      ) {
+        throw new BadRequestException({
+          code: 'INVALID_OPERATION',
+          message: '只有超级管理员可以使用全量权限位',
+        });
+      }
+
+      if ((bits & ~declared) !== 0n) {
+        throw new BadRequestException({
+          code: 'INVALID_OPERATION',
+          message: '授权位超出菜单声明范围',
+        });
+      }
+
+      if (!operatorIsSuperAdmin && (bits & ~operatorBits) !== 0n) {
+        throw new BadRequestException({
+          code: 'INVALID_OPERATION',
+          message: '不能授出操作者自身没有的权限',
+        });
+      }
     }
 
     // 全量替换：先锁角色行再删后插（事务），串行化同一角色的并发授权保存。

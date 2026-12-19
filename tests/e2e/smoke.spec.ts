@@ -115,3 +115,26 @@ test('冒烟：登录 → 首屏 → 模块页 → 切深色 → 登出', async 
   await page.getByRole('button', { name: CONFIRM_SIGN_OUT }).click({ timeout: 20_000 });
   await expectSignIn(page);
 });
+
+/**
+ * 公告页「直开」回归（2026-12-19 P0）：
+ * Next 公告三页曾在 SSR 阶段因 DOMPurify 崩溃返回 500，而客户端跳转正常；
+ * 原冒烟只覆盖客户端跳转，漏掉了这一类。这里用完整 navigation（page.goto）
+ * 覆盖硬导航 / 刷新，并直接断言响应码与错误页标记。
+ */
+test('公告页直开：/org/notices 与 /my-notices 硬导航不返回 500', async ({ page }) => {
+  const displayName = await demoLogin(page);
+  expect(displayName).toEqual(expect.any(String));
+
+  const notices = await page.goto('/org/notices');
+
+  if (notices) expect(notices.status()).toBe(200);
+  await expect(page.getByRole('grid').or(page.getByRole('table')).first()).toBeVisible({ timeout: 20_000 });
+  expect(await page.content()).not.toContain('__next_error__');
+
+  const mine = await page.goto('/my-notices');
+
+  if (mine) expect(mine.status()).toBe(200);
+  await expect(page).toHaveURL(/\/my-notices$/, { timeout: 20_000 });
+  expect(await page.content()).not.toContain('__next_error__');
+});

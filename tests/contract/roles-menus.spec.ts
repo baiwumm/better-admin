@@ -158,6 +158,84 @@ describe.each(TARGETS)('[$name] Roles + Menus（主实例）', ({ name, main }) 
     expectError(denied, 403, 'SUPER_ADMIN_ROLE_PROTECTED');
   });
 
+  it('rolesUpdateMenus：受限 GRANT 管理员不能授出菜单未声明 / 自身没有的位', async () => {
+    const fx = await fixture(target);
+    const rolesTree = await request<{ data: Array<Record<string, unknown>> }>(main, 'GET', '/menus/tree', {
+      token: fx.adminToken,
+    });
+    const flat: Array<Record<string, unknown>> = [];
+    const walk = (nodes: Array<Record<string, unknown>>): void => {
+      for (const n of nodes) {
+        flat.push(n);
+        if (Array.isArray(n.children)) walk(n.children as Array<Record<string, unknown>>);
+      }
+    };
+    walk(expectEnvelope(rolesTree).data);
+    const usersMenu = flat.find((m) => m.label === '用户管理');
+    const rolesMenu = flat.find((m) => m.label === '角色管理');
+    expect(usersMenu).toBeDefined();
+    expect(rolesMenu).toBeDefined();
+
+    const limiterCode = `ctr_limit_${stamp()}`;
+    const limiterRoleId = expectEnvelope(
+      await request<{ data: { id: string } }>(main, 'POST', '/roles', {
+        token: fx.adminToken,
+        body: { name: `契约受限授权_${stamp()}`, code: limiterCode, enabled: true, sort: 80 },
+      }),
+    ).data.id;
+    // SEARCH(1) + GRANT(256)，均在「角色管理」菜单声明位（511）内
+    await expectEnvelope(
+      await request(main, 'PUT', `/roles/${limiterRoleId}/menus`, {
+        token: fx.adminToken,
+        body: { menus: [{ menuId: rolesMenu!.id as string, permissions: '257' }] },
+      }),
+    );
+
+    const limiterName = `ctr_limit_user_${stamp()}`;
+    const limiterPassword = 'Limiter1A';
+    const limiterUserId = expectEnvelope(
+      await request<{ data: { id: string } }>(main, 'POST', '/users', {
+        token: fx.adminToken,
+        body: {
+          username: limiterName,
+          email: `${limiterName}@contract.test`,
+          password: limiterPassword,
+          displayName: '契约受限授权用户',
+          roleIds: [limiterRoleId],
+        },
+      }),
+    ).data.id;
+    const limiterToken = expectEnvelope(
+      await request<{ data: { accessToken: string } }>(main, 'POST', '/auth/login', {
+        body: { username: limiterName, password: limiterPassword },
+      }),
+    ).data.accessToken;
+
+    // 操作者只有 SEARCH + GRANT，没有 DELETE → 不能授出 DELETE
+    const beyondOperator = await request(main, 'PUT', `/roles/${fx.viewerRoleId}/menus`, {
+      token: limiterToken,
+      body: { menus: [{ menuId: usersMenu!.id as string, permissions: '8' }] },
+    });
+    expectError(beyondOperator, 400, 'INVALID_OPERATION');
+
+    // 操作者有 GRANT，但「用户管理」菜单未声明 GRANT → 不能授出
+    const beyondMenu = await request(main, 'PUT', `/roles/${fx.viewerRoleId}/menus`, {
+      token: limiterToken,
+      body: { menus: [{ menuId: usersMenu!.id as string, permissions: '256' }] },
+    });
+    expectError(beyondMenu, 400, 'INVALID_OPERATION');
+
+    // 在操作者与菜单声明范围内的 SEARCH 位应成功
+    const allowed = await request(main, 'PUT', `/roles/${fx.viewerRoleId}/menus`, {
+      token: limiterToken,
+      body: { menus: [{ menuId: usersMenu!.id as string, permissions: '1' }] },
+    });
+    hit(target, 'rolesUpdateMenus');
+    expectEnvelope(allowed);
+
+    await expectEnvelope(await request(main, 'DELETE', `/users/${limiterUserId}`, { token: fx.adminToken }));
+  });
+
   it('menusTree：MenuNode 递归结构 + userPermissions 键恒在', async () => {
     const fx = await fixture(target);
     const adminTree = await request<{ data: Array<Record<string, unknown>> }>(main, 'GET', '/menus', { token: fx.adminToken });

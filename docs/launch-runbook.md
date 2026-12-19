@@ -81,6 +81,12 @@ EdgeOne Makers 生产环境的自动部署关不掉，无法像 Vercel 那样按
 - **验证方式**：提交一次只改 `docs/` 的改动，四个 workflow 均不运行；只改某一个 `apps/*` 时，仅对应的 workflow 运行。
 - **回滚**：EdgeOne 控制台回滚到上一版本（具体入口以控制台为准）。
 
+### 0.6 安全响应头（2026-12-19 新增）
+
+- **Next / Nuxt（Vercel）**：已进仓库——`apps/next/next.config.mjs` 的 `headers()` 与 `apps/nuxt/vercel.json` 的 `headers` 下发 `X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`、`Referrer-Policy`、`Permissions-Policy`，以及 `Content-Security-Policy-Report-Only`（先只观察不阻断；HeroUI / 主题内联脚本需要 `'unsafe-inline'`）。
+- **React / Vue / Svelte / website（EdgeOne）**：`edgeone.json` 当前配置项不包含响应头；需在 EdgeOne Makers 控制台为四个项目分别配置同样的基础头，CSP 先 `Report-Only`。若控制台不支持，记为已知缺口，不要改 `edgeone.json` 试探未文档化的字段。
+- **验收**：部署后 `curl -I` 检查目标头；CSP Report-Only 不应阻断页面，控制台会打印违规报告，确认无关键资源被拦后再评估转强制。
+
 ---
 
 ## 1 · Nest（Render）— 第一个部署

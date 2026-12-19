@@ -6,13 +6,14 @@
 
 ## 【2026-12-19 审计修复批次】
 
-> 本批修复见 `docs/progress.md` 2026-12-19 条目与 PR #45。以下只保留**仍未做 / 需决策**的残余项。
+> 本批修复见 `docs/progress.md` 2026-12-19 条目与 PR #45 / #46。以下只保留**仍未做 / 需决策**的残余项。
 
 - ⬜ **refresh token 家族与重用检测**：当前 `refresh_tokens` 只存单令牌哈希，轮换时删旧插新；检测到旧令牌重放只返回 401，不撤销同一家族的其他令牌，也不 bump `token_version`。需要 Schema 增 `family_id`（迁移 + Nest/Java 写入/轮换/重放处理）并补契约用例，改动面较大，单独立项。
-- ⬜ **`role_menus.permissions` 是否必须为菜单声明位子集**：Nest/Java 只校验「全局合法位」，未校验 `(roleBits & ~menu.permissions) === 0`；授权抽屉 UI 有限制，但直接调 API 可给菜单授予其未声明的位。需产品确认「GRANT 持有者的可授范围」语义后再决定是否收紧。
+- ✅ **`role_menus.permissions` 授权边界（2026-12-19 修复）**：线上数据核查确认 `sys_admin` / `dept_manager` / `hr_specialist` 均持有 `GRANT` 且非超管，存在「通过 API 授出菜单未声明位」的真实提权路径。Nest/Java 的 `PUT /roles/{id}/menus` 现同时校验「`⊆ menu.permissions`」与「非超管 `⊆ 操作者自身 permissions`」，并禁止非超管写全量位；契约测试补「受限 GRANT 管理员不能授出 DELETE / GRANT，范围内 SEARCH 可成功」。
 - ⬜ **`skills-lock.json` 与 `.agents/skills` 不一致**：锁文件 17 条、实际 20 个目录，缺 `domain-modeling` / `pnpm` / `web-design-guidelines`。三个目录均被跟踪；需要 `skills` CLI 重新生成锁文件（含正确 source/commit/hash），本轮未猜测来源。
 - ⬜ **`docs/launch-audit.md` 仍在 `docs/` 根目录**：文件头已标「已归档只读」，runbook 原先把它当待办入口（本轮已改指 `code-review-backlog.md`）。移动进 `docs/archive/` 会牵动约 40 处引用，保留为「根目录归档例外」，待一次文档链接批量整理时处理。
-- ⬜ **Next 公告页直开回归测试尚未纳入线上冒烟**：本地/CI 已有 SSR 渲染测试，但 `e2e-prod-smoke` 仍只走客户端登录主链路；建议后续加一条直开 `/org/notices` 的线上只读断言（需登录态与稳定演示数据）。
+- ✅ **Next 公告页直开回归测试（2026-12-19 补）**：`tests/e2e/smoke.spec.ts` 新增「登录后 `page.goto('/org/notices')` / `/my-notices`，断言 200、表格可见、无 `__next_error__`」；本地 CI `e2e-smoke` 与手动 `e2e-prod-smoke` 共用该 spec，五端都会跑。
+- ⬜ **React / Vue / Svelte / website 的 EdgeOne 安全响应头**：Next / Nuxt 已进仓库（`next.config.mjs` / `nuxt/vercel.json`，CSP 为 Report-Only）；`edgeone.json` 无 headers 配置项，需在 EdgeOne 控制台为四个项目配置 `X-Content-Type-Options` / `X-Frame-Options` / `Referrer-Policy`，平台若不支持则记为已知缺口。
 - ⬜ **Java 本机验证**：本轮只做代码级复核，`./mvnw verify` 与 `tests/contract` 的 Java 目标由 CI `java` job 验证；本机无 JDK 25。后续如需本地复跑，按 `apps/java/README.md` 安装 JDK 25。
 
 ## 【已修复】2026-09-12 批次
