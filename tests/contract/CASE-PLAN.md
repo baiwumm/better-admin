@@ -8,7 +8,7 @@
 ## 0. 断言口径（对全部用例生效）
 
 1. **先验证响应是 JSON**：Next / Nuxt 未实现 `/health`（契约明示不对等实现）之外的路径不会缺——但非 JSON 响应（HTML 错误页）一律记为失败。
-2. **结构按契约校验**：200/201 响应体按契约 schema 校验（信封 `{data}` / `{data, pagination}` 形状 + schema 属性）。
+2. **结构按契约校验**：200 响应体按契约 schema 校验（信封 `{data}` / `{data, pagination}` 形状 + schema 属性；本仓所有写操作成功码均为 200，仅 logout 为 204）。
 3. **校验类错误只断言 `状态码 + code`**，不断言 `message` 文案（Nest 的校验文案来自 class-validator 英文默认值，三端不同源）。
 4. **易变字段只断言键存在**：`createdAt` / `updatedAt` / `lastLoginAt` / `publishTime` / `readAt` / `ip` / `userAgent` / `entryDate`（沿用 `contract-diff` 的 VOLATILE_KEYS 8 项）。
 5. **位掩码字段**：断言为十进制正数字符串；唯一例外 `GET /permissions` 的 `bits` 是数字类型。super_admin 全量位断言 `9223372036854775807`。
@@ -120,7 +120,7 @@
 | | S2 viewer SEARCH 位放行 | 受限角色可查列表 | 〔e2e rbac〕 |
 | | P1 无 ADD/EDIT 位写操作 403 | `FORBIDDEN` | 〔e2e rbac〕 |
 | | S3 search / sort 参数 | `search` 断言 200 + 结构；`sort` / `order` 按 §0 第 7 条实断言（username 唯一列 asc 逆序 = desc；非白名单值回落默认列） | 〔新增 + v1.14.10〕 |
-| usersCreate | S1 成功 | 201 信封 `User`（缺省 status=active） | 〔新增〕 |
+| usersCreate | S1 成功 | 200 信封 `User`（缺省 status=active） | 〔新增〕 |
 | | S2 username 冲突 409 | `USERNAME_EXISTS` | 〔新增〕 |
 | | S3 email 冲突 409 | `EMAIL_EXISTS` | 〔新增〕 |
 | | S4 roleIds 无效 400 | `VALIDATION_ERROR` | 〔新增〕 |
@@ -152,7 +152,7 @@
 | --- | --- | --- | --- |
 | rolesList | S1 分页 | `Role`：userCount / readers 仅列表回填 | 〔新增〕 |
 | | S2 enabled 过滤 | 缺省返回全部（契约 v1.4.2） | 〔新增〕 |
-| rolesCreate | S1 成功 | 201 `Role` | 〔新增〕 |
+| rolesCreate | S1 成功 | 200 `Role` | 〔新增〕 |
 | | S2 name / code 冲突 409 | `ROLE_NAME_EXISTS` / `ROLE_CODE_EXISTS` | 〔新增〕 |
 | rolesGet | S1 200 / S2 404 | `ROLE_NOT_FOUND` | 〔新增〕 |
 | rolesUpdate | S1 成功（description null 清空、缺省保留） | 200 | 〔e2e role-description〕 |
@@ -174,7 +174,7 @@
 | 操作 | 场景 | 断言要点 | 来源 |
 | --- | --- | --- | --- |
 | menusTree | S1 登录态树 | `MenuNode[]`：含 `userPermissions`；可见性按角色过滤（受限用户看不到未授权菜单） | 〔新增 + e2e rbac〕 |
-| menusCreate | S1 成功 | 201 | 〔新增〕 |
+| menusCreate | S1 成功 | 200 | 〔新增〕 |
 | | S2 to 校验 | `MENU_TO_INVALID` 400（格式）；`MENU_TO_EXISTS` 409（唯一） | 〔新增〕 |
 | | S3 sort 非负整数 400 | `VALIDATION_ERROR` | 〔e2e m1-validation〕 |
 | menusManageTree | S1 全量树 | 含停用 / 隐藏节点（与 menusTree 的过滤差异断言） | 〔新增〕 |
@@ -217,7 +217,7 @@
 | deptsTree | S1 全量树 | `DeptTreeNode[]`（leaderId / leaderAvatar 字段） | 〔新增〕 |
 | deptsList | S1 分页 | `Dept[]` | 〔新增〕 |
 | | S2 sort / order | 按 §0 第 7 条实断言（name 唯一列 asc 逆序 = desc；非白名单值回落默认列 sort） | 〔v1.14.10〕 |
-| deptsCreate | S1 成功 | 201 | 〔新增〕 |
+| deptsCreate | S1 成功 | 200 | 〔新增〕 |
 | | S2 name / code 冲突 409 | `DEPT_NAME_EXISTS` / `DEPT_CODE_EXISTS` | 〔新增〕 |
 | | S3 code / parentId 空串 400 | `VALIDATION_ERROR`（null 仍进业务校验） | 〔e2e m1-validation〕 |
 | | S4 parent 不存在 / 防环 400 | `DEPT_NOT_FOUND` / `DEPT_PARENT_INVALID` | 〔新增〕 |
@@ -253,7 +253,7 @@
 | --- | --- | --- | --- |
 | noticesList | S1 管理列表 | `Notice[]`：scopes / readers 回填、readRate | 〔新增〕 |
 | | S2 置顶与排序 | 置顶恒排在普通公告之前（即使 createdAt 更晚）；title asc 逆序 = desc（无置顶干扰的样本） | 〔v1.14.10〕 |
-| noticesCreate | S1 立即发布 | 201；status=published | 〔新增〕 |
+| noticesCreate | S1 立即发布 | 200；status=published | 〔新增〕 |
 | | S2 定时发布 | publishTime 未来 → status=draft；**轮询等结果**（X7：三端触发方式不同，最终状态一致） | 〔新增；X7〕 |
 | | S3 校验 | content 非空 / scopeTargets 结构 | 〔新增〕 |
 | noticesMine | S1 我的公告 | `myReadAt` 字段 | 〔新增〕 |

@@ -2,6 +2,7 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { untrack } from 'svelte';
 	import { cn } from '#lib/utils.js';
+	import { createDemoActive } from '../demo-active.svelte.js';
 	import type { MatrixOrbState } from './types.js';
 
 	/**
@@ -98,6 +99,10 @@
 	let stateRef: MatrixOrbState = 'idle';
 	let levelRef: number | undefined;
 	let redraw: (() => void) | null = null;
+	// 保活隐藏页暂停：action 观察可见性，帧循环据 demo.state.active 起停（保留 t / amplitude 累积值）。
+	const demo = createDemoActive();
+	let loopStart: (() => void) | null = null;
+	let loopStop: (() => void) | null = null;
 
 	// zoom changes devicePixelRatio, and a buffer built for the old one gets upscaled
 	$effect(() => {
@@ -222,6 +227,10 @@
 		let raf = 0;
 
 		const frame = (now: number) => {
+			raf = 0;
+			// 切到后台保活页 / 滚出视口：停掉帧循环，恢复时由下方 effect 重新启动
+			if (!demo.state.active) return;
+
 			const dt = Math.min((now - last) / 1000, 0.05);
 
 			last = now;
@@ -247,9 +256,36 @@
 			raf = requestAnimationFrame(frame);
 		};
 
-		raf = requestAnimationFrame(frame);
+		loopStart = () => {
+			if (raf !== 0) return;
 
-		return () => cancelAnimationFrame(raf);
+			last = performance.now();
+			raf = requestAnimationFrame(frame);
+		};
+		loopStop = () => {
+			if (raf === 0) return;
+
+			cancelAnimationFrame(raf);
+			raf = 0;
+		};
+
+		if (untrack(() => demo.state.active)) loopStart();
+
+		return () => {
+			loopStart = null;
+			loopStop = null;
+			cancelAnimationFrame(raf);
+			raf = 0;
+		};
+	});
+
+	// active 翻转时起停帧循环（帧循环内部也会在下一帧自行退出，双保险）
+	$effect(() => {
+		if (demo.state.active) {
+			loopStart?.();
+		} else {
+			loopStop?.();
+		}
 	});
 </script>
 
@@ -257,6 +293,7 @@
 	class={cn('flex flex-col items-center gap-3', className)}
 	data-slot="matrix-orb"
 	data-state={orbState}
+	use:demo.action
 	{...restProps}
 >
 	<canvas

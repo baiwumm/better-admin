@@ -122,13 +122,19 @@ export function resolveRouteTabIcon(pathname: string): string | undefined {
 }
 
 /** 公共页判定（守卫放行：无需登录）。 */
+export function normalizePath(pathname: string): string {
+  if (pathname.length <= 1) return pathname;
+
+  return pathname.replace(/\/+$/, "") || "/";
+}
+
 export function isPublicPath(pathname: string): boolean {
-  return (PUBLIC_PATHS as readonly string[]).includes(pathname);
+  return (PUBLIC_PATHS as readonly string[]).includes(normalizePath(pathname));
 }
 
 /** 全屏页判定（不套 AdminLayout；布局分支与路由过渡编排共用）。 */
 export function isFullscreenPath(pathname: string): boolean {
-  return (FULLSCREEN_PATHS as readonly string[]).includes(pathname);
+  return (FULLSCREEN_PATHS as readonly string[]).includes(normalizePath(pathname));
 }
 
 /**
@@ -168,7 +174,7 @@ export const AUTH_LAYOUT_PATHS = ["/sign-in"] as const;
 
 /** 认证布局判定（AppShell 布局分支用）。 */
 export function isAuthLayoutPath(pathname: string): boolean {
-  return (AUTH_LAYOUT_PATHS as readonly string[]).includes(pathname);
+  return (AUTH_LAYOUT_PATHS as readonly string[]).includes(normalizePath(pathname));
 }
 
 /**
@@ -188,13 +194,15 @@ export function isAdminLayoutRoute(route: {
 
 /** 登录可达判定：精确白名单路径，或命中动态前缀（通知消费路由）。 */
 export function isLoginRequiredPath(pathname: string): boolean {
+  const normalized = normalizePath(pathname);
+
   return (
-    (LOGIN_REQUIRED_PATHS as readonly string[]).includes(pathname) ||
-    LOGIN_REQUIRED_PREFIXES.some((prefix) => pathname.startsWith(prefix))
+    (LOGIN_REQUIRED_PATHS as readonly string[]).includes(normalized) ||
+    LOGIN_REQUIRED_PREFIXES.some((prefix) => normalized.startsWith(prefix))
   );
 }
 
 /** 菜单权限校验判定。 */
 export function isMenuRequiredPath(pathname: string): boolean {
-  return (MENU_REQUIRED_PATHS as readonly string[]).includes(pathname);
+  return (MENU_REQUIRED_PATHS as readonly string[]).includes(normalizePath(pathname));
 }

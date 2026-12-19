@@ -160,6 +160,24 @@ describe.each(TARGETS)('[$name] 组织中心（主实例）', ({ name, main }) =
     // 三级阻断第一步：组织下有岗位
     const blockedByPost = await request(main, 'DELETE', `/org/depts/${fx.deptId}`, { token: fx.adminToken });
     expectError(blockedByPost, 409, 'DEPT_HAS_POSTS');
+
+    // 二级阻断：组织下有子组织
+    const parent = expectEnvelope(
+      await request<{ data: { id: string } }>(main, 'POST', '/org/depts', {
+        token: fx.adminToken,
+        body: { name: `契约父组织_${stamp()}`, parentId: null },
+      }),
+    ).data;
+    const child = expectEnvelope(
+      await request<{ data: { id: string } }>(main, 'POST', '/org/depts', {
+        token: fx.adminToken,
+        body: { name: `契约子组织_${stamp()}`, parentId: parent.id },
+      }),
+    ).data;
+    const blockedByChild = await request(main, 'DELETE', `/org/depts/${parent.id}`, { token: fx.adminToken });
+    expectError(blockedByChild, 409, 'DEPT_HAS_CHILDREN');
+    await expectEnvelope(await request(main, 'DELETE', `/org/depts/${child.id}`, { token: fx.adminToken }));
+    await expectEnvelope(await request(main, 'DELETE', `/org/depts/${parent.id}`, { token: fx.adminToken }));
   });
 
   it('posts 全链路：CRUD + 冲突 + members + 删除阻断', async () => {

@@ -1,6 +1,8 @@
 <script lang="ts">
 	import type { HTMLAttributes } from 'svelte/elements';
+	import { untrack } from 'svelte';
 	import { cn } from '#lib/utils.js';
+	import { createDemoActive } from '../demo-active.svelte.js';
 
 	/**
 	 * Vendor 自 rare-ui（MIT）`fluid-orb`，快照来源 https://rareui.com/r/fluid-orb.json（2026-09-15）。
@@ -122,6 +124,10 @@ void main() {
 	}
 
 	let canvas = $state<HTMLCanvasElement | null>(null);
+	// 保活隐藏页暂停：着色器时间累加只在 active 时推进，恢复后从当前进度续播。
+	const demo = createDemoActive();
+	let loopStart: (() => void) | null = null;
+	let loopStop: (() => void) | null = null;
 
 	$effect(() => {
 		const el = canvas;
@@ -177,24 +183,63 @@ void main() {
 		gl.uniform2f(uResolution, px, px);
 
 		const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-		const start = performance.now();
+		let elapsed = 0;
+		let last = performance.now();
 		let raf = 0;
 
 		const render = (now: number) => {
-			gl.uniform1f(uTime, reduce ? 0 : (now - start) / 1000);
+			raf = 0;
+			if (!demo.state.active) return;
+
+			elapsed += now - last;
+			last = now;
+			gl.uniform1f(uTime, elapsed / 1000);
 			gl.drawArrays(gl.TRIANGLES, 0, 6);
-			if (!reduce) raf = requestAnimationFrame(render);
+			raf = requestAnimationFrame(render);
 		};
 
-		render(start);
+		const drawStatic = () => {
+			gl.uniform1f(uTime, 0);
+			gl.drawArrays(gl.TRIANGLES, 0, 6);
+		};
+
+		loopStart = () => {
+			if (reduce || raf !== 0) return;
+
+			last = performance.now();
+			raf = requestAnimationFrame(render);
+		};
+		loopStop = () => {
+			if (raf === 0) return;
+
+			cancelAnimationFrame(raf);
+			raf = 0;
+		};
+
+		if (reduce || !untrack(() => demo.state.active)) {
+			drawStatic();
+		}
+		if (!reduce && untrack(() => demo.state.active)) loopStart();
 
 		return () => {
+			loopStart = null;
+			loopStop = null;
 			cancelAnimationFrame(raf);
+			raf = 0;
 			gl.deleteProgram(program);
 			gl.deleteShader(vert);
 			gl.deleteShader(frag);
 			gl.deleteBuffer(buffer);
 		};
+	});
+
+	// active 翻转时起停着色器帧循环
+	$effect(() => {
+		if (demo.state.active) {
+			loopStart?.();
+		} else {
+			loopStop?.();
+		}
 	});
 </script>
 
@@ -202,6 +247,7 @@ void main() {
 	class={cn('relative overflow-hidden rounded-full', className)}
 	data-slot="fluid-orb"
 	style={`width: ${size}px; height: ${size}px;`}
+	use:demo.action
 	{...restProps}
 >
 	<canvas bind:this={canvas} class="h-full w-full"></canvas>

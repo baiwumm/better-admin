@@ -71,6 +71,13 @@
       "when": 1788547101360,
       "tag": "0009_sudden_khan",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797690050065,
+      "tag": "0010_amusing_namor",
+      "breakpoints": true
     }
   ]
 }

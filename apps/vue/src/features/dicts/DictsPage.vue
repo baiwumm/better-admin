@@ -31,6 +31,7 @@ import DictTypeFormDialog from "./DictTypeFormDialog.vue";
 import DictTypeItem from "./DictTypeItem.vue";
 
 import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
+import ErrorContent from "@/components/common/ErrorContent.vue";
 import DataTable from "@/components/data-table/DataTable.vue";
 import DataTableSearchReset from "@/components/data-table/DataTableSearchReset.vue";
 import DataTableToolbar from "@/components/data-table/DataTableToolbar.vue";
@@ -398,6 +399,13 @@ const table: AppTable<DictItem> = useVueTable({
           </div>
         </div>
 
+        <ErrorContent
+          v-else-if="typesQuery.isError.value"
+          :retry-label="t('common.retry')"
+          :title="t('common.loadError')"
+          @retry="typesQuery.refetch()"
+        />
+
         <p v-else-if="filteredTypes.length === 0" class="text-muted text-xs">
           {{
             t(
@@ -460,8 +468,10 @@ const table: AppTable<DictItem> = useVueTable({
         </UCard>
 
         <DataTable
+          :is-error="itemsQuery.isError.value"
           :loading="itemsQuery.isLoading.value || itemsQuery.isFetching.value"
           :table="table"
+          @retry="itemsQuery.refetch()"
         />
       </div>
     </div>

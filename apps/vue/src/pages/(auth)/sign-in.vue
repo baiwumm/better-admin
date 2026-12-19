@@ -8,6 +8,7 @@ import type { AuthFormField, FormSubmitEvent } from "@nuxt/ui";
 import { getErrorMessage } from "@/i18n";
 import { ApiClientError } from "@/lib/api-client";
 import type { DemoLoginKind } from "@/lib/api-types";
+import { isSafeInternalPath } from "@/lib/safe-redirect";
 import { useAuthStore } from "@/stores/auth-store";
 
 /**
@@ -26,7 +27,7 @@ import { useAuthStore } from "@/stores/auth-store";
  * - 演示快捷登录（契约 v1.10.0 demo-login）：「管理员」「随机用户」两按钮免密
  *   登录，固定短会话；成功 toast 仅带姓名（计划 §3.3 拍板：roles 为角色 code，不展示）；
  *   404 覆盖 DEMO_MODE 关闭与候选池为空，统一提示不可用
- * - redirect 回跳：isSafeRedirect 校验防开放重定向
+ * - redirect 回跳：isSafeInternalPath 校验防开放重定向
  * - rememberMe：服务端签发长效 refreshToken 且本地持久化（契约 v1.2）
  */
 const { t } = useI18n();
@@ -40,11 +41,6 @@ const redirectTarget = computed(() => {
 
   return typeof redirect === "string" ? redirect : undefined;
 });
-
-/** 登录回跳地址校验：仅允许站内绝对路径（以 / 开头且非协议相对 //）。 */
-function isSafeRedirect(target: string): boolean {
-  return target.startsWith("/") && !target.startsWith("//");
-}
 
 // 正在进行的演示快捷登录种类（决定哪个按钮 loading；null = 非演示登录）
 const demoKind = ref<DemoLoginKind | null>(null);
@@ -106,7 +102,7 @@ const submitButton = computed(() => ({
 
 /** 登录成功后的站内回跳（与密码登录共用）。 */
 async function finishSignIn() {
-  if (redirectTarget.value && isSafeRedirect(redirectTarget.value)) {
+  if (redirectTarget.value && isSafeInternalPath(redirectTarget.value)) {
     await router.replace(redirectTarget.value);
   } else {
     await router.replace("/");

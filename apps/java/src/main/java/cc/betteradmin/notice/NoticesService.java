@@ -601,8 +601,11 @@ public class NoticesService {
 				+ "AND target_id IN (SELECT post_id FROM user_posts WHERE user_id = ?) "
 				+ "UNION SELECT notice_id FROM notice_scopes WHERE scope_type = 'dept' AND target_id IN ("
 				+ "WITH RECURSIVE dept_tree AS ("
-				+ "SELECT id FROM depts WHERE id = (SELECT dept_id FROM users WHERE id = ?) AND deleted_at IS NULL "
-				+ "UNION ALL SELECT d.id FROM depts d INNER JOIN dept_tree dt ON d.parent_id = dt.id "
+				// 祖先链（含自身）：上级部门发布的公告对子部门成员也可见；
+				// 不能反向向下展开子树（那会让上级公告对下级成员不可见）。
+				+ "SELECT id, parent_id FROM depts WHERE id = (SELECT dept_id FROM users WHERE id = ?) "
+				+ "AND deleted_at IS NULL "
+				+ "UNION ALL SELECT d.id, d.parent_id FROM depts d INNER JOIN dept_tree dt ON d.id = dt.parent_id "
 				+ "WHERE d.deleted_at IS NULL) SELECT id FROM dept_tree)";
 
 		String visibleSql = "SELECT DISTINCT n.id, n.is_top, n.publish_time FROM notices n "
@@ -692,16 +695,7 @@ public class NoticesService {
 
 	/** 详情（可见性校验 + 范围内自动记首读；ip 由 controller 从请求取）。 */
 	public NoticeDetail findVisibleDetail(String id, AuthUser user, String ipAddress) {
-		var row = dsl.select(NOTICES.ID, NOTICES.TITLE, NOTICES.CONTENT, NOTICES.PUBLISHER_ID, USERS.DISPLAY_NAME,
-				USERS.EMAIL, USERS.AVATAR, NOTICES.IS_TOP, NOTICES.STATUS, NOTICES.PUBLISH_TIME,
-				NOTICES.CREATED_AT, NOTICES.UPDATED_AT)
-				.from(NOTICES)
-				.leftJoin(USERS).on(NOTICES.PUBLISHER_ID.eq(USERS.ID))
-				.where(NOTICES.ID.eq(id).and(NOTICES.DELETED_AT.isNull()))
-				.fetchOne();
-		if (row == null) {
-			throw new BusinessException(404, "NOTICE_NOT_FOUND", "公告不存在");
-		}
+		var row = loadDetailRow(id);
 		String status = row.get(NOTICES.STATUS);
 		boolean hasSearch = isSuperAdmin(user)
 				|| (userBits(user) & Permissions.SEARCH.bits()) != 0L;
@@ -733,6 +727,40 @@ public class NoticesService {
 					.execute();
 		}
 
+		List<NoticeScope> scopes = loadScopes(id);
+		NoticeStats stats = computeStats(id);
+		OffsetDateTime myReadAt = dsl.select(NOTICE_READ_RECORDS.READ_AT)
+				.from(NOTICE_READ_RECORDS)
+				.where(NOTICE_READ_RECORDS.NOTICE_ID.eq(id).and(NOTICE_READ_RECORDS.USER_ID.eq(user.getId())))
+				.limit(1)
+				.fetchOne(0, OffsetDateTime.class);
+		return toDetailView(row, scopes, stats, myReadAt);
+	}
+
+	/** 详情行（未删除）；不存在抛 404。可见性判定由调用方负责。 */
+	private org.jooq.Record loadDetailRow(String id) {
+		var row = dsl.select(NOTICES.ID, NOTICES.TITLE, NOTICES.CONTENT, NOTICES.PUBLISHER_ID, USERS.DISPLAY_NAME,
+				USERS.EMAIL, USERS.AVATAR, NOTICES.IS_TOP, NOTICES.STATUS, NOTICES.PUBLISH_TIME,
+				NOTICES.CREATED_AT, NOTICES.UPDATED_AT)
+				.from(NOTICES)
+				.leftJoin(USERS).on(NOTICES.PUBLISHER_ID.eq(USERS.ID))
+				.where(NOTICES.ID.eq(id).and(NOTICES.DELETED_AT.isNull()))
+				.fetchOne();
+		if (row == null) {
+			throw new BusinessException(404, "NOTICE_NOT_FOUND", "公告不存在");
+		}
+		return row;
+	}
+
+	/**
+	 * 写操作后的管理视图：复用详情组装，但**不经过** findVisibleDetail 的可见性闸门。
+	 *
+	 * 修复「只有 EDIT 没有 SEARCH 位的角色」编辑草稿 / 撤回后公告时：写事务已提交，
+	 * 返回视图却因可见性闸门 403，客户端误判失败。本视图不写阅读记录，
+	 * GET 详情的可见性语义保持不变。
+	 */
+	private NoticeDetail findManagerDetail(String id, AuthUser user) {
+		var row = loadDetailRow(id);
 		List<NoticeScope> scopes = loadScopes(id);
 		NoticeStats stats = computeStats(id);
 		OffsetDateTime myReadAt = dsl.select(NOTICE_READ_RECORDS.READ_AT)
@@ -868,7 +896,9 @@ public class NoticesService {
 		});
 
 		writeLog("notice.update", user.getId(), mapOf("id", id));
-		return findVisibleDetail(id, user, "");
+		// 写后返回管理视图：事务已提交，不能因「只有 EDIT 没有 SEARCH」的可见性闸门
+		// 再抛 403（否则数据已改、客户端看到失败）
+		return findManagerDetail(id, user);
 	}
 
 	public Void remove(String id, AuthUser user) {
@@ -918,7 +948,8 @@ public class NoticesService {
 			ctx.deleteFrom(NOTIFICATIONS).where(NOTIFICATIONS.LINK.eq("/org/notices/" + id)).execute();
 		});
 		writeLog("notice.withdraw", user.getId(), mapOf("id", id, "title", existing.getTitle()));
-		return findVisibleDetail(id, user, "");
+		// 同上：已撤回公告对无 SEARCH 位的操作者不可见，但写操作本身必须回 200
+		return findManagerDetail(id, user);
 	}
 
 	/* ------------------------------------------------------------------ */
@@ -1086,18 +1117,32 @@ public class NoticesService {
 				.fetch();
 		int published = 0;
 		for (var notice : due) {
-			var updated = dsl.update(NOTICES)
-					.set(NOTICES.STATUS, "published")
-					.set(NOTICES.UPDATED_AT, OffsetDateTime.now())
-					.where(NOTICES.ID.eq(notice.getId()).and(NOTICES.STATUS.eq("draft")))
-					.returningResult(NOTICES.ID)
-					.fetch();
-			if (updated.isEmpty()) {
-				continue;
+			try {
+				// 条件更新 + 范围内站内信同一事务：通知写失败整条回滚，下一轮扫描重试；
+				// 单条失败只记日志并继续，避免一条坏数据中断整批定时发布。
+				Boolean publishedNow = dsl.transaction(config -> {
+					var ctx = config.dsl();
+					var updated = ctx.update(NOTICES)
+							.set(NOTICES.STATUS, "published")
+							.set(NOTICES.UPDATED_AT, OffsetDateTime.now())
+							.where(NOTICES.ID.eq(notice.getId()).and(NOTICES.STATUS.eq("draft")))
+							.returningResult(NOTICES.ID)
+							.fetch();
+					if (updated.isEmpty()) {
+						return Boolean.FALSE;
+					}
+					notifyScopePublish(ctx, notice.getId(), notice.getTitle(), notice.getContent());
+					return Boolean.TRUE;
+				});
+				if (!Boolean.TRUE.equals(publishedNow)) {
+					continue;
+				}
+				// 日志在事务提交后写，避免日志失败影响已提交的发布结果
+				writeLog("notice.auto_publish", null, mapOf("id", notice.getId(), "title", notice.getTitle()));
+				published++;
+			} catch (RuntimeException e) {
+				log.error("[notices] 定时发布失败 id={}", notice.getId(), e);
 			}
-			notifyScopePublish(dsl, notice.getId(), notice.getTitle(), notice.getContent());
-			writeLog("notice.auto_publish", null, mapOf("id", notice.getId(), "title", notice.getTitle()));
-			published++;
 		}
 		return published;
 	}

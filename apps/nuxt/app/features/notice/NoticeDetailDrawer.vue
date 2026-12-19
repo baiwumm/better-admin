@@ -1,13 +1,9 @@
 <script setup lang="ts">
-import type {
-  Notice,
-  NoticeReadStatEntry,
-  NoticeStatus
-} from '@/lib/api-types'
+import type { Notice, NoticeStatus } from '@/lib/api-types'
 
-import { computed, h, ref, watch } from 'vue'
+import { computed, h, ref } from 'vue'
 import {
-  keepPreviousData,
+  useInfiniteQuery,
   useMutation,
   useQuery,
   useQueryClient
@@ -19,6 +15,11 @@ import {
   getNoticeErrorMessage,
   remindNotice
 } from './notice-api'
+import {
+  flattenNoticeReadStatsPages,
+  getNextNoticeReadStatsPage,
+  NOTICE_READ_STATS_PAGE_SIZE
+} from './read-stats-paging'
 import { sanitizeNoticeHtml } from './sanitize'
 import { dictItemsQueryKey, fetchDictItems } from '@/features/dicts/dict-api'
 
@@ -66,90 +67,70 @@ const sanitizedContent = computed(() =>
 )
 
 const readTab = ref<'read' | 'unread'>('unread')
-const readPage = ref(1)
-const unreadPage = ref(1)
 
 const READ_STATS_STALE_MS = 60_000
-const READ_STATS_PAGE_SIZE = 10
 
-// 切换公告时重置名单页码：页码在 queryKey 中，沿用上一公告翻到的
-// 第 N 页会使新公告从中间页查询（名单误显为空）
-watch(
-  () => props.notice?.id,
-  () => {
-    readPage.value = 1
-    unreadPage.value = 1
-  }
-)
-
-// 已读 / 未读名单分别独立查询：queryKey 各自固定（只含自身页码），
-// 切换 Tab 仅切换取哪个查询的数据，不触发另一 Tab 重新请求
-const readStatsQuery = useQuery({
+// 已读 / 未读名单分别独立无限查询（对齐 React 端 useInfiniteQuery）：
+// 已加载页累积展示，「加载更多」只追加下一页；切换 Tab 仅切换数据源，
+// staleTime 内来回切换复用缓存（催办后经 invalidate 强制刷新）。
+const readStatsQuery = useInfiniteQuery({
   queryKey: computed(() => [
     'notices',
     'read-stats',
     props.notice?.id ?? '',
-    'read',
-    readPage.value
+    'read'
   ]),
-  queryFn: () =>
+  queryFn: ({ pageParam }) =>
     fetchNoticeReadStats(
       props.notice!.id,
       'read',
-      readPage.value,
-      READ_STATS_PAGE_SIZE
+      pageParam,
+      NOTICE_READ_STATS_PAGE_SIZE
     ),
+  initialPageParam: 1,
+  getNextPageParam: getNextNoticeReadStatsPage,
   enabled: computed(() => Boolean(props.notice) && props.open),
-  placeholderData: keepPreviousData,
   staleTime: READ_STATS_STALE_MS
 })
-const unreadStatsQuery = useQuery({
+const unreadStatsQuery = useInfiniteQuery({
   queryKey: computed(() => [
     'notices',
     'read-stats',
     props.notice?.id ?? '',
-    'unread',
-    unreadPage.value
+    'unread'
   ]),
-  queryFn: () =>
+  queryFn: ({ pageParam }) =>
     fetchNoticeReadStats(
       props.notice!.id,
       'unread',
-      unreadPage.value,
-      READ_STATS_PAGE_SIZE
+      pageParam,
+      NOTICE_READ_STATS_PAGE_SIZE
     ),
+  initialPageParam: 1,
+  getNextPageParam: getNextNoticeReadStatsPage,
   enabled: computed(() => Boolean(props.notice) && props.open),
-  placeholderData: keepPreviousData,
   staleTime: READ_STATS_STALE_MS
 })
 
 const activeStats = computed(() =>
   readTab.value === 'read' ? readStatsQuery : unreadStatsQuery
 )
-const entries = computed<NoticeReadStatEntry[]>(
-  () => activeStats.value.data.value?.data ?? []
+const entries = computed(() =>
+  flattenNoticeReadStatsPages(activeStats.value.data.value?.pages)
 )
-const statsLoading = computed(() => activeStats.value.isFetching.value)
-const statsPagination = computed(
-  () => activeStats.value.data.value?.pagination
+// 仅首次加载显示骨架；加载更多只更新按钮 pending，保留已加载名单。
+const statsLoading = computed(() => activeStats.value.isLoading.value)
+const statsFetching = computed(
+  () => activeStats.value.isFetchingNextPage.value
 )
+const hasMoreStats = computed(() => activeStats.value.hasNextPage.value)
 
 function loadMore() {
-  const pagination = statsPagination.value
-
-  if (
-    statsLoading.value
-    || !pagination
-    || pagination.page * pagination.pageSize >= pagination.total
-  ) {
+  if (statsFetching.value || !hasMoreStats.value) {
     return
   }
 
-  if (readTab.value === 'read') {
-    readPage.value += 1
-  } else {
-    unreadPage.value += 1
-  }
+  void activeStats.value.fetchNextPage()
 }
 
 const remindMutation = useMutation({
@@ -327,6 +308,7 @@ export default { name: 'NoticeDetailDrawer' }
         <!-- 已读/未读 Tab -->
         <UTabs
           v-model:model-value="readTab"
+          :aria-label="t('features.notices.detail.readTabs')"
           :content="false"
           :items="tabItems"
           size="sm"
@@ -387,13 +369,10 @@ export default { name: 'NoticeDetailDrawer' }
         </div>
 
         <UButton
-          v-if="
-            statsPagination
-              && statsPagination.page * statsPagination.pageSize < statsPagination.total
-          "
-          :disabled="statsLoading"
+          v-if="hasMoreStats"
+          :disabled="statsFetching"
           :label="t('features.notices.detail.loadMore')"
-          :loading="statsLoading"
+          :loading="statsFetching"
           block
           variant="outline"
           @click="loadMore"

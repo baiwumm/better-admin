@@ -12,6 +12,7 @@
 	import DemoSlider from '../demo-slider.svelte';
 	import DemoStage from '../demo-stage.svelte';
 	import PlaygroundPage from '../playground-page.svelte';
+	import { createDemoActive } from '../demo-active.svelte.js';
 	import { languageStore } from '#lib/stores/language-store.svelte.js';
 	import { t } from '#lib/i18n/index.js';
 	import { numberFlowMeta } from './meta.js';
@@ -22,6 +23,9 @@
 	const STEPPER_MAX = 999_999;
 	const LIVE_INITIAL = 1_284;
 	const STEPPER_INITIAL = 1_250;
+
+	// 保活隐藏页暂停：实时数字 / 倒计时只在页面可见时推进，恢复时继续走。
+	const demo = createDemoActive();
 
 	/** 有界随机游走：模拟在线人数等实时指标的自然波动。 */
 	function nextLiveValue(current: number) {
@@ -35,7 +39,7 @@
 	let liveValue = $state(LIVE_INITIAL);
 
 	$effect(() => {
-		if (!liveRunning) return;
+		if (!liveRunning || !demo.state.active) return;
 
 		const timer = setInterval(() => {
 			liveValue = nextLiveValue(liveValue);
@@ -50,7 +54,7 @@
 	const countdownActive = $derived(countdownRunning && seconds > 0);
 
 	$effect(() => {
-		if (!countdownActive) return;
+		if (!countdownActive || !demo.state.active) return;
 
 		const timer = setTimeout(() => {
 			seconds -= 1;
@@ -142,102 +146,104 @@
 	</DemoControl>
 {/snippet}
 
-<PlaygroundPage meta={numberFlowMeta}>
-	<DemoSection
-		title={t('features.playground.numberFlow.liveTitle')}
-		description={t('features.playground.numberFlow.liveDescription')}
-	>
-		{#snippet controls()}
-			<Button size="sm" variant="secondary" onclick={() => (liveRunning = !liveRunning)}>
-				{#if liveRunning}
-					<Pause data-icon="inline-start" />
-				{:else}
-					<Play data-icon="inline-start" />
-				{/if}
-				{liveRunning
-					? t('features.playground.common.pause')
-					: t('features.playground.common.start')}
-			</Button>
-		{/snippet}
-		<DemoStage>
-			<div class="flex flex-col items-center gap-1">
-				<NumberFlow class="text-5xl font-bold tabular-nums" value={liveValue} />
-				<span class="text-sm text-muted-foreground">
-					{t('features.playground.numberFlow.liveLabel')}
-				</span>
-			</div>
-		</DemoStage>
-	</DemoSection>
-
-	<DemoSection
-		title={t('features.playground.numberFlow.countdownTitle')}
-		description={t('features.playground.numberFlow.countdownDescription')}
-		controls={countdownControls}
-	>
-		<DemoStage>
-			<NumberFlowGroup>
-				<div class="flex items-baseline text-5xl font-bold tabular-nums">
-					<NumberFlow format={{ minimumIntegerDigits: 2 }} trend={-1} value={minutes} />
-					<span class="mx-1 text-muted-foreground">:</span>
-					<NumberFlow
-						digits={{ 1: { max: 5 } }}
-						format={{ minimumIntegerDigits: 2 }}
-						trend={-1}
-						value={remainder}
-					/>
+<div use:demo.action>
+	<PlaygroundPage meta={numberFlowMeta}>
+		<DemoSection
+			title={t('features.playground.numberFlow.liveTitle')}
+			description={t('features.playground.numberFlow.liveDescription')}
+		>
+			{#snippet controls()}
+				<Button size="sm" variant="secondary" onclick={() => (liveRunning = !liveRunning)}>
+					{#if liveRunning}
+						<Pause data-icon="inline-start" />
+					{:else}
+						<Play data-icon="inline-start" />
+					{/if}
+					{liveRunning
+						? t('features.playground.common.pause')
+						: t('features.playground.common.start')}
+				</Button>
+			{/snippet}
+			<DemoStage>
+				<div class="flex flex-col items-center gap-1">
+					<NumberFlow class="text-5xl font-bold tabular-nums" value={liveValue} />
+					<span class="text-sm text-muted-foreground">
+						{t('features.playground.numberFlow.liveLabel')}
+					</span>
 				</div>
-			</NumberFlowGroup>
-		</DemoStage>
-	</DemoSection>
+			</DemoStage>
+		</DemoSection>
 
-	<DemoSection
-		title={t('features.playground.numberFlow.stepperTitle')}
-		description={t('features.playground.numberFlow.stepperDescription')}
-		controls={stepperControls}
-	>
-		<DemoStage class="gap-10">
-			<div class="flex flex-col items-center gap-1">
+		<DemoSection
+			title={t('features.playground.numberFlow.countdownTitle')}
+			description={t('features.playground.numberFlow.countdownDescription')}
+			controls={countdownControls}
+		>
+			<DemoStage>
+				<NumberFlowGroup>
+					<div class="flex items-baseline text-5xl font-bold tabular-nums">
+						<NumberFlow format={{ minimumIntegerDigits: 2 }} trend={-1} value={minutes} />
+						<span class="mx-1 text-muted-foreground">:</span>
+						<NumberFlow
+							digits={{ 1: { max: 5 } }}
+							format={{ minimumIntegerDigits: 2 }}
+							trend={-1}
+							value={remainder}
+						/>
+					</div>
+				</NumberFlowGroup>
+			</DemoStage>
+		</DemoSection>
+
+		<DemoSection
+			title={t('features.playground.numberFlow.stepperTitle')}
+			description={t('features.playground.numberFlow.stepperDescription')}
+			controls={stepperControls}
+		>
+			<DemoStage class="gap-10">
+				<div class="flex flex-col items-center gap-1">
+					<NumberFlow
+						class="text-4xl font-bold tabular-nums"
+						format={{ style: 'currency', currency: 'CNY' }}
+						locales={languageStore.language}
+						value={stepperValue}
+					/>
+					<span class="text-sm text-muted-foreground">
+						{t('features.playground.numberFlow.stepperCurrency')}
+					</span>
+				</div>
+				<div class="flex flex-col items-center gap-1">
+					<NumberFlow
+						class="text-4xl font-bold tabular-nums"
+						locales={languageStore.language}
+						suffix={t('features.playground.numberFlow.stepperUnit')}
+						value={stepperValue}
+					/>
+					<span class="text-sm text-muted-foreground">
+						{t('features.playground.numberFlow.stepperSuffix')}
+					</span>
+				</div>
+			</DemoStage>
+		</DemoSection>
+
+		<DemoSection
+			title={t('features.playground.numberFlow.sliderTitle')}
+			description={t('features.playground.numberFlow.sliderDescription')}
+			controls={sliderControls}
+		>
+			<DemoStage class="gap-10">
 				<NumberFlow
 					class="text-4xl font-bold tabular-nums"
-					format={{ style: 'currency', currency: 'CNY' }}
-					locales={languageStore.language}
-					value={stepperValue}
+					format={{ style: 'percent', maximumFractionDigits: 0 }}
+					value={percent / 100}
 				/>
-				<span class="text-sm text-muted-foreground">
-					{t('features.playground.numberFlow.stepperCurrency')}
-				</span>
-			</div>
-			<div class="flex flex-col items-center gap-1">
 				<NumberFlow
 					class="text-4xl font-bold tabular-nums"
-					locales={languageStore.language}
-					suffix={t('features.playground.numberFlow.stepperUnit')}
-					value={stepperValue}
+					format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }}
+					suffix=" GB"
+					value={(percent / 100) * 512}
 				/>
-				<span class="text-sm text-muted-foreground">
-					{t('features.playground.numberFlow.stepperSuffix')}
-				</span>
-			</div>
-		</DemoStage>
-	</DemoSection>
-
-	<DemoSection
-		title={t('features.playground.numberFlow.sliderTitle')}
-		description={t('features.playground.numberFlow.sliderDescription')}
-		controls={sliderControls}
-	>
-		<DemoStage class="gap-10">
-			<NumberFlow
-				class="text-4xl font-bold tabular-nums"
-				format={{ style: 'percent', maximumFractionDigits: 0 }}
-				value={percent / 100}
-			/>
-			<NumberFlow
-				class="text-4xl font-bold tabular-nums"
-				format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }}
-				suffix=" GB"
-				value={(percent / 100) * 512}
-			/>
-		</DemoStage>
-	</DemoSection>
-</PlaygroundPage>
+			</DemoStage>
+		</DemoSection>
+	</PlaygroundPage>
+</div>

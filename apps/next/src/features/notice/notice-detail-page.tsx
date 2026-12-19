@@ -15,7 +15,7 @@ import {
   Typography,
 } from "@heroui/react";
 
-import { sanitizeNoticeHtml } from "@/features/notice/sanitize";
+import { useSanitizedNoticeHtml } from "@/features/notice/sanitize";
 import { fetchNoticeDetail } from "@/features/notice/notice-api";
 import { ErrorContent } from "@/components/common/error-content/error-content";
 import { formatDateTime } from "@/lib/format-date";
@@ -70,12 +70,9 @@ export function NoticeDetailPage() {
 
   const notice = detailQuery.data;
 
-  // 正文 DOMPurify 消毒按内容 memo：详情区任意重渲染（上/下一条切换的
-  // 中间态、语言与主题切换）不重复对整篇富文本做全文解析
-  const sanitizedContent = useMemo(
-    () => sanitizeNoticeHtml(notice?.content ?? ""),
-    [notice?.content],
-  );
+  // 正文 DOMPurify 消毒：SSR 阶段返回空串（Node 无 DOM，直接调用会崩），
+  // 客户端挂载后按内容消毒；避免服务端渲染崩溃与 hydration 不一致
+  const sanitizedContent = useSanitizedNoticeHtml(notice?.content);
 
   // 动态路由标题：把公告标题写入标签页元数据快照（tabs meta），
   // 标签页据此显示具体标题，面包屑渲染「公告详情 > 标题」两级结构；

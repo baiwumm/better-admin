@@ -86,6 +86,22 @@ export type NoticeScopeView = {
   targetName: string | null;
 };
 
+/** 详情查询行（findVisibleDetail / 写后管理视图共用） */
+type NoticeDetailRow = {
+  id: string;
+  title: string;
+  content: string;
+  publisherId: string | null;
+  publisherName: string | null;
+  publisherEmail: string | null;
+  publisherAvatar: string | null;
+  isTop: boolean;
+  status: string;
+  publishTime: Date;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
 const SORTABLE_COLUMNS: Record<string, PgColumn> = {
   title: notices.title,
   status: notices.status,
@@ -604,7 +620,9 @@ export class NoticesService {
       ? sql`n.title ILIKE ${keywordPattern}`
       : sql`TRUE`;
 
-    // 可见公告集合：三段 UNION（user 直接 / post 经 user_posts / dept 递归子树）
+    // 可见公告集合：三段 UNION（user 直接 / post 经 user_posts / dept 祖先链含自身）
+    // 部门方向：公告挂在上级部门时，下级部门成员也可见，故按用户部门的祖先链匹配，
+    // 而不是按当前部门向下展开子树（后者会让上级部门发布的公告对子部门成员不可见）。
     const visible = await db.execute(sql`
       SELECT DISTINCT n.id, n.is_top, n.publish_time
       FROM notices n
@@ -624,11 +642,12 @@ export class NoticesService {
           WHERE scope_type = 'dept'
             AND target_id IN (
               WITH RECURSIVE dept_tree AS (
-                SELECT id FROM depts WHERE id = (SELECT dept_id FROM users WHERE id = ${userId})
+                SELECT id, parent_id FROM depts
+                WHERE id = (SELECT dept_id FROM users WHERE id = ${userId})
                   AND deleted_at IS NULL
                 UNION ALL
-                SELECT d.id FROM depts d
-                  INNER JOIN dept_tree dt ON d.parent_id = dt.id
+                SELECT d.id, d.parent_id FROM depts d
+                  INNER JOIN dept_tree dt ON d.id = dt.parent_id
                 WHERE d.deleted_at IS NULL
               )
               SELECT id FROM dept_tree
@@ -662,11 +681,12 @@ export class NoticesService {
           WHERE scope_type = 'dept'
             AND target_id IN (
               WITH RECURSIVE dept_tree AS (
-                SELECT id FROM depts WHERE id = (SELECT dept_id FROM users WHERE id = ${userId})
+                SELECT id, parent_id FROM depts
+                WHERE id = (SELECT dept_id FROM users WHERE id = ${userId})
                   AND deleted_at IS NULL
                 UNION ALL
-                SELECT d.id FROM depts d
-                  INNER JOIN dept_tree dt ON d.parent_id = dt.id
+                SELECT d.id, d.parent_id FROM depts d
+                  INNER JOIN dept_tree dt ON d.id = dt.parent_id
                 WHERE d.deleted_at IS NULL
               )
               SELECT id FROM dept_tree
@@ -725,30 +745,7 @@ export class NoticesService {
     user: AuthUser,
     ipAddress = '',
   ): Promise<NoticeView & { scopes: NoticeScopeView[] }> {
-    const [row] = await db
-      .select({
-        id: notices.id,
-        title: notices.title,
-        content: notices.content,
-        publisherId: notices.publisherId,
-        publisherName: users.displayName,
-        publisherEmail: users.email,
-        publisherAvatar: users.avatar,
-        isTop: notices.isTop,
-        status: notices.status,
-        publishTime: notices.publishTime,
-        createdAt: notices.createdAt,
-        updatedAt: notices.updatedAt,
-      })
-      .from(notices)
-      .leftJoin(users, eq(notices.publisherId, users.id))
-      .where(and(eq(notices.id, id), isNull(notices.deletedAt)));
-    if (!row) {
-      throw new NotFoundException({
-        code: 'NOTICE_NOT_FOUND',
-        message: '公告不存在',
-      });
-    }
+    const row = await this.loadDetailRow(id);
 
     // 管理可见 = super_admin 或拥有 SEARCH 位（位掩码 1n）
     const hasSearch =
@@ -814,21 +811,67 @@ export class NoticesService {
         .onConflictDoNothing();
     }
 
-    const scopes = await this.loadScopes(id);
-    const stats = await this.computeStats(id);
+    return this.buildDetailView(row, user.id);
+  }
+
+  /** 详情行（未删除）；不存在抛 404。可见性判定由调用方负责。 */
+  private async loadDetailRow(id: string): Promise<NoticeDetailRow> {
+    const [row] = await db
+      .select({
+        id: notices.id,
+        title: notices.title,
+        content: notices.content,
+        publisherId: notices.publisherId,
+        publisherName: users.displayName,
+        publisherEmail: users.email,
+        publisherAvatar: users.avatar,
+        isTop: notices.isTop,
+        status: notices.status,
+        publishTime: notices.publishTime,
+        createdAt: notices.createdAt,
+        updatedAt: notices.updatedAt,
+      })
+      .from(notices)
+      .leftJoin(users, eq(notices.publisherId, users.id))
+      .where(and(eq(notices.id, id), isNull(notices.deletedAt)));
+    if (!row) {
+      throw new NotFoundException({
+        code: 'NOTICE_NOT_FOUND',
+        message: '公告不存在',
+      });
+    }
+    return row;
+  }
+
+  /**
+   * 组装详情视图（scopes / stats / 当前用户首读时间）。
+   *
+   * 不做任何可见性判定，也不写入阅读记录——GET 详情与写操作后的管理视图
+   * 共用本方法，差异只在前置闸门与是否记首读。
+   */
+  private async buildDetailView(
+    row: NoticeDetailRow,
+    userId: string | null,
+  ): Promise<NoticeView & { scopes: NoticeScopeView[] }> {
+    const scopes = await this.loadScopes(row.id);
+    const stats = await this.computeStats(row.id);
 
     // 当前用户的首次阅读时间（记首读之后查询，本次触发阅读也返回）；
     // 管理视角（SEARCH 位 / 超管）或范围外查看不产生阅读记录，为 null
-    const [myRead] = await db
-      .select({ readAt: noticeReadRecords.readAt })
-      .from(noticeReadRecords)
-      .where(
-        and(
-          eq(noticeReadRecords.noticeId, id),
-          eq(noticeReadRecords.userId, user.id),
-        ),
-      )
-      .limit(1);
+    let myReadAt: Date | null = null;
+    if (userId) {
+      const [myRead] = await db
+        .select({ readAt: noticeReadRecords.readAt })
+        .from(noticeReadRecords)
+        .where(
+          and(
+            eq(noticeReadRecords.noticeId, row.id),
+            eq(noticeReadRecords.userId, userId),
+          ),
+        )
+        .limit(1);
+      myReadAt = myRead?.readAt ?? null;
+    }
 
     return {
       ...row,
@@ -837,8 +880,23 @@ export class NoticesService {
       readCount: stats.readCount,
       totalCount: stats.totalCount,
       readRate: stats.readRate,
-      myReadAt: myRead?.readAt?.toISOString() ?? null,
+      myReadAt: myReadAt?.toISOString() ?? null,
     };
+  }
+
+  /**
+   * 写操作后的管理视图：复用详情组装，但**不经过** findVisibleDetail 的可见性闸门。
+   *
+   * 修复「只有 EDIT 没有 SEARCH」的角色编辑草稿 / 撤回后公告时：写事务已提交，
+   * 返回视图却因可见性闸门 403，客户端误判失败。本视图不写阅读记录，GET 详情
+   * 的可见性语义保持不变。
+   */
+  private async findManagerDetail(
+    id: string,
+    userId: string,
+  ): Promise<NoticeView & { scopes: NoticeScopeView[] }> {
+    const row = await this.loadDetailRow(id);
+    return this.buildDetailView(row, userId);
   }
 
   /** 创建公告（立即发布或定时草稿） */
@@ -951,7 +1009,9 @@ export class NoticesService {
     });
 
     await this.writeLog('notice.update', user.id, { id });
-    return this.findVisibleDetail(id, user);
+    // 写后返回管理视图：事务已提交，不能因「只有 EDIT 没有 SEARCH」的可见性闸门
+    // 再抛 403（否则数据已改、客户端看到失败）
+    return this.findManagerDetail(id, user.id);
   }
 
   /** 删除公告（软删；同步清理范围/阅读/催办记录） */
@@ -1014,7 +1074,8 @@ export class NoticesService {
         .where(eq(notifications.link, `/org/notices/${id}`));
     });
     await this.writeLog('notice.withdraw', user.id, { id, title: existing.title });
-    return this.findVisibleDetail(id, user);
+    // 同上：已撤回公告对无 SEARCH 位的操作者不可见，但写操作本身必须回 200
+    return this.findManagerDetail(id, user.id);
   }
 
   /** 已读/未读名单（分页） */
@@ -1225,23 +1286,34 @@ export class NoticesService {
       );
     let published = 0;
     for (const notice of due) {
-      const updated = await db
-        .update(notices)
-        .set({ status: 'published' })
-        .where(and(eq(notices.id, notice.id), eq(notices.status, 'draft')))
-        .returning({ id: notices.id });
-      if (updated.length === 0) continue;
-      await this.notifyScopePublish(
-        db,
-        notice.id,
-        notice.title,
-        notice.content ?? null,
-      );
-      await this.writeLog('notice.auto_publish', null, {
-        id: notice.id,
-        title: notice.title,
-      });
-      published += 1;
+      try {
+        // 条件更新 + 范围内站内信同一事务：通知写失败整条回滚，下一轮扫描重试；
+        // 单条失败只记日志并继续，避免一条坏数据中断整批定时发布。
+        const publishedNow = await db.transaction(async (tx) => {
+          const updated = await tx
+            .update(notices)
+            .set({ status: 'published' })
+            .where(and(eq(notices.id, notice.id), eq(notices.status, 'draft')))
+            .returning({ id: notices.id });
+          if (updated.length === 0) return false;
+          await this.notifyScopePublish(
+            tx,
+            notice.id,
+            notice.title,
+            notice.content ?? null,
+          );
+          return true;
+        });
+        if (!publishedNow) continue;
+        // 日志在事务提交后写，避免日志失败影响已提交的发布结果
+        await this.writeLog('notice.auto_publish', null, {
+          id: notice.id,
+          title: notice.title,
+        });
+        published += 1;
+      } catch (err) {
+        console.error(`[notices] 定时发布失败 id=${notice.id}:`, err);
+      }
     }
     return published;
   }

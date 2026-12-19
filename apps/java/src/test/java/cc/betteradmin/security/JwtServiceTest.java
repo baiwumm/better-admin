@@ -3,6 +3,7 @@ package cc.betteradmin.security;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.InputStream;
@@ -19,12 +20,13 @@ import cc.betteradmin.config.EnvConfig;
 
 /**
  * JwtService 手写 HS256 实现的契约测试：
- * - 与 Nest 同样的任意长度密钥（契约环境 JWT_SECRET=contract-suite-secret 仅 168 位，
- *   jjwt 0.13 会因密钥强度校验抛 SignatureException —— CI B2 首跑 500 的根因）；
+ * - HS256 密钥强度下限 32 字节（与 Nest env.ts 同口径），短密钥启动即拒绝；
  * - 运行时实现能直接校验 Nest 真实签发夹具（方向 1 的运行时版本）；
  * - 篡改、错密钥、过期一律拒绝。
  */
 class JwtServiceTest {
+
+	private static final String STRONG_SECRET = "contract-suite-secret-0123456789abcdef";
 
 	private static JwtService service(String secret) {
 		MockEnvironment env = new MockEnvironment()
@@ -36,8 +38,8 @@ class JwtServiceTest {
 	}
 
 	@Test
-	void signsAndVerifiesWithShortSecretLikeNest() {
-		JwtService jwt = service("contract-suite-secret");
+	void signsAndVerifiesWithStrongSecret() {
+		JwtService jwt = service(STRONG_SECRET);
 		String access = jwt.signAccess("user_1", "admin", 3);
 		JwtClaims claims = jwt.verifyAccessToken(access);
 		assertNotNull(claims);
@@ -57,7 +59,13 @@ class JwtServiceTest {
 		assertNotNull(refreshClaims.jti());
 		assertTrue(!JwtService.isAccessToken(refreshClaims));
 		// access 与 refresh 同密钥时类型互认由调用方判断；refresh 专用密钥时跨验应失败
-		assertNull(service("other-secret-0123456789abcdef").verifyAccessToken(access));
+		assertNull(service("other-secret-0123456789abcdef-extra").verifyAccessToken(access));
+	}
+
+	@Test
+	void rejectsSecretShorterThan32Bytes() {
+		JwtService jwt = service("contract-suite-secret");
+		assertThrows(IllegalStateException.class, () -> jwt.signAccess("user_1", "admin", 0));
 	}
 
 	@Test
@@ -80,7 +88,7 @@ class JwtServiceTest {
 
 	@Test
 	void rejectsTamperedExpiredOrMalformedTokens() {
-		JwtService jwt = service("contract-suite-secret");
+		JwtService jwt = service(STRONG_SECRET);
 		String access = jwt.signAccess("user_1", "admin", 0);
 		String[] parts = access.split("\\.");
 		String tamperedPayload = Base64.getUrlEncoder().withoutPadding()

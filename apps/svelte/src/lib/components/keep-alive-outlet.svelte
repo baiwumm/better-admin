@@ -19,7 +19,7 @@
 
 	/**
 	 * 页面保活宿主（对齐 React KeepAliveOutlet）：
-	 * - 池条目来自 keepalive-pool 纯函数（上限 10 / permanent 仅保留已打开标签）；
+	 * - 池条目来自 keepalive-pool 纯函数（上限 16 / permanent 仅保留已打开标签）；
 	 * - keepAlive 页面用 mount() 实例池渲染（隐藏仅切 class），其余路由照常渲染 children；
 	 * - 标签刷新按 refreshSeq 重建实例，当前页且可 VT 时重播路由切换动画。
 	 */

@@ -99,7 +99,9 @@ public class LogsWriter {
 			detail.append(",\"reqIps\":[").append(forwardedArray(xff))
 					.append("],\"stack\":\"").append(escape(stack)).append("\"}");
 			insert("error", "error." + status, currentUserId(request),
-					ClientIpResolver.leftmostForwardedIp(request), request.getHeader("user-agent"), detail.toString());
+					// 行级 ip 与限流同口径取 trust proxy 解析后的客户端 IP；
+					// XFF[0] 可由客户端伪造，不能作为审计行级 IP。
+					ClientIpResolver.trustedIp(request), request.getHeader("user-agent"), detail.toString());
 		} catch (Exception e) {
 			log.error("[logs] 写入 error 日志失败", e);
 		}

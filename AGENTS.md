@@ -69,9 +69,9 @@ better-admin/
 
 ## 9. 环境变量管理规范
 
-- **单一真源是 Infisical 项目 `better-admin`（环境 `prod`）**：本机不保留 `.env` / `.env.local`；各子项目仍提交 `.env.example` 作键名模板（不含真实值），**真实密钥（数据库连接串、JWT 密钥、OAuth Secret）严禁入库**，`.infisical.yaml` 亦不入库。
+- **单一真源是 Infisical 项目 `better-admin`（环境 `prod`）**：`.env` / `.env.local` **不得入库**；本地可由 `infisical run` 注入，或临时复制 `.env.example` 后填写（用完删除）。各子项目仍提交 `.env.example` 作键名模板（不含真实值），**真实密钥（数据库连接串、JWT 密钥、OAuth Secret）严禁入库**，`.infisical.yaml` 亦不入库。
 - 需要密钥的是 `apps/nest`、`apps/next`、`apps/nuxt`、`apps/java`：前三个各自带 `secrets:check` / `dev:secrets`（nest 为 `start:dev:secrets`）/ `build:secrets`；`apps/java` 无 pnpm 包装脚本，`.env.example` 为键名模板，自检用 `infisical run --env prod --path /shared --path /java -- node ../../scripts/check-env.mjs java`（在 `apps/java` 目录）。`apps/react`、`apps/vue`、`apps/svelte`、`apps/website` 只有公开配置，照旧用各自 `.env.example` 的默认值。`db:*` 等一次性脚本无专属包装，用 `infisical run --env prod --path /shared --path /nest -- pnpm db:migrate` 直接注入。
-- 密钥按文件夹组织：`/shared` 放跨应用共用的 `JWT_*`、`REFRESH_EXPIRES_*`、`SUPABASE_URL`、`SUPABASE_SECRET_KEY`，`/nest`、`/next`、`/nuxt`、`/java` 各自独有的键（含各自的 `DATABASE_URL`）；注入时以 `--path /shared --path /<app>` 叠加。⚠️ **`DATABASE_URL` 的端口差异是刻意的**：nest 用 `6543`（Supavisor 事务模式，请求结束即归还连接），next / nuxt / java 用 `5432`（next / nuxt 会话模式 prepared statements 需要；java 的 JDBC 默认用预编译语句；java 的键是 `jdbc:postgresql://...` 形式并自带 `sslmode=require`）；四份指向同一个 Supabase 库，**不要「统一」成同一端口**。
+- 密钥按文件夹组织：`/shared` 放跨应用共用的 `JWT_*`、`REFRESH_EXPIRES_*`、`SUPABASE_URL`、`SUPABASE_SECRET_KEY`，`/nest`、`/next`、`/nuxt`、`/java` 各自独有的键（含各自的 `DATABASE_URL`）；注入时以 `--path /shared --path /<app>` 叠加。⚠️ **`DATABASE_URL` 的端口差异是刻意的**：nest 线上用 `6543`（Supavisor 事务模式，请求结束即归还连接）；next / nuxt **本地 dev 用 `5432`（session 模式更稳）、线上 serverless 用 `6543`**，两端代码均已 `prepare: false`（事务池不支持预编译语句复用），不要为了「会话模式」去恢复预编译；java 用 `5432`（JDBC 默认预编译语句；键是 `jdbc:postgresql://...` 形式并自带 `sslmode=require`）；四份指向同一个 Supabase 库，**不要「统一」成同一端口**。
 - `JWT_REFRESH_SECRET` 刻意留空且不入库：代码把空串归一为「未设置」并回退 `JWT_SECRET`（`apps/nest/src/config/env.ts`、`apps/next/src/lib/server/auth/tokens.ts`、`apps/java/src/main/java/cc/betteradmin/config/EnvConfig.java`）。
 - 数据库连接信息只在**服务端**环境变量；前端可见变量必须显式带公开前缀（`VITE_*` / `NEXT_PUBLIC_*` / `NUXT_PUBLIC_*`）；命名用大写下划线（`DATABASE_URL`、`JWT_SECRET`）。**Svelte 例外（plan §10 第 18 项已确认）**：`apps/svelte` 的公开变量不带前缀（`API_BASE_URL`、`APP_NAME`、`APP_DESC`、`DOCS_URL`、`BLOG_URL`），由 `src/env.ts` 的 `defineEnvVars` 以 `public: true` / `static: true` 声明（SvelteKit 3 无前缀机制），业务从 `$app/env/public` 经 `#lib/env.js` 读取。
 - 新机器三步：`infisical login` → 仓库根 `infisical init --project-id 1d484d6a-66a1-405b-a198-1abf3f6960b8` → 进子应用目录跑 `pnpm secrets:check` 自检。
@@ -136,7 +136,7 @@ better-admin/
 ## 16. 测试与常用命令
 
 - 关键业务逻辑与 API 要有自动化测试（重点：用户 / 角色 / 权限）；前端重组件与关键交互，后端重 API 与业务逻辑；数据库测试用隔离库（nest e2e 走共享库 e2e schema，坑见 mechanisms §42）。
-- 各端命令以**环境真源为准**：dev / build / lint / test / type-check（或 typecheck）等 scripts 一律查各端 `package.json`（勿在本文件维护副本）；语言包完整性：react / next / nuxt / svelte 跑 `check-locales`，vue / nuxt 由 `sync-locales` 在 dev / build / test 前自动同步，svelte 另配 `check:api-types`（契约类型防漂移）；CI `ci.yml` 矩阵（Next / Nuxt / Svelte）把关。
+- 各端命令以**环境真源为准**：dev / build / lint / test / type-check（或 typecheck）等 scripts 一律查各端 `package.json`（勿在本文件维护副本）；语言包完整性：react / next / nuxt / svelte 跑 `check-locales`，vue / nuxt 由 `sync-locales` 在 dev / build 前自动同步，svelte 另配 `check:api-types`（契约类型防漂移）；CI `ci.yml` 矩阵覆盖 React / Vue / Next / Nuxt / Svelte / Nest / Website 七端。
 - **Java 端**（`apps/java`，Maven 项目、无 package.json）：构建与不连库单测 `./mvnw verify`（需 JDK 25，见 `apps/java/README.md`）；连库的契约验证只在 CI `java` job 跑 `tests/contract` 全量套件（`CONTRACT_TARGETS=[java]`，含 77 操作覆盖报告）。
 - **测试 Skill 版本约束**：`vitest` skill 最新版基于 Vitest 5 beta，本项目实际使用 Vitest 4；新增 API 与配置不得直接照搬，以项目安装版本、`node_modules` 类型定义和官方文档为准。
 

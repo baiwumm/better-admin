@@ -53,10 +53,9 @@ export class LoggingInterceptor implements NestInterceptor {
 
     const start = Date.now();
     const userId = (req.user as { id?: string } | undefined)?.id ?? null;
-    const ip =
-      (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() ||
-      req.ip ||
-      null;
+    // 行级 ip 统一取 req.ip（trust proxy 3 解析后的客户端 IP），与限流同口径；
+    // 不要取 XFF[0]——最左条目由客户端自行写入，可伪造，审计记录不可信。
+    const ip = req.ip || null;
     const userAgent = (req.headers['user-agent'] as string) ?? null;
 
     // 响应完成后异步写日志（不阻塞响应）

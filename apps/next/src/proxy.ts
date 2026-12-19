@@ -47,6 +47,22 @@ function buildSignInRedirect(request: NextRequest): NextResponse {
   );
 }
 
+/**
+ * 把静默轮换得到的新令牌挂到任意响应（next / redirect 均适用）。
+ *
+ * 重定向分支（已登录访问登录页、菜单 403 门卫）在 refresh 轮换成功后若不
+ * 回写 Cookie，浏览器仍持有已失效的旧 refresh，下一次请求会再次轮换失败，
+ * 用户被误踢到登录页。
+ */
+function withRotatedCookies(
+  response: NextResponse,
+  rotated: { accessToken: string; refreshToken: string } | null,
+): NextResponse {
+  if (rotated) setAuthCookies(response, rotated);
+
+  return response;
+}
+
 /** 校验 access 会话（验签 + token_version 实时比对），有效返回用户视图。 */
 async function getSessionUser(request: NextRequest): Promise<AuthUser | null> {
   const token = request.cookies.get(ACCESS_TOKEN_COOKIE)?.value;
@@ -173,7 +189,10 @@ export async function proxy(request: NextRequest) {
   if (user) {
     // 已登录访问登录页 → 回首页（等价 React 版 (auth)/route.tsx beforeLoad）
     if (pathname === "/sign-in") {
-      return NextResponse.redirect(new URL("/", request.url));
+      return withRotatedCookies(
+        NextResponse.redirect(new URL("/", request.url)),
+        rotated,
+      );
     }
 
     // 菜单路径 403 门卫（unknown = 非真实路由，放行给 Next 404）
@@ -181,15 +200,14 @@ export async function proxy(request: NextRequest) {
       const gate = await resolvePathGate(user, pathname);
 
       if (gate === "forbidden") {
-        return NextResponse.redirect(new URL("/403", request.url));
+        return withRotatedCookies(
+          NextResponse.redirect(new URL("/403", request.url)),
+          rotated,
+        );
       }
     }
 
-    const response = NextResponse.next();
-
-    if (rotated) setAuthCookies(response, rotated);
-
-    return response;
+    return withRotatedCookies(NextResponse.next(), rotated);
   }
 
   // 未登录：仅登录页放行；其余页面（含错误页）跳登录（携带回跳地址）
@@ -206,7 +224,9 @@ export const config = {
     // 排除 API（Route Handler 自行鉴权）与静态资源。
     // 目录排除必须带 / 边界，文件排除使用精确文件名，避免 /faviconbar、
     // /logo-demo、/apiary 等未来页面路径因前缀相同而静默绕过守卫。
+    // playground 只排除 public/playground/ 下的静态文件（按扩展名），
+    // 不得排除 /playground/* 页面路径——页面仍需登录与菜单权限校验。
     // 新增受保护页面时不得命中以下静态排除项。
-    "/((?!api(?:/|$)|_next(?:/|$)|favicon\\.ico$|favicon\\.png$|favicon\\.svg$|favicon_light\\.(?:png|svg)$|favicon-96x96\\.png$|logo\\.(?:png|svg)$|logo-dark\\.(?:png|svg)$|apple-touch-icon\\.png$|apple-icon\\.png$|web-app-manifest-(?:192x192|512x512)\\.png$|site\\.webmanifest$|manifest\\.json$|icon0\\.svg$|icon1\\.png$|fonts/|playground/).*)",
+    "/((?!api(?:/|$)|_next(?:/|$)|favicon\\.ico$|favicon\\.png$|favicon\\.svg$|favicon_light\\.(?:png|svg)$|favicon-96x96\\.png$|logo\\.(?:png|svg)$|logo-dark\\.(?:png|svg)$|apple-touch-icon\\.png$|apple-icon\\.png$|web-app-manifest-(?:192x192|512x512)\\.png$|site\\.webmanifest$|manifest\\.json$|icon0\\.svg$|icon1\\.png$|fonts/|playground/(?:[^/]+/)*[^/]+\\.(?:png|jpe?g|webp|avif|gif|svg|ico)$).*)",
   ],
 };

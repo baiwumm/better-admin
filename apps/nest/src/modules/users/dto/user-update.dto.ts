@@ -1,4 +1,4 @@
-import { ArrayMaxSize, IsArray, IsEmail, IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsEmail, IsIn, IsISO8601, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 import { Matches } from 'class-validator';
 import { type TransformFnParams, Transform } from 'class-transformer';
 
@@ -55,6 +55,8 @@ export class UpdateUserDto {
 
   @IsOptional()
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  // strict: 拒绝 2024-13-01 / 2024-02-30 这类形状合法但日历非法的日期
+  @IsISO8601({ strict: true })
   entryDate?: string | null;
 
   /** 性别（v1.6.0 阶段 2 补充；undefined 不修改 / null 清空为未设置） */

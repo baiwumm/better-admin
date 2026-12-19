@@ -58,48 +58,48 @@ jobs:
         include:
           # ---- React（UI Source of Truth）----
           - app: react
-            pnpm: 11.24.0
+            pnpm: 11.24.0.24.0
             step: lint
           - app: react
-            pnpm: 11.24.0
+            pnpm: 11.24.0.24.0
             step: test
           - app: react
-            pnpm: 11.24.0
+            pnpm: 11.24.0.24.0
             step: build
           - app: react
-            pnpm: 11.24.0
+            pnpm: 11.24.0.24.0
             step: check:api-types
           # ---- Vue ----
           - app: vue
-            pnpm: 11.24.0
+            pnpm: 11.24.0.24.0
             step: lint
           - app: vue
-            pnpm: 11.24.0
+            pnpm: 11.24.0.24.0
             step: type-check
           - app: vue
-            pnpm: 11.24.0
+            pnpm: 11.24.0.24.0
             step: test
           - app: vue
-            pnpm: 11.24.0
+            pnpm: 11.24.0.24.0
             step: build
           - app: vue
-            pnpm: 11.24.0
+            pnpm: 11.24.0.24.0
             step: check:api-types
           # ---- Next.js（build 内含类型检查）----
           - app: next
-            pnpm: 11
+            pnpm: 11.24.0
             step: lint
           - app: next
-            pnpm: 11
+            pnpm: 11.24.0
             step: check-locales
           - app: next
-            pnpm: 11
+            pnpm: 11.24.0
             step: test
           - app: next
-            pnpm: 11
+            pnpm: 11.24.0
             step: build
           - app: next
-            pnpm: 11
+            pnpm: 11.24.0
             step: check:api-types
           # ---- Nuxt（packageManager 钉 pnpm 12.3.4）----
           - app: nuxt
@@ -139,25 +139,28 @@ jobs:
           - app: svelte
             pnpm: 12.3.4
             step: build
+          - app: svelte
+            pnpm: 12.3.4
+            step: format:check
           # ---- NestJS（lint / build 入矩阵；e2e 见独立 job）----
           - app: nest
-            pnpm: 11
+            pnpm: 11.24.0
             step: lint
           - app: nest
-            pnpm: 11
+            pnpm: 11.24.0
             step: build
           # ---- 文档站 ----
           - app: website
-            pnpm: 11
+            pnpm: 11.24.0
             step: lint
           - app: website
-            pnpm: 11
+            pnpm: 11.24.0
             step: typecheck
           - app: website
-            pnpm: 11
+            pnpm: 11.24.0
             step: test
           - app: website
-            pnpm: 11
+            pnpm: 11.24.0
             step: build
 
     steps:
@@ -174,7 +177,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           # 与各端 lockfile（9.0）及本地 Volta 环境同大版本线
-          node-version: 22
+          node-version: 22.22.2
           cache: pnpm
           cache-dependency-path: apps/${{ matrix.app }}/pnpm-lock.yaml
 
@@ -227,11 +230,11 @@ jobs:
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
-          version: 11
+          version: 11.24.0
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: 22
+          node-version: 22.22.2
           cache: pnpm
           cache-dependency-path: apps/nest/pnpm-lock.yaml
 
@@ -252,10 +255,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
-          version: 11
+          version: 11.24.0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: 22
+          node-version: 22.22.2
           cache: pnpm
           cache-dependency-path: apps/next/pnpm-lock.yaml
       - name: Install (next)
@@ -305,11 +308,11 @@ jobs:
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
-          version: 11
+          version: 11.24.0
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: 22
+          node-version: 22.22.2
           cache: pnpm
           cache-dependency-path: |
             apps/nest/pnpm-lock.yaml
@@ -340,7 +343,7 @@ jobs:
         run: |
           mkdir -p /tmp/contract-logs
           # 公共 env：JWT 密钥（同库不同进程，令牌天然互认）
-          COMMON_ENV="JWT_SECRET=contract-suite-secret JWT_REFRESH_SECRET= CORS_ORIGINS=http://localhost:5173"
+          COMMON_ENV="JWT_SECRET=contract-suite-secret-0123456789abcdef JWT_REFRESH_SECRET= CORS_ORIGINS=http://localhost:5173"
           # Nest 主实例：演示模式与限流关
           env $COMMON_ENV DATABASE_URL="postgresql://postgres:postgres@localhost:5432/contract_nest" \
             DEMO_MODE=false THROTTLE_ENABLED=false LOG_API_ENABLED=false LOG_ERROR_ENABLED=false PORT=3010 \
@@ -443,11 +446,11 @@ jobs:
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
-          version: 11
+          version: 11.24.0
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: 22
+          node-version: 22.22.2
           cache: pnpm
           cache-dependency-path: |
             apps/nest/pnpm-lock.yaml
@@ -484,7 +487,7 @@ jobs:
       - name: Start servers
         run: |
           mkdir -p /tmp/e2e-logs
-          COMMON_ENV="JWT_SECRET=e2e-smoke-secret JWT_REFRESH_SECRET= CORS_ORIGINS=http://localhost:4173,http://localhost:4174,http://localhost:4175"
+          COMMON_ENV="JWT_SECRET=e2e-smoke-secret-0123456789abcdef JWT_REFRESH_SECRET= CORS_ORIGINS=http://localhost:4173,http://localhost:4174,http://localhost:4175"
           # Nest（演示模式开：冒烟经 demo-login 快捷登录；冒烟只读，守卫不拦截 GET）
           (env $COMMON_ENV DATABASE_URL="postgresql://postgres:postgres@localhost:5432/contract_nest" \
             DEMO_MODE=true THROTTLE_ENABLED=false LOG_API_ENABLED=false LOG_ERROR_ENABLED=false PORT=3010 \
@@ -563,10 +566,10 @@ jobs:
       # 契约环境沿用 tests/ 的 pnpm 生态（迁移 / seed 脚本与 vitest 均在此）
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
-          version: 11
+          version: 11.24.0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: 22
+          node-version: 22.22.2
           cache: pnpm
           cache-dependency-path: |
             apps/nest/pnpm-lock.yaml
@@ -622,12 +625,12 @@ jobs:
           JAVA_JAR=$(ls -1 apps/java/target/better-admin-java-*.jar | grep -v '\.original$' | head -n 1)
           # 主实例：演示模式与限流关（与 contract job 的 nest 主实例同口径）
           env DATABASE_URL="jdbc:postgresql://localhost:5432/contract_java?user=postgres&password=postgres&sslmode=require" \
-            JWT_SECRET=contract-suite-secret DEMO_MODE=false THROTTLE_ENABLED=false \
+            JWT_SECRET=contract-suite-secret-0123456789abcdef DEMO_MODE=false THROTTLE_ENABLED=false \
             LOG_API_ENABLED=false LOG_ERROR_ENABLED=false PORT=3040 \
             java -jar "$JAVA_JAR" > /tmp/contract-logs/java-main.log 2>&1 &
           # 守卫实例：演示模式与限流开（与 contract job 的 nest 守卫实例同口径）
           env DATABASE_URL="jdbc:postgresql://localhost:5432/contract_java?user=postgres&password=postgres&sslmode=require" \
-            JWT_SECRET=contract-suite-secret DEMO_MODE=true THROTTLE_ENABLED=true \
+            JWT_SECRET=contract-suite-secret-0123456789abcdef DEMO_MODE=true THROTTLE_ENABLED=true \
             LOG_API_ENABLED=false LOG_ERROR_ENABLED=false PORT=3041 \
             java -jar "$JAVA_JAR" > /tmp/contract-logs/java-guard.log 2>&1 &
           ok=0
@@ -668,9 +671,21 @@ jobs:
   # 分支保护的必需检查只认固定名字：矩阵 job 名带 app/step 变量（32 个组合），
   # 逐个登记会在每次增删组合时漏配。用聚合 job 把「矩阵全绿 + e2e 全绿 +
   # 契约测试全绿 + Java 构建测试全绿」收成单个必需状态（ruleset 只要求名为 gate 的这一项检查）。
+  versions:
+    name: versions
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22.22.2
+      - name: Check product version sync
+        run: node scripts/sync-versions.mjs --check
+
   gate:
     name: gate
-    needs: [app, nest-e2e, isomorphic-drift, contract, e2e-smoke, java]
+    needs: [app, nest-e2e, isomorphic-drift, contract, e2e-smoke, java, versions]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

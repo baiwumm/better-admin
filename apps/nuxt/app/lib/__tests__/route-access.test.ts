@@ -20,6 +20,7 @@ describe('route-access', () => {
   describe('isPublicPath', () => {
     it('仅登录页为公共页（无需登录）', () => {
       expect(isPublicPath('/sign-in')).toBe(true)
+      expect(isPublicPath('/sign-in/')).toBe(true)
     })
 
     it('独立错误页不是公共页（要求登录，与 React / Next 一致）', () => {
@@ -74,6 +75,8 @@ describe('route-access', () => {
       expect(isMenuRequiredPath('/org/depts')).toBe(true)
       expect(isMenuRequiredPath('/org/notices')).toBe(true)
       expect(isMenuRequiredPath('/org/chart')).toBe(true)
+      expect(isMenuRequiredPath('/settings/users/')).toBe(true)
+      expect(isMenuRequiredPath('/settings/users//')).toBe(true)
     })
 
     it('白名单与消费路由不走菜单权限', () => {

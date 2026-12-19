@@ -9,9 +9,9 @@ description: 从零把 React、Vue、Next.js、Nuxt、Svelte 与 NestJS 各应�
 
 | 依赖 | 说明 |
 | --- | --- |
-| **Node.js** | 各应用均未锁 `engines`；CI 与部署使用 `22.21.1`（SvelteKit 3 要求 ≥ 22.17） |
+| **Node.js** | 建议 ≥ 22；React / Vue / Next / Nuxt / Nest / website 的 EdgeOne 构建使用 `22.21.1`，Svelte 因 `jsdom@30` 的 engines 要求使用 `24.18.0` |
 | **pnpm** | 全部应用统一用 pnpm。**每个应用各持一份 `pnpm-lock.yaml`**，在各自目录内独立安装 |
-| **PostgreSQL** | 统一使用 Supabase 托管的 PostgreSQL；NestJS 用 **6543**（transaction pooler），Next / Nuxt / Java 用 **5432**（session 模式） |
+| **PostgreSQL** | 统一使用 Supabase 托管的 PostgreSQL；NestJS 用 **6543**（transaction pooler），Next / Nuxt 本地 dev 用 **5432**、线上用 **6543**（代码已 `prepare: false`），Java 用 **5432**（JDBC 预编译语句） |
 
 <Callout title="每个应用都是独立工程">
 

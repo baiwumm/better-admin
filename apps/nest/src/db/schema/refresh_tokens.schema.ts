@@ -26,5 +26,7 @@ export const refreshTokens = pgTable(
   (table) => [
     uniqueIndex('refresh_tokens_token_hash_unique').on(table.tokenHash),
     index('refresh_tokens_user_id_idx').on(table.userId),
+    // 定时清理按 expires_at < now() 扫描过期行
+    index('refresh_tokens_expires_at_idx').on(table.expiresAt),
   ],
 );

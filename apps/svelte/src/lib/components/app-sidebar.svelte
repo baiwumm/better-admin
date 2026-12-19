@@ -66,7 +66,7 @@
 	function handleNavigate(to: string) {
 		// 外链（to 以 https:// 开头）新窗口打开；SvelteKit 的 goto 不接受跨域地址
 		if (isExternalLink(to)) {
-			window.open(to, '_blank', 'noopener');
+			window.open(to, '_blank', 'noopener,noreferrer');
 		} else {
 			void goto(to);
 		}

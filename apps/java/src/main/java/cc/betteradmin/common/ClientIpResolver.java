@@ -12,7 +12,8 @@ import jakarta.servlet.http.HttpServletRequest;
  * socket 与 Express 不一致）。客户端伪造的 XFF 会被上游保留在最左、真实 IP append 在后，
  * 故绝不能用 XFF[0] 做限流 key（仅伪造链不足 3 条时 Express 语义本就取它）。
  *
- * 行内日志（login/logout/api 日志的 ip 列）与 Nest 一致取 XFF[0]（最左原始客户端）。
+ * 行级日志（login/logout/api/error 日志的 ip 列）同样取 trustedIp（与限流同口径）；
+ * XFF[0] 由客户端自行写入、可伪造，仅保留 leftmostForwardedIp 供历史 / 排查参考。
  */
 public final class ClientIpResolver {
 
@@ -28,7 +29,7 @@ public final class ClientIpResolver {
 		return request.getRemoteAddr();
 	}
 
-	/** XFF[0]（最左条目）：与 Nest 的日志取 IP 口径一致。 */
+	/** XFF[0]（最左条目）：仅供排查原始转发链，不能用于审计行级 IP 或限流 key。 */
 	public static String leftmostForwardedIp(HttpServletRequest request) {
 		List<String> xff = forwardedEntries(request);
 		if (!xff.isEmpty()) {

@@ -20,7 +20,7 @@ export default defineEventHandler(async (event) => {
   try {
     const operator = await requireAuthUser(event, Permissions.ADD)
 
-    const body = (await readBody(event)) as {
+    let body: {
       username?: string
       email?: string
       password?: string
@@ -35,6 +35,12 @@ export default defineEventHandler(async (event) => {
       gender?: 'male' | 'female' | null
       postIds?: string[]
       mainPostId?: string | null
+    }
+
+    try {
+      body = (await readBody(event)) as typeof body
+    } catch {
+      throw new ServerApiError(400, 'VALIDATION_ERROR', '请求体不是合法 JSON')
     }
 
     // 契约 UserCreateRequest required [username, email, password, displayName]

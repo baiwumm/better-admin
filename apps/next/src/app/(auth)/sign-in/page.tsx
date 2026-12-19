@@ -25,16 +25,9 @@ import { useEffect, useState } from "react";
 import { getErrorMessage, useTranslation } from "@/i18n";
 import { ApiClientError } from "@/lib/api-client";
 import { ENV } from "@/lib/env";
+import { isSafeInternalPath } from "@/lib/safe-redirect";
 import { useAuthStore } from "@/stores/auth-store";
 import { useLanguageStore } from "@/stores/language-store";
-
-/**
- * 登录回跳地址校验：仅允许站内绝对路径（以 / 开头且非协议相对 //），
- * 防止通过 ?redirect=https://evil.com 构造开放重定向。
- */
-function isSafeRedirect(target: string): boolean {
-  return target.startsWith("/") && !target.startsWith("//");
-}
 
 /**
  * 登录页：仅卡片内部（标题区 + 表单）。
@@ -67,12 +60,11 @@ export default function SignInPage() {
 
   /** 登录成功后的站内回跳 + 整站刷新（RSC 按新会话重渲染，与密码登录共用）。 */
   const finishSignIn = () => {
-    if (redirectTo && isSafeRedirect(redirectTo)) {
-      // 站内回跳（proxy 携带的 ?redirect= 原路径）
-      router.push(redirectTo);
-    } else {
-      router.push("/");
-    }
+    // 站内回跳（proxy 携带的 ?redirect= 原路径）；不安全地址（协议相对 /
+    // 反斜杠归一 / 绝对 URL）回退首页，防开放重定向
+    router.push(
+      redirectTo && isSafeInternalPath(redirectTo) ? redirectTo : "/",
+    );
     // 登录后整站路由都需按新会话重新渲染，主动刷新一次确保 RSC 数据一致
     router.refresh();
   };

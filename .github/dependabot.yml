@@ -96,6 +96,18 @@ updates:
         patterns:
           - "*"
 
+  # GitHub Actions 自身也按 SHA 钉版，需安全更新与弃用提醒
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    groups:
+      security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+
   # 跨端测试资产（契约测试 + GUI 冒烟）：独立 pnpm 项目，自带 lockfile
   - package-ecosystem: npm
     directory: /tests

@@ -1,7 +1,10 @@
-# 线上前端演示站（React / Vue / Next.js / Nuxt 已上线；Svelte 待首次上线后启用）的 GUI 只读冒烟（手动触发，不默认开定时——§10.2 第 16 项：
+# 线上五个前端演示站（React / Vue / Next.js / Nuxt / Svelte 均已上线）的 GUI 只读冒烟（手动触发，不默认开定时——§10.2 第 16 项：
 # 对线上跑会反复登录演示账号产生会话与日志记录，由人按需触发）。
 # 用例与 CI 本地冒烟共用 tests/e2e/smoke.spec.ts；仅 baseURL 换成线上演示站。
 name: e2e-prod-smoke
+
+permissions:
+  contents: read
 
 on:
   workflow_dispatch:

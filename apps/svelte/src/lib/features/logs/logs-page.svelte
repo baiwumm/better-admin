@@ -57,7 +57,8 @@
 	const page = $derived(logsListStore.page);
 	const pageSize = $derived(logsListStore.pageSize);
 
-	let searchInput = $state('');
+	// 模块级 store 会跨页面保留搜索词，输入框初值必须回填
+	let searchInput = $state(logsListStore.search);
 	const search = $derived(logsListStore.search);
 	const searchDirty = $derived(searchInput.trim() !== search);
 

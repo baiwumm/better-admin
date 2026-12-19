@@ -58,7 +58,8 @@
 	const pageSize = $derived(rolesListStore.pageSize);
 	const search = $derived(rolesListStore.search);
 
-	let searchInput = $state('');
+	// 模块级 store 会跨页面保留搜索词，输入框初值必须回填
+	let searchInput = $state(rolesListStore.search);
 	const searchDirty = $derived(searchInput.trim() !== search);
 
 	const filterOptions = $derived([

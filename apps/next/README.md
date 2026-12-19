@@ -8,7 +8,7 @@ App Router + Server Components/Route Handlers + PostgreSQL (Drizzle ORM), with n
 - UI reference: `/react` (Hero UI v3) is the Source of Truth; page structure, interactions, and visuals align with it
 - API: `src/app/api/**` Route Handlers, matching `nest/openapi/openapi.yaml` (the single source of truth for the API contract)
 - Auth: dual JWT tokens (httpOnly cookies) + `src/proxy.ts` guard (signature verification + live `token_version` comparison + 403/404 semantics for menu paths)
-- Database: shares the same Supabase PostgreSQL instance as Nest; **migrations are owned by `nest/drizzle/`**, and this app neither generates nor runs them
+- Database: shares the same Supabase PostgreSQL instance as Nest; **migrations are owned by `apps/nest/drizzle/`**, and this app neither generates nor runs them
 
 ## Implemented modules (N0–N7 + organization follow-up)
 
@@ -35,7 +35,7 @@ See [.env.example](./.env.example): `DATABASE_URL`, `JWT_*`, `SUPABASE_URL` / `S
 
 ## Deployment (Vercel)
 
-- Root Directory = `next/`; configure environment variables in the Vercel project (same names as `.env.example`)
+- Root Directory = `apps/next`; configure environment variables in the Vercel project (same names as `.env.example`)
 - Database migrations **do not** run on Vercel (the source of truth is Nest); `db:pull` is for local development only
 - Log cleanup: the automatic path is owned by **Nest's in-process `@Cron`** (`LOG_CLEANUP_CRON` / `LOG_RETENTION_DAYS`).
   This app's `db:clean-logs` is for manual catch-up only: the scheduled trigger in `.github/workflows/clean-logs.yml` was removed on 2026-09-22

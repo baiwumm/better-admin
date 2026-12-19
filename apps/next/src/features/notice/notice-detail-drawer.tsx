@@ -32,7 +32,7 @@ import {
   getNoticeErrorMessage,
   remindNotice,
 } from "./notice-api";
-import { sanitizeNoticeHtml } from "./sanitize";
+import { useSanitizedNoticeHtml } from "./sanitize";
 import {
   NOTICE_READ_STATS_PAGE_SIZE,
   flattenNoticeReadStatsPages,
@@ -75,12 +75,8 @@ export function NoticeDetailDrawer({
   });
   const detail = detailQuery.data ?? notice;
 
-  // 正文 DOMPurify 消毒按内容 memo：抽屉任意重渲染（名单查询/主题切换等）
-  // 不重复对整篇富文本做全文解析
-  const sanitizedContent = useMemo(
-    () => sanitizeNoticeHtml(detail?.content ?? ""),
-    [detail?.content],
-  );
+  // 正文 DOMPurify 消毒：SSR 阶段返回空串（Node 无 DOM），客户端挂载后消毒
+  const sanitizedContent = useSanitizedNoticeHtml(detail?.content);
 
   const [readTab, setReadTab] = useState<"read" | "unread">("unread");
 

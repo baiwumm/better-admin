@@ -118,10 +118,9 @@ export class HttpExceptionFilter implements ExceptionFilter {
     }
 
     try {
-      const ip =
-        (request.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() ||
-        request.ip ||
-        null;
+      // 行级 ip 统一取 req.ip（trust proxy 3 解析后的客户端 IP），与限流同口径；
+      // XFF[0] 可由客户端伪造，不能作为审计行级 IP。
+      const ip = request.ip || null;
       const userAgent = (request.headers['user-agent'] as string) ?? null;
       const userId = (request.user as { id?: string } | undefined)?.id ?? null;
       void db
@@ -137,9 +136,8 @@ export class HttpExceptionFilter implements ExceptionFilter {
             message,
             path: request.originalUrl ?? request.url,
             method: request.method,
-            // trust proxy 解析后的客户端 IP 本体（区别于行级 ip 取 XFF[0]）：
-            // 排查限流（AuthThrottlerGuard 按 req.ip 分桶）是否命中预期 IP 的唯一取证位；
-            // xff / reqIps 记录原始转发链与 trust 解析中间值，用于核实代理跳数配置
+            // trust proxy 解析后的客户端 IP 本体（与行级 ip 同源，便于按 IP 聚合）；
+            // xff / reqIps 保留原始转发链与 trust 解析中间值，用于核实代理跳数配置
             clientIp: request.ip,
             xff: request.headers['x-forwarded-for'],
             reqIps: request.ips,

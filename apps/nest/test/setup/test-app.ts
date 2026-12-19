@@ -1,4 +1,5 @@
 import { ValidationPipe, type INestApplication } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { AppModule } from '@/app.module';
 import { applySecurityHeaders } from '@/common/security-headers';
@@ -46,7 +47,9 @@ export async function createTestApp(): Promise<TestApp> {
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
   // logger 保留 error/warn 级：500 等未捕获异常的堆栈直接落到测试输出，便于定位
   const app = moduleRef.createNestApplication({ logger: ['error', 'warn'] });
-  applySecurityHeaders(app);
+  // AppModule 使用 Express 适配器（与 main.ts 运行时同一实例类型）；泛型
+  // createNestApplication 只声明 INestApplication，这里收窄以匹配形参类型。
+  applySecurityHeaders(app as NestExpressApplication);
   app.setGlobalPrefix('api');
   app.useGlobalPipes(
     new ValidationPipe({

@@ -27,7 +27,7 @@ const items = computed(() => [
 <template>
   <UDropdownMenu :items="items">
     <UButton
-      aria-label="Language"
+      :aria-label="t('common.language.choose')"
       color="neutral"
       icon="i-lucide-languages"
       size="sm"

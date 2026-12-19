@@ -22,7 +22,7 @@ export { API_BASE, ApiClientError, parseEnvelope, type ApiErrorBody };
  * - 双令牌存于 httpOnly Cookie，浏览器自动携带（credentials: "include"），
  *   客户端无法（也不需要）自行组装 Authorization 头；
  * - 服务端鉴权采用双源提取：优先解析 Authorization: Bearer（契约兼容），
- *   回退读 Cookie（见 lib/server-fetch.ts 与服务端鉴权工具）。
+ *   回退读 Cookie（见 lib/server/auth/request-auth.ts）。
  *
  * 共同职责保持不变（基座见 lib/api-shared.ts）：
  * - 解析后端统一响应信封 `{ data }` / `{ data, pagination }`；

@@ -150,6 +150,31 @@ public class MenusService {
 		return roots;
 	}
 
+	/**
+	 * 写操作返回的基础节点：不含 children / userPermissions（对齐 Nest 的 rowToBase）。
+	 * 这两个键是树接口的可选回填，创建 / 编辑响应不带；序列化时 null 键由
+	 * OptionalViewJsonConfig 省略。
+	 */
+	private static MenuNode toBaseNode(cc.betteradmin.jooq.tables.records.MenusRecord row) {
+		MenuNode node = new MenuNode();
+		node.setId(row.getId());
+		node.setLabel(row.getLabel());
+		node.setI18nKey(row.getI18nKey());
+		node.setIcon(row.getIcon());
+		node.setTo(row.getTo());
+		node.setParentId(row.getParentId());
+		node.setSort(row.getSort());
+		node.setKeepAlive(row.getKeepAlive());
+		node.setHideInMenu(row.getHideInMenu());
+		node.setEnabled(row.getEnabled());
+		node.setDefaultOpen(row.getDefaultOpen());
+		node.setPermissions(Long.toString(row.getPermissions()));
+		// 显式置空：即便生成模型的容器默认值不是 null，NON_NULL mixin 也会省略这两个键
+		node.setChildren(null);
+		node.setUserPermissions(null);
+		return node;
+	}
+
 	private static void sortRec(List<MenuNode> list, boolean desc) {
 		list.sort((a, b) -> desc ? b.getSort() - a.getSort() : a.getSort() - b.getSort());
 		for (MenuNode n : list) {
@@ -391,7 +416,7 @@ public class MenusService {
 					.returning()
 					.fetchOne();
 			writeLog("menu.create", operatorId, toJson(Map.of("id", row.getId())));
-			return findOne(row.getId(), null);
+			return toBaseNode(row);
 		} catch (DataAccessException err) {
 			BusinessException mapped = PgErrors.translateMenuWrite(err, parentAsNotFound);
 			if (mapped != null) {
@@ -433,7 +458,7 @@ public class MenusService {
 		}
 		assertToUnique(effectiveTo, id);
 		try {
-			dsl.update(MENUS)
+			var updated = dsl.update(MENUS)
 					.set(MENUS.LABEL, dto.getLabel() != null ? dto.getLabel() : existing.getLabel())
 					.set(MENUS.I18N_KEY, effectiveI18nKey)
 					.set(MENUS.ICON, dto.getIcon() != null ? dto.getIcon() : existing.getIcon())
@@ -447,9 +472,10 @@ public class MenusService {
 					.set(MENUS.PERMISSIONS, hasPermissions ? Long.parseLong(dto.getPermissions()) : existing.getPermissions())
 					.set(MENUS.UPDATED_AT, OffsetDateTime.now())
 					.where(MENUS.ID.eq(id))
-					.execute();
+					.returning()
+					.fetchOne();
 			writeLog("menu.update", operatorId, toJson(Map.of("id", id)));
-			return findOne(id, null);
+			return toBaseNode(updated);
 		} catch (DataAccessException err) {
 			BusinessException mapped = PgErrors.translateMenuWrite(err, false);
 			if (mapped != null) {

@@ -368,8 +368,11 @@ public class AuthService {
 	 */
 	public void logout(AuthUser user, String refreshToken, HttpServletRequest request) {
 		if (refreshToken != null && !refreshToken.isEmpty()) {
+			// 精确撤销必须叠加 user_id：否则持有他人 refreshToken 的调用者可以定向
+			// 踢掉受害者会话（令牌哈希虽不可逆，但不应允许跨用户删除）。
 			dsl.deleteFrom(REFRESH_TOKENS)
-					.where(REFRESH_TOKENS.TOKEN_HASH.eq(hashToken(refreshToken)))
+					.where(REFRESH_TOKENS.TOKEN_HASH.eq(hashToken(refreshToken))
+							.and(REFRESH_TOKENS.USER_ID.eq(user.getId())))
 					.execute();
 		} else {
 			dsl.deleteFrom(REFRESH_TOKENS)
@@ -378,7 +381,7 @@ public class AuthService {
 		}
 		try {
 			logsWriter.recordAuthLog("login", "logout", user.getId(),
-					ClientIpResolver.leftmostForwardedIp(request), request.getHeader("user-agent"));
+					ClientIpResolver.trustedIp(request), request.getHeader("user-agent"));
 		} catch (Exception ignored) {
 			// 日志写入失败不阻断主流程
 		}
@@ -387,7 +390,7 @@ public class AuthService {
 	private void writeLoginLog(String action, String userId, HttpServletRequest request) {
 		try {
 			logsWriter.recordAuthLog("login", action, userId,
-					ClientIpResolver.leftmostForwardedIp(request), request.getHeader("user-agent"));
+					ClientIpResolver.trustedIp(request), request.getHeader("user-agent"));
 		} catch (Exception ignored) {
 			// 日志写入失败不阻断主流程
 		}

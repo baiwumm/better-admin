@@ -2,15 +2,21 @@
 import type { Role } from "@/lib/api-types";
 import type { FormSubmitEvent } from "@nuxt/ui";
 
-import * as z from "zod";
 import { computed, h, reactive, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useToast } from "@nuxt/ui/composables";
 
 import { createRole, getRoleErrorMessage, updateRole } from "./role-api";
+import {
+  createRoleFormSchema,
+  ROLE_CODE_MAX_LENGTH,
+  ROLE_DESCRIPTION_MAX_LENGTH,
+  ROLE_NAME_MAX_LENGTH,
+  type RoleFormSchema,
+} from "./role-form-schema";
 
 import Spinner from "@/components/ui/spinner/index.vue";
-import { SUPER_ADMIN_ROLE_CODE, DICT_TYPE_CODE_PATTERN } from "@/lib/constants";
+import { SUPER_ADMIN_ROLE_CODE } from "@/lib/constants";
 
 /**
  * 角色新增/编辑弹窗（对齐 React 端 role-form-dialog）：
@@ -35,9 +41,6 @@ const emit = defineEmits<{
 }>();
 
 const FORM_ID = "role-form";
-const CODE_MAX_LENGTH = 50;
-const NAME_MAX_LENGTH = 20;
-const DESCRIPTION_MAX_LENGTH = 200;
 
 const { t } = useI18n();
 const toast = useToast();
@@ -47,36 +50,10 @@ const isSuperAdmin = computed(
   () => isEdit.value && props.role?.code === SUPER_ADMIN_ROLE_CODE,
 );
 
-// 校验消息用函数延迟求值：语言切换后错误文案跟随当前 locale
-const schema = z
-  .object({
-    code: z.string().trim(),
-    name: z
-      .string()
-      .trim()
-      .min(1, { error: () => t("features.roles.form.nameInvalid") })
-      .max(50, { error: () => t("features.roles.form.nameInvalid") }),
-    description: z
-      .string()
-      .trim()
-      .max(200, {
-        error: () => t("features.roles.form.descriptionInvalid"),
-      }),
-    sort: z.number(),
-    enabled: z.boolean(),
-  })
-  // code 仅创建时校验（编辑态锁定不可改，superRefine 运行时读取 isEdit）
-  .superRefine((data, ctx) => {
-    if (!isEdit.value && !DICT_TYPE_CODE_PATTERN.test(data.code)) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["code"],
-        message: t("features.roles.form.codeFormat"),
-      });
-    }
-  });
+// schema 抽到 role-form-schema.ts：长度上限与后端 @MaxLength 同源且可单测
+const schema = createRoleFormSchema(t, () => isEdit.value);
 
-type Schema = z.output<typeof schema>;
+type Schema = RoleFormSchema;
 
 const state = reactive<Schema>({
   code: "",
@@ -194,14 +171,14 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
           <UInput
             v-model="state.code"
             :disabled="isEdit"
-            :maxlength="CODE_MAX_LENGTH"
+            :maxlength="ROLE_CODE_MAX_LENGTH"
             :placeholder="t('features.roles.form.codePlaceholder')"
             class="w-full"
             :ui="{ base: 'pe-13' }"
           >
             <template #trailing>
               <span class="text-dimmed text-xs tabular-nums">
-                {{ state.code.length }}/{{ CODE_MAX_LENGTH }}
+                {{ state.code.length }}/{{ ROLE_CODE_MAX_LENGTH }}
               </span>
             </template>
           </UInput>
@@ -211,14 +188,14 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
           <UInput
             v-model="state.name"
             :disabled="isSuperAdmin"
-            :maxlength="NAME_MAX_LENGTH"
+            :maxlength="ROLE_NAME_MAX_LENGTH"
             :placeholder="t('features.roles.form.namePlaceholder')"
             class="w-full"
             :ui="{ base: 'pe-13' }"
           >
             <template #trailing>
               <span class="text-dimmed text-xs tabular-nums">
-                {{ state.name.length }}/{{ NAME_MAX_LENGTH }}
+                {{ state.name.length }}/{{ ROLE_NAME_MAX_LENGTH }}
               </span>
             </template>
           </UInput>
@@ -231,13 +208,13 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
           <div class="flex flex-col gap-1">
             <UTextarea
               v-model="state.description"
-              :maxlength="DESCRIPTION_MAX_LENGTH"
+              :maxlength="ROLE_DESCRIPTION_MAX_LENGTH"
               :placeholder="t('features.roles.form.descriptionPlaceholder')"
               :rows="4"
               class="w-full"
             />
             <span class="self-end text-xs text-muted">
-              {{ state.description.length }}/{{ DESCRIPTION_MAX_LENGTH }}
+              {{ state.description.length }}/{{ ROLE_DESCRIPTION_MAX_LENGTH }}
             </span>
           </div>
         </UFormField>

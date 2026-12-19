@@ -72,7 +72,7 @@ All sites run in read-only demo mode: the login page offers one-click "Admin / R
 | Svelte | <https://svelte.better-admin.cc> | Tencent Cloud EdgeOne Makers (static SPA) |
 | NestJS API | <https://api.better-admin.cc> | Render |
 
-All six frontends (React, Vue, Next.js, Nuxt, Svelte), the docs site, and the NestJS API are live; the Java backend ships code only and is not deployed.
+All five frontends (React, Vue, Next.js, Nuxt, Svelte), the docs site, and the NestJS API are live; the Java backend ships code only and is not deployed.
 
 - Swagger: <https://api.better-admin.cc/docs>
 - API contract (single source of truth): [`apps/nest/openapi/openapi.yaml`](apps/nest/openapi/openapi.yaml)
