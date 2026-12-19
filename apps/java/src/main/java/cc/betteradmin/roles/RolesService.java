@@ -28,6 +28,7 @@ import cc.betteradmin.jooq.tables.Roles;
 import cc.betteradmin.jooq.tables.UserRoles;
 import cc.betteradmin.jooq.tables.Users;
 import cc.betteradmin.logs.LogsWriter;
+import cc.betteradmin.model.AuthUser;
 import cc.betteradmin.model.Role;
 import cc.betteradmin.model.RoleReader;
 import tools.jackson.databind.JsonNode;
@@ -388,7 +389,7 @@ public class RolesService {
 	/** PUT /roles/:id/menus — 全量替换授权（行锁串行化，校验先行）。 */
 	@Transactional
 	public cc.betteradmin.model.RoleMenusResponse updateMenus(String id,
-			cc.betteradmin.model.RoleMenusUpdateRequest dto, String operatorId) {
+			cc.betteradmin.model.RoleMenusUpdateRequest dto, String operatorId, AuthUser operator) {
 		// DTO 层校验先于 404 / 超级管理员保护：permissions 必须是整数字符串（3.3(d)）
 		if (dto.getMenus() != null) {
 			for (var m : dto.getMenus()) {
@@ -412,9 +413,36 @@ public class RolesService {
 				throw new BusinessException(400, "INVALID_OPERATION", "部分 menuId 不存在");
 			}
 		}
+		// 菜单声明位：授权不得超出菜单自身声明的范围；同时不得授出操作者自身没有的位
+		java.util.Map<String, Long> declaredBits = new java.util.HashMap<>();
+		if (!menuIds.isEmpty()) {
+			var menuRows = dsl.select(MENUS.ID, MENUS.PERMISSIONS)
+					.from(MENUS)
+					.where(MENUS.ID.in(menuIds))
+					.fetch();
+			for (var row : menuRows) {
+				declaredBits.put(row.value1(), row.value2());
+			}
+		}
+
+		long operatorBits = operator == null ? 0L : Long.parseLong(operator.getPermissions());
+		boolean operatorIsSuperAdmin = operatorBits == Permissions.SUPER_ADMIN_BITS
+				|| operatorBits == Permissions.SUPER_ADMIN_BITS_POSITIVE;
 		if (dto.getMenus() != null) {
 			for (var m : dto.getMenus()) {
-				assertValidBits(m.getPermissions());
+				long bits = assertValidBits(m.getPermissions());
+				long declared = declaredBits.getOrDefault(m.getMenuId(), 0L);
+
+				if ((bits == Permissions.SUPER_ADMIN_BITS || bits == Permissions.SUPER_ADMIN_BITS_POSITIVE)
+						&& !operatorIsSuperAdmin) {
+					throw new BusinessException(400, "INVALID_OPERATION", "只有超级管理员可以使用全量权限位");
+				}
+				if ((bits & ~declared) != 0L) {
+					throw new BusinessException(400, "INVALID_OPERATION", "授权位超出菜单声明范围");
+				}
+				if (!operatorIsSuperAdmin && (bits & ~operatorBits) != 0L) {
+					throw new BusinessException(400, "INVALID_OPERATION", "不能授出操作者自身没有的权限");
+				}
 			}
 		}
 
@@ -443,7 +471,7 @@ public class RolesService {
 	}
 
 	/** 位掩码校验（permissions.enum.assertValidBits）：非法 → 400 INVALID_OPERATION。 */
-	private void assertValidBits(String raw) {
+	private long assertValidBits(String raw) {
 		long bits;
 		try {
 			bits = Long.parseLong(raw);
@@ -451,10 +479,11 @@ public class RolesService {
 			throw new BusinessException(400, "INVALID_OPERATION", "permissions 不是合法的位掩码");
 		}
 		if (bits == Permissions.SUPER_ADMIN_BITS || bits == Permissions.SUPER_ADMIN_BITS_POSITIVE) {
-			return;
+			return bits;
 		}
 		if (bits < 0 || (bits & ~Permissions.ALL_PERMISSION_BITS) != 0) {
 			throw new BusinessException(400, "INVALID_OPERATION", "permissions 包含非法权限位");
 		}
+		return bits;
 	}
 }

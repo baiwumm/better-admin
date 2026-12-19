@@ -51,7 +51,12 @@ export default defineEventHandler(async (event) => {
       menusPayload.push({ menuId, permissions })
     }
 
-    const result = await updateRoleMenus(id as string, menusPayload, operator.id)
+    const result = await updateRoleMenus(
+      id as string,
+      menusPayload,
+      operator.id,
+      operator.permissions
+    )
 
     return jsonOk(result)
   } catch (error) {

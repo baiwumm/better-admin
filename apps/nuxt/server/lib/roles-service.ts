@@ -7,6 +7,8 @@ import { db } from '../db/client'
 import { logs, menus, roleMenus, roles, userRoles, users } from '../db/schema'
 import {
   assertValidBits,
+  SUPER_ADMIN_BITS,
+  SUPER_ADMIN_BITS_POSITIVE,
   SUPER_ADMIN_ROLE_CODE,
   normalizePermissionBits
 } from './permissions'
@@ -507,7 +509,8 @@ export async function getRoleMenus(id: string): Promise<RoleMenusPayload> {
 export async function updateRoleMenus(
   id: string,
   menusPayload: RoleMenuGrant[],
-  operatorId: string | null
+  operatorId: string | null,
+  operatorPermissions: string
 ): Promise<RoleMenusPayload> {
   const existing = await db.query.roles.findFirst({ where: eq(roles.id, id) })
 
@@ -517,12 +520,13 @@ export async function updateRoleMenus(
 
   assertNotSuperAdmin(existing)
 
-  // 校验 menuId 全部存在
+  // 校验 menuId 全部存在，并取回菜单声明位
   const menuIds = menusPayload.map(m => m.menuId)
+  const declaredBits = new Map<string, bigint>()
 
   if (menuIds.length > 0) {
     const found = await db
-      .select({ id: menus.id })
+      .select({ id: menus.id, permissions: menus.permissions })
       .from(menus)
       .where(inArray(menus.id, menuIds))
     const foundSet = new Set(found.map(m => m.id))
@@ -531,11 +535,36 @@ export async function updateRoleMenus(
     if (invalid.length > 0) {
       throw new ServerApiError(400, 'INVALID_OPERATION', '部分 menuId 不存在')
     }
+    for (const menu of found) declaredBits.set(menu.id, menu.permissions)
   }
 
-  // 校验每个 permissions 位掩码合法
+  // 位掩码合法 + 不得超出菜单声明位 + 非超管不得授出自身没有的位
+  const operatorBits = BigInt(operatorPermissions)
+  const operatorIsSuperAdmin
+    = operatorBits === SUPER_ADMIN_BITS || operatorBits === SUPER_ADMIN_BITS_POSITIVE
+
   for (const m of menusPayload) {
-    assertValidBits(m.permissions)
+    const bits = assertValidBits(m.permissions)
+    const declared = declaredBits.get(m.menuId) ?? 0n
+
+    if (
+      (bits === SUPER_ADMIN_BITS || bits === SUPER_ADMIN_BITS_POSITIVE)
+      && !operatorIsSuperAdmin
+    ) {
+      throw new ServerApiError(
+        400,
+        'INVALID_OPERATION',
+        '只有超级管理员可以使用全量权限位'
+      )
+    }
+
+    if ((bits & ~declared) !== 0n) {
+      throw new ServerApiError(400, 'INVALID_OPERATION', '授权位超出菜单声明范围')
+    }
+
+    if (!operatorIsSuperAdmin && (bits & ~operatorBits) !== 0n) {
+      throw new ServerApiError(400, 'INVALID_OPERATION', '不能授出操作者自身没有的权限')
+    }
   }
 
   // 全量替换：先锁角色行再删后插（事务），串行化同一角色的并发授权保存。

@@ -86,6 +86,7 @@ public class RolesController implements RolesApi {
 	public ResponseEntity<RolesGetMenus200Response> rolesUpdateMenus(String id,
 			@Valid cc.betteradmin.model.RoleMenusUpdateRequest roleMenusUpdateRequest) {
 		return ResponseEntity.ok(new RolesGetMenus200Response()
-				.data(rolesService.updateMenus(id, roleMenusUpdateRequest, OperatorContexts.currentUserId())));
+				.data(rolesService.updateMenus(id, roleMenusUpdateRequest, OperatorContexts.currentUserId(),
+						OperatorContexts.currentUser())));
 	}
 }

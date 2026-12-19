@@ -2,6 +2,15 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### 审计建议落地：公告直开 e2e、角色授权边界与安全响应头（2026-12-19，PR #46）
+
+- **公告页直开回归**：`tests/e2e/smoke.spec.ts` 新增一条用例——登录后 `page.goto('/org/notices')` 与 `/my-notices`（完整硬导航，非客户端跳转），断言响应 200、表格/页面可见、HTML 无 `__next_error__`。该 spec 同时被 CI `e2e-smoke`（五端）与手动 `e2e-prod-smoke`（五端线上）复用，补上了 2026-12-19 P0 唯一漏掉的防线。
+- **角色授权边界（线上数据核查后收紧）**：只读调用演示 API 核查 6 个角色的 `role_menus`：`super_admin` 为全量位（预期），`sys_admin` / `dept_manager` / `hr_specialist` 均持有 `GRANT` 且非超管，但现有授权位均未超出菜单声明位。Nest / Java / Next / Nuxt 的 `PUT /roles/{id}/menus` 新增两道校验——① 非超管请求位必须 `⊆ menu.permissions`；② 非超管必须 `⊆ 操作者自身 permissions`；③ 非超管禁止写全量位（`-1` / `2^63-1`）。契约测试新增受限 GRANT 管理员场景：授出 DELETE（自身无）与 GRANT（菜单未声明）均 400 `INVALID_OPERATION`，范围内 SEARCH 成功。
+- **安全响应头**：Next `next.config.mjs` 的 `headers()` 与 Nuxt `vercel.json` 的 `headers` 下发 `X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`、`Referrer-Policy`、`Permissions-Policy` 与 `Content-Security-Policy-Report-Only`（先观察不阻断；`script/style` 保留 `'unsafe-inline'` 以兼容 HeroUI / 主题内联脚本）。EdgeOne 静态四端当前配置 schema 无 headers，已在 `launch-runbook.md` §0.6 登记为控制台操作项，未改 `edgeone.json` 试探未文档化字段。
+- **未做/仍暂缓**：refresh token 家族与重用检测、`skills-lock.json` 3 个 untracked Skill（`npx skills ls` 显示 `domain-modeling` / `pnpm` / `web-design-guidelines` 的 Source 为 untracked，不猜测来源手写锁）、`docs/launch-audit.md` 归档移动——均保留在 `code-review-backlog.md`。
+- **验证**：本地 Nest eslint/tsc/build；Next build（含 headers 配置）；Nuxt test；`tests` 用 `playwright test --list` 确认新用例可被发现（本机未安装 Chromium，实际执行由 CI/线上 workflow 完成）；Java 编译与契约套件由 PR #46 的 CI `java` / `contract` / `e2e-smoke` 验证。
+- **部署**：分支 `fix/audit-followup-2026-12`，PR #46；仍按一次 squash 合入 `main`，只触发一轮部署（Nest + Next + Nuxt 等按目录触发）。
+
 ### 全库审计 P0/P1/P2 修复批次（2026-12-19，PR #45）
 
 - **背景**：2026-12-19 全库只读审计发现 1 个线上 P0、7 个 P1 与若干 P2。P0 为 Next 公告三页在直链/刷新时 500，已用演示会话线上复现（`/org/notices`、`/my-notices`、`/org/notices/:id` 均 500，其余四端同路径 200）；根因是 `dompurify` 在 Node 下只导出无 `.sanitize` 的工厂函数，SSR 调 `.sanitize` 抛 TypeError，而 `next build` 因路由动态不预渲染所以未暴露。

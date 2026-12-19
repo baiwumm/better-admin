@@ -60,7 +60,7 @@ export async function fixture(target: ContractTarget): Promise<TargetFixture> {
   const roleId = expectEnvelope(roleRes).data.id;
   hit(target, 'rolesCreate');
 
-  const menusRes = await request<{ data: Array<{ id: string; label: string; permissions: string }> }>(
+  const menusRes = await request<{ data: Array<{ id: string; label: string; i18nKey?: string | null; permissions: string; children?: unknown }> }>(
     target.main,
     'GET',
     '/menus/tree',
@@ -68,7 +68,19 @@ export async function fixture(target: ContractTarget): Promise<TargetFixture> {
   );
   hit(target, 'menusManageTree');
   const menus = expectEnvelope(menusRes).data;
-  const usersMenu = menus.find((m) => m.label === '用户管理') ?? menus[0];
+  const flatMenus: Array<(typeof menus)[number]> = [];
+  const walkMenus = (nodes: Array<(typeof menus)[number]>): void => {
+    for (const node of nodes) {
+      flatMenus.push(node);
+      if (Array.isArray(node.children)) {
+        walkMenus(node.children as Array<(typeof menus)[number]>);
+      }
+    }
+  };
+  walkMenus(menus);
+  const usersMenu = flatMenus.find((m) => m.i18nKey === 'menu.users');
+
+  if (!usersMenu) throw new Error('[fixtures] 未找到 menu.users 菜单');
 
   const grantRes = await request(target.main, 'PUT', `/roles/${roleId}/menus`, {
     token: adminToken,

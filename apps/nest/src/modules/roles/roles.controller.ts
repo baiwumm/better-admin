@@ -75,7 +75,14 @@ export class RolesController {
     @Body() dto: RoleMenusUpdateDto,
     @Req() req: Request,
   ) {
-    return this.rolesService.updateMenus(id, dto, this.operatorId(req));
+    const user = req.user as AuthUser;
+
+    return this.rolesService.updateMenus(
+      id,
+      dto,
+      this.operatorId(req),
+      user.permissions,
+    );
   }
 
   /** DELETE /api/roles/:id */
