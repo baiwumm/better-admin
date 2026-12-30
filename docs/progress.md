@@ -2,6 +2,14 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### 全端 theme-switch-animation 统一升级至 0.9.0（2026-12-30）
+
+- **升级范围**：React / Vue / Next / Nuxt / Svelte / Website 六端 `theme-switch-animation` `0.8.0 → 0.9.0`（精确锁版），各端 `package.json` 与 `pnpm-lock.yaml` 同步；Next lockfile 安装时附带的 5 处 `@react-types/shared` / `@internationalized/number` peer 快照归一化已手工还原，保持最小差异。
+- **依据（本地源码 `E:/personal-project/theme-switch-animation` CHANGELOG / tag v0.9.0）**：修复 `CIRCLE_BLUR` 末帧覆盖（P0-01，末帧 `mask-size` 按最远角 + 3σ 模糊实心余量推导，预算冲突降级模糊而非截断）、受控模式属性同步判定（P0-02，`waitForThemeSync` 要求已有主题属性全部匹配且不反向冲突）、非受控跨标签页同步（P0-03）、Svelte 受控 `isDark` 派生与订阅换绑（P0-04）；转场注入 `<style>` 自动沿用页面已有 CSP nonce；Nuxt 模块兼容 `@nuxt/kit` 3.0–3.5.3 并补齐全局类型；补导出 `MaskGeometry` / `QrGridMaskSpec` 与运行时边界收敛（duration 上限 60000ms、`darkClassName` 单 token 校验等）。
+- **兼容性核对**：六端受控模式写入的 DOM 状态（React / Next / Svelte 为 `class` + `data-theme` / `data-design-mode`，Vue / Nuxt 为 `class`）与 0.9.0 新同步判定无冲突；Svelte 5.61.0 满足 `Action<T, void>` 类型；无破坏性 API 变更，无需改业务代码；0.9.0 发布于 2026-12-25，远超 24h，无需 `minimumReleaseAgeExclude`。
+- **验证**：六端 `pnpm install --frozen-lockfile` 全过；React lint（0 error）/ test 133 / build；Vue lint（0 error）/ test 153 / build（含 type-check）；Next lint（0 error）/ test 247 / build（占位 `DATABASE_URL`）；Nuxt lint / typecheck / test 194 / build（占位 `DATABASE_URL`）；Svelte lint / test 188 / check（0 error 0 warning）/ build；Website lint / test 9 / typecheck / build 全过。React / Svelte 构建曾因本机 safe-delete 清理旧产物超时失败（非代码问题），移走旧产物后重试通过；React / Vue / Next 的 `lint --fix` 对 2 处既有源码的无关格式化已还原。
+- **待办**：推送待用户指令（与同日安全修复提交同在分支 `fix/deps-security-2026-12-30`）。
+
 ### Dependabot 安全告警聚合修复（17 条）与 4 个安全 PR 收敛（2026-12-30）
 
 - **范围（分支 `fix/deps-security-2026-12-30`，基于 `main@d657a482`）**：处理 17 条开放 Dependabot 告警（11 high / 4 medium / 2 low）与 4 个开放安全 PR（#48–#51）；全部为传递依赖，仅改各端 `pnpm-workspace.yaml` overrides 与 lockfile，无源码 / 契约 / UI 变更。
