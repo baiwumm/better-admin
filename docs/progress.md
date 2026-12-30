@@ -2,6 +2,20 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### Dependabot 安全告警聚合修复（17 条）与 4 个安全 PR 收敛（2026-12-30）
+
+- **范围（分支 `fix/deps-security-2026-12-30`，基于 `main@d657a482`）**：处理 17 条开放 Dependabot 告警（11 high / 4 medium / 2 low）与 4 个开放安全 PR（#48–#51）；全部为传递依赖，仅改各端 `pnpm-workspace.yaml` overrides 与 lockfile，无源码 / 契约 / UI 变更。
+- **npm 依赖收敛（16 条告警）**：
+  - `es-toolkit`（high，compat/template 代码注入，经 recharts 传递）：react / next / nuxt 1.52.0 → 1.54.0（override `>=1.26.0 <1.53.1`），对应 PR #48–#50；
+  - `postcss-selector-parser`（medium，选择器解析二次复杂度）：vue / nuxt 7.1.6 → 7.2.1（override `>=7.0.0 <7.1.8`），对应 PR #51 与 nuxt 告警 #240；
+  - `node-forge`（8 条，X.509 名称约束 / 主机名校验绕过等）：nuxt 1.4.4 → 1.5.0（override `<1.5.0`，1.5.0 覆盖全部 8 条修复阈值）；
+  - `tar`（3 条，解压越界 / 内存泄露 / gzip 异常退出）：nuxt 8.0.2 → 8.1.9（override `<8.1.9`）。
+- **为何不用 Dependabot PR**：沿用聚合修复先例，4 个 PR 仅覆盖 es-toolkit ×3 与 vue 的 postcss-selector-parser，nuxt 的 node-forge / tar / postcss 无 PR；本分支一次收敛全部 16 条 npm 告警，推送后 Dependabot 重扫转 fixed 并自动关闭 #48–#51（待推送）。
+- **未新增白名单**：node-forge 1.5.0（2026-12-27）、tar 8.1.9（2026-12-15）、es-toolkit 1.54.0（2026-12-11）、postcss-selector-parser 7.2.1（2026-11-12）均发布超过 24h，无需 `minimumReleaseAgeExclude`。
+- **Java 告警 #243（jjwt-impl ≤0.13.0，GHSA-j78m-9g88-c867 / CVE-2026-142242，high，压缩 JWE 解压内存耗尽）**：Maven Central 最新仍为 0.13.0、暂无修复版本；jjwt 仅 test scope 用于 `TokenInteropTest` 校验 Nest 签发 HS256 令牌（`parseSignedClaims`，不解析 JWE、不启用压缩），主代码 `JwtService` 为原生 HmacSHA256，jjwt 不打进生产 jar，漏洞路径不可达——按 `not_used` dismiss 并附理由；开放告警 17 → 16（剩余 16 条待推送重扫后转 fixed）。
+- **验证**：React lint（0 error）/ test（19 文件 133 用例）/ build；Vue lint（0 error）/ test（25 文件 153 用例）/ build（含 type-check）；Next lint（0 error）/ test（38 文件 247 用例）/ build（占位 `DATABASE_URL`）；Nuxt lint（0 error）/ typecheck / test（35 文件 194 用例）/ build（占位 `DATABASE_URL`）；四端 `pnpm install --frozen-lockfile` 全过。React / Vue / Next 的 `lint` 脚本带 `--fix` 对 2 处既有文件产生无关格式化（next `roles-service.ts`、vue `route-access.ts`），已还原不纳入提交；Next lockfile 安装时附带 5 处 `@react-types/shared` / `@internationalized/number` peer 快照归一化，已手工还原保持最小差异（`--frozen-lockfile` 校验通过）。
+- **待办**：推送待用户指令；推送后确认 16 条 npm 告警转 fixed 与 PR #48–#51 自动关闭。
+
 ### 发布 v1.3.0（2026-12-20）
 
 - **版本同步**：根 `package.json` `1.2.4 → 1.3.0`，`pnpm sync-versions` 同步 7 个 `apps/*/package.json` 与 `apps/java/pom.xml`（`--check` 校验 8 个一致）。
