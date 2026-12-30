@@ -139,7 +139,7 @@ info:
     v1.9.0 super_admin 绑定不变量（组合场景口径评审落地，mechanisms §5）：PUT /users/{id}
     的 roleIds 全量替换涉及移除 super_admin 绑定时，若除目标用户外不存在其他
     「启用中且未删除」的超管绑定，返回 403 SUPER_ADMIN_LAST_PROTECTED（超管归零后
-    所有加绑请求均被 SUPER_ADMIN_ROLE_BINDING_PROTECTED 拒绝、无自助恢复手段；
+     所有加绑请求均被 ROLE_ASSIGNMENT_FORBIDDEN 拒绝、无自助恢复手段；
     停用用户不计入活跃数）。事务内以 super_admin 角色行 FOR UPDATE 串行化并发摘绑。
     不变量成立后超管绑定归零不可达：最后一个活跃超管必然是操作者本人，本人
     删/停/重置已被 SELF_OPERATION_FORBIDDEN 拦死。转移超管按「先挂后摘」顺序执行
@@ -254,8 +254,12 @@ info:
      （/users、/org/depts、/org/posts、/org/directory、/notices 的 sort + order，以及
      /menus/tree 的 order）：非白名单值静默回落默认排序列（不报错），order 仅 asc 生效、
      其余一律降序。白名单与默认列以三端实现核对一致为准，缺省值写进 schema.default。
-     参数名与枚举未变，客户端行为无变化。
-  version: 1.14.10
+      参数名与枚举未变，客户端行为无变化。
+      v1.14.11 用户角色分配授权边界：POST /users 与 PUT /users/{id} 对非超管操作者
+      校验其授予的角色必须是自身有效权限的子集；非超管不得分配 super_admin，也不得
+      变更自己的角色集合（集合不变允许保存）。越界统一返回 403 ROLE_ASSIGNMENT_FORBIDDEN。
+      create/update 共用同一校验；最后活跃超管保护 SUPER_ADMIN_LAST_PROTECTED 保持不变。
+  version: 1.14.11
 
 servers:
   - url: https://api.better-admin.cc/api
@@ -2742,8 +2746,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           description: |
-            无权限（FORBIDDEN）；或非超管操作者试图绑定 super_admin 角色
-            （SUPER_ADMIN_ROLE_BINDING_PROTECTED，v1.4.6；操作者自身绑定 super_admin 时豁免）。
+            无权限（FORBIDDEN）；或非超管操作者授予超出自身有效权限的角色、分配
+            super_admin，或变更自己的角色集合（集合不变允许保存；ROLE_ASSIGNMENT_FORBIDDEN，v1.14.11）。
           content:
             application/json:
               schema:
@@ -2753,10 +2757,10 @@ paths:
                   value:
                     code: FORBIDDEN
                     message: 无权限
-                superAdminRoleBindingProtected:
+                roleAssignmentForbidden:
                   value:
-                    code: SUPER_ADMIN_ROLE_BINDING_PROTECTED
-                    message: 不能绑定超级管理员角色
+                    code: ROLE_ASSIGNMENT_FORBIDDEN
+                    message: 不能授予超出自身权限的角色
         '409':
           description: 用户名/邮箱已存在
           content:
@@ -2887,8 +2891,8 @@ paths:
         '403':
           description: |
             请求停用受保护用户（v1.4.6；status 非 disabled 不受影响）；
-            或 roleIds 变更涉及移除/添加 super_admin 角色绑定且操作者非超管
-            （SUPER_ADMIN_ROLE_BINDING_PROTECTED，操作者自身绑定 super_admin 时豁免）；
+            或非超管操作者授予超出自身有效权限的角色、分配/变更 super_admin，或修改
+            自己的角色集合（集合不变允许保存；ROLE_ASSIGNMENT_FORBIDDEN，v1.14.11）；
             或移除 super_admin 绑定将使系统超管归零
             （SUPER_ADMIN_LAST_PROTECTED，v1.9.0：除目标用户外不存在其他
             「启用中且未删除」的超管绑定；转移超管按「先挂后摘」顺序执行）。
@@ -2905,10 +2909,10 @@ paths:
                   value:
                     code: SUPER_ADMIN_USER_PROTECTED
                     message: 该用户绑定了超级管理员角色，不可操作
-                superAdminRoleBindingProtected:
+                roleAssignmentForbidden:
                   value:
-                    code: SUPER_ADMIN_ROLE_BINDING_PROTECTED
-                    message: 不能变更超级管理员角色绑定
+                    code: ROLE_ASSIGNMENT_FORBIDDEN
+                    message: 不能授予超出自身权限的角色
                 superAdminLastProtected:
                   value:
                     code: SUPER_ADMIN_LAST_PROTECTED

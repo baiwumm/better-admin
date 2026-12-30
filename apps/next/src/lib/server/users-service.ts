@@ -35,6 +35,7 @@ import {
   assertPasswordNotContainingUsername,
   assertPasswordNotSameAsCurrent,
 } from "@/lib/server/password-policy";
+import { assertUserRoleAssignment } from "@/lib/server/role-assignment";
 
 /**
  * 用户管理服务（与 nest/src/modules/users/users.service.ts 对齐）。
@@ -337,17 +338,20 @@ export async function findUser(id: string): Promise<User> {
   return view;
 }
 
-/** 校验 roleIds：存在性校验，超限由调用方/DTO 层约束（契约 maxItems 5）。 */
+/** 校验 roleIds：存在且启用，超限由调用方/DTO 层约束（契约 maxItems 5）。 */
 async function assertValidRoleIds(roleIds: string[]): Promise<void> {
   if (roleIds.length === 0) return;
 
   const found = await db
-    .select({ id: roles.id })
+    .select({ id: roles.id, enabled: roles.enabled })
     .from(roles)
     .where(inArray(roles.id, roleIds));
 
-  if (found.length !== new Set(roleIds).size) {
-    throw new ServerApiError(400, "VALIDATION_ERROR", "包含无效的角色");
+  if (
+    found.length !== new Set(roleIds).size ||
+    found.some((role) => !role.enabled)
+  ) {
+    throw new ServerApiError(400, "VALIDATION_ERROR", "包含无效或已停用的角色");
   }
 }
 
@@ -506,43 +510,6 @@ async function roleContainsSuperAdmin(roleIds: string[]): Promise<boolean> {
   return rows.length > 0;
 }
 
-/**
- * super_admin 角色绑定保护：
- * 1. 不可移除 super_admin 角色绑定（除非操作者也是 super_admin）
- * 2. 不可给其他用户添加 super_admin 角色（除非操作者也是 super_admin）
- */
-async function assertValidRoleBindingChange(
-  targetUserId: string,
-  newRoleIds: string[],
-  operatorId: string | null,
-): Promise<void> {
-  const hasSuperAdminInNew = await roleContainsSuperAdmin(newRoleIds);
-  const superAdminUserIds = await filterSuperAdminIds(
-    operatorId ? [targetUserId, operatorId] : [targetUserId],
-  );
-  const hasSuperAdminInExisting = superAdminUserIds.has(targetUserId);
-  const operatorIsSuperAdmin =
-    operatorId !== null && superAdminUserIds.has(operatorId);
-
-  // 试图移除 super_admin 绑定
-  if (hasSuperAdminInExisting && !hasSuperAdminInNew && !operatorIsSuperAdmin) {
-    throw new ServerApiError(
-      403,
-      "SUPER_ADMIN_ROLE_BINDING_PROTECTED",
-      "不可移除超级管理员角色绑定",
-    );
-  }
-
-  // 试图给其他用户添加 super_admin 角色
-  if (!hasSuperAdminInExisting && hasSuperAdminInNew && !operatorIsSuperAdmin) {
-    throw new ServerApiError(
-      403,
-      "SUPER_ADMIN_ROLE_BINDING_PROTECTED",
-      "不可为用户添加超级管理员角色",
-    );
-  }
-}
-
 /** 用户写入冲突 → 业务错误：用户名/邮箱唯一冲突 409，角色删除竞态 400。
  * drizzle 会把 pg 错误包装为 DrizzleQueryError，原始错误的 constraint
  * 挂在对象（或其 cause）上，message 未必包含索引名——与 Nest 端同款判别。 */
@@ -596,7 +563,7 @@ export interface CreateUserInput {
 /** POST /users — 创建（密码格式已在路由层断言；roleIds/postIds 全量写入关联表）。 */
 export async function createUser(
   dto: CreateUserInput,
-  operatorId: string | null,
+  operator: AuthUser,
 ): Promise<User> {
   // 密码策略跨字段项（v1.8.0）：初始密码不能包含 username
   assertPasswordNotContainingUsername(dto.password, dto.username);
@@ -620,13 +587,16 @@ export async function createUser(
   const passwordHash = await bcrypt.hash(dto.password, 10);
   const id = generateRecordId();
 
-  // super_admin 角色绑定保护：创建用户绑定 super_admin 角色同样要求操作者自身为超管
-  if (dto.roleIds?.length) {
-    await assertValidRoleBindingChange(id, dto.roleIds, operatorId);
-  }
-
   try {
     await db.transaction(async (tx) => {
+      if (dto.roleIds && dto.roleIds.length > 0) {
+        await assertUserRoleAssignment(tx, {
+          operator,
+          targetUserId: id,
+          roleIds: dto.roleIds,
+        });
+      }
+
       await tx.insert(users).values({
         id,
         username: dto.username,
@@ -666,7 +636,7 @@ export async function createUser(
     mapUserWriteError(error);
   }
 
-  await writeLog("user.create", operatorId, {
+  await writeLog("user.create", operator.id, {
     id,
     username: dto.username,
     roleIds: dto.roleIds,
@@ -721,8 +691,6 @@ export async function updateUser(
 
   if (dto.roleIds !== undefined) {
     await assertValidRoleIds(dto.roleIds);
-    // super_admin 角色绑定保护：不可移除或添加 super_admin 角色绑定（超管间互操作豁免）
-    await assertValidRoleBindingChange(id, dto.roleIds, operator.id);
   }
 
   // 组织中心关联校验（v1.6.0）：postIds 全量替换语义同 roleIds；主岗须在列表中
@@ -743,6 +711,21 @@ export async function updateUser(
 
   try {
     await db.transaction(async (tx) => {
+      // 串行化同一目标用户的角色集合变更，保证自我提升检查基于最新绑定。
+      await tx
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.id, id))
+        .for("update");
+
+      if (dto.roleIds !== undefined) {
+        await assertUserRoleAssignment(tx, {
+          operator,
+          targetUserId: id,
+          roleIds: dto.roleIds,
+        });
+      }
+
       // v1.9.0 super_admin 绑定不变量：移除绑定前锁定 super_admin 角色行
       // （串行化并发摘绑，关断校验 TOCTOU），校验除目标外仍有启用中的超管
       // 绑定——超管归零后所有加绑请求均被权限守卫拒绝、无自助恢复手段。

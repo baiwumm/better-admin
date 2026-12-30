@@ -1,18 +1,7 @@
 import type { AuthUser, EmploymentStatus, User } from '../../app/lib/api-types'
 
 import bcrypt from 'bcryptjs'
-import {
-  and,
-  asc,
-  desc,
-  eq,
-  ilike,
-  inArray,
-  isNull,
-  ne,
-  or,
-  sql
-} from 'drizzle-orm'
+import { and, asc, desc, eq, ilike, inArray, isNull, ne, or, sql } from 'drizzle-orm'
 
 import { db } from '../db/client'
 import {
@@ -21,6 +10,7 @@ import {
   posts,
   refreshTokens,
   roles,
+  roleMenus,
   userPosts,
   userRoles,
   users
@@ -33,6 +23,7 @@ import {
   assertPasswordNotContainingUsername,
   assertPasswordNotSameAsCurrent
 } from './password-policy'
+import { assertRoleAssignmentAllowed, type RoleAssignmentRole } from './role-assignment'
 
 /**
  * 用户管理服务（与 nest/src/modules/users/users.service.ts 对齐）。
@@ -83,6 +74,9 @@ const USER_COLUMNS = {
 
 type UserRow = Pick<typeof users.$inferSelect, keyof typeof USER_COLUMNS>
 
+/** 角色授权读取统一走事务执行器，避免校验与写入使用不同连接。 */
+type DatabaseExecutor = Pick<typeof db, 'select'>
+
 /** 角色 → 用户的批量联查（一次查询，避免 N+1），按 roles.sort/name 排序。 */
 async function attachRoles<T extends Omit<User, 'roles' | 'posts'>>(
   rows: T[]
@@ -125,9 +119,7 @@ interface UserPostView {
 }
 
 /** 岗位 → 用户的批量联查（一次查询，避免 N+1），主岗在前。 */
-async function attachPosts(
-  rows: Omit<User, 'roles' | 'posts'>[]
-): Promise<Omit<User, 'roles'>[]> {
+async function attachPosts(rows: Omit<User, 'roles' | 'posts'>[]): Promise<Omit<User, 'roles'>[]> {
   if (rows.length === 0) return []
 
   const ids = rows.map(r => r.id)
@@ -140,10 +132,7 @@ async function attachPosts(
       isMain: userPosts.isMain
     })
     .from(userPosts)
-    .innerJoin(
-      posts,
-      and(eq(userPosts.postId, posts.id), isNull(posts.deletedAt))
-    )
+    .innerJoin(posts, and(eq(userPosts.postId, posts.id), isNull(posts.deletedAt)))
     .where(inArray(userPosts.userId, ids))
     .orderBy(desc(userPosts.isMain), asc(posts.name))
 
@@ -237,9 +226,7 @@ export async function listUsers(params: UserListParams): Promise<{
     withOrder: true
   })
 
-  const sortField: SortableColumn = (SORTABLE as readonly string[]).includes(
-    params.sort ?? ''
-  )
+  const sortField: SortableColumn = (SORTABLE as readonly string[]).includes(params.sort ?? '')
     ? (params.sort as SortableColumn)
     : 'createdAt'
   const isAsc = order === 'asc'
@@ -254,14 +241,7 @@ export async function listUsers(params: UserListParams): Promise<{
             ? users.entryDate
             : sortField === 'employmentStatus'
               ? users.employmentStatus
-              : users[
-                sortField as
-                | 'username'
-                | 'email'
-                | 'displayName'
-                | 'status'
-                | 'id'
-              ]
+              : users[sortField as 'username' | 'email' | 'displayName' | 'status' | 'id']
 
   const conditions = [isNull(users.deletedAt)]
 
@@ -339,18 +319,85 @@ export async function findUser(id: string): Promise<User> {
   return view
 }
 
-/** 校验 roleIds：存在性校验，超限由调用方/DTO 层约束（契约 maxItems 5）。 */
-async function assertValidRoleIds(roleIds: string[]): Promise<void> {
-  if (roleIds.length === 0) return
+/** 加载候选角色及其有效权限位；停用角色不可参与授权。 */
+async function loadRoleAssignmentRoles(
+  executor: DatabaseExecutor,
+  roleIds: string[]
+): Promise<RoleAssignmentRole[]> {
+  if (roleIds.length === 0) return []
 
-  const found = await db
-    .select({ id: roles.id })
+  const uniqueRoleIds = [...new Set(roleIds)]
+  const roleRows = await executor
+    .select({ id: roles.id, code: roles.code, enabled: roles.enabled })
     .from(roles)
-    .where(inArray(roles.id, roleIds))
+    .where(inArray(roles.id, uniqueRoleIds))
+    // 与角色删除/改权限共用角色行锁；固定 id 顺序降低并发多角色授权死锁风险。
+    .orderBy(asc(roles.id))
+    .for('update')
 
-  if (found.length !== new Set(roleIds).size) {
+  if (roleRows.length !== uniqueRoleIds.length || roleRows.some(role => !role.enabled)) {
     throw new ServerApiError(400, 'VALIDATION_ERROR', '包含无效的角色')
   }
+
+  const permissionRows = await executor
+    .select({
+      roleId: roleMenus.roleId,
+      permissions: roleMenus.permissions
+    })
+    .from(roleMenus)
+    .where(inArray(roleMenus.roleId, uniqueRoleIds))
+
+  const permissionsByRoleId = new Map<string, bigint>()
+  for (const row of permissionRows) {
+    permissionsByRoleId.set(
+      row.roleId,
+      (permissionsByRoleId.get(row.roleId) ?? 0n) | row.permissions
+    )
+  }
+
+  return roleRows.map(row => ({
+    id: row.id,
+    code: row.code,
+    permissions: permissionsByRoleId.get(row.id) ?? 0n
+  }))
+}
+
+/** 读取目标用户当前角色 id 集合，用于识别“自改角色但集合未变”的无提权更新。 */
+async function loadUserRoleIds(executor: DatabaseExecutor, userId: string): Promise<string[]> {
+  const rows = await executor
+    .select({ roleId: userRoles.roleId })
+    .from(userRoles)
+    .where(eq(userRoles.userId, userId))
+
+  return rows.map(row => row.roleId)
+}
+
+/** 角色分配统一校验：存在性、超管身份边界、操作者权限子集与自改保护。 */
+async function assertValidRoleAssignment(
+  executor: DatabaseExecutor,
+  operator: AuthUser,
+  targetUserId: string | null,
+  roleIds: string[]
+): Promise<void> {
+  const assignedRoles = await loadRoleAssignmentRoles(executor, roleIds)
+  const isSelfUpdate = targetUserId === operator.id
+  const operatorIsSuperAdmin = operator.roles.includes(SUPER_ADMIN_ROLE_CODE)
+  const targetExistingRoleIds
+    = isSelfUpdate && !operatorIsSuperAdmin && targetUserId !== null
+      ? await loadUserRoleIds(executor, targetUserId)
+      : undefined
+  const targetHasSuperAdmin
+    = targetUserId !== null
+      && !isSelfUpdate
+      && (await filterSuperAdminIds([targetUserId], executor)).has(targetUserId)
+
+  assertRoleAssignmentAllowed({
+    operator,
+    targetUserId,
+    assignedRoles,
+    targetHasSuperAdmin,
+    targetExistingRoleIds
+  })
 }
 
 /** 校验所属组织：存在、未删除且启用（停用组织不可关联新数据；对齐 Nest org-views）。 */
@@ -374,48 +421,33 @@ async function assertValidPostIds(postIds: string[]): Promise<void> {
     .select({ id: posts.id, status: posts.status })
     .from(posts)
     .where(and(isNull(posts.deletedAt), inArray(posts.id, postIds)))
-  const validIds = new Set(
-    rows.filter(r => r.status === 'enabled').map(r => r.id)
-  )
+  const validIds = new Set(rows.filter(r => r.status === 'enabled').map(r => r.id))
   const invalid = postIds.filter(id => !validIds.has(id))
 
   if (invalid.length > 0) {
-    throw new ServerApiError(
-      400,
-      'VALIDATION_ERROR',
-      `岗位不存在或已停用: ${invalid.join(', ')}`
-    )
+    throw new ServerApiError(400, 'VALIDATION_ERROR', `岗位不存在或已停用: ${invalid.join(', ')}`)
   }
 }
 
 /** 校验 mainPostId 必须在关联岗位列表中（v1.6.0；主岗至多一条由 isMain 唯一标记保证）。 */
-function assertValidMainPost(
-  mainPostId: string | null | undefined,
-  postIds: string[]
-): void {
+function assertValidMainPost(mainPostId: string | null | undefined, postIds: string[]): void {
   if (mainPostId && !postIds.includes(mainPostId)) {
-    throw new ServerApiError(
-      400,
-      'VALIDATION_ERROR',
-      '主岗必须在关联岗位列表中'
-    )
+    throw new ServerApiError(400, 'VALIDATION_ERROR', '主岗必须在关联岗位列表中')
   }
 }
 
 /** 查询 userIds 中绑定了 super_admin 角色的用户 id 集合（操作者/目标超管判定统一走绑定关系）。 */
-async function filterSuperAdminIds(userIds: string[]): Promise<Set<string>> {
+async function filterSuperAdminIds(
+  userIds: string[],
+  executor: DatabaseExecutor = db
+): Promise<Set<string>> {
   if (userIds.length === 0) return new Set()
 
-  const rows = await db
+  const rows = await executor
     .select({ userId: userRoles.userId })
     .from(userRoles)
     .innerJoin(roles, eq(roles.id, userRoles.roleId))
-    .where(
-      and(
-        inArray(userRoles.userId, userIds),
-        eq(roles.code, SUPER_ADMIN_ROLE_CODE)
-      )
-    )
+    .where(and(inArray(userRoles.userId, userIds), eq(roles.code, SUPER_ADMIN_ROLE_CODE)))
 
   return new Set(rows.map(row => row.userId))
 }
@@ -425,16 +457,9 @@ async function filterSuperAdminIds(userIds: string[]): Promise<Set<string>> {
  * - 内置 admin（username='admin'）→ 403 ADMIN_USER_PROTECTED；
  * - 绑定 super_admin 角色且操作者非 super_admin → 403 SUPER_ADMIN_USER_PROTECTED。
  */
-async function assertTargetOperable(
-  operator: AuthUser,
-  targetId: string
-): Promise<void> {
+async function assertTargetOperable(operator: AuthUser, targetId: string): Promise<void> {
   if (targetId === operator.id) {
-    throw new ServerApiError(
-      400,
-      'SELF_OPERATION_FORBIDDEN',
-      '不能对当前登录用户执行该操作'
-    )
+    throw new ServerApiError(400, 'SELF_OPERATION_FORBIDDEN', '不能对当前登录用户执行该操作')
   }
 
   const target = await db.query.users.findFirst({
@@ -452,11 +477,7 @@ async function assertTargetOperable(
   const superAdminUserIds = await filterSuperAdminIds([targetId, operator.id])
 
   if (superAdminUserIds.has(targetId) && !superAdminUserIds.has(operator.id)) {
-    throw new ServerApiError(
-      403,
-      'SUPER_ADMIN_USER_PROTECTED',
-      '超级管理员绑定的用户受保护'
-    )
+    throw new ServerApiError(403, 'SUPER_ADMIN_USER_PROTECTED', '超级管理员绑定的用户受保护')
   }
 
   return
@@ -468,11 +489,7 @@ async function assertBatchOperable(
   targets: { id: string, username: string }[]
 ): Promise<void> {
   if (targets.some(target => target.id === operator.id)) {
-    throw new ServerApiError(
-      400,
-      'SELF_OPERATION_FORBIDDEN',
-      '不能对当前登录用户执行该操作'
-    )
+    throw new ServerApiError(400, 'SELF_OPERATION_FORBIDDEN', '不能对当前登录用户执行该操作')
   }
   if (targets.some(target => target.username === 'admin')) {
     throw new ServerApiError(403, 'ADMIN_USER_PROTECTED', '内置管理员受保护')
@@ -482,66 +499,24 @@ async function assertBatchOperable(
     ...targets.map(target => target.id),
     operator.id
   ])
-  const hasProtectedTarget = targets.some(target =>
-    superAdminUserIds.has(target.id)
-  )
+  const hasProtectedTarget = targets.some(target => superAdminUserIds.has(target.id))
   if (hasProtectedTarget && !superAdminUserIds.has(operator.id)) {
-    throw new ServerApiError(
-      403,
-      'SUPER_ADMIN_USER_PROTECTED',
-      '超级管理员绑定的用户受保护'
-    )
+    throw new ServerApiError(403, 'SUPER_ADMIN_USER_PROTECTED', '超级管理员绑定的用户受保护')
   }
 }
 
 /** 校验 roleIds 中是否包含 super_admin 角色 */
-async function roleContainsSuperAdmin(roleIds: string[]): Promise<boolean> {
+async function roleContainsSuperAdmin(
+  roleIds: string[],
+  executor: DatabaseExecutor
+): Promise<boolean> {
   if (roleIds.length === 0) return false
-  const rows = await db
+  const rows = await executor
     .select({ id: roles.id })
     .from(roles)
-    .where(
-      and(inArray(roles.id, roleIds), eq(roles.code, SUPER_ADMIN_ROLE_CODE))
-    )
+    .where(and(inArray(roles.id, roleIds), eq(roles.code, SUPER_ADMIN_ROLE_CODE)))
 
   return rows.length > 0
-}
-
-/**
- * super_admin 角色绑定保护：
- * 1. 不可移除 super_admin 角色绑定（除非操作者也是 super_admin）
- * 2. 不可给其他用户添加 super_admin 角色（除非操作者也是 super_admin）
- */
-async function assertValidRoleBindingChange(
-  targetUserId: string,
-  newRoleIds: string[],
-  operatorId: string | null
-): Promise<void> {
-  const hasSuperAdminInNew = await roleContainsSuperAdmin(newRoleIds)
-  const superAdminUserIds = await filterSuperAdminIds(
-    operatorId ? [targetUserId, operatorId] : [targetUserId]
-  )
-  const hasSuperAdminInExisting = superAdminUserIds.has(targetUserId)
-  const operatorIsSuperAdmin
-    = operatorId !== null && superAdminUserIds.has(operatorId)
-
-  // 试图移除 super_admin 绑定
-  if (hasSuperAdminInExisting && !hasSuperAdminInNew && !operatorIsSuperAdmin) {
-    throw new ServerApiError(
-      403,
-      'SUPER_ADMIN_ROLE_BINDING_PROTECTED',
-      '不可移除超级管理员角色绑定'
-    )
-  }
-
-  // 试图给其他用户添加 super_admin 角色
-  if (!hasSuperAdminInExisting && hasSuperAdminInNew && !operatorIsSuperAdmin) {
-    throw new ServerApiError(
-      403,
-      'SUPER_ADMIN_ROLE_BINDING_PROTECTED',
-      '不可为用户添加超级管理员角色'
-    )
-  }
 }
 
 /** 用户写入冲突 → 业务错误：用户名/邮箱唯一冲突 409，角色删除竞态 400。
@@ -553,11 +528,7 @@ function mapUserWriteError(error: unknown): never {
     constraint?: string
     cause?: { constraint?: string, constraint_name?: string }
   }
-  const constraint
-    = err?.constraint_name
-      ?? err?.constraint
-      ?? err?.cause?.constraint_name
-      ?? ''
+  const constraint = err?.constraint_name ?? err?.constraint ?? err?.cause?.constraint_name ?? ''
 
   if (constraint.includes('user_roles_role_id_roles_id_fk')) {
     throw new ServerApiError(400, 'VALIDATION_ERROR', '角色不存在或已停用')
@@ -595,10 +566,7 @@ export interface CreateUserInput {
 }
 
 /** POST /users — 创建（密码格式已在路由层断言；roleIds/postIds 全量写入关联表）。 */
-export async function createUser(
-  dto: CreateUserInput,
-  operatorId: string | null
-): Promise<User> {
+export async function createUser(dto: CreateUserInput, operator: AuthUser): Promise<User> {
   // 密码策略跨字段项（v1.8.0）：初始密码不能包含 username
   assertPasswordNotContainingUsername(dto.password, dto.username)
 
@@ -608,8 +576,6 @@ export async function createUser(
   if (dto.postIds && dto.postIds.length > 20) {
     throw new ServerApiError(400, 'VALIDATION_ERROR', '岗位数量超出上限（20）')
   }
-
-  await assertValidRoleIds(dto.roleIds ?? [])
 
   // 组织中心关联校验（v1.6.0）：deptId 须存在且启用；postIds 全部有效；主岗须在 postIds 中
   await assertValidDeptId(dto.deptId ?? null)
@@ -621,13 +587,12 @@ export async function createUser(
   const passwordHash = await bcrypt.hash(dto.password, 10)
   const id = generateRecordId()
 
-  // super_admin 角色绑定保护：创建用户绑定 super_admin 角色同样要求操作者自身为超管
-  if (dto.roleIds?.length) {
-    await assertValidRoleBindingChange(id, dto.roleIds, operatorId)
-  }
-
   try {
     await db.transaction(async (tx) => {
+      if (dto.roleIds !== undefined) {
+        await assertValidRoleAssignment(tx, operator, null, dto.roleIds)
+      }
+
       await tx.insert(users).values({
         id,
         username: dto.username,
@@ -667,7 +632,7 @@ export async function createUser(
     mapUserWriteError(error)
   }
 
-  await writeLog('user.create', operatorId, {
+  await writeLog('user.create', operator.id, {
     id,
     username: dto.username,
     roleIds: dto.roleIds,
@@ -720,23 +685,13 @@ export async function updateUser(
     throw new ServerApiError(400, 'VALIDATION_ERROR', '角色数量超出上限（5）')
   }
 
-  if (dto.roleIds !== undefined) {
-    await assertValidRoleIds(dto.roleIds)
-    // super_admin 角色绑定保护：不可移除或添加 super_admin 角色绑定（超管间互操作豁免）
-    await assertValidRoleBindingChange(id, dto.roleIds, operator.id)
-  }
-
   // 组织中心关联校验（v1.6.0）：postIds 全量替换语义同 roleIds；主岗须在列表中
   if (dto.deptId !== undefined) {
     await assertValidDeptId(dto.deptId)
   }
   if (dto.postIds !== undefined) {
     if (dto.postIds.length > 20) {
-      throw new ServerApiError(
-        400,
-        'VALIDATION_ERROR',
-        '岗位数量超出上限（20）'
-      )
+      throw new ServerApiError(400, 'VALIDATION_ERROR', '岗位数量超出上限（20）')
     }
     await assertValidPostIds(dto.postIds)
     assertValidMainPost(dto.mainPostId, dto.postIds)
@@ -744,6 +699,22 @@ export async function updateUser(
 
   try {
     await db.transaction(async (tx) => {
+      // 与角色分配共用用户行锁：同一目标的并发角色调整先串行化，再读取现有绑定。
+      const [lockedUser] = await tx
+        .select(USER_COLUMNS)
+        .from(users)
+        .where(and(eq(users.id, id), isNull(users.deletedAt)))
+        .limit(1)
+        .for('update')
+
+      if (!lockedUser) {
+        throw new ServerApiError(404, 'USER_NOT_FOUND', '用户不存在')
+      }
+
+      if (dto.roleIds !== undefined) {
+        await assertValidRoleAssignment(tx, operator, id, dto.roleIds)
+      }
+
       // v1.9.0 super_admin 绑定不变量：移除绑定前锁定 super_admin 角色行
       // （串行化并发摘绑，关断校验 TOCTOU），校验除目标外仍有启用中的超管
       // 绑定——超管归零后所有加绑请求均被权限守卫拒绝、无自助恢复手段。
@@ -751,17 +722,12 @@ export async function updateUser(
       // 超管后自摘」绕过）。最后一个活跃超管必然是操作者本人，而本人
       // 删/停/重置已被 assertTargetOperable 规则 1 拦死，归零不可达
       if (dto.roleIds !== undefined) {
-        const hasSuperAdminInNew = await roleContainsSuperAdmin(dto.roleIds)
+        const hasSuperAdminInNew = await roleContainsSuperAdmin(dto.roleIds, tx)
         const boundRows = await tx
           .select({ userId: userRoles.userId })
           .from(userRoles)
           .innerJoin(roles, eq(userRoles.roleId, roles.id))
-          .where(
-            and(
-              eq(userRoles.userId, id),
-              eq(roles.code, SUPER_ADMIN_ROLE_CODE)
-            )
-          )
+          .where(and(eq(userRoles.userId, id), eq(roles.code, SUPER_ADMIN_ROLE_CODE)))
 
         if (boundRows.length > 0 && !hasSuperAdminInNew) {
           await tx
@@ -798,22 +764,18 @@ export async function updateUser(
         .update(users)
         .set({
           // email/displayName/status：undefined 保留旧值
-          email: dto.email ?? existing.email,
-          displayName: dto.displayName ?? existing.displayName,
-          status: dto.status ?? existing.status,
+          email: dto.email ?? lockedUser.email,
+          displayName: dto.displayName ?? lockedUser.displayName,
+          status: dto.status ?? lockedUser.status,
           // avatar：undefined 保留旧值，显式 null 清空
-          avatar: dto.avatar === undefined ? existing.avatar : dto.avatar,
+          avatar: dto.avatar === undefined ? lockedUser.avatar : dto.avatar,
           // 组织中心字段：undefined 保留旧值，null/显式值落库
-          deptId: dto.deptId === undefined ? existing.deptId : dto.deptId,
-          employeeNo:
-            dto.employeeNo === undefined ? existing.employeeNo : dto.employeeNo,
-          entryDate:
-            dto.entryDate === undefined ? existing.entryDate : dto.entryDate,
+          deptId: dto.deptId === undefined ? lockedUser.deptId : dto.deptId,
+          employeeNo: dto.employeeNo === undefined ? lockedUser.employeeNo : dto.employeeNo,
+          entryDate: dto.entryDate === undefined ? lockedUser.entryDate : dto.entryDate,
           employmentStatus:
-            dto.employmentStatus === undefined
-              ? existing.employmentStatus
-              : dto.employmentStatus,
-          gender: dto.gender === undefined ? existing.gender : dto.gender,
+            dto.employmentStatus === undefined ? lockedUser.employmentStatus : dto.employmentStatus,
+          gender: dto.gender === undefined ? lockedUser.gender : dto.gender,
           updatedAt: new Date().toISOString()
         })
         .where(eq(users.id, id))
@@ -823,9 +785,7 @@ export async function updateUser(
         await tx.delete(userRoles).where(eq(userRoles.userId, id))
 
         if (dto.roleIds.length > 0) {
-          await tx
-            .insert(userRoles)
-            .values(dto.roleIds.map(roleId => ({ userId: id, roleId })))
+          await tx.insert(userRoles).values(dto.roleIds.map(roleId => ({ userId: id, roleId })))
         }
       }
 
@@ -904,10 +864,7 @@ export async function updateUserStatus(
 }
 
 /** DELETE /users/:id — 软删（事务内物理清理角色关联与托管会话）。 */
-export async function removeUser(
-  id: string,
-  operator: AuthUser
-): Promise<null> {
+export async function removeUser(id: string, operator: AuthUser): Promise<null> {
   await assertTargetOperable(operator, id)
 
   const existing = await db.query.users.findFirst({
@@ -919,10 +876,7 @@ export async function removeUser(
   }
 
   await db.transaction(async (tx) => {
-    await tx
-      .update(users)
-      .set({ deletedAt: new Date().toISOString() })
-      .where(eq(users.id, id))
+    await tx.update(users).set({ deletedAt: new Date().toISOString() }).where(eq(users.id, id))
     await tx.delete(userRoles).where(eq(userRoles.userId, id))
     await tx.delete(userPosts).where(eq(userPosts.userId, id))
     await tx.delete(refreshTokens).where(eq(refreshTokens.userId, id))
@@ -937,10 +891,7 @@ export async function removeUser(
 }
 
 /** DELETE /users?ids= — 批量软删（全有全无：任一无效/受保护整体拒绝）。 */
-export async function batchRemoveUsers(
-  ids: string[],
-  operator: AuthUser
-): Promise<null> {
+export async function batchRemoveUsers(ids: string[], operator: AuthUser): Promise<null> {
   if (ids.length === 0) {
     throw new ServerApiError(400, 'INVALID_OPERATION', '缺少要删除的用户')
   }
@@ -953,11 +904,7 @@ export async function batchRemoveUsers(
   const invalid = ids.filter(id => !validIds.has(id))
 
   if (invalid.length > 0) {
-    throw new ServerApiError(
-      400,
-      'INVALID_OPERATION',
-      '包含无效或已删除的用户'
-    )
+    throw new ServerApiError(400, 'INVALID_OPERATION', '包含无效或已删除的用户')
   }
 
   await assertBatchOperable(operator, rows)

@@ -2,6 +2,14 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### 审计修复：用户角色分配越权与并发一致性（2026-12-30，验收待收尾）
+
+- **问题与边界**：`POST /users` / `PUT /users/{id}` 只校验调用者具备用户写权限，未校验目标角色是否为操作者权限子集，受限用户管理员可创建或修改用户为 `super_admin`，形成垂直提权。修复不改变超管「全量权限由 seed 绑定关系实时聚合」的设计，也不允许非超管授予或撤销 `super_admin`。
+- **七端实现**：Nest / Java / Next / Nuxt 在创建与更新事务内锁定目标角色，校验角色存在且启用，拒绝越权位与非超管授/撤超管，并统一返回 `403 ROLE_ASSIGNMENT_FORBIDDEN`；更新用户时先锁目标用户行，再基于锁内快照执行更新与角色校验。React / Vue / Svelte 补齐同一错误映射，Next / Nuxt 同步前端错误展示；OpenAPI v1.14.11 与五端生成类型同步。
+- **契约与测试**：跨端契约新增自改角色集合不变、自授超管、新建授超管、越权角色、子集授权等场景；Nest 新增 7 条 e2e，Java 新增 11 条单测，Next / Nuxt 补齐事务与行锁顺序测试。全部测试使用独立角色并在清理阶段禁用，避免污染演示随机数据池。
+- **本地验证**：React / Vue / Next / Nuxt / Svelte 构建通过；Next 260、Nuxt 211 条单测通过；Nest e2e 84/84 通过；Java `./mvnw verify` 30/30 通过；四后端契约套件已跑通 49/49 核心场景，223 条全量套件的最终干净复跑待完成。限定文件 ESLint / Prettier 与 `git diff --check` 通过。顺带修复 `tests` 的 `test:contract` 脚本，将 Vitest 4 不支持的 `--include` 改为位置参数 `contract`；同时修复演示模式随机登录在共享测试库出现空角色池时返回 404 的问题。
+- **文档与残余**：`docs/code-review-backlog.md` 更新 Java 本机验证状态并登记本轮修复；CSRF Cookie SameSite、Next CORS 白名单、EdgeOne 响应头、refresh token 家族等仍按原状态暂缓或备案。
+
 ### 发布 v1.3.0（2026-12-20）
 
 - **版本同步**：根 `package.json` `1.2.4 → 1.3.0`，`pnpm sync-versions` 同步 7 个 `apps/*/package.json` 与 `apps/java/pom.xml`（`--check` 校验 8 个一致）。

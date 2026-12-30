@@ -30,11 +30,13 @@ import cc.betteradmin.common.org.OrgViews;
 import cc.betteradmin.jooq.tables.Depts;
 import cc.betteradmin.jooq.tables.Posts;
 import cc.betteradmin.jooq.tables.RefreshTokens;
+import cc.betteradmin.jooq.tables.RoleMenus;
 import cc.betteradmin.jooq.tables.Roles;
 import cc.betteradmin.jooq.tables.UserPosts;
 import cc.betteradmin.jooq.tables.UserRoles;
 import cc.betteradmin.jooq.tables.Users;
 import cc.betteradmin.logs.LogsWriter;
+import cc.betteradmin.model.AuthUser;
 import cc.betteradmin.model.User;
 import cc.betteradmin.model.UserPostSummary;
 import cc.betteradmin.model.UserRoleSummary;
@@ -59,6 +61,7 @@ public class UsersService {
 	private static final UserRoles USER_ROLES = UserRoles.USER_ROLES;
 	private static final Roles ROLES = Roles.ROLES;
 	private static final RefreshTokens REFRESH_TOKENS = RefreshTokens.REFRESH_TOKENS;
+	private static final RoleMenus ROLE_MENUS = RoleMenus.ROLE_MENUS;
 	private static final UserPosts USER_POSTS = UserPosts.USER_POSTS;
 	private static final Posts POSTS = Posts.POSTS;
 	private static final Depts DEPTS = Depts.DEPTS;
@@ -212,48 +215,116 @@ public class UsersService {
 
 	/** 查询 userIds 中绑定了 super_admin 角色的用户 id 集合。 */
 	private Set<String> filterSuperAdminIds(List<String> userIds) {
+		return filterSuperAdminIds(dsl, userIds);
+	}
+
+	private Set<String> filterSuperAdminIds(DSLContext ctx, List<String> userIds) {
 		if (userIds.isEmpty()) {
 			return Set.of();
 		}
-		return new HashSet<>(dsl.select(USER_ROLES.USER_ID)
+		return new HashSet<>(ctx.select(USER_ROLES.USER_ID)
 				.from(USER_ROLES)
 				.join(ROLES).on(USER_ROLES.ROLE_ID.eq(ROLES.ID))
 				.where(USER_ROLES.USER_ID.in(userIds).and(ROLES.CODE.eq(Permissions.SUPER_ADMIN_ROLE_CODE)))
 				.fetch(USER_ROLES.USER_ID));
 	}
 
-	private boolean roleContainsSuperAdmin(List<String> roleIds) {
+	private boolean roleContainsSuperAdmin(DSLContext ctx, List<String> roleIds) {
 		if (roleIds == null || roleIds.isEmpty()) {
 			return false;
 		}
-		return dsl.fetchExists(dsl.selectFrom(ROLES)
+		return ctx.fetchExists(ctx.selectFrom(ROLES)
 				.where(ROLES.ID.in(roleIds).and(ROLES.CODE.eq(Permissions.SUPER_ADMIN_ROLE_CODE))));
 	}
 
 	/** super_admin 绑定保护：移除 / 添加绑定均要求操作者自身为超管。 */
-	private void assertValidRoleBindingChange(String targetUserId, List<String> newRoleIds, String operatorId) {
-		boolean hasSuperAdminInNew = roleContainsSuperAdmin(newRoleIds);
-		boolean hasSuperAdminInExisting = !filterSuperAdminIds(List.of(targetUserId)).isEmpty();
+	private void assertValidRoleBindingChange(DSLContext ctx, String targetUserId,
+			boolean operatorIsSuperAdmin, boolean hasSuperAdminInNew) {
+		boolean hasSuperAdminInExisting = !filterSuperAdminIds(ctx, List.of(targetUserId)).isEmpty();
 		if ((hasSuperAdminInExisting && !hasSuperAdminInNew)
 				|| (!hasSuperAdminInExisting && hasSuperAdminInNew)) {
-			boolean operatorBound = operatorId != null && !filterSuperAdminIds(List.of(operatorId)).isEmpty();
-			if (!operatorBound) {
-				String message = hasSuperAdminInExisting ? "不可移除超级管理员角色绑定" : "不可为用户添加超级管理员角色";
-				throw new BusinessException(403, "SUPER_ADMIN_ROLE_BINDING_PROTECTED", message);
+			if (!operatorIsSuperAdmin) {
+				throw roleAssignmentForbidden("不能分配超级管理员角色或变更超级管理员用户的角色");
 			}
 		}
 	}
 
-	/** 校验 roleIds 全部有效（存在），存在无效 ID 时抛 VALIDATION_ERROR。 */
-	private void assertValidRoleIds(List<String> roleIds) {
+	/**
+	 * 角色分配授权边界（create / update 共用）：
+	 * 非超管不能变更自己的角色集合，不能分配 super_admin，且目标角色权限位必须是操作者
+	 * 当前有效权限的子集。角色行加锁后再读取 role_menus，避免与角色授权更新并发漂移；
+	 * update 调用前先锁目标 users 行，保证自改角色集合检查基于最新绑定。
+	 */
+	private void assertRoleAssignmentAllowed(DSLContext ctx, String targetUserId, List<String> roleIds,
+			AuthUser operator) {
+		String operatorId = operator == null ? null : operator.getId();
+		boolean operatorIsSuperAdmin = operator != null && operator.getRoles() != null
+				&& operator.getRoles().contains(Permissions.SUPER_ADMIN_ROLE_CODE);
+		Set<String> requestedRoleIds = roleIds == null ? Set.of() : new HashSet<>(roleIds);
+		if (!operatorIsSuperAdmin && targetUserId != null && targetUserId.equals(operatorId)) {
+			Set<String> existingRoleIds = new HashSet<>(ctx.select(USER_ROLES.ROLE_ID)
+					.from(USER_ROLES)
+					.where(USER_ROLES.USER_ID.eq(targetUserId))
+					.fetch(USER_ROLES.ROLE_ID));
+			if (!existingRoleIds.equals(requestedRoleIds)) {
+				throw roleAssignmentForbidden("不能修改自己的角色");
+			}
+		}
 		if (roleIds == null || roleIds.isEmpty()) {
+			assertValidRoleBindingChange(ctx, targetUserId, operatorIsSuperAdmin, false);
 			return;
 		}
-		Set<String> validIds = new HashSet<>(dsl.select(ROLES.ID).from(ROLES).where(ROLES.ID.in(roleIds)).fetch(ROLES.ID));
+
+		var roleRows = ctx.select(ROLES.ID, ROLES.CODE)
+				.from(ROLES)
+				.where(ROLES.ID.in(roleIds).and(ROLES.ENABLED.eq(true)))
+				.forUpdate()
+				.fetch();
+		Set<String> validIds = new HashSet<>();
+		for (var row : roleRows) {
+			validIds.add(row.value1());
+		}
 		List<String> invalid = roleIds.stream().filter(id -> !validIds.contains(id)).toList();
 		if (!invalid.isEmpty()) {
 			throw new BusinessException(400, "VALIDATION_ERROR", "角色不存在或已停用: " + String.join(", ", invalid));
 		}
+
+		boolean hasSuperAdminInNew = roleRows.stream()
+				.anyMatch(row -> Permissions.SUPER_ADMIN_ROLE_CODE.equals(row.value2()));
+		if (!operatorIsSuperAdmin && hasSuperAdminInNew) {
+			throw roleAssignmentForbidden("不可为用户添加超级管理员角色");
+		}
+		if (!operatorIsSuperAdmin) {
+			long operatorBits = operatorPermissions(operator);
+			long targetBits = 0L;
+			for (Long bits : ctx.select(ROLE_MENUS.PERMISSIONS)
+					.from(ROLE_MENUS)
+					.where(ROLE_MENUS.ROLE_ID.in(roleIds))
+					.fetch(ROLE_MENUS.PERMISSIONS)) {
+				if (bits != null) {
+					targetBits |= bits;
+				}
+			}
+			if ((targetBits & ~operatorBits) != 0L) {
+				throw roleAssignmentForbidden("不能授出操作者自身没有的权限");
+			}
+		}
+		assertValidRoleBindingChange(ctx, targetUserId, operatorIsSuperAdmin, hasSuperAdminInNew);
+	}
+
+	private long operatorPermissions(AuthUser operator) {
+		if (operator == null || operator.getPermissions() == null) {
+			return 0L;
+		}
+		try {
+			return Long.parseLong(operator.getPermissions());
+		} catch (NumberFormatException ex) {
+			throw roleAssignmentForbidden("操作者权限信息无效");
+		}
+	}
+
+	private BusinessException roleAssignmentForbidden(String message) {
+		return new BusinessException(403, "ROLE_ASSIGNMENT_FORBIDDEN", message);
 	}
 
 	/** 主岗必须在关联岗位列表中（主岗至多一条由 isMain 唯一标记保证）。 */
@@ -399,7 +470,8 @@ public class UsersService {
 	/* ------------------------------------------------------------------ */
 
 	@Transactional
-	public User create(cc.betteradmin.model.UserCreateRequest dto, String operatorId) {
+	public User create(cc.betteradmin.model.UserCreateRequest dto, AuthUser operator) {
+		String operatorId = operator == null ? null : operator.getId();
 		JsonNode body = RequestBodies.currentJson();
 		RequestBodies.validateNullableEnumField(body, "gender", Set.of("male", "female"));
 		RequestBodies.validateNullableEnumField(body, "employmentStatus", Set.of("employed", "resigned"));
@@ -417,7 +489,6 @@ public class UsersService {
 		PasswordPolicy.assertNotContainingUsername(dto.getPassword(), username);
 
 		List<String> roleIds = dto.getRoleIds() == null ? List.of() : dto.getRoleIds();
-		assertValidRoleIds(roleIds);
 		if (dto.getDeptId() != null && !dto.getDeptId().isEmpty()) {
 			orgViews.assertValidDeptId(dto.getDeptId());
 		}
@@ -431,6 +502,7 @@ public class UsersService {
 			createdId = dsl.transactionResult(config -> {
 				var ctx = config.dsl();
 				String id = Ids.nextId();
+				assertRoleAssignmentAllowed(ctx, id, roleIds, operator);
 				ctx.insertInto(USERS)
 						.set(USERS.ID, id)
 						.set(USERS.USERNAME, username)
@@ -448,7 +520,6 @@ public class UsersService {
 						.set(USERS.UPDATED_AT, OffsetDateTime.now())
 						.execute();
 				if (!roleIds.isEmpty()) {
-					assertValidRoleBindingChange(id, roleIds, operatorId);
 					for (String roleId : roleIds) {
 						ctx.insertInto(USER_ROLES)
 								.set(USER_ROLES.USER_ID, id)
@@ -486,7 +557,8 @@ public class UsersService {
 	}
 
 	@Transactional
-	public User update(String id, cc.betteradmin.model.UserUpdateRequest dto, String operatorId) {
+	public User update(String id, cc.betteradmin.model.UserUpdateRequest dto, AuthUser operator) {
+		String operatorId = operator == null ? null : operator.getId();
 		var existing = findActive(id);
 		JsonNode body = RequestBodies.currentJson();
 		RequestBodies.validateNullableEnumField(body, "gender", Set.of("male", "female"));
@@ -512,10 +584,6 @@ public class UsersService {
 		if (dto.getStatus() != null && "disabled".equals(dto.getStatus().getValue())) {
 			assertTargetOperable(existing, operatorId);
 		}
-		if (dto.getRoleIds() != null) {
-			assertValidRoleIds(dto.getRoleIds());
-			assertValidRoleBindingChange(id, dto.getRoleIds(), operatorId);
-		}
 		if (dto.getDeptId() != null && !dto.getDeptId().isEmpty()) {
 			orgViews.assertValidDeptId(dto.getDeptId());
 		}
@@ -538,9 +606,14 @@ public class UsersService {
 		try {
 			dsl.transactionResult(config -> {
 				var ctx = config.dsl();
+				if (dto.getRoleIds() != null) {
+					// 同一用户的角色绑定写入先串行化，再读取最新绑定做授权校验。
+					ctx.selectFrom(USERS).where(USERS.ID.eq(id)).forUpdate().fetchOne();
+					assertRoleAssignmentAllowed(ctx, id, dto.getRoleIds(), operator);
+				}
 				// v1.9.0 super_admin 绑定不变量：移除绑定前锁 super_admin 角色行，
 				// 校验除目标外仍有启用中的超管绑定（停用用户不计入）
-				if (dto.getRoleIds() != null && !roleContainsSuperAdmin(dto.getRoleIds())) {
+				if (dto.getRoleIds() != null && !roleContainsSuperAdmin(ctx, dto.getRoleIds())) {
 					boolean bound = dsl.fetchExists(dsl.selectOne()
 							.from(USER_ROLES)
 							.join(ROLES).on(USER_ROLES.ROLE_ID.eq(ROLES.ID))

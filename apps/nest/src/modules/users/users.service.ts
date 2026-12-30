@@ -12,19 +12,15 @@ import {
   users,
   userRoles,
   roles,
+  roleMenus,
   logs,
   refreshTokens,
   userPosts,
   posts,
   depts,
 } from '@/db/schema';
-import {
-  SUPER_ADMIN_ROLE_CODE,
-} from '@/db/schema/permissions.enum';
-import {
-  assertValidDeptId,
-  assertValidPostIds,
-} from '@/modules/org/org-views';
+import { SUPER_ADMIN_ROLE_CODE } from '@/db/schema/permissions.enum';
+import { assertValidDeptId, assertValidPostIds, type DbOrTx } from '@/modules/org/org-views';
 import {
   assertPasswordNotContainingUsername,
   assertPasswordNotSameAsCurrent,
@@ -170,8 +166,7 @@ export class UsersService {
     }
     const targetBound = await this.filterSuperAdminIds([target.id]);
     if (targetBound.size > 0) {
-      const operatorBound =
-        operatorId && (await this.filterSuperAdminIds([operatorId])).size > 0;
+      const operatorBound = operatorId && (await this.filterSuperAdminIds([operatorId])).size > 0;
       if (!operatorBound) {
         throw new ForbiddenException({
           code: 'SUPER_ADMIN_USER_PROTECTED',
@@ -198,12 +193,9 @@ export class UsersService {
         message: '系统内置管理员账号不可操作',
       });
     }
-    const superAdminIds = await this.filterSuperAdminIds(
-      targets.map((t) => t.id),
-    );
+    const superAdminIds = await this.filterSuperAdminIds(targets.map((t) => t.id));
     if (superAdminIds.size > 0) {
-      const operatorBound =
-        operatorId && (await this.filterSuperAdminIds([operatorId])).size > 0;
+      const operatorBound = operatorId && (await this.filterSuperAdminIds([operatorId])).size > 0;
       if (!operatorBound) {
         throw new ForbiddenException({
           code: 'SUPER_ADMIN_USER_PROTECTED',
@@ -214,25 +206,20 @@ export class UsersService {
   }
 
   /** 查询 userIds 中绑定了 super_admin 角色的用户 id 集合（user_roles → roles） */
-  private async filterSuperAdminIds(userIds: string[]): Promise<Set<string>> {
+  private async filterSuperAdminIds(userIds: string[], client: DbOrTx = db): Promise<Set<string>> {
     if (userIds.length === 0) return new Set();
-    const rows = await db
+    const rows = await client
       .select({ userId: userRoles.userId })
       .from(userRoles)
       .innerJoin(roles, eq(userRoles.roleId, roles.id))
-      .where(
-        and(
-          inArray(userRoles.userId, userIds),
-          eq(roles.code, SUPER_ADMIN_ROLE_CODE),
-        ),
-      );
+      .where(and(inArray(userRoles.userId, userIds), eq(roles.code, SUPER_ADMIN_ROLE_CODE)));
     return new Set(rows.map((r) => r.userId));
   }
 
   /** 校验 roleIds 中是否包含 super_admin 角色 */
-  private async roleContainsSuperAdmin(roleIds: string[]): Promise<boolean> {
+  private async roleContainsSuperAdmin(roleIds: string[], client: DbOrTx): Promise<boolean> {
     if (roleIds.length === 0) return false;
-    const rows = await db
+    const rows = await client
       .select({ id: roles.id })
       .from(roles)
       .where(and(inArray(roles.id, roleIds), eq(roles.code, SUPER_ADMIN_ROLE_CODE)));
@@ -240,45 +227,80 @@ export class UsersService {
   }
 
   /**
-   * super_admin 角色绑定保护：
-   * 1. 不可移除 super_admin 角色绑定（除非操作者也是 super_admin）
-   * 2. 不可给其他用户添加 super_admin 角色（除非操作者也是 super_admin）
+   * 角色分配边界（create/update 共用）：
+   * 1. 非超管不能改变自己的角色集合，避免自我提升（集合不变允许）；
+   * 2. 非超管不能分配 super_admin，也不能变更已绑定 super_admin 的用户角色；
+   * 3. 非超管只能分配自身有效权限的子集（与登录时权限聚合同口径）。
+   * 超管互操作豁免；最后一个活跃超管的不变量仍在 update 事务内单独校验。
    */
-  private async assertValidRoleBindingChange(
-    targetUserId: string,
+  private async assertRoleAssignmentAllowed(
+    targetUserId: string | null,
     newRoleIds: string[],
     operatorId: string | null,
+    client: DbOrTx,
   ) {
-    const hasSuperAdminInNew = await this.roleContainsSuperAdmin(newRoleIds);
-    const hasSuperAdminInExisting = (await this.filterSuperAdminIds([targetUserId])).size > 0;
+    const operatorIsSuperAdmin = operatorId
+      ? (await this.filterSuperAdminIds([operatorId], client)).size > 0
+      : false;
+    if (operatorIsSuperAdmin) return;
 
-    // 试图移除 super_admin 绑定
-    if (hasSuperAdminInExisting && !hasSuperAdminInNew) {
-      const operatorBound = operatorId && (await this.filterSuperAdminIds([operatorId])).size > 0;
-      if (!operatorBound) {
-        throw new ForbiddenException({
-          code: 'SUPER_ADMIN_ROLE_BINDING_PROTECTED',
-          message: '不可移除超级管理员角色绑定',
-        });
-      }
+    if (!operatorId) {
+      throw new ForbiddenException({
+        code: 'ROLE_ASSIGNMENT_FORBIDDEN',
+        message: '无有效操作者权限',
+      });
     }
 
-    // 试图给其他用户添加 super_admin 角色
-    if (!hasSuperAdminInExisting && hasSuperAdminInNew) {
-      const operatorBound = operatorId && (await this.filterSuperAdminIds([operatorId])).size > 0;
-      if (!operatorBound) {
-        throw new ForbiddenException({
-          code: 'SUPER_ADMIN_ROLE_BINDING_PROTECTED',
-          message: '不可为用户添加超级管理员角色',
-        });
-      }
+    if (targetUserId === operatorId) {
+      const existingRoles = await client
+        .select({ roleId: userRoles.roleId })
+        .from(userRoles)
+        .where(eq(userRoles.userId, targetUserId));
+      const existingRoleIds = new Set(existingRoles.map((role) => role.roleId));
+      const nextRoleIds = new Set(newRoleIds);
+      const unchanged =
+        nextRoleIds.size === existingRoleIds.size &&
+        [...nextRoleIds].every((roleId) => existingRoleIds.has(roleId));
+      if (unchanged) return;
+
+      throw new ForbiddenException({
+        code: 'ROLE_ASSIGNMENT_FORBIDDEN',
+        message: '不能修改自己的角色',
+      });
+    }
+
+    const [addsSuperAdmin, targetIsSuperAdmin] = await Promise.all([
+      this.roleContainsSuperAdmin(newRoleIds, client),
+      targetUserId
+        ? this.filterSuperAdminIds([targetUserId], client)
+        : Promise.resolve(new Set<string>()),
+    ]);
+    if (addsSuperAdmin || targetIsSuperAdmin.size > 0) {
+      throw new ForbiddenException({
+        code: 'ROLE_ASSIGNMENT_FORBIDDEN',
+        message: '不能分配超级管理员角色或变更超级管理员用户的角色',
+      });
+    }
+
+    const [operatorBits, assignedBits] = await Promise.all([
+      this.aggregateUserPermissions(operatorId, client),
+      this.aggregateRolePermissions(newRoleIds, client),
+    ]);
+    if ((assignedBits & ~operatorBits) !== 0n) {
+      throw new ForbiddenException({
+        code: 'ROLE_ASSIGNMENT_FORBIDDEN',
+        message: '不能授出操作者自身没有的有效权限',
+      });
     }
   }
 
   /** 捕获用户写入的唯一索引或角色外键冲突，转换为业务错误。 */
   private handleWriteError(err: unknown): never {
     // drizzle 0.45 将 pg 错误包装为 DrizzleQueryError，原始错误的 constraint 挂在 cause 上
-    const dbError = err as { constraint?: string; cause?: { constraint?: string } };
+    const dbError = err as {
+      constraint?: string;
+      cause?: { constraint?: string };
+    };
     const constraint = dbError?.constraint ?? dbError?.cause?.constraint ?? '';
     if (constraint.includes('user_roles_role_id_roles_id_fk')) {
       throw new BadRequestException({
@@ -301,11 +323,7 @@ export class UsersService {
     throw err;
   }
 
-  private async writeLog(
-    action: string,
-    operatorId: string | null,
-    detail?: unknown,
-  ) {
+  private async writeLog(action: string, operatorId: string | null, detail?: unknown) {
     try {
       await db.insert(logs).values({
         type: 'operation',
@@ -314,7 +332,6 @@ export class UsersService {
         detail: detail === undefined ? null : detail,
       });
     } catch (err) {
-       
       console.error('[users] 写入日志失败:', err);
     }
   }
@@ -328,9 +345,7 @@ export class UsersService {
    * 批量查询 userIds 的角色关联（user_roles → roles），
    * 返回 Map<userId, UserRoleView[]>。一次查询，避免 N+1。
    */
-  private async loadRoles(
-    userIds: string[],
-  ): Promise<Map<string, UserRoleView[]>> {
+  private async loadRoles(userIds: string[]): Promise<Map<string, UserRoleView[]>> {
     if (userIds.length === 0) return new Map();
     const rows = await db
       .select({
@@ -354,13 +369,15 @@ export class UsersService {
     return map;
   }
 
-  /** 校验 roleIds 全部有效（存在），存在无效 ID 时抛 VALIDATION_ERROR */
-  private async assertValidRoleIds(roleIds: string[]) {
+  /** 校验 roleIds 全部有效（存在且启用），存在无效 ID 时抛 VALIDATION_ERROR */
+  private async assertValidRoleIds(roleIds: string[], client: DbOrTx) {
     if (roleIds.length === 0) return;
-    const rows = await db
+    const rows = await client
       .select({ id: roles.id })
       .from(roles)
-      .where(inArray(roles.id, roleIds));
+      .where(and(inArray(roles.id, roleIds), eq(roles.enabled, true)))
+      .orderBy(asc(roles.id))
+      .for('update');
     const validIds = new Set(rows.map((r) => r.id));
     const invalid = roleIds.filter((id) => !validIds.has(id));
     if (invalid.length > 0) {
@@ -371,10 +388,30 @@ export class UsersService {
     }
   }
 
+  /** 聚合指定启用角色的有效权限位（与 AuthService 登录聚合同口径）。 */
+  private async aggregateRolePermissions(roleIds: string[], client: DbOrTx): Promise<bigint> {
+    if (roleIds.length === 0) return 0n;
+    const rows = await client
+      .select({ bits: roleMenus.permissions })
+      .from(roleMenus)
+      .innerJoin(roles, eq(roleMenus.roleId, roles.id))
+      .where(and(inArray(roleMenus.roleId, roleIds), eq(roles.enabled, true)));
+    return rows.reduce((bits, row) => bits | row.bits, 0n);
+  }
+
+  /** 聚合操作者所有启用角色的有效权限位。 */
+  private async aggregateUserPermissions(userId: string, client: DbOrTx): Promise<bigint> {
+    const rows = await client
+      .select({ bits: roleMenus.permissions })
+      .from(roleMenus)
+      .innerJoin(userRoles, eq(roleMenus.roleId, userRoles.roleId))
+      .innerJoin(roles, eq(userRoles.roleId, roles.id))
+      .where(and(eq(userRoles.userId, userId), eq(roles.enabled, true)));
+    return rows.reduce((bits, row) => bits | row.bits, 0n);
+  }
+
   /** 批量查询 userIds 的岗位关联（user_posts → posts 未删除；v1.6.0 组织中心） */
-  private async loadPosts(
-    userIds: string[],
-  ): Promise<Map<string, UserPostView[]>> {
+  private async loadPosts(userIds: string[]): Promise<Map<string, UserPostView[]>> {
     if (userIds.length === 0) return new Map();
     const rows = await db
       .select({
@@ -385,10 +422,7 @@ export class UsersService {
         isMain: userPosts.isMain,
       })
       .from(userPosts)
-      .innerJoin(
-        posts,
-        and(eq(userPosts.postId, posts.id), isNull(posts.deletedAt)),
-      )
+      .innerJoin(posts, and(eq(userPosts.postId, posts.id), isNull(posts.deletedAt)))
       .where(inArray(userPosts.userId, userIds))
       .orderBy(desc(userPosts.isMain), asc(posts.name));
 
@@ -407,17 +441,12 @@ export class UsersService {
   }
 
   /** 批量查询 userIds 的所属组织名称（users.dept_id → depts 未删除） */
-  private async loadDeptNames(
-    userIds: string[],
-  ): Promise<Map<string, string | null>> {
+  private async loadDeptNames(userIds: string[]): Promise<Map<string, string | null>> {
     if (userIds.length === 0) return new Map();
     const rows = await db
       .select({ id: users.id, deptName: depts.name })
       .from(users)
-      .leftJoin(
-        depts,
-        and(eq(users.deptId, depts.id), isNull(depts.deletedAt)),
-      )
+      .leftJoin(depts, and(eq(users.deptId, depts.id), isNull(depts.deletedAt)))
       .where(inArray(users.id, userIds));
     const map = new Map<string, string | null>();
     for (const r of rows) map.set(r.id, r.deptName ?? null);
@@ -430,10 +459,7 @@ export class UsersService {
       this.loadPosts(userIds),
       this.loadDeptNames(userIds),
     ]);
-    const map = new Map<
-      string,
-      { deptName: string | null; posts: UserPostView[] }
-    >();
+    const map = new Map<string, { deptName: string | null; posts: UserPostView[] }>();
     for (const id of userIds) {
       map.set(id, {
         deptName: deptMap.get(id) ?? null,
@@ -473,14 +499,10 @@ export class UsersService {
 
     // 总数与数据页刻意分成两条自动提交查询：避免为一次列表读取长期持有事务快照。
     // 并发写入时 total 可能与当前页相差一行，属于可接受取舍。
-    const [{ total }] = await db
-      .select({ total: count() })
-      .from(users)
-      .where(where);
+    const [{ total }] = await db.select({ total: count() }).from(users).where(where);
 
     // 排序白名单，避免注入；次级 createdAt 降序 + id 兜底，主列即 createdAt 时不重复加
-    const sortCol =
-      query.sort && SORTABLE_COLUMNS[query.sort] ? query.sort : 'createdAt';
+    const sortCol = query.sort && SORTABLE_COLUMNS[query.sort] ? query.sort : 'createdAt';
     const dir = query.order === 'asc' ? asc : desc;
     const orderBy = dir(SORTABLE_COLUMNS[sortCol]);
 
@@ -488,11 +510,7 @@ export class UsersService {
       .select(USER_COLUMNS)
       .from(users)
       .where(where)
-      .orderBy(
-        orderBy,
-        ...(sortCol === 'createdAt' ? [] : [desc(users.createdAt)]),
-        desc(users.id),
-      )
+      .orderBy(orderBy, ...(sortCol === 'createdAt' ? [] : [desc(users.createdAt)]), desc(users.id))
       .limit(pageSize)
       .offset((page - 1) * pageSize);
 
@@ -534,8 +552,6 @@ export class UsersService {
     assertPasswordNotContainingUsername(dto.password, dto.username);
 
     const roleIds = dto.roleIds ?? [];
-    // 外键校验：角色 id 必须全部有效，避免外键报错（VALIDATION_ERROR）
-    await this.assertValidRoleIds(roleIds);
 
     // 组织中心关联校验（v1.6.0）：deptId 须存在且启用；postIds 全部有效；主岗须在 postIds 中
     if (dto.deptId) {
@@ -549,6 +565,10 @@ export class UsersService {
     try {
       // 用户创建与角色/岗位关联必须原子：db.transaction
       const created = await db.transaction(async (tx) => {
+        // 角色校验与写入同事务，并锁定候选角色行，避免停用/删除/改权竞态。
+        await this.assertValidRoleIds(roleIds, tx);
+        await this.assertRoleAssignmentAllowed(null, roleIds, operatorId, tx);
+
         const [row] = await tx
           .insert(users)
           .values({
@@ -567,11 +587,7 @@ export class UsersService {
           .returning();
 
         if (roleIds.length > 0) {
-          // super_admin 角色绑定保护：创建即绑定 super_admin 角色要求操作者自身为超管
-          await this.assertValidRoleBindingChange(row.id, roleIds, operatorId);
-          await tx
-            .insert(userRoles)
-            .values(roleIds.map((roleId) => ({ userId: row.id, roleId })));
+          await tx.insert(userRoles).values(roleIds.map((roleId) => ({ userId: row.id, roleId })));
         }
         if (postIds.length > 0) {
           await tx.insert(userPosts).values(
@@ -620,11 +636,6 @@ export class UsersService {
     }
 
     // roleIds 为 undefined 表示「未修改角色」；为数组（含空数组）表示「全量替换」
-    if (dto.roleIds !== undefined) {
-      await this.assertValidRoleIds(dto.roleIds);
-      // super_admin 角色绑定保护：不可移除或添加 super_admin 角色绑定（超管间互操作豁免）
-      await this.assertValidRoleBindingChange(id, dto.roleIds, operatorId);
-    }
 
     // 组织中心关联校验（v1.6.0）：postIds 全量替换语义同 roleIds；主岗须在列表中
     if (dto.deptId) {
@@ -638,6 +649,24 @@ export class UsersService {
     try {
       // 用户更新与角色/岗位关联全量替换必须原子：db.transaction
       await db.transaction(async (tx) => {
+        // 先锁定目标用户，再读取其当前角色集合，串行化同一用户的自改/并发授权。
+        const [lockedExisting] = await tx
+          .select()
+          .from(users)
+          .where(and(eq(users.id, id), isNull(users.deletedAt)))
+          .for('update');
+        if (!lockedExisting) {
+          throw new NotFoundException({
+            code: 'USER_NOT_FOUND',
+            message: '用户不存在',
+          });
+        }
+
+        if (dto.roleIds !== undefined) {
+          await this.assertValidRoleIds(dto.roleIds, tx);
+          await this.assertRoleAssignmentAllowed(id, dto.roleIds, operatorId, tx);
+        }
+
         // v1.9.0 super_admin 绑定不变量：移除绑定前锁定 super_admin 角色行
         // （串行化并发摘绑，关断校验 TOCTOU），校验除目标外仍有启用中的超管
         // 绑定——超管归零后所有加绑请求均被权限守卫拒绝、无自助恢复手段。
@@ -645,19 +674,12 @@ export class UsersService {
         // 超管后自摘」绕过）。最后一个活跃超管必然是操作者本人，而本人
         // 删/停/重置已被 assertTargetOperable 规则 1 拦死，归零不可达
         if (dto.roleIds !== undefined) {
-          const hasSuperAdminInNew = await this.roleContainsSuperAdmin(
-            dto.roleIds,
-          );
+          const hasSuperAdminInNew = await this.roleContainsSuperAdmin(dto.roleIds, tx);
           const boundRows = await tx
             .select({ userId: userRoles.userId })
             .from(userRoles)
             .innerJoin(roles, eq(userRoles.roleId, roles.id))
-            .where(
-              and(
-                eq(userRoles.userId, id),
-                eq(roles.code, SUPER_ADMIN_ROLE_CODE),
-              ),
-            );
+            .where(and(eq(userRoles.userId, id), eq(roles.code, SUPER_ADMIN_ROLE_CODE)));
 
           if (boundRows.length > 0 && !hasSuperAdminInNew) {
             await tx
@@ -692,22 +714,18 @@ export class UsersService {
         const [updated] = await tx
           .update(users)
           .set({
-            email: dto.email ?? existing.email,
-            displayName: dto.displayName ?? existing.displayName,
-            avatar: dto.avatar === undefined ? existing.avatar : dto.avatar,
-            status: dto.status ?? existing.status,
-            deptId: dto.deptId === undefined ? existing.deptId : dto.deptId,
-            employeeNo:
-              dto.employeeNo === undefined
-                ? existing.employeeNo
-                : dto.employeeNo,
-            entryDate:
-              dto.entryDate === undefined ? existing.entryDate : dto.entryDate,
+            email: dto.email ?? lockedExisting.email,
+            displayName: dto.displayName ?? lockedExisting.displayName,
+            avatar: dto.avatar === undefined ? lockedExisting.avatar : dto.avatar,
+            status: dto.status ?? lockedExisting.status,
+            deptId: dto.deptId === undefined ? lockedExisting.deptId : dto.deptId,
+            employeeNo: dto.employeeNo === undefined ? lockedExisting.employeeNo : dto.employeeNo,
+            entryDate: dto.entryDate === undefined ? lockedExisting.entryDate : dto.entryDate,
             employmentStatus:
               dto.employmentStatus === undefined
-                ? existing.employmentStatus
+                ? lockedExisting.employmentStatus
                 : dto.employmentStatus,
-            gender: dto.gender === undefined ? existing.gender : dto.gender,
+            gender: dto.gender === undefined ? lockedExisting.gender : dto.gender,
           })
           .where(eq(users.id, id))
           .returning();
@@ -843,11 +861,7 @@ export class UsersService {
     return null;
   }
 
-  async updateStatus(
-    id: string,
-    status: 'active' | 'disabled',
-    operatorId: string | null,
-  ) {
+  async updateStatus(id: string, status: 'active' | 'disabled', operatorId: string | null) {
     const existing = await db.query.users.findFirst({
       where: and(eq(users.id, id), isNull(users.deletedAt)),
     });
@@ -868,9 +882,7 @@ export class UsersService {
         .update(users)
         .set({
           status,
-          ...(status === 'disabled'
-            ? { tokenVersion: sql`${users.tokenVersion} + 1` }
-            : {}),
+          ...(status === 'disabled' ? { tokenVersion: sql`${users.tokenVersion} + 1` } : {}),
         })
         .where(eq(users.id, id))
         .returning();

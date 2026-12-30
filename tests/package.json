@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "vitest run",
-    "test:contract": "vitest run --include contract/**/*.spec.ts",
+    "test:contract": "vitest run contract",
     "test:e2e": "playwright test --config e2e/playwright.config.ts"
   },
   "devDependencies": {

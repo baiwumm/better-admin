@@ -162,6 +162,11 @@ export function getUserErrorMessage(error: unknown): string {
         'errors.users.superAdminRoleBindingProtected',
         '不可移除或添加超级管理员角色绑定'
       )
+    case 'ROLE_ASSIGNMENT_FORBIDDEN':
+      return getErrorMessage(
+        'errors.users.roleAssignmentForbidden',
+        '不能分配超出自身权限范围的角色或修改受保护的角色绑定'
+      )
     case 'SUPER_ADMIN_LAST_PROTECTED':
       return getErrorMessage(
         'errors.users.superAdminLastProtected',
