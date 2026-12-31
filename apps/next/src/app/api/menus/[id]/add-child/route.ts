@@ -5,6 +5,7 @@ import { requireAuthUser } from "@/lib/server/route-auth";
 import { addChildMenu } from "@/lib/server/menus-service";
 import { ServerApiError } from "@/lib/server/http";
 import { jsonOk, handleRouteError } from "@/lib/server/route-helpers";
+import { isNonNegativeInteger } from "@/lib/server/validation";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -30,6 +31,10 @@ export async function POST(request: NextRequest, context: RouteContext) {
       body.icon.trim().length === 0
     ) {
       throw new ServerApiError(400, "VALIDATION_ERROR", "label 与 icon 为必填");
+    }
+
+    if (body.sort !== undefined && !isNonNegativeInteger(body.sort)) {
+      throw new ServerApiError(400, "VALIDATION_ERROR", "sort 必须为非负整数");
     }
 
     const node = await addChildMenu(

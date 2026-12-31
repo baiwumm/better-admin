@@ -262,7 +262,11 @@ info:
       v1.14.12 契约文档纠偏（无路径 / 结构 / 运行时行为变化）：PUT /roles/{id} 的 409
       仅保留 ROLE_NAME_EXISTS 示例与说明；RoleUpdateRequest 不含 code，角色 code 创建后
       不可修改，故更新不存在 ROLE_CODE_EXISTS 分支。
-  version: 1.14.12
+      v1.14.13 菜单 sort 非负约束声明补齐：MenuCreateRequest / MenuUpdateRequest /
+      AddChildRequest 的 sort 补 minimum: 0（与 Nest DTO @Min(0) 及四后端既有校验一致）。
+      Next / Nuxt 的 POST /menus/{id}/add-child 补齐 sort 非负整数校验，负数返回 400
+      VALIDATION_ERROR（此前误收并返回 200），与 POST /menus、PUT /menus/{id} 对齐。
+  version: 1.14.13
 
 servers:
   - url: https://api.better-admin.cc/api
@@ -1085,6 +1089,7 @@ components:
           nullable: true
         sort:
           type: integer
+          minimum: 0
           default: 0
         keepAlive:
           type: boolean
@@ -1130,6 +1135,7 @@ components:
           nullable: true
         sort:
           type: integer
+          minimum: 0
         keepAlive:
           type: boolean
         hideInMenu:
@@ -1167,6 +1173,7 @@ components:
           description: 路由路径，以 / 或 https:// 开头，全局唯一；空为目录分组
         sort:
           type: integer
+          minimum: 0
           default: 0
         keepAlive:
           type: boolean

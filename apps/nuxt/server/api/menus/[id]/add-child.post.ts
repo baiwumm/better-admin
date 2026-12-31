@@ -3,6 +3,7 @@ import { requireAuthUser } from '../../../lib/route-auth'
 import { addChildMenu } from '../../../lib/menus-service'
 import { ServerApiError } from '../../../lib/http'
 import { jsonOk, handleRouteError } from '../../../lib/route-helpers'
+import { isNonNegativeInteger } from '../../../lib/validation'
 
 /** POST /api/menus/:id/add-child（契约，ADD_CHILD 位）— 新增子菜单。 */
 export default defineEventHandler(async (event) => {
@@ -26,6 +27,10 @@ export default defineEventHandler(async (event) => {
       || body.icon.trim().length === 0
     ) {
       throw new ServerApiError(400, 'VALIDATION_ERROR', 'label 与 icon 为必填')
+    }
+
+    if (body.sort !== undefined && !isNonNegativeInteger(body.sort)) {
+      throw new ServerApiError(400, 'VALIDATION_ERROR', 'sort 必须为非负整数')
     }
 
     const node = await addChildMenu(

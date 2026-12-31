@@ -185,7 +185,7 @@
 | menusUpdate | S1 成功 / S2 校验 | 空更新保留字段；同 menusCreate 的 to / sort 口径 | 〔新增〕 |
 | menusDelete | S1 成功 | 200 | 〔新增〕 |
 | | S2 有子级 409 | `MENU_HAS_CHILDREN` | 〔新增〕 |
-| menusAddChild | S1 成功 / S2 校验 | 返回 `MenuNode` 且 parentId 正确；同 menusCreate 的 to / sort 口径 | 〔新增〕 |
+| menusAddChild | S1 成功 / S2 校验 | 返回 `MenuNode` 且 parentId 正确；同 menusCreate 的 to / sort 口径（`sort < 0` 400 `VALIDATION_ERROR`） | 〔新增 + v1.14.13〕 |
 
 ### Dict（9 操作）
 
