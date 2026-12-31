@@ -18,7 +18,7 @@
 
 - **范围**：React / Vue / Svelte 的 `edgeone.json` 新增官方 `headers` 配置，沿用 Next / Nuxt 的基础安全头与 CSP Report-Only；三端 CSP `connect-src` 增加 `https://api.better-admin.cc`，兼容 SPA 直连 Nest。
 - **缓存口径**：`/*` 默认 `Cache-Control: no-cache`；React / Vue 对 `/assets/*`、Svelte 对 `/_app/immutable/*` 覆盖为 `public, max-age=31536000, immutable`。未哈希 logo、字体、Playground 图片等不设长缓存，避免发布后继续命中旧文件。
-- **文档与残余**：`docs/launch-runbook.md` §0.6 改为仓库配置入口，`docs/code-review-backlog.md` 三端销项；website 仍需单独在控制台配置。本地完成 JSON 语义校验与三端构建，线上 `curl` 响应头验收随部署执行。
+- **文档与残余**：`docs/launch-runbook.md` §0.6 改为仓库配置入口，`docs/code-review-backlog.md` 三端销项；website 仍需单独在控制台配置。本地完成 JSON 语义校验与三端构建；线上 `/org/notices` 深链三端均返回 200 HTML，现有 SPA 回退链正常。新响应头配置随 release 分支部署生效，当前远端 release 分支仍为 `d657a482`，未提前合并或部署。
 
 ### 用户角色授权修复最终验收完成（2026-12-31）
 
