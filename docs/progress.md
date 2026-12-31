@@ -10,6 +10,25 @@
 - **验证**：六端 `pnpm install --frozen-lockfile` 全过；test：React 133 / Vue 153 / Next 265 / Nuxt 216 / Svelte 188 / Website 9 全通过；React / Vue / Next build、Nuxt typecheck + build、Svelte check（0 error 0 warning）+ build、Website typecheck + build 全通过（Next / Nuxt 用占位 `DATABASE_URL`）。
 - **待办**：推送待用户指令。
 
+### 历史包袱清理：Playground 菜单并入 seed、一次性脚本与死代码移除（2026-12-31）
+
+- **分支**：`chore/legacy-cleanup-2026-12-31`（基于 `main@5d1c6a75`，未合并）。
+- **并入 seed**：Playground 菜单树（13 节点：演示场 / 代码块 / 数字动画 / Ai Kit / GitHub Activity / 主题切换动画 / 加载动画 / 组织架构树）从 4 个一次性脚本并入 `apps/nest/src/db/seed.ts`（`resolveMenu` 幂等 + super_admin 全量授权），新库 `db:migrate + db:seed` 即得到完整菜单树；修正 README 中「fresh DB gets Playground from db:seed」与实际不符的表述。
+- **移除一次性脚本（6 个）**：`migrate-menus-add-{exception,playground,playground-loaders,playground-okr-tree,theme-switch-animation}.ts`（seed 已覆盖，存量库重跑 `db:seed` 即可补齐）与 `migrate-admin-email.ts`（域名迁移一次性脚本，线上曾按防呆中止）；`apps/nest/scripts` 仅保留 `migrate.ts` / `demo-reset.ts` / `init-storage.ts`。
+- **移除死代码**：`apps/vue/src/components/PlaceholderPage.vue`、`apps/vue/src/composables/use-dialog-state.ts`（全仓零引用）。
+- **移除死 i18n 键**：`features.playground.okrTree.memberCount`、`layout.user.signOutFailed`（五端 10 个语言包同步删除）。
+- **移除未使用依赖**：`apps/website` 直接依赖 `motion` 12.23.24（源码零 import；fumadocs-ui 自带 motion 14 不受影响）。
+- **保留（有意为之 / 兼容）**：各端 `api-types.ts` 别名层、`column-setting` v1 旧格式兼容、next 的 `pg`（drizzle-kit pull 驱动）、next / nuxt 的 `@vercel/analytics`、vue / nuxt 的 `sortablejs`（useSortable peer）、`@iconify-json/*`、`passport`（passport-jwt 依赖）等。
+- **验证**：nest `lint` 0 error / `build` 通过；vue `type-check` 通过；react / next / nuxt / svelte `check-locales` 全过；website `typecheck` / `test`（9）通过、`pnpm install --frozen-lockfile` 通过；`git diff --check` 通过。
+
+### 文档审计：历史叙述精简、launch-audit 归档与 skills 锁文件补全（2026-12-31）
+
+- **分支与范围**：新建分支 `docs/audit-2026-12-31`（未合并 `main`）。活文档改为现状导向并修复漂移；不改 Schema、业务逻辑与运行时行为（唯一契约改动为登录描述中的文档路径与 `info.version` 升至 `v1.14.14`，五端 `gen:api-types` 已重新生成）。
+- **backlog 两项收尾**：① `skills-lock.json` 用 `skills` CLI 按内容匹配 commit 补齐 `domain-modeling`（mattpocock/skills @ `d80fa0f`）、`pnpm`（antfu/skills @ `2814e65`）、`web-design-guidelines`（vercel-labs/agent-skills @ `ba46938`），删除过期 `SYNC.md`，20/20 tracked；② `docs/launch-audit.md` 移入 `docs/archive/launch-audit.md`，同步活文档 / 代码注释 / 契约描述中的引用（`docs/progress.md` 历史条目与归档文档不回改）。
+- **文档精简**：`feature-matrix.md` 备注列改为现状口径；`requirements.md`、`launch-runbook.md`、`ui-spec.md`、`shadcn-svelte-guide.md`、`apps/nest/docs/database-design.md` / `openapi-design.md` 移除重复状态句、日期化历史叙述与变更记录表（历史统一见本文件与 Git 历史）；`AGENTS.md` §13「现状与历史分离」措辞同步。
+- **漂移修复**：`SECURITY.md` 当前版本 `v1.2.x → v1.3.x`；`requirements.md` 的 `Nuxt.js → Nuxt` 与 Svelte 依赖列表按现状重写；`shadcn-svelte-guide.md` `theme-switch-animation` `0.8.0 → 0.9.0`；`apps/next/README.md` 日志清理 cron 描述与实际（手动补跑）对齐；`routing.md` / `ui-spec.md` 历史括注清理。
+- **验证**：五端 `gen:api-types` 无旧引用残留；`npx skills ls --json` 20/20 tracked；活文档相对链接检查 0 断链；`git diff --check` 通过。
+
 ### PR #60 合并上线验收与 Nuxt `tar` override 补升至 8.2.3（2026-12-31）
 
 - **PR #60 上线验收（全部通过）**：PR #60 以 squash 合入 `main`（`24e6475d3d5c8ce9ee5e06488ff2c02b43b048a8`），合入分支 CI 39/39、`main` CI（run `52915885744`）40/40 与四个 EdgeOne 部署工作流全部 success，四条 `*-release` 分支均指向 `24e6475d`。线上 33/33 响应头与 SPA 深链验收通过；`https://api.better-admin.cc/docs-json` 的 `info.version` 已由 `1.14.10` 刷新为 **`1.14.13`**（Render 自动部署生效，`/api/health` 200）；文档站 `https://www.better-admin.cc/docs/architecture/api/` 200 且含 `v1.14.13`。

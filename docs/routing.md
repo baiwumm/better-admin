@@ -58,7 +58,7 @@ src/routes/
 │   │   ├── notices_.$noticeId.tsx  # /org/notices/:noticeId（公告详情，登录可达前缀）
 │   │   └── chart.tsx          # /org/chart       （架构图谱）
 │   └── settings/              # 系统管理（菜单权限）
-│       ├── （无 index.tsx）    # /settings 不建页：分组节点 to 为空，直连一律 404（2026-09-22 统一，见 launch-audit #47）
+│       ├── （无 index.tsx）    # /settings 不建页：分组节点 to 为空，直连一律 404
 │       ├── users.tsx          # /settings/users  （用户管理）
 │       ├── roles.tsx          # /settings/roles  （角色管理）
 │       ├── permissions.tsx    # /settings/permissions（权限管理）

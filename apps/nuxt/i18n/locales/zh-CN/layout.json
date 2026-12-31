@@ -109,7 +109,6 @@
   "layout.user.notSignedIn": "未登录",
   "layout.user.signOut": "退出登录",
   "layout.user.signOutDesc": "退出后需要重新登录才能访问控制台。确定要退出当前账号吗？",
-  "layout.user.signOutFailed": "退出失败，请稍后重试",
   "layout.user.signOutTitle": "确认退出登录？",
   "layout.user.signedOut": "已退出登录",
   "layout.user.signingOut": "退出中…"

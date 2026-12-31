@@ -4,7 +4,7 @@ The **NestJS backend API** for Better Admin: it provides the REST API for React 
 
 - Live URL: <https://api.better-admin.cc> (Render; `/api/health` is polled by UptimeRobot every 5 minutes to keep the service awake)
 - API docs (Swagger): <https://api.better-admin.cc/docs> (local: `/docs`)
-- Contract source: [`openapi/openapi.yaml`](./openapi/openapi.yaml) (currently v1.14.13; **define the contract before implementing**, shared by all five frontends and the Java backend)
+- Contract source: [`openapi/openapi.yaml`](./openapi/openapi.yaml) (currently v1.14.14; **define the contract before implementing**, shared by all five frontends and the Java backend)
 - Database: PostgreSQL (Supabase) + Drizzle ORM 0.45; **migrations are owned by [`drizzle/`](./drizzle)** — Next.js / Nuxt connect to the same database but neither generate nor run migrations
 - Auth: dual JWT tokens (Bearer); RBAC permission model (user ↔ role ↔ permission bitmask + menu grants; `super_admin` aggregates all permission bits in real time with OR)
 
@@ -21,7 +21,7 @@ pnpm db:demo-reset  # reset demo data (faker, idempotent)
 pnpm storage:init   # initialize the Supabase Storage avatars bucket (idempotent)
 ```
 
-> The Playground menu scripts (`scripts/migrate-menus-add-playground*.ts`, `migrate-menus-add-theme-switch-animation.ts`) and the exception-menu script (`migrate-menus-add-exception.ts`) are intentionally kept for existing databases: a fresh database gets the Playground and exception menus from `db:seed`, while an already-seeded database needs the one-time idempotent scripts following each script's header comment.
+> All menus (system / org / exception / Playground) are seeded by `db:seed` (idempotent by `i18nKey`: missing nodes are inserted and super_admin grants are backfilled); re-running `pnpm db:seed` on an existing database is enough to add new menus.
 
 ## Environment variables
 

@@ -155,7 +155,7 @@ async function seed(tx: SeedTransaction, passwordHash: string) {
   // 菜单授权（GRANT）仅角色管理页使用：只有角色管理菜单声明该位
   const rolesMenuBits = menuFullBits | Permissions.GRANT.bits;
 
-  // 通讯录 Excel 导出仅通讯录页使用：只有人员通讯录菜单声明该位（存量库经 migrate-menus-add-export-bit.ts 补录）
+  // 通讯录 Excel 导出仅通讯录页使用：只有人员通讯录菜单声明该位
   const directoryMenuBits = menuFullBits | Permissions.EXPORT.bits;
 
   type MenuInsertValues = Omit<typeof menus.$inferInsert, 'id' | 'i18nKey'>;
@@ -343,6 +343,135 @@ async function seed(tx: SeedTransaction, passwordHash: string) {
     permissions: 0n,
   });
 
+  // 演示场（Playground，10 个演示页：纯展示页 permissions = 0，页面 keepAlive 开启）
+  const mPlayground = await resolveMenu('menu.playground', {
+    label: '演示场',
+    icon: 'flask-conical',
+    to: null,
+    parentId: null,
+    sort: 3,
+    enabled: true,
+    permissions: 0n,
+  });
+  const mPlaygroundCodeBlock = await resolveMenu('menu.playground.codeBlock', {
+    label: '代码块',
+    icon: 'square-code',
+    to: '/playground/code-block',
+    parentId: mPlayground,
+    sort: 0,
+    enabled: true,
+    keepAlive: true,
+    permissions: 0n,
+  });
+  const mPlaygroundCountTo = await resolveMenu('menu.playground.countTo', {
+    label: '数字动画',
+    icon: 'hash',
+    to: null,
+    parentId: mPlayground,
+    sort: 1,
+    enabled: true,
+    permissions: 0n,
+  });
+  const mPlaygroundNumberFlow = await resolveMenu('menu.playground.numberFlow', {
+    label: 'Number Flow',
+    icon: 'arrow-up-1-0',
+    to: '/playground/count-to/number-flow',
+    parentId: mPlaygroundCountTo,
+    sort: 0,
+    enabled: true,
+    keepAlive: true,
+    permissions: 0n,
+  });
+  const mPlaygroundAnimatedCounter = await resolveMenu('menu.playground.animatedCounter', {
+    label: 'Animated Counter',
+    icon: 'tally-5',
+    to: '/playground/count-to/animated-counter',
+    parentId: mPlaygroundCountTo,
+    sort: 1,
+    enabled: true,
+    keepAlive: true,
+    permissions: 0n,
+  });
+  const mPlaygroundAiKit = await resolveMenu('menu.playground.aiKit', {
+    label: 'Ai Kit',
+    icon: 'sparkles',
+    to: null,
+    parentId: mPlayground,
+    sort: 2,
+    enabled: true,
+    permissions: 0n,
+  });
+  const mPlaygroundFluidOrb = await resolveMenu('menu.playground.fluidOrb', {
+    label: 'Fluid Orb',
+    icon: 'orbit',
+    to: '/playground/ai-kit/fluid-orb',
+    parentId: mPlaygroundAiKit,
+    sort: 0,
+    enabled: true,
+    keepAlive: true,
+    permissions: 0n,
+  });
+  const mPlaygroundGridReveal = await resolveMenu('menu.playground.gridReveal', {
+    label: 'Grid Reveal',
+    icon: 'grid-2x2',
+    to: '/playground/ai-kit/grid-reveal',
+    parentId: mPlaygroundAiKit,
+    sort: 1,
+    enabled: true,
+    keepAlive: true,
+    permissions: 0n,
+  });
+  const mPlaygroundMatrixOrb = await resolveMenu('menu.playground.matrixOrb', {
+    label: 'Matrix Orb',
+    icon: 'atom',
+    to: '/playground/ai-kit/matrix-orb',
+    parentId: mPlaygroundAiKit,
+    sort: 2,
+    enabled: true,
+    keepAlive: true,
+    permissions: 0n,
+  });
+  const mPlaygroundGithubActivity = await resolveMenu('menu.playground.githubActivity', {
+    label: 'GitHub Activity',
+    icon: 'calendar-days',
+    to: '/playground/github-activity',
+    parentId: mPlayground,
+    sort: 3,
+    enabled: true,
+    keepAlive: true,
+    permissions: 0n,
+  });
+  const mPlaygroundThemeSwitchAnimation = await resolveMenu('menu.playground.themeSwitchAnimation', {
+    label: '主题切换动画',
+    icon: 'sun-moon',
+    to: '/playground/theme-switch-animation',
+    parentId: mPlayground,
+    sort: 4,
+    enabled: true,
+    keepAlive: true,
+    permissions: 0n,
+  });
+  const mPlaygroundLoaders = await resolveMenu('menu.playground.loaders', {
+    label: '加载动画',
+    icon: 'loader-circle',
+    to: '/playground/loaders',
+    parentId: mPlayground,
+    sort: 5,
+    enabled: true,
+    keepAlive: true,
+    permissions: 0n,
+  });
+  const mPlaygroundOkrTree = await resolveMenu('menu.playground.okrTree', {
+    label: '组织架构树',
+    icon: 'workflow',
+    to: '/playground/okr-tree',
+    parentId: mPlayground,
+    sort: 6,
+    enabled: true,
+    keepAlive: true,
+    permissions: 0n,
+  });
+
   // ---------- 角色菜单授权 ----------
   // 关键防御：使用 SUPER_ADMIN_BITS（全量位 -1n），禁止硬编码 127。
   // super_admin 对所有菜单拥有全量授权位。
@@ -364,6 +493,19 @@ async function seed(tx: SeedTransaction, passwordHash: string) {
     mException403,
     mException404,
     mException500,
+    mPlayground,
+    mPlaygroundCodeBlock,
+    mPlaygroundCountTo,
+    mPlaygroundNumberFlow,
+    mPlaygroundAnimatedCounter,
+    mPlaygroundAiKit,
+    mPlaygroundFluidOrb,
+    mPlaygroundGridReveal,
+    mPlaygroundMatrixOrb,
+    mPlaygroundGithubActivity,
+    mPlaygroundThemeSwitchAnimation,
+    mPlaygroundLoaders,
+    mPlaygroundOkrTree,
   ];
   await tx
     .insert(roleMenus)

@@ -266,7 +266,9 @@ info:
       AddChildRequest 的 sort 补 minimum: 0（与 Nest DTO @Min(0) 及四后端既有校验一致）。
       Next / Nuxt 的 POST /menus/{id}/add-child 补齐 sort 非负整数校验，负数返回 400
       VALIDATION_ERROR（此前误收并返回 200），与 POST /menus、PUT /menus/{id} 对齐。
-  version: 1.14.13
+      v1.14.14 文档引用修正（无路径 / 结构 / 运行时行为变化）：登录响应描述中的
+      审计台账路径随文件归档改为 docs/archive/launch-audit.md #26。
+  version: 1.14.14
 
 servers:
   - url: https://api.better-admin.cc/api
@@ -2213,7 +2215,7 @@ paths:
       summary: 登录
       description: >
         响应体固定返回 accessToken / refreshToken / user（契约统一形状，React / Vue 直接取用令牌）。
-        ⚠️ 有意的双形态（2026-09-22 裁决，见 docs/launch-audit.md #26）：Next.js 端另经 httpOnly Cookie 下发同一份令牌，
+        ⚠️ 有意的双形态（2026-09-22 裁决，见 docs/archive/launch-audit.md #26）：Next.js 端另经 httpOnly Cookie 下发同一份令牌，
         但其响应体仍按本契约保留令牌字段、不做裁剪——裁剪会使四端共用同一份 Contract 的前提失效，
         而客户端忽略这些字段即可，没有安全增益（真正的防线是 Cookie 的 HttpOnly，已具备）。
       security: []
