@@ -133,7 +133,7 @@ overrides:
   minimatch@>=10.0.0 <11.0.25: 11.0.25
   glob@>=13.0.0 <15.0.14: 15.0.14
   ws@>=8.0.0 <8.23.4: 8.23.4
-  tar@<8.2.1: 8.2.1
+  tar@<8.2.3: 8.2.3
   '@isaacs/nonrecursive-glob-match@<1.1.11': 1.1.14
 
 importers:
@@ -6118,8 +6118,8 @@ packages:
   tar-stream@3.2.0:
     resolution: {integrity: sha512-ojzvCvVaNp6aOTFmG7jaRD0meowIAuPc3cMMhSgKiVWws1GyHbGd/xvnyuRKcKlMpt3qvxx6r0hreCNITP9hIg==}
 
-  tar@8.2.1:
-    resolution: {integrity: sha512-UEFA/1FvBZJDftJjqng+aNGmjCOno9kKg2dpKeXDFwn08CwPCfkPOsVj1ChABiMDs/BMPvRMo11KAsKAxh+C5A==}
+  tar@8.2.3:
+    resolution: {integrity: sha512-we+Kl9CewW7UKfWyucbG0RaTM19pAroyV7nb1+/nW39rv04rj3Re08IAdsSACxGDbQLWbwTDuToWT0nWVJHBeQ==}
     engines: {node: '>=22'}
 
   teex@1.0.1:
@@ -8088,7 +8088,7 @@ snapshots:
       node-fetch: 2.7.0
       nopt: 8.1.0
       semver: 7.8.6
-      tar: 8.2.1
+      tar: 8.2.3
     transitivePeerDependencies:
       - encoding
       - supports-color
@@ -13438,7 +13438,7 @@ snapshots:
       - bare-buffer
       - react-native-b4a
 
-  tar@8.2.1: {}
+  tar@8.2.3: {}
 
   teex@1.0.1:
     dependencies:
