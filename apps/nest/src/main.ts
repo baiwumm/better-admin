@@ -72,7 +72,7 @@ async function bootstrap() {
   const swaggerConfig = new DocumentBuilder()
     .setTitle('Better Admin API')
     .setDescription('Better Admin Phase 2 (NestJS + PostgreSQL) API Contract')
-    .setVersion('1.14.13')
+    .setVersion('1.14.14')
     .addBearerAuth()
     .build();
   const document = SwaggerModule.createDocument(app, swaggerConfig);

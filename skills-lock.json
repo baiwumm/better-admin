@@ -1,5 +1,13 @@
 {
   "skills": {
+    "domain-modeling": {
+      "commit": "d80fa0f4ebe0c5714af0adf8670336065233ecc6",
+      "computedHash": "b78689833404148c769077355e12dbe5ad996a158a1e21e58ddf169e439d9d8c",
+      "ref": "d80fa0f4ebe0c5714af0adf8670336065233ecc6",
+      "skillPath": "skills/engineering/domain-modeling/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
     "drizzle-orm": {
       "computedHash": "50f4d2a07a97653c042958e8131e59f1d6b9437879d2096162dfbf71ffbd1405",
       "skillPath": "skills/drizzle-orm/SKILL.md",
@@ -34,6 +42,14 @@
       "computedHash": "4aaaee39fcaa853a2bcdd6105cf22f4237ff0ad56899f53d59fca5b8e39f9058",
       "installMode": "copy",
       "skillPath": "skills/pinia/SKILL.md",
+      "source": "antfu/skills",
+      "sourceType": "github"
+    },
+    "pnpm": {
+      "commit": "2814e65fe3095742fd648aa4e09afa76daaa428e",
+      "computedHash": "3ba77e9e950faf2999af6797750646344d12ae6ce7e69312534600caf2a12653",
+      "ref": "2814e65fe3095742fd648aa4e09afa76daaa428e",
+      "skillPath": "skills/pnpm/SKILL.md",
       "source": "antfu/skills",
       "sourceType": "github"
     },
@@ -125,6 +141,14 @@
       "installMode": "copy",
       "skillPath": "skills/vueuse-functions/SKILL.md",
       "source": "vueuse/skills",
+      "sourceType": "github"
+    },
+    "web-design-guidelines": {
+      "commit": "ba46938889d4e58635362fb8f618e1178ac3ec46",
+      "computedHash": "4f68ae07187fb0d1fb78c88b503d089da4cf5a9d9625d1f2e425b1590bf96d92",
+      "ref": "ba46938889d4e58635362fb8f618e1178ac3ec46",
+      "skillPath": "skills/web-design-guidelines/SKILL.md",
+      "source": "vercel-labs/agent-skills",
       "sourceType": "github"
     }
   },
