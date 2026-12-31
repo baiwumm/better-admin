@@ -2,6 +2,42 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### 用户角色授权修复最终验收完成（2026-12-31）
+
+- **分支与结果**：`fix/batch-01-auth-boundary` 在干净重建的 PostgreSQL 17.6 四库上启动 Nest / Next / Nuxt / Java 八实例，全量契约套件 **8 个文件 / 223 条用例全部通过**；Nest / Next / Nuxt 构建与 Java `package` 均通过。
+- **失败定位**：首次复跑为 219/223，四目标同条自授超管用例实际返回旧错误码 `SUPER_ADMIN_ROLE_BINDING_PROTECTED`。源码已统一为 `ROLE_ASSIGNMENT_FORBIDDEN`，根因是启动的旧构建产物；重建 `dist` / `.next` / `.output` / jar 后，干净重建数据库并复跑通过，未修改或放宽断言。
+- **收尾**：`docs/code-review-backlog.md` 中 223 条全量契约待复跑项销项；本轮无 Schema、Contract、ORM 或架构变更。
+
+### 审计修复：用户角色分配越权与并发一致性（2026-12-30，验收待收尾）
+
+- **问题与边界**：`POST /users` / `PUT /users/{id}` 只校验调用者具备用户写权限，未校验目标角色是否为操作者权限子集，受限用户管理员可创建或修改用户为 `super_admin`，形成垂直提权。修复不改变超管「全量权限由 seed 绑定关系实时聚合」的设计，也不允许非超管授予或撤销 `super_admin`。
+- **七端实现**：Nest / Java / Next / Nuxt 在创建与更新事务内锁定目标角色，校验角色存在且启用，拒绝越权位与非超管授/撤超管，并统一返回 `403 ROLE_ASSIGNMENT_FORBIDDEN`；更新用户时先锁目标用户行，再基于锁内快照执行更新与角色校验。React / Vue / Svelte 补齐同一错误映射，Next / Nuxt 同步前端错误展示；OpenAPI v1.14.11 与五端生成类型同步。
+- **契约与测试**：跨端契约新增自改角色集合不变、自授超管、新建授超管、越权角色、子集授权等场景；Nest 新增 7 条 e2e，Java 新增 11 条单测，Next / Nuxt 补齐事务与行锁顺序测试。全部测试使用独立角色并在清理阶段禁用，避免污染演示随机数据池。
+- **本地验证**：React / Vue / Next / Nuxt / Svelte 构建通过；Next 260、Nuxt 211 条单测通过；Nest e2e 84/84 通过；Java `./mvnw verify` 30/30 通过；四后端契约套件已跑通 49/49 核心场景，223 条全量套件的最终干净复跑待完成。限定文件 ESLint / Prettier 与 `git diff --check` 通过。顺带修复 `tests` 的 `test:contract` 脚本，将 Vitest 4 不支持的 `--include` 改为位置参数 `contract`；同时修复演示模式随机登录在共享测试库出现空角色池时返回 404 的问题。
+- **文档与残余**：`docs/code-review-backlog.md` 更新 Java 本机验证状态并登记本轮修复；CSRF Cookie SameSite、Next CORS 白名单、EdgeOne 响应头、refresh token 家族等仍按原状态暂缓或备案。
+
+### 全端 theme-switch-animation 统一升级至 0.9.0（2026-12-30）
+
+- **升级范围**：React / Vue / Next / Nuxt / Svelte / Website 六端 `theme-switch-animation` `0.8.0 → 0.9.0`（精确锁版），各端 `package.json` 与 `pnpm-lock.yaml` 同步；Next lockfile 安装时附带的 5 处 `@react-types/shared` / `@internationalized/number` peer 快照归一化已手工还原，保持最小差异。
+- **依据（本地源码 `E:/personal-project/theme-switch-animation` CHANGELOG / tag v0.9.0）**：修复 `CIRCLE_BLUR` 末帧覆盖（P0-01，末帧 `mask-size` 按最远角 + 3σ 模糊实心余量推导，预算冲突降级模糊而非截断）、受控模式属性同步判定（P0-02，`waitForThemeSync` 要求已有主题属性全部匹配且不反向冲突）、非受控跨标签页同步（P0-03）、Svelte 受控 `isDark` 派生与订阅换绑（P0-04）；转场注入 `<style>` 自动沿用页面已有 CSP nonce；Nuxt 模块兼容 `@nuxt/kit` 3.0–3.5.3 并补齐全局类型；补导出 `MaskGeometry` / `QrGridMaskSpec` 与运行时边界收敛（duration 上限 60000ms、`darkClassName` 单 token 校验等）。
+- **兼容性核对**：六端受控模式写入的 DOM 状态（React / Next / Svelte 为 `class` + `data-theme` / `data-design-mode`，Vue / Nuxt 为 `class`）与 0.9.0 新同步判定无冲突；Svelte 5.61.0 满足 `Action<T, void>` 类型；无破坏性 API 变更，无需改业务代码；0.9.0 发布于 2026-12-25，远超 24h，无需 `minimumReleaseAgeExclude`。
+- **验证**：六端 `pnpm install --frozen-lockfile` 全过；React lint（0 error）/ test 133 / build；Vue lint（0 error）/ test 153 / build（含 type-check）；Next lint（0 error）/ test 247 / build（占位 `DATABASE_URL`）；Nuxt lint / typecheck / test 194 / build（占位 `DATABASE_URL`）；Svelte lint / test 188 / check（0 error 0 warning）/ build；Website lint / test 9 / typecheck / build 全过。React / Svelte 构建曾因本机 safe-delete 清理旧产物超时失败（非代码问题），移走旧产物后重试通过；React / Vue / Next 的 `lint --fix` 对 2 处既有源码的无关格式化已还原。
+- **待办**：推送待用户指令（与同日安全修复提交同在分支 `fix/deps-security-2026-12-30`）。
+
+### Dependabot 安全告警聚合修复（17 条）与 4 个安全 PR 收敛（2026-12-30）
+
+- **范围（分支 `fix/deps-security-2026-12-30`，基于 `main@d657a482`）**：处理 17 条开放 Dependabot 告警（11 high / 4 medium / 2 low）与 4 个开放安全 PR（#48–#51）；全部为传递依赖，仅改各端 `pnpm-workspace.yaml` overrides 与 lockfile，无源码 / 契约 / UI 变更。
+- **npm 依赖收敛（16 条告警）**：
+  - `es-toolkit`（high，compat/template 代码注入，经 recharts 传递）：react / next / nuxt 1.52.0 → 1.54.0（override `>=1.26.0 <1.53.1`），对应 PR #48–#50；
+  - `postcss-selector-parser`（medium，选择器解析二次复杂度）：vue / nuxt 7.1.6 → 7.2.1（override `>=7.0.0 <7.1.8`），对应 PR #51 与 nuxt 告警 #240；
+  - `node-forge`（8 条，X.509 名称约束 / 主机名校验绕过等）：nuxt 1.4.4 → 1.5.0（override `<1.5.0`，1.5.0 覆盖全部 8 条修复阈值）；
+  - `tar`（3 条，解压越界 / 内存泄露 / gzip 异常退出）：nuxt 8.0.2 → 8.1.9（override `<8.1.9`）。
+- **为何不用 Dependabot PR**：沿用聚合修复先例，4 个 PR 仅覆盖 es-toolkit ×3 与 vue 的 postcss-selector-parser，nuxt 的 node-forge / tar / postcss 无 PR；本分支一次收敛全部 16 条 npm 告警，推送后 Dependabot 重扫转 fixed 并自动关闭 #48–#51（待推送）。
+- **未新增白名单**：node-forge 1.5.0（2026-12-27）、tar 8.1.9（2026-12-15）、es-toolkit 1.54.0（2026-12-11）、postcss-selector-parser 7.2.1（2026-11-12）均发布超过 24h，无需 `minimumReleaseAgeExclude`。
+- **Java 告警 #243（jjwt-impl ≤0.13.0，GHSA-j78m-9g88-c867 / CVE-2026-142242，high，压缩 JWE 解压内存耗尽）**：Maven Central 最新仍为 0.13.0、暂无修复版本；jjwt 仅 test scope 用于 `TokenInteropTest` 校验 Nest 签发 HS256 令牌（`parseSignedClaims`，不解析 JWE、不启用压缩），主代码 `JwtService` 为原生 HmacSHA256，jjwt 不打进生产 jar，漏洞路径不可达——按 `not_used` dismiss 并附理由；开放告警 17 → 16（剩余 16 条待推送重扫后转 fixed）。
+- **验证**：React lint（0 error）/ test（19 文件 133 用例）/ build；Vue lint（0 error）/ test（25 文件 153 用例）/ build（含 type-check）；Next lint（0 error）/ test（38 文件 247 用例）/ build（占位 `DATABASE_URL`）；Nuxt lint（0 error）/ typecheck / test（35 文件 194 用例）/ build（占位 `DATABASE_URL`）；四端 `pnpm install --frozen-lockfile` 全过。React / Vue / Next 的 `lint` 脚本带 `--fix` 对 2 处既有文件产生无关格式化（next `roles-service.ts`、vue `route-access.ts`），已还原不纳入提交；Next lockfile 安装时附带 5 处 `@react-types/shared` / `@internationalized/number` peer 快照归一化，已手工还原保持最小差异（`--frozen-lockfile` 校验通过）。
+- **待办**：推送待用户指令；推送后确认 16 条 npm 告警转 fixed 与 PR #48–#51 自动关闭。
+
 ### 发布 v1.3.0（2026-12-20）
 
 - **版本同步**：根 `package.json` `1.2.4 → 1.3.0`，`pnpm sync-versions` 同步 7 个 `apps/*/package.json` 与 `apps/java/pom.xml`（`--check` 校验 8 个一致）。

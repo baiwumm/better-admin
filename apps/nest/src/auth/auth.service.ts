@@ -323,11 +323,14 @@ export class AuthService {
           eq(roles.enabled, true),
           notInArray(roles.code, [...DEMO_RANDOM_EXCLUDED_ROLE_CODES]),
         ),
-      );
-    const roleCode = this.randomPick(roleRows.map((row) => row.code));
-    if (!roleCode) return null;
-
-    return this.pickDemoUser([roleCode]);
+    );
+    // 共享 e2e schema 可能留下没有候选用户的角色；只参与“有用户”的角色抽签，
+    // 避免随机命中空角色后返回 DEMO_USER_NOT_AVAILABLE。
+    const pools = await Promise.all(
+      roleRows.map(async (row) => ({ code: row.code, users: await this.listDemoUsers([row.code]) })),
+    );
+    const pool = this.randomPick(pools.filter((item) => item.users.length > 0));
+    return pool ? this.randomPick(pool.users) : null;
   }
 
   private async pickDemoUser(roleCodes: readonly string[]) {

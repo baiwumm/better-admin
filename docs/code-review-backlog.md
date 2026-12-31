@@ -4,6 +4,11 @@
 > 本文件保留**行为级**项与属性级不可行项——修复涉及交互逻辑变更（违反「功能不变」约束），需单独决策评估。
 > **2026-09-12 经用户拍板执行一批键盘可达性修复（#1 / #2 / #4），#5 经核实四端行为已一致销项**，状态见各条。
 
+## 【2026-12-30 审计修复批次】
+
+- ✅ **用户角色分配越权与并发一致性（2026-12-31 验收完成）**：`POST /users` / `PUT /users/{id}` 已在 Nest / Java / Next / Nuxt 事务内锁定用户与角色，非超管只能授予自身权限子集，禁止授予或撤销 `super_admin`，统一返回 `403 ROLE_ASSIGNMENT_FORBIDDEN`；五前端与 OpenAPI v1.14.11 已同步。已验证：Nest e2e 84/84、Java verify 30/30、Next 260 / Nuxt 211 单测、五端构建、四后端 49/49 核心契约场景，以及干净数据库上的四后端全量契约 **223/223**。
+- ✅ **`tests` 的 `test:contract` 脚本参数失效（2026-12-30 修复）**：原脚本使用 Vitest 4 已不支持的 `--include`，现改为 `vitest run contract`；223/223 全量契约复跑通过。
+
 ## 【2026-12-19 审计修复批次】
 
 > 本批修复见 `docs/progress.md` 2026-12-19 条目与 PR #45 / #46。以下只保留**仍未做 / 需决策**的残余项。
@@ -14,7 +19,7 @@
 - ⬜ **`docs/launch-audit.md` 仍在 `docs/` 根目录**：文件头已标「已归档只读」，runbook 原先把它当待办入口（本轮已改指 `code-review-backlog.md`）。移动进 `docs/archive/` 会牵动约 40 处引用，保留为「根目录归档例外」，待一次文档链接批量整理时处理。
 - ✅ **Next 公告页直开回归测试（2026-12-19 补）**：`tests/e2e/smoke.spec.ts` 新增「登录后 `page.goto('/org/notices')` / `/my-notices`，断言 200、表格可见、无 `__next_error__`」；本地 CI `e2e-smoke` 与手动 `e2e-prod-smoke` 共用该 spec，五端都会跑。
 - ⬜ **React / Vue / Svelte / website 的 EdgeOne 安全响应头**：Next / Nuxt 已进仓库（`next.config.mjs` / `nuxt/vercel.json`，CSP 为 Report-Only）；`edgeone.json` 无 headers 配置项，需在 EdgeOne 控制台为四个项目配置 `X-Content-Type-Options` / `X-Frame-Options` / `Referrer-Policy`，平台若不支持则记为已知缺口。
-- ⬜ **Java 本机验证**：本轮只做代码级复核，`./mvnw verify` 与 `tests/contract` 的 Java 目标由 CI `java` job 验证；本机无 JDK 25。后续如需本地复跑，按 `apps/java/README.md` 安装 JDK 25。
+- ✅ **Java 本机验证（2026-12-30 补）**：已在临时目录搭建 JDK 25 与 PostgreSQL 17.6 测试环境，`./mvnw verify` 30/30 通过，Java 目标纳入四后端契约套件验收；后续复跑仍按 `apps/java/README.md` 安装 JDK 25。
 
 ## 【已修复】2026-09-12 批次
 

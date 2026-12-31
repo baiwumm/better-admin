@@ -174,7 +174,7 @@ export async function POST(request: NextRequest) {
             ? body.mainPostId
             : null,
       },
-      operator.id,
+      operator,
     );
 
     return jsonOk(user);

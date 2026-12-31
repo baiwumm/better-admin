@@ -66,6 +66,7 @@
   "errors.users.notFound": "User not found or deleted",
   "errors.users.passwordContainsUsername": "Password must not contain the username",
   "errors.users.passwordSameAsOld": "New password must differ from the user's current password",
+  "errors.users.roleAssignmentForbidden": "Cannot assign roles beyond your permissions or modify protected role bindings",
   "errors.users.selfOperationForbidden": "Cannot operate on current user",
   "errors.users.superAdminProtected": "This user is bound to super_admin role and cannot be operated",
   "errors.users.superAdminRoleBindingProtected": "Cannot remove or assign the super_admin role binding",

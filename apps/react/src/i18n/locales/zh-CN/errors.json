@@ -66,6 +66,7 @@
   "errors.users.notFound": "用户不存在或已被删除",
   "errors.users.passwordContainsUsername": "密码不能包含用户名",
   "errors.users.passwordSameAsOld": "新密码不能与该用户当前密码相同",
+  "errors.users.roleAssignmentForbidden": "不能分配超出自身权限范围的角色或修改受保护的角色绑定",
   "errors.users.selfOperationForbidden": "不能操作当前登录用户",
   "errors.users.superAdminProtected": "该用户绑定了超级管理员角色，不可操作",
   "errors.users.superAdminRoleBindingProtected": "不可移除或添加超级管理员角色绑定",

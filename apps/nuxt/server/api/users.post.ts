@@ -148,7 +148,7 @@ export default defineEventHandler(async (event) => {
             ? body.mainPostId
             : null
       },
-      operator.id
+      operator
     )
 
     return jsonOk(user)

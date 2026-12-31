@@ -62,14 +62,14 @@ public class UsersController implements UsersApi {
 	@PreAuthorize("@perm.has('ADD')")
 	public ResponseEntity<UsersCreate200Response> usersCreate(@Valid UserCreateRequest userCreateRequest) {
 		return ResponseEntity.ok(new UsersCreate200Response()
-				.data(usersService.create(userCreateRequest, OperatorContexts.currentUserId())));
+				.data(usersService.create(userCreateRequest, OperatorContexts.currentUser())));
 	}
 
 	@Override
 	@PreAuthorize("@perm.has('EDIT')")
 	public ResponseEntity<UsersCreate200Response> usersUpdate(String id, @Valid UserUpdateRequest userUpdateRequest) {
 		return ResponseEntity.ok(new UsersCreate200Response()
-				.data(usersService.update(id, userUpdateRequest, OperatorContexts.currentUserId())));
+				.data(usersService.update(id, userUpdateRequest, OperatorContexts.currentUser())));
 	}
 
 	@Override

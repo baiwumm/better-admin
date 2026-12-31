@@ -2484,8 +2484,8 @@ export interface operations {
       }
       401: components['responses']['Unauthorized']
       /**
-       * @description 无权限（FORBIDDEN）；或非超管操作者试图绑定 super_admin 角色
-       *     （SUPER_ADMIN_ROLE_BINDING_PROTECTED，v1.4.6；操作者自身绑定 super_admin 时豁免）。
+       * @description 无权限（FORBIDDEN）；或非超管操作者授予超出自身有效权限的角色、分配
+       *     super_admin，或变更自己的角色集合（集合不变允许保存；ROLE_ASSIGNMENT_FORBIDDEN，v1.14.11）。
        */
       403: {
         headers: {
@@ -2612,8 +2612,8 @@ export interface operations {
       401: components['responses']['Unauthorized']
       /**
        * @description 请求停用受保护用户（v1.4.6；status 非 disabled 不受影响）；
-       *     或 roleIds 变更涉及移除/添加 super_admin 角色绑定且操作者非超管
-       *     （SUPER_ADMIN_ROLE_BINDING_PROTECTED，操作者自身绑定 super_admin 时豁免）；
+       *     或非超管操作者授予超出自身有效权限的角色、分配/变更 super_admin，或修改
+       *     自己的角色集合（集合不变允许保存；ROLE_ASSIGNMENT_FORBIDDEN，v1.14.11）；
        *     或移除 super_admin 绑定将使系统超管归零
        *     （SUPER_ADMIN_LAST_PROTECTED，v1.9.0：除目标用户外不存在其他
        *     「启用中且未删除」的超管绑定；转移超管按「先挂后摘」顺序执行）。
