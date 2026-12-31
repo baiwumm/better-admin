@@ -2,6 +2,17 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### 批次 2–4 合并上线与安全响应头线上验收（2026-12-31）
+
+- **合入与部署**：PR #54 以 squash 合入 `main`（`6b090b193c201bd39bc6273ea68dec19fbf382a7`），合入分支 head `9316d944` 的 PR CI（39/39 job，含 `contract` 与 `e2e-smoke`）与 CodeQL 全部通过。合入后 `main` CI run `52903691510` 与 `Deploy React / Vue / Svelte / website (EdgeOne Makers)` 四个工作流全部成功；`react-release` / `vue-release` / `svelte-release` / `website-release` 四条远端分支均已指向 `6b090b19`。
+- **CI 拦截并修复的跨端契约差异**：首轮 PR CI `contract` 发现 Next / Nuxt 的 `POST /menus/{id}/add-child` 漏校验 `sort >= 0`（传 `sort: -1` 返回 200 并写入负排序；Nest / Java 与两端自身 `POST /menus`、`PUT /menus/{id}` 均返回 400 `VALIDATION_ERROR`，`tests/contract/CASE-PLAN.md` 亦写明 `menusAddChild` 同 `menusCreate` 的 `sort` 口径）。已在两端路由补齐 `isNonNegativeInteger` 校验（先于父菜单 404，与 Nest / Java 一致），OpenAPI 升至 v1.14.13 为 `MenuCreateRequest` / `MenuUpdateRequest` / `AddChildRequest` 的 `sort` 补 `minimum: 0`（五端 `gen:api-types` 重新生成无 diff），两端各补 5 条路由单测并同步 CASE-PLAN。本地复验 Next 265/265、Nuxt 216/216 单测通过、两端类型检查与改动文件 eslint 0 error；修复后 CI `contract` 全绿。
+- **线上响应头验收（33/33 通过，全部为只读 GET）**：
+  - React / Vue / Svelte 的 `/org/notices` 与 `/settings/users` 深链均返回 200 `text/html`（SPA 回退未受影响），HTML `Cache-Control: no-cache`，`X-Content-Type-Options: nosniff` / `X-Frame-Options: DENY` / `Referrer-Policy: strict-origin-when-cross-origin` / `Permissions-Policy` 齐全；CSP Report-Only 的 `connect-src` 含 `'self' https://api.better-admin.cc https://*.supabase.co`。
+  - 哈希产物实测：React `/assets/index-*.js`、Vue `/assets/index-*.js`、Svelte `/_app/immutable/entry/start.*.js` 均返回 `public, immutable, max-age=31536000` 且 MIME 为 `application/javascript`；未哈希 `/logo.svg` 保持 `no-cache`（未被长缓存覆盖）。
+  - website：`https://www.better-admin.cc/` 与 `/docs/start/quick-start/` 200，HTML `Cache-Control` 保持 Makers 默认 `public, must-revalidate, max-age=0`（未被覆盖为 immutable），安全头齐全且 CSP Report-Only `connect-src 'self'`；`/_next/static/*` 为 `public, immutable, max-age=31536000`；`https://better-admin.cc/` 仍正常 301 跳转到 `https://www.better-admin.cc/`（`redirects` 与 `headers` 并存无冲突）。
+  - Next / Nuxt / Nest 冒烟：`next` `/sign-in` 200 且安全头 / CSP-RO 在位、未登录访问 `/users` 按预期 307 跳 `/sign-in`；`nuxt` `/` 跟随跳转 200 且带 CSP-RO；`api.better-admin.cc/api/health` 200 `status: ok` 且 CORS 放行 `https://react.better-admin.cc`。
+- **顺带发现（仅登记不改代码）**：契约 `info.version` 升至 `v1.14.13` 后，`main.ts` 的 `setVersion('1.14.10')` 等手工副本未同步，已登记 `docs/code-review-backlog.md`；当前 GitHub 仍开放 45 条 npm Dependabot 告警（high 10 / medium 19 / low 16）及若干 Dependabot 自动分支，留待依赖批次专项处理。
+
 ### Java 角色菜单契约补强与写响应序列化纠偏（2026-12-31）
 
 - **问题与修复**：Java 菜单写响应复用了树节点模型，导致创建 / 编辑 / 新增子级在 `userPermissions`、`children` 为 null 时错误省略键；新增 `MenuWriteNode` 专门承载写响应，树接口继续恒下发 `userPermissions`（含 null），与 Nest / Next / Nuxt 对齐。
