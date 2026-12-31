@@ -2,6 +2,12 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### 用户角色授权修复最终验收完成（2026-12-31）
+
+- **分支与结果**：`fix/batch-01-auth-boundary` 在干净重建的 PostgreSQL 17.6 四库上启动 Nest / Next / Nuxt / Java 八实例，全量契约套件 **8 个文件 / 223 条用例全部通过**；Nest / Next / Nuxt 构建与 Java `package` 均通过。
+- **失败定位**：首次复跑为 219/223，四目标同条自授超管用例实际返回旧错误码 `SUPER_ADMIN_ROLE_BINDING_PROTECTED`。源码已统一为 `ROLE_ASSIGNMENT_FORBIDDEN`，根因是启动的旧构建产物；重建 `dist` / `.next` / `.output` / jar 后，干净重建数据库并复跑通过，未修改或放宽断言。
+- **收尾**：`docs/code-review-backlog.md` 中 223 条全量契约待复跑项销项；本轮无 Schema、Contract、ORM 或架构变更。
+
 ### 审计修复：用户角色分配越权与并发一致性（2026-12-30，验收待收尾）
 
 - **问题与边界**：`POST /users` / `PUT /users/{id}` 只校验调用者具备用户写权限，未校验目标角色是否为操作者权限子集，受限用户管理员可创建或修改用户为 `super_admin`，形成垂直提权。修复不改变超管「全量权限由 seed 绑定关系实时聚合」的设计，也不允许非超管授予或撤销 `super_admin`。
