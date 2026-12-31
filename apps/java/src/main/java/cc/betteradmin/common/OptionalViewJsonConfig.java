@@ -20,8 +20,9 @@ import cc.betteradmin.model.RoleReader;
  * - MenuNode.children / MenuNode.userPermissions：树接口（含 findOne 的子树）输出；
  *   创建 / 编辑等写操作返回基础节点，不带这两个键（对齐 Nest rowToBase）。
  *
- * 生成模型类无注解，按 mixin 在字段级声明 NON_NULL：null 键省略，空数组仍下发。
- * 只影响这两类模型，其他 nullable 必返键（如 description）不受影响。
+ * 生成模型类无注解，按 mixin 在字段级声明：children 仅在树接口下发；树接口的
+ * userPermissions 恒下发（含 null），写操作返回 MenuWriteNode，由覆写 getter 的
+ * NON_NULL 注解省略。只影响这两类模型，其他 nullable 必返键（如 description）不受影响。
  */
 @Configuration
 public class OptionalViewJsonConfig {
@@ -45,7 +46,7 @@ public class OptionalViewJsonConfig {
 		@JsonInclude(JsonInclude.Include.NON_NULL)
 		public abstract List<MenuNode> getChildren();
 
-		@JsonInclude(JsonInclude.Include.NON_NULL)
+		@JsonInclude(JsonInclude.Include.ALWAYS)
 		public abstract String getUserPermissions();
 	}
 }

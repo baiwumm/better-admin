@@ -259,7 +259,10 @@ info:
       校验其授予的角色必须是自身有效权限的子集；非超管不得分配 super_admin，也不得
       变更自己的角色集合（集合不变允许保存）。越界统一返回 403 ROLE_ASSIGNMENT_FORBIDDEN。
       create/update 共用同一校验；最后活跃超管保护 SUPER_ADMIN_LAST_PROTECTED 保持不变。
-  version: 1.14.11
+      v1.14.12 契约文档纠偏（无路径 / 结构 / 运行时行为变化）：PUT /roles/{id} 的 409
+      仅保留 ROLE_NAME_EXISTS 示例与说明；RoleUpdateRequest 不含 code，角色 code 创建后
+      不可修改，故更新不存在 ROLE_CODE_EXISTS 分支。
+  version: 1.14.12
 
 servers:
   - url: https://api.better-admin.cc/api
@@ -3260,20 +3263,14 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          description: 角色 code / 名称已存在（v1.7.1 补录，实现已有）
+          description: 角色名称已存在（code 创建后不可修改，不在 RoleUpdateRequest 中；v1.7.1 补录，实现已有）
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-              examples:
-                codeExists:
-                  value:
-                    code: ROLE_CODE_EXISTS
-                    message: 角色 code 已存在
-                nameExists:
-                  value:
-                    code: ROLE_NAME_EXISTS
-                    message: 角色名称已存在
+              example:
+                code: ROLE_NAME_EXISTS
+                message: 角色名称已存在
     delete:
       operationId: rolesDelete
       tags: [Roles]

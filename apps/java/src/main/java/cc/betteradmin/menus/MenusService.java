@@ -152,11 +152,11 @@ public class MenusService {
 
 	/**
 	 * 写操作返回的基础节点：不含 children / userPermissions（对齐 Nest 的 rowToBase）。
-	 * 这两个键是树接口的可选回填，创建 / 编辑响应不带；序列化时 null 键由
-	 * OptionalViewJsonConfig 省略。
+	 * 这两个键是树接口的可选回填，创建 / 编辑响应不带；MenuWriteNode 通过覆写
+	 * getter 的 NON_NULL 注解省略这两个 null 键。
 	 */
-	private static MenuNode toBaseNode(cc.betteradmin.jooq.tables.records.MenusRecord row) {
-		MenuNode node = new MenuNode();
+	private static MenuWriteNode toBaseNode(cc.betteradmin.jooq.tables.records.MenusRecord row) {
+		MenuWriteNode node = new MenuWriteNode();
 		node.setId(row.getId());
 		node.setLabel(row.getLabel());
 		node.setI18nKey(row.getI18nKey());

@@ -2,6 +2,12 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### Java 角色菜单契约补强与写响应序列化纠偏（2026-12-31）
+
+- **问题与修复**：Java 菜单写响应复用了树节点模型，导致创建 / 编辑 / 新增子级在 `userPermissions`、`children` 为 null 时错误省略键；新增 `MenuWriteNode` 专门承载写响应，树接口继续恒下发 `userPermissions`（含 null），与 Nest / Next / Nuxt 对齐。
+- **契约与用例**：补齐角色列表停用筛选、名称冲突、角色菜单 404 / 无 GRANT 位、菜单可见性、更新 / 子级校验等场景；super_admin 存在性改用 `search` 精确查询，消除默认排序变化造成的跨栈假失败。OpenAPI v1.14.12 纠正 `PUT /roles/{id}` 的 409 仅为名称冲突，CASE-PLAN 同步修正。
+- **验证**：Java `./mvnw verify` 与全量契约套件通过；本机 TLS PostgreSQL 的 Java 主 / 守卫双实例下，8 个契约文件、57 条用例全部通过。无 Schema、ORM 或架构变更。
+
 ### Java 定时任务配置加固与测试（2026-12-31）
 
 - **现状纠偏**：Nest 使用 `@nestjs/schedule`，Java 已用 Spring `TaskScheduler` 实现日志清理、刷新令牌清理与公告定时发布；Next / Nuxt 按既有架构保留访问时惰性发布，不新增后台调度。

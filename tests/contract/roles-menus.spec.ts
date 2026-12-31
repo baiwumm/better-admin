@@ -17,11 +17,43 @@ describe.each(TARGETS)('[$name] Roles + Menus（主实例）', ({ name, main }) 
 
   it('rolesList 分页 + Role 结构 + enabled 过滤', async () => {
     const fx = await fixture(target);
-    const res = await request(main, 'GET', '/roles', { token: fx.adminToken, query: { page: '1', pageSize: '10' } });
+    const res = await request(main, 'GET', '/roles', {
+      token: fx.adminToken,
+      query: { page: '1', pageSize: '10', search: 'super_admin' },
+    });
     hit(target, 'rolesList');
     const { items } = expectList(res);
     for (const r of items) expectSchema('Role', r);
+    for (const r of items) {
+      expect(typeof r.userCount).toBe('number');
+      expect(Array.isArray(r.readers)).toBe(true);
+    }
     expect(items.some((r) => r.code === 'super_admin')).toBe(true);
+
+    const disabledCode = `ctr_disabled_${stamp()}`;
+    const disabled = await request<{ data: { id: string } }>(main, 'POST', '/roles', {
+      token: fx.adminToken,
+      body: { name: `契约停用角色_${stamp()}`, code: disabledCode, enabled: false, sort: 90 },
+    });
+    const disabledId = expectEnvelope(disabled).data.id;
+    const unfiltered = await request<{ data: Array<{ id: string; enabled: boolean }> }>(main, 'GET', '/roles', {
+      token: fx.adminToken,
+      query: { page: '1', pageSize: '50', search: disabledCode },
+    });
+    expect(expectEnvelope(unfiltered).data).toEqual([expect.objectContaining({ id: disabledId, enabled: false })]);
+    const filtered = await request<{ data: Array<{ id: string; enabled: boolean }> }>(main, 'GET', '/roles', {
+      token: fx.adminToken,
+      query: { page: '1', pageSize: '50', search: disabledCode, enabled: 'false' },
+    });
+    const disabledItems = expectEnvelope(filtered).data;
+    expect(disabledItems).toHaveLength(1);
+    expect(disabledItems[0]).toMatchObject({ id: disabledId, enabled: false });
+
+    const enabled = await request<{ data: Array<{ id: string; enabled: boolean }> }>(main, 'GET', '/roles', {
+      token: fx.adminToken,
+      query: { page: '1', pageSize: '50', search: disabledCode, enabled: 'true' },
+    });
+    expect(expectEnvelope(enabled).data).toEqual([]);
   });
 
   it('rolesCreate 成功 + name/code 冲突 409', async () => {
@@ -58,7 +90,7 @@ describe.each(TARGETS)('[$name] Roles + Menus（主实例）', ({ name, main }) 
     expectError(missing, 404, 'ROLE_NOT_FOUND');
   });
 
-  it('rolesUpdate：成功（null 清空 description）+ super_admin 停用 403', async () => {
+  it('rolesUpdate：成功（null 清空 description）+ 名称冲突 409 + super_admin 停用 403', async () => {
     const fx = await fixture(target);
     const code = `ctr_rl3_${stamp()}`;
     const created = await request<{ data: { id: string; description: string | null } }>(main, 'POST', '/roles', {
@@ -66,6 +98,12 @@ describe.each(TARGETS)('[$name] Roles + Menus（主实例）', ({ name, main }) 
       body: { name: `契约可改角色_${stamp()}`, code, description: '初始', enabled: true, sort: 60 },
     });
     const id = expectEnvelope(created).data.id;
+
+    const preserved = await request(main, 'PUT', `/roles/${id}`, {
+      token: fx.adminToken,
+      body: {},
+    });
+    expect(expectEnvelope(preserved).data.description).toBe('初始');
 
     const updated = await request<{ data: { description: string | null } }>(main, 'PUT', `/roles/${id}`, {
       token: fx.adminToken,
@@ -76,9 +114,22 @@ describe.each(TARGETS)('[$name] Roles + Menus（主实例）', ({ name, main }) 
     expectSchema('Role', env.data);
     expect(env.data.description).toBeNull();
 
+    const duplicateName = `契约重名角色_${stamp()}`;
+    const duplicate = await request<{ data: { id: string } }>(main, 'POST', '/roles', {
+      token: fx.adminToken,
+      body: { name: duplicateName, code: `ctr_rl_dup_${stamp()}`, enabled: true, sort: 65 },
+    });
+    const duplicateId = expectEnvelope(duplicate).data.id;
+    const nameConflict = await request(main, 'PUT', `/roles/${id}`, {
+      token: fx.adminToken,
+      body: { name: duplicateName },
+    });
+    expectError(nameConflict, 409, 'ROLE_NAME_EXISTS');
+    await expectEnvelope(await request(main, 'DELETE', `/roles/${duplicateId}`, { token: fx.adminToken }));
+
     const superAdmin = await request<{ data: Array<{ id: string; code: string }> }>(main, 'GET', '/roles', {
       token: fx.adminToken,
-      query: { page: '1', pageSize: '50' },
+      query: { page: '1', pageSize: '50', search: 'super_admin' },
     });
     const sa = expectEnvelope(superAdmin).data.find((r) => r.code === 'super_admin');
     expect(sa).toBeDefined();
@@ -97,7 +148,7 @@ describe.each(TARGETS)('[$name] Roles + Menus（主实例）', ({ name, main }) 
 
     const superAdmin = await request<{ data: Array<{ id: string; code: string }> }>(main, 'GET', '/roles', {
       token: fx.adminToken,
-      query: { page: '1', pageSize: '50' },
+      query: { page: '1', pageSize: '50', search: 'super_admin' },
     });
     const sa = expectEnvelope(superAdmin).data.find((r) => r.code === 'super_admin');
     const denied = await request(main, 'DELETE', `/roles/${sa!.id}`, { token: fx.adminToken });
@@ -140,6 +191,15 @@ describe.each(TARGETS)('[$name] Roles + Menus（主实例）', ({ name, main }) 
     expectSchema('RoleMenusResponse', env.data);
     expect(env.data.roleId).toBe(fx.viewerRoleId);
 
+    const missing = await request(main, 'GET', '/roles/nonexistent-contract-id/menus', { token: fx.adminToken });
+    expectError(missing, 404, 'ROLE_NOT_FOUND');
+
+    const noGrant = await request(main, 'PUT', `/roles/${fx.viewerRoleId}/menus`, {
+      token: fx.viewerToken,
+      body: { menus: [] },
+    });
+    expectError(noGrant, 403, 'FORBIDDEN');
+
     const invalid = await request(main, 'PUT', `/roles/${fx.viewerRoleId}/menus`, {
       token: fx.adminToken,
       body: { menus: [{ menuId: 'nonexistent-menu', permissions: '1' }] },
@@ -148,7 +208,7 @@ describe.each(TARGETS)('[$name] Roles + Menus（主实例）', ({ name, main }) 
 
     const superAdmin = await request<{ data: Array<{ id: string; code: string }> }>(main, 'GET', '/roles', {
       token: fx.adminToken,
-      query: { page: '1', pageSize: '50' },
+      query: { page: '1', pageSize: '50', search: 'super_admin' },
     });
     const sa = expectEnvelope(superAdmin).data.find((r) => r.code === 'super_admin');
     const denied = await request(main, 'PUT', `/roles/${sa!.id}/menus`, {
@@ -249,6 +309,56 @@ describe.each(TARGETS)('[$name] Roles + Menus（主实例）', ({ name, main }) 
       }
     };
     walk(env.data);
+
+    const label = `契约可见性_${stamp()}`;
+    const created = await request<{ data: { id: string } }>(main, 'POST', '/menus', {
+      token: fx.adminToken,
+      body: {
+        label,
+        icon: 'circle',
+        to: `/contract-visibility-${stamp()}`,
+        sort: 0,
+        keepAlive: false,
+        hideInMenu: true,
+        enabled: false,
+        defaultOpen: false,
+        permissions: '0',
+      },
+    });
+    const menuId = expectEnvelope(created).data.id;
+    const flatten = (nodes: Array<Record<string, unknown>>): Array<Record<string, unknown>> => {
+      const result: Array<Record<string, unknown>> = [];
+      const visit = (items: Array<Record<string, unknown>>): void => {
+        for (const item of items) {
+          result.push(item);
+          if (Array.isArray(item.children)) visit(item.children as Array<Record<string, unknown>>);
+        }
+      };
+      visit(nodes);
+      return result;
+    };
+
+    const adminVisible = await request<{ data: Array<Record<string, unknown>> }>(main, 'GET', '/menus', {
+      token: fx.adminToken,
+    });
+    const adminNode = flatten(expectEnvelope(adminVisible).data).find((m) => m.id === menuId);
+    expect(adminNode).toBeDefined();
+    expect(adminNode).toHaveProperty('userPermissions', null);
+
+    const viewerVisible = await request<{ data: Array<Record<string, unknown>> }>(main, 'GET', '/menus', {
+      token: fx.viewerToken,
+    });
+    expect(flatten(expectEnvelope(viewerVisible).data).some((m) => m.id === menuId)).toBe(false);
+
+    // viewer 仅有「用户管理」SEARCH 位，可读管理全量树；未授权菜单仍应出现。
+    const viewerManage = await request<{ data: Array<Record<string, unknown>> }>(main, 'GET', '/menus/tree', {
+      token: fx.viewerToken,
+    });
+    const managed = flatten(expectEnvelope(viewerManage).data).find((m) => m.id === menuId);
+    expect(managed).toMatchObject({ enabled: false, hideInMenu: true });
+    expect(managed).toHaveProperty('userPermissions', null);
+
+    await expectEnvelope(await request(main, 'DELETE', `/menus/${menuId}`, { token: fx.adminToken }));
   });
 
   it('menusCreate 校验与唯一（MENU_TO_INVALID 400 / MENU_TO_EXISTS 409 / sort 400）+ menusManageTree', async () => {
@@ -274,6 +384,7 @@ describe.each(TARGETS)('[$name] Roles + Menus（主实例）', ({ name, main }) 
       body: { label, icon: 'circle', to: uniqueTo, sort: 0, keepAlive: false, hideInMenu: false, enabled: true, defaultOpen: false, permissions: '0' },
     });
     const id = expectEnvelope(created).data.id;
+    expectSchema('MenuNode', expectEnvelope(created).data);
 
     const dup = await request(main, 'POST', '/menus', {
       token: fx.adminToken,
@@ -306,6 +417,23 @@ describe.each(TARGETS)('[$name] Roles + Menus（主实例）', ({ name, main }) 
     expectSchema('MenuNode', gotEnv.data);
     expect(gotEnv.data.label).toBe(label);
 
+    const preserved = await request<{ data: { label: string } }>(main, 'PUT', `/menus/${id}`, {
+      token: fx.adminToken,
+      body: {},
+    });
+    expect(expectEnvelope(preserved).data.label).toBe(label);
+
+    const invalidUpdate = await request(main, 'PUT', `/menus/${id}`, {
+      token: fx.adminToken,
+      body: { to: 'not-a-route' },
+    });
+    expectError(invalidUpdate, 400, 'MENU_TO_INVALID');
+    const invalidSort = await request(main, 'PUT', `/menus/${id}`, {
+      token: fx.adminToken,
+      body: { sort: -1 },
+    });
+    expectError(invalidSort, 400, 'VALIDATION_ERROR');
+
     const missing = await request(main, 'GET', '/menus/nonexistent-contract-id', { token: fx.adminToken });
     expectError(missing, 404, 'MENU_NOT_FOUND');
 
@@ -317,12 +445,31 @@ describe.each(TARGETS)('[$name] Roles + Menus（主实例）', ({ name, main }) 
     const updatedEnv = expectEnvelope(updated);
     expectSchema('MenuNode', updatedEnv.data);
 
-    const child = await request<{ data: { id: string } }>(main, 'POST', `/menus/${id}/add-child`, {
+    const missingParent = await request(main, 'POST', '/menus/nonexistent-contract-id/add-child', {
+      token: fx.adminToken,
+      body: { label: '缺失父级', icon: 'dot', sort: 0, permissions: '0' },
+    });
+    expectError(missingParent, 404, 'MENU_NOT_FOUND');
+    const invalidChild = await request(main, 'POST', `/menus/${id}/add-child`, {
+      token: fx.adminToken,
+      body: { label: '非法子级', icon: 'dot', to: 'not-a-route', sort: 0, permissions: '0' },
+    });
+    expectError(invalidChild, 400, 'MENU_TO_INVALID');
+    const invalidChildSort = await request(main, 'POST', `/menus/${id}/add-child`, {
+      token: fx.adminToken,
+      body: { label: '排序子级', icon: 'dot', to: `/contract-child-${stamp()}`, sort: -1, permissions: '0' },
+    });
+    expectError(invalidChildSort, 400, 'VALIDATION_ERROR');
+
+    const child = await request<{ data: { id: string; parentId: string } }>(main, 'POST', `/menus/${id}/add-child`, {
       token: fx.adminToken,
       body: { label: `${label}·子`, icon: 'dot', sort: 0, keepAlive: false, hideInMenu: false, enabled: true, defaultOpen: false, permissions: '0' },
     });
     hit(target, 'menusAddChild');
-    const childId = expectEnvelope(child).data.id;
+    const childEnv = expectEnvelope(child);
+    expectSchema('MenuNode', childEnv.data);
+    expect(childEnv.data).toMatchObject({ parentId: id });
+    const childId = childEnv.data.id;
 
     const hasChild = await request(main, 'DELETE', `/menus/${id}`, { token: fx.adminToken });
     expectError(hasChild, 409, 'MENU_HAS_CHILDREN');
