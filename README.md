@@ -39,8 +39,21 @@
 <p align="center">
   📚 <a href="https://www.better-admin.cc">Documentation</a> ·
   🧩 <a href="docs/feature-matrix.md">Feature matrix</a> ·
+  📋 <a href="docs/requirements.md">Requirements</a> ·
   🤖 <a href="AGENTS.md">Dev conventions</a> ·
-  📈 <a href="docs/progress.md">Progress log</a>
+  📈 <a href="docs/progress.md">Progress log</a> ·
+  🚀 <a href="docs/launch-runbook.md">Runbook</a>
+</p>
+
+## 📸 Screenshots
+
+<p align="center">
+  <img src="assets/readme/dashboard.png" alt="Dashboard overview (light)" width="49%" />
+  <img src="assets/readme/dashboard-dark.png" alt="Dashboard overview (dark)" width="49%" />
+</p>
+<p align="center">
+  <img src="assets/readme/users.png" alt="User management" width="49%" />
+  <img src="assets/readme/org-chart.png" alt="Organization chart" width="49%" />
 </p>
 
 ## 🎬 Promo video
@@ -107,21 +120,7 @@ All five frontends (React, Vue, Next.js, Nuxt, Svelte), the docs site, and the N
 | Java | [`apps/java`](apps/java) | Java + Spring Boot + jOOQ (parallel backend, code only, not deployed) | — |
 | Docs site | [`apps/website`](apps/website) | Next 16 static export; fumadocs for `/docs` | fumadocs-ui |
 
-React is the **UI source of truth**: the frontends share page structure, interactions, and behavior (see [`docs/ui-spec.md`](docs/ui-spec.md)); the first four share the same design tokens, while Svelte uses shadcn-svelte defaults.
-
-## 📁 Project Structure
-
-```text
-better-admin/
-├── apps/          # Independently runnable / buildable / deployable apps
-├── docs/          # Requirements, UI spec, progress, mechanisms
-├── assets/logo/   # Shared brand assets
-├── scripts/       # Repo-level scripts (version sync)
-├── package.json   # Single source of truth for the product version
-└── AGENTS.md      # Development conventions
-```
-
-Each app is self-contained: no pnpm workspace, separate lockfile / install / build / deploy.
+React is the **UI source of truth**: the frontends share page structure, interactions, and behavior (see [`docs/ui-spec.md`](docs/ui-spec.md)); the first four share the same design tokens, while Svelte uses shadcn-svelte defaults. Each app is self-contained: no pnpm workspace, separate lockfile / install / build / deploy.
 
 ## 🚀 Quick Start
 
@@ -144,21 +143,7 @@ This repository is indexed by [XERJ Corpus Hub](https://hub.xerj.org/contributor
 
 - AI entry point for the docs site: [`llms.txt`](https://www.better-admin.cc/llms.txt)
 
-## 📚 Repository Docs
-
-Repository documentation:
-
-| Document | Contents |
-| --- | --- |
-| [`AGENTS.md`](AGENTS.md) | Development conventions and agent rules |
-| [`docs/requirements.md`](docs/requirements.md) | Product requirements |
-| [`docs/feature-matrix.md`](docs/feature-matrix.md) | Feature parity across the frontends |
-| [`docs/launch-runbook.md`](docs/launch-runbook.md) | Deployment, smoke tests, rollback |
-
 ## ❓ FAQ
-
-**What is Better Admin?**
-An open-source full-stack admin system (admin dashboard template): one product, UI, business logic, and database, implemented independently with React, Vue, Next.js, Nuxt, Svelte, and NestJS.
 
 **Why implement the same product across multiple stacks?**
 To compare how one product lands across different stacks and provide a reference implementation; every app runs, builds, and deploys independently.
