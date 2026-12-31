@@ -580,7 +580,6 @@
   "features.playground.okrTree.search": "搜索",
   "features.playground.okrTree.searchPlaceholder": "搜索部门或负责人",
   "features.playground.okrTree.empty": "没有匹配的节点",
-  "features.playground.okrTree.memberCount": "{{count}} 人",
   "features.playground.okrTree.currentNode": "当前选中：{{label}}",
   "features.playground.okrTree.currentNodeEmpty": "点击节点卡片可选中（选中态描边高亮）",
   "features.playground.okrTree.zoomIn": "放大",

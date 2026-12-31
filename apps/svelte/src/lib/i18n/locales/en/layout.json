@@ -109,7 +109,6 @@
   "layout.user.notSignedIn": "Not signed in",
   "layout.user.signOut": "Sign Out",
   "layout.user.signOutDesc": "You will need to sign in again to access the console. Are you sure you want to sign out of the current account?",
-  "layout.user.signOutFailed": "Sign out failed. Please try again later.",
   "layout.user.signOutTitle": "Sign out?",
   "layout.user.signedOut": "Signed out",
   "layout.user.signingOut": "Signing out…"
