@@ -2,6 +2,13 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### 发布 v1.3.1（2026-12-31）
+
+- **版本同步**：根 `package.json` `1.3.0 → 1.3.1`，`pnpm sync-versions` 同步 7 个 `apps/*/package.json` 与 `apps/java/pom.xml`（`--check` 校验 8 个一致）。
+- **发布范围（`v1.3.0..v1.3.1`，9 个提交）**：用户角色授权边界收紧、静态端安全与缓存头、Java 菜单与调度加固、Dependabot 告警收敛与契约版本副本统一、文档审计、历史包袱清理、README 精简、theme-switch-animation 0.9.1 升级。
+- **发布流程**：release 分支 `chore/release-v1.3.1` 单提交合入 `main` 后打 `v1.3.1`；`release.yml` 校验 tag 与根 version 一致且 tag 提交在 `origin/main` 上，自动创建 / 更新 GitHub Release。
+- **部署影响**：版本文件变更位于各 `apps/` 目录，会按目录触发一轮全端部署（React / Vue / Svelte / website 的 EdgeOne、Next / Nuxt 的 Vercel、Nest 的 Render），属发版预期；发布后按 `docs/launch-runbook.md` 做五端冒烟。
+
 ### 全端 theme-switch-animation 统一升级至 0.9.1（2026-12-31）
 
 - **升级范围**：React / Vue / Next / Nuxt / Svelte / Website 六端 `theme-switch-animation` `0.9.0 → 0.9.1`（精确锁版），各端 `package.json` / `pnpm-lock.yaml` 同步（lockfile 仅该包条目变化，每端 5+/5-）；六端 `pnpm-workspace.yaml` 临时加入 `minimumReleaseAgeExclude: theme-switch-animation@0.9.1`（2026-12-31 01:37 发布，不足 24h；到期后删除）。
