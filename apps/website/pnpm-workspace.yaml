@@ -6,7 +6,11 @@ allowBuilds:
 # 2026-11-19 Dependabot 告警收敛：只把受影响区间内的传递依赖抬到已修复版本
 overrides:
   'source-map-js@<1.2.2': 1.2.2
-  'minimatch@>=10.0.0 <11.0.10': 11.0.10
   # 2026-12-18 Dependabot 安全告警（semver ReDoS，medium）：受影响区间抬到修复版本
   'semver@>=7.0.0 <7.8.6': 7.8.6
   'semver@>=6.0.0 <6.3.2': 6.3.2
+  # 2026-12-31 Dependabot 安全告警：minimatch 11.0.25、
+  # js-yaml 4.3.3、@isaacs/nonrecursive-glob-match 1.1.14
+  'minimatch@>=10.0.0 <11.0.25': 11.0.25
+  'js-yaml@>=4.0.0 <4.3.3': 4.3.3
+  '@isaacs/nonrecursive-glob-match@<1.1.11': 1.1.14
