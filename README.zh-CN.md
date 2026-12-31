@@ -48,17 +48,6 @@
   🚀 <a href="docs/launch-runbook.md">上线手册</a>
 </p>
 
-## 📸 界面预览
-
-<p align="center">
-  <img src="assets/readme/dashboard.png" alt="控制台概览（浅色）" width="49%" />
-  <img src="assets/readme/dashboard-dark.png" alt="控制台概览（深色）" width="49%" />
-</p>
-<p align="center">
-  <img src="assets/readme/users.png" alt="用户管理" width="49%" />
-  <img src="assets/readme/org-chart.png" alt="组织架构图" width="49%" />
-</p>
-
 ## 🎬 产品宣传片
 
 <p align="center">

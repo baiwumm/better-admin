@@ -45,17 +45,6 @@
   🚀 <a href="docs/launch-runbook.md">Runbook</a>
 </p>
 
-## 📸 Screenshots
-
-<p align="center">
-  <img src="assets/readme/dashboard.png" alt="Dashboard overview (light)" width="49%" />
-  <img src="assets/readme/dashboard-dark.png" alt="Dashboard overview (dark)" width="49%" />
-</p>
-<p align="center">
-  <img src="assets/readme/users.png" alt="User management" width="49%" />
-  <img src="assets/readme/org-chart.png" alt="Organization chart" width="49%" />
-</p>
-
 ## 🎬 Promo video
 
 <p align="center">
