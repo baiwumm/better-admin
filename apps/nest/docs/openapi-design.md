@@ -14,7 +14,7 @@
 
 > **文档状态：已落地并随实现持续更新（非立项提案）**。本文件是 API Contract 的**设计说明**，契约真源是 `openapi/openapi.yaml`；
 > 文中若残留 Phase 2 立项期的提案口吻（如「仅方案，未开发」「建议 yaml 结构 `version: 1.0.0`」），均为历史记录，按 AGENTS §13 不回改，
-> 实际状态以本文件 §9 变更记录与 openapi.yaml 为准。（2026-09-22 标注，见 `docs/launch-audit.md` #55）
+> 实际状态以 openapi.yaml 与代码为准。（2026-09-22 标注，见 `docs/archive/launch-audit.md` #55）
 
 
 ## 0. Contract 真源策略（来自 AGENTS.md 第 6 节）
@@ -100,7 +100,7 @@ RBAC 采用位掩码（见 database-design.md §1）。API Contract 层面约定
 >
 > **规模实测（2026-09-22，逐 path 统计 `openapi/openapi.yaml` v1.14.0）：48 条路径 / 77 个 path+method 操作**；
 > 本节 §3.1–§3.16 合计 77 行端点，与之一一对应（§3.7 Settings 已随契约 v1.3 移除，0 端点）。
-> 早期版本本节只覆盖到日志模块，我的账户 / 组织中心 / 公告 / 站内信 / Stats / 系统探针为后补小节（对应契约 v1.5.0 → v1.14.0，见 §9 各「**补录**」行）。
+> 本节覆盖日志模块与我的账户 / 组织中心 / 公告 / 站内信 / Stats / 系统探针（对应契约 v1.5.0 → v1.14.0）。
 
 ### 3.1 认证 `auth`
 | 方法 | 路径 | 权限 | 说明 |
@@ -239,7 +239,7 @@ RBAC 采用位掩码（见 database-design.md §1）。API Contract 层面约定
 | POST | `/api/notifications/read-all` | 需登录 | 全部已读 |
 | POST | `/api/notifications/:id/read` | 需登录 | 单条已读 |
 
-> §3.13 的 `/notices/mine`、`/notices/:id` 与本章 4 个端点在 yaml 中**不写 `x-permission`**（消费接口，仅 `AuthGuard`）；DEMO_MODE 下 read-all 与单条 read 在只读守卫白名单内（§9 契约 v1.10.0）。
+> §3.13 的 `/notices/mine`、`/notices/:id` 与本章 4 个端点在 yaml 中**不写 `x-permission`**（消费接口，仅 `AuthGuard`）；DEMO_MODE 下 read-all 与单条 read 在只读守卫白名单内（契约 v1.10.0）。
 
 ### 3.15 Dashboard 概览 `stats`（契约 v1.11.0）
 | 方法 | 路径 | 权限 | 说明 |
@@ -249,7 +249,7 @@ RBAC 采用位掩码（见 database-design.md §1）。API Contract 层面约定
 ### 3.16 系统探针 `system`（契约 v1.14.0）
 | 方法 | 路径 | 权限 | 说明 |
 | --- | --- | --- | --- |
-| GET | `/api/health` | NONE（`security: []`，免鉴权） | 存活探针：无数据库访问、不写 api 日志，供 Render 免费层保活定时器每 5-10 分钟 ping；NestJS 部署专用，Next / Nuxt 不做对等实现（背景见仓库根 `docs/launch-audit.md` #2） |
+| GET | `/api/health` | NONE（`security: []`，免鉴权） | 存活探针：无数据库访问、不写 api 日志，供 Render 免费层保活定时器每 5-10 分钟 ping；NestJS 部署专用，Next / Nuxt 不做对等实现（背景见仓库根 `docs/archive/launch-audit.md` #2） |
 
 ---
 
@@ -317,7 +317,7 @@ RBAC 采用位掩码（见 database-design.md §1）。API Contract 层面约定
 | NOTICE_NO_UNREAD | 409 | 催办无未读人员（v1.7.0） |
 | NOT_FOUND | 404 | 资源不存在（通用；契约 v1.10.0：`DEMO_MODE` 关闭时 `POST /auth/demo-login` 亦返回此码） |
 | DEMO_USER_NOT_AVAILABLE | 404 | 演示模式（v1.10.0）：demo-login 候选池为空（对应演示角色下无可用用户） |
-| DEMO_READONLY | 403 | 演示模式（v1.10.0）：**全局语义**——`DEMO_MODE=true` 时只读守卫先于鉴权拦所有非 GET 请求（白名单见 §9 v1.0.6 行）；因各写端点不再逐个声明，故只登记于此 |
+| DEMO_READONLY | 403 | 演示模式（v1.10.0）：**全局语义**——`DEMO_MODE=true` 时只读守卫先于鉴权拦所有非 GET 请求（白名单：auth 四端点 + notifications 已读）；因各写端点不再逐个声明，故只登记于此 |
 | TOO_MANY_REQUESTS | 429 | auth 接口限流（v1.14.1）：`AuthThrottlerGuard` 按 IP 固定窗口计数（login / demo-login 20 次/60s，refresh 放宽 60 次/60s），`components.responses.TooManyRequests` 只登记于此、auth 三口 `$ref` 引用；429 不落 api / error 日志（与 `DEMO_READONLY` 同口径），窗口过后自动恢复 |
 
 ---
@@ -443,43 +443,3 @@ paths:
 5. 更新 `docs/progress.md` 进度记录，并同步 `AGENTS.md` 当前阶段指针。
 
 ---
-
-## 9. 变更记录
-
-| 日期 | 版本 | 说明 |
-| --- | --- | --- |
-| 2026-08-21 | v0.1 | Phase 2 API Contract 设计方案：文档优先策略、全局约定、八模块端点+权限位、错误码清单、数据结构、yaml 组织。仅方案，未开发。 |
-| 2026-08-21 | v0.2 | 契约优化：批量删改 DELETE /users?ids=、logout 强制鉴权记日志、settings 写接口改 SETTINGS_UPDATE（§2 枚举同步）、新增 INVALID_OPERATION(400) 错误码。与 database-design.md v0.2 对齐。仅方案，未开发。 |
-| 2026-08-28 | v0.3 | 契约 v1.3：新增 `GET /api/menus/tree` 管理全量菜单树（SEARCH 位）；移除 Settings 模块全部端点与 `SETTINGS_UPDATE` 权限位；新增 `RESET_PASSWORD` 位并接管重置密码端点守卫；`GET /api/menus/tree` 支持 search/order 参数，`menus.to` 唯一与格式校验（MENU_TO_EXISTS / MENU_TO_INVALID）。与 database-design.md v0.3 对齐。 |
-| 2026-08-28 | v0.4 | 契约 v1.4：菜单 `MenuNode` / `MenuCreateRequest` / `MenuUpdateRequest` 移除 `target` 字段（`menus.target` 列删除，外链打开方式由前端按 `to` 是否外链推导）。与 database-design.md v0.4 对齐。 |
-| 2026-08-29 | v0.4.1 | 契约 v1.4.1（**补录**，日期取 docs/progress.md 对应条目）：补录 `DELETE /dict/types/{code}` 的 409 声明（`DICT_TYPE_IN_USE`，实现已有、文档漏录）；修复 tags 块因 v1.3 移除 Settings 遗留的重复 `description` 键（此前该 YAML 无法被严格解析器读取）。 |
-| 2026-08-30 | v0.4.2 | 契约 v1.4.2 / v1.4.3（**补录**）：v1.4.2 `GET /roles` 新增 `enabled` 状态筛选参数（缺省返回全部）；v1.4.3 系统内置角色保护——`PUT /roles/{id}/menus` 与 `DELETE /roles/{id}` 对 super_admin 返回 403 `SUPER_ADMIN_ROLE_PROTECTED`（其 role_menus 授权即全量权限载体，清空则全后台 403 且无自助恢复手段，设计依据见 AGENTS §19）。 |
-| 2026-08-30 | v0.5 | 契约 v1.4.4：新增 `GRANT`(256) 权限点；`PUT /roles/:id/menus` 权限要求由 EDIT 收敛为 GRANT（菜单授权独立位）。与 database-design.md v0.5 对齐。 |
-| 2026-08-30 | v0.6 | 契约 v1.4.5：用户关联角色数量上限——`UserCreateRequest` / `UserUpdateRequest` 的 `roleIds` 增加 `maxItems: 5`（超限 400 VALIDATION_ERROR），NestJS DTO `@ArrayMaxSize(5)` 同步。 |
-| 2026-08-30 | v0.7 | 契约 v1.4.6：用户写操作保护——`DELETE /users/{id}`、`DELETE /users`、`PUT /users/{id}/status`、`POST /users/{id}/reset-password` 新增 `SELF_OPERATION_FORBIDDEN`(400) / `ADMIN_USER_PROTECTED`(403) / `SUPER_ADMIN_USER_PROTECTED`(403)；`PUT /users/{id}` 补充两个 403（关闭编辑表单停用受保护用户的旁路）。机制结论见 docs/mechanisms.md §5。 |
-| 2026-08-30 | v0.8 | 契约 v1.4.7：登录鉴权加固——`POST /auth/login` 新增 `USER_DISABLED`(401)（停用用户拒绝新登录）；用户名查询过滤 `deleted_at`（软删除用户不可登录）；每请求鉴权对软删除/停用用户返回 401；用户软删除时同步清理 `user_roles` 与 `refresh_tokens`。 |
-| 2026-08-31 | v0.9 | 契约 v1.4.8：日志模块增强——`Log` schema 新增操作人摘要 `username / displayName / email / avatar`（`GET /logs`、`GET /logs/{id}` left join users，软删除用户仍回显）；新增 `DELETE /logs?ids=` 批量删除（BATCH_DELETE 位，任一 ID 无效整体 400 INVALID_OPERATION）；`LoginResponse.user` 与 `GET /auth/me`（登录/每请求鉴权共用视图）新增 `email` 字段。 |
-| 2026-09-01 | v0.9.1 | 契约 v1.5.0（**补录**）：新增 Account 模块（我的账户，自助接口仅 `AuthGuard`、不走 `PermissionsGuard`）——`GET/PUT /account/profile`（displayName / phone / tags，tags 服务端 trim·去空·去重 ≤10×20 字符）、`PUT /account/email`（需 currentPassword，冲突 409 `EMAIL_EXISTS`）、`PUT /account/password`（需 currentPassword，成功后 tokenVersion+1 并清空托管 refreshToken 全端强制下线）、`POST /account/avatar`（multipart，服务端中转写入 Supabase Storage bucket `avatars`，webp/png/jpeg ≤2MB）；`users` 新增 phone / tags / last_login_at；AuthUser 视图新增 avatar / phone / tags，`GET /auth/me` 的 data 契约由 `LoginResponse` 纠偏为 `AuthUser`（实现一直如此）。AGENTS §5 的「Storage 唯一豁免」即源于本版本。 |
-| 2026-09-01 | v0.9.2 | 契约 v1.5.1 / v1.5.2 / v1.5.3（**补录**）：v1.5.1 新增 `DELETE /account/avatar`（置空 users.avatar 并尽力删 Storage 对象，失败不阻断）；v1.5.2 `AccountProfile` 与 `PUT /account/profile` 新增个人链接三字段 `website` / `githubUsername` / `xUsername`（存裸值，服务端提交时剥离 `http(s)://` 与平台前缀后校验，展示前缀由前端拼接）；v1.5.3 AuthUser 亦携带三字段（v1.5.2「刻意不加」的决定因侧边栏个人链接子菜单需求翻转）。 |
-| 2026-09-01 | v0.9.3 | 契约 v1.6.0（**补录**）：组织中心阶段 1/2——Depts / Posts / Directory 三模块共 14 端点（组织树与分页 CRUD、`PATCH /org/depts/sort` 拖拽排序、岗位 CRUD 与 `/{id}/members` 在职人数穿透、通讯录分页）；DeptTreeNode 补 `leaderId`；`users` 新增 dept_id / employee_no / employment_status / entry_date（迁移 0007）与 gender（迁移 0008）；UserCreateRequest / UserUpdateRequest 补组织与岗位关联（postIds ≤20、mainPostId 须在 postIds 内）；组织/岗位均软删 + 部分唯一索引，删除三级校验 `DEPT_HAS_*`；岗位仅作组织数据、不参与权限聚合。 |
-| 2026-09-01 | v0.9.4 | 契约 v1.7.0（**补录**）：组织中心阶段 3——Notices / Notifications 两模块共 13 端点（管理列表 / 发布 / 我的公告 / 详情自动记已读 / 编辑 / 删除 / 撤回 / 已读统计 / 催办 + 铃铛四端点）；发布范围 dept/post/user 取并集、只存范围记录不按人展开，publishTime 未来 → draft 由 `@Cron` 每分钟扫描自动发布；已读率实时统计（total 为 0 时 readRate 为 null）；催办 24h 防频；编辑/删除/撤回/催办要求发布人本人或 super_admin（403 `NOTICE_NOT_PUBLISHER`）；消费端（`/notices/mine`、`/notices/{id}`、notifications 全部）**不写 x-permission**；富文本为 Tiptap HTML，渲染端须消毒。 |
-| 2026-09-09 | v1.0 | 契约 v1.7.1 契约对齐补录（以实现为准的文档追认）：POST /roles 与 PUT /roles/{id} 补 409（ROLE_CODE_EXISTS / ROLE_NAME_EXISTS）、PUT /roles/{id} 补 403 SUPER_ADMIN_ROLE_PROTECTED（停用保护）、PUT /roles/{id}/menus 400 补 INVALID_OPERATION、POST /dict/types 补 409 DICT_TYPE_CODE_EXISTS；Role / DictType / DictItem 请求 schema 补字段长度与格式约束（与最近表单校验三端对齐提交同步）、AddChildRequest 补 4 个布尔字段、DeptSortRequest 补 maxItems 200、password minLength 6、email format、移除 DictItemCreateRequest.typeCode 历史冗余字段、修复 AuthUser.tags items 缩进错位；管理端 User 视图补录 lastLoginAt。实现侧同步收紧三处兜底校验：website maxLength 255、notice content 非空、notifications 查询参数 DTO 化。§4 错误码清单补登 v1.4 后各模块全部错误码。 |
-| 2026-09-09 | v1.0.1 | 契约 v1.7.2（**补录**）：列表排序口径统一（默认排序行为变更、接口参数不变）——权重型 `sort` 降序（`GET /roles`、`GET /org/depts`、`/org/depts/tree`）；序号型保持升序（`GET /menus`、`/menus/tree`、`/dict/types/{code}/items`，seed 与存量按此口径、翻转需数据迁移）；流水型 createdAt 降序（`GET /logs`、`/notifications`、`/dict/types`、`/org/posts/{id}/members`，末项原为升序）；内容型 `GET /notices` 置顶优先 → 排序列 → createdAt 降序；**全部分页列表统一追加 id 降序兜底**（同秒多条时分页顺序稳定，防重复/丢行）；支持表头排序的接口 sort/order 仅替换主列、次级链固定；用户与账户内嵌 roles 摘要与角色列表同口径。 |
-| 2026-09-09 | v1.0.2 | 契约 v1.7.3（**补录**）：用户 / 密码输入长度约束补齐（前后端兜底口径统一）——`UserCreateRequest` 补 username 1-50、displayName 1-50（均 trim 后入库）、email ≤100、password ≤72；`UserUpdateRequest` 补 displayName / email 同规；`ResetPasswordRequest` / `AccountPasswordUpdateRequest` 的 newPassword 补 ≤72（72 为 bcrypt 输入上限，超出部分哈希时被截断忽略）。超限 400 `VALIDATION_ERROR`。 |
-| 2026-09-10 | v1.0.3 | 契约 v1.8.0（**补录**）：密码策略收紧（三个设置密码入口口径统一；登录校验不受影响、存量密码静默兼容）——由 6-72 位改为 8-20 位、仅允许 ASCII 可打印（0x21-0x7E，天然排除空白与非 ASCII）、且须同时含字母与数字；新增业务校验 400 `PASSWORD_CONTAINS_USERNAME`（用户名 ≥3 位时不区分大小写做包含检查）与 400 `PASSWORD_SAME_AS_OLD`（bcrypt 比对；`PUT /account/password` 原「相同则静默成功」行为废止，改为明确报错）。 |
-| 2026-09-11 | v1.0.4 | 契约 v1.8.1（**补录**）：`AccountProfileUpdateRequest.phone` 由宽松格式（`+` 前缀与数字/空格/短横线，4-20 位）收紧为 `^1[3-9]\d{9}$`（maxLength 20 → 11），仍可传 null 清空；存量宽松值读取不受影响，下次保存须改为标准格式。 |
-| 2026-09-12 | v1.0.5 | 契约 v1.9.0（**补录**）：super_admin 绑定不变量——`PUT /users/{id}` 的 roleIds 全量替换若将移除最后一个「启用中且未删除」的超管绑定，返回 403 `SUPER_ADMIN_LAST_PROTECTED`（超管归零后所有加绑请求均被 `SUPER_ADMIN_ROLE_BINDING_PROTECTED` 拒绝、无自助恢复手段；停用用户不计入活跃数）；事务内以 super_admin 角色行 `FOR UPDATE` 串行化并发摘绑；不变量成立后归零不可达（最后一个活跃超管必为操作者本人，本人删/停/重置已被 `SELF_OPERATION_FORBIDDEN` 拦死），超管转移按「先挂后摘」执行；`POST /users` 仅加绑不涉及本守卫；roleIds 并发编辑按 PUT last-write-wins 接受（记录在案）。机制结论见 docs/mechanisms.md §5。 |
-| 2026-09-17 | v1.0.6 | 契约 v1.10.0（**补录**）：演示模式（Phase 0 演示上线准备）——新增 `POST /auth/demo-login`（`kind: admin\|random`，免鉴权直接签发演示角色用户会话、前端不接触密码、响应复用 `LoginResponse`；admin 从「系统管理员」角色用户随机一人，random 先等概率选角色再随机选人，super_admin 永不进任何快捷池；`DEMO_MODE` 关闭时 404、候选池为空 404 `DEMO_USER_NOT_AVAILABLE`）；新增全局语义 403 `DEMO_READONLY`（`components.responses.DemoReadonly`：`DEMO_MODE=true` 时全局只读守卫**先于鉴权**拦所有非 GET 请求，白名单仅 login / refresh / logout / demo-login 与 notifications read-all / `{id}/read；为避免逐端点重复声明，各写端点不再单独列出）。配套运行时（不改契约结构）：DEMO_READONLY 不写 error 日志、`LOG_API_SKIP_GET=true` 时 GET 不记 api 日志、log-cleanup 跳过 `detail.seed=true` 的 faker 布景日志、新增 refresh_tokens 过期行每日 03:30 清理。四端影响：React / Vue 消费 + 快捷登录按钮与统一 toast，Next / Nuxt 各自 route handler 同名实现。 |
-| 2026-09-18 | v1.0.7 | 契约 v1.11.0（**补录**）：Dashboard 概览（Phase C）——新增 `GET /stats/overview` 只读聚合端点（鉴权为任意已登录用户，仅 `AuthGuard`、`x-permission: NONE`；GET 天然不受 DEMO_READONLY 影响）：一次返回 KPI 计数（用户总数/今日新增、今日登录/昨日环比、累计操作日志/今日、部门与岗位数）、KPI 迷你序列（固定近 7 日）、登录趋势（`?days=7\|30`）、角色占比、最新公告 ≤5、最近操作日志 ≤10；序列 date 为 YYYY-MM-DD 且按 **Asia/Shanghai（UTC+8）日界**聚合、无数据日补 0；敏感字段（手机号 / 邮箱 / IP / UA）一律不出现在响应中，例外为展示所需的公开信息（最近操作日志的操作人 avatar、最新公告的 publisherName / publisherAvatar，对齐日志 v1.4.8 口径，用户已删除或未设置时为 null）。 |
-| 2026-09-19 | v1.0.8 | 契约 v1.12.0（**补录**）：Dashboard 取数口径修正（不改聚合逻辑，只改参数归属）——移除 `GET /stats/overview` 的 `days` 查询参数，`loginTrend` 固定返回近 30 日，7 / 30 区间切换下移到前端本地截取（`slice(-days)`）。**动因**：`days` 在 v1.11.0 实现里只作用于 `loginTrend` 一个字段，却是页面级聚合接口的入参，前端拼进 queryKey 后点一下图表 Tabs 就重拉整包数据（服务端白算十余个聚合只为换一条曲线），配 keepPreviousData 续显旧数据时其它区块变化会表现为「只切了图表、KPI 数字却跳」——控件作用域与请求作用域不一致。**等价性**：`lastNDates(30)` 取后 7 项 ≡ `lastNDates(7)`（同 UTC+8 日界、无数据日补 0），数值口径不变。**兼容性**：全局 ValidationPipe 为 `whitelist: true` + `forbidNonWhitelisted: false`，存量客户端继续携带 `?days=` 不 400、被静默忽略。 |
-| 2026-09-20 | v1.0.9 | 契约 v1.13.0（**补录**）：角色管理「关联用户」列与名单穿透（对齐公告已读人员 / 岗位在职人数穿透）——`GET /roles` 的 Role 视图新增 `userCount`（关联用户总数，仅在职且未删除）与 `readers`（`RoleReader[]`，最近分配最多 3 个、按 `user_roles.created_at` 倒序；列表接口回填、详情接口不带，形状对齐 `NoticeReader`）；新增 `GET /roles/{id}/users`（`x-permission: SEARCH`，data 为 `DirectoryEntry[]`，过滤口径与 `/org/posts/{id}/members` 一致——未删除且非离职，404 `ROLE_NOT_FOUND`）；列表批量装载复用公告 `loadReadersBatch` 的窗口函数模式（`PARTITION BY role_id`）。 |
-| 2026-09-22 | v1.1 | 契约 v1.14.0：新增 `GET /health`（System tag，`security: []` + `x-permission: NONE`）——无鉴权、无数据库访问的存活探针，供 Render 免费层保活外部定时器（15 分钟不活跃即休眠、冷启动 30-50 秒）每 5-10 分钟调用。实现侧配套：全局 `LoggingInterceptor` 显式跳过 `/api/health`，否则探活流量既污染 api 审计日志、又让零依赖端点重新依赖数据库。跨端口径：本端点为 Nest 部署保活专用，Next / Nuxt 自带 server 运行时、平台不休眠，不做对等实现。背景见仓库根 `docs/launch-audit.md` #2。 |
-| 2026-09-22 | v1.2 | 本文档断更补录（**不改契约，纯文档修正**，背景见 `docs/launch-audit.md` #6）：① §9 一次性追入自 v1.0 以来的全部契约版本注记，共 15 行（契约 v1.4.1 → v1.13.0，日期取 `docs/progress.md` 对应条目；行内以「补录」标注以与当时记录区分，历史行零改写）。② §3 端点清单补齐 §3.9–§3.16（我的账户 / 组织 / 岗位 / 通讯录 / 公告 / 站内信 / Stats / 系统探针），并回填早期小节漏项（`POST /auth/demo-login`、`GET /menus/tree`、`GET /dict/types/:code`、`DELETE /logs?ids=`、`GET /roles/:id/users`）与三处过时权限位（reset-password 由 `RESET` 改标 `RESET_PASSWORD`、`PUT /roles/:id/menus` 由 `EDIT` 改标 `GRANT`）。③ §2 权限点计数 9 → **10**（补 `EXPORT`(512)，真源 `src/db/schema/permissions.enum.ts`）。④ §3 头注明契约实测规模 **48 条路径 / 77 个 path+method 操作**（v1.14.0 逐 path 统计）。⑤ §4 补登 v1.8.0 / v1.9.0 / v1.10.0 引入却漏登记的错误码（`PASSWORD_CONTAINS_USERNAME` / `PASSWORD_SAME_AS_OLD` / `SUPER_ADMIN_LAST_PROTECTED` / `NOT_FOUND` / `DEMO_USER_NOT_AVAILABLE` / `DEMO_READONLY`），并将 v1.3 已随 Settings 移除的 `SETTING_NOT_FOUND` 标废止；§5 的 `Setting` 结构示例同标废止（yaml 中已无该 schema 与 `/settings` 路径）。 |
-| 2026-10-14 | v1.3 | 契约 v1.14.1（**纯文档补录，请求 / 响应结构零变化**）：`/auth/login`、`/auth/demo-login`、`/auth/refresh` 三口新增 `429`（`components.responses.TooManyRequests`，§4 错误码同步登记）——Nest 端引入 `@nestjs/throttler` 6.7.1 按 IP 固定窗口限流（login / demo-login 20 次/60s、refresh 放宽 60 次/60s）。运行时配套：进程内存计数（Render 单实例常驻即全局计数）、`main.ts` `trust proxy` 定值 **3** 跳（client → CF for SaaS 边缘 → Render 内部代理 → 应用，error 日志 `detail.xff` 取证）、429 不落 api / error 日志（与 `DEMO_READONLY` 同口径）、`THROTTLE_ENABLED` 开关（默认 true，e2e 装配默认关）。跨端口径：React / Vue 消费端走既有错误 toast 即可；Next / Nuxt 不调本服务、其 Vercel WAF 限流为平台层并行防线。纠偏与验证记录见 `docs/progress.md` 2026-10-14 条目与 `docs/launch-runbook.md` §1.3。 |
-| 2026-12-05 | v1.4 | 契约 v1.14.5：头像上传超限统一 413 `AVATAR_FILE_TOO_LARGE`；更换头像扩展名时，新对象写入并更新 `users.avatar` 后尽力删除旧 Storage 对象。Nest / Next / Nuxt 同批对齐，无 Schema / 迁移变化。 |
-| 2026-12-12 | v1.5 | 契约 v1.14.6（**纯元数据变更，路径 / 请求响应结构 / 错误码零变化**）：生产 `servers` 地址由 `https://nest.baiwumm.com/api` 改为 `https://api.better-admin.cc/api`（项目域名迁移到 better-admin.cc）。运行时出口同步：`main.ts` 的 `setVersion('1.14.6')`；CORS 内置白名单改为 `react.better-admin.cc` / `vue.better-admin.cc`（`CORS_ORIGINS` 一旦设置即整体替换内置列表，生产实际生效值以 Render 环境变量为准）。背景与执行手册见 `docs/progress.md` 对应条目。 |
-| 2026-12-13 | v1.6 | 契约 v1.14.7（**纯元数据与文档修正，路径 / 请求响应结构 / 错误码零变化**，扩栈契约基建 A0）：补全 76 个 `operationId`（与 tag 一致的「资源+动作」命名，机器消费契约用）；`POST /auth/refresh` 的 `data`、`User.roles` / `User.posts` 的内联 items、`DeptSortRequest.items` 的内联项外提为命名 schema（`RefreshResponse` / `UserRoleSummary` / `UserPostSummary` / `DeptSortItem`）；`User.tags` 补 `nullable`（对齐 Nest 实际行为：未设置标签返回 null，文档修正）。实现侧一行变更：`POST /account/avatar` 加 `@HttpCode(200)`（Nest `@Post` 默认 201，契约与 Next / Nuxt 均为 200；前端无 201 依赖）。运行时出口同步：`main.ts` 的 `setVersion('1.14.7')`。背景见 `docs/archive/plan-java-svelte.md` §4 A0。 |
-| 2026-12-13 | v1.7 | 契约 v1.14.8（**纯声明补齐，无路径 / 结构 / 运行时行为变化**，扩栈契约基建 A2，`tests/contract/GAP-REPORT.md` 确认后执行）：① 23 个响应实体 schema 补 / 增补 `required`（User / Role / MenuNode / PermissionItem / UserRoleSummary / UserPostSummary / DictType / DictItem / Log / RoleMenusResponse / Notification / Dept / DeptTreeNode 十三个增键，AccountProfile / Notice / DirectoryEntry / NoticeReadStatEntry / NoticeScope / RoleReader / NoticeReader / StatsNoticeItem / StatsLogItem / AuthUser 十个键增补；可空列保留 `nullable`、键恒在，依据为各服务视图的字面量构造与 `?? []` 归一）；② 五个实现已有但未登记的错误码补录（`REFRESH_TOKEN_INVALID` / `MENU_NOT_FOUND` / `DICT_TYPE_NOT_FOUND` / `DICT_ITEM_NOT_FOUND` / `LOG_NOT_FOUND`）：refresh 401 内联化，共享 NotFound 组件描述枚举各资源码，字典项路由与字典类型更新补 404 / 409；③ `PUT /users/{id}` 补 409（`USERNAME_EXISTS` / `EMAIL_EXISTS`）；④ `DeptCreateRequest.code` / `DeptUpdateRequest.code` 补 `nullable`（实现一直接受并区分 null，`depts.service.ts:389/:434`）。运行时出口同步：`main.ts` 的 `setVersion('1.14.8')`。 |
-| 2026-12-13 | v1.8 | 契约 v1.14.9（**纯声明补齐**，扩栈契约基建 A2 收尾，GAP-REPORT §8.2）：`Dept` schema 补 `leaderAvatar`（`string` / `nullable`）并进 `required`——实现三端 `toView` 一直返回该字段、`DeptTreeNode` 早已声明，`Dept` 此前漏声明导致契约测试 `additionalProperties` 严格校验失败。运行时出口同步：`main.ts` 的 `setVersion('1.14.9') `。 |
-| 2026-12-13 | v1.9 | 契约 v1.14.10（**纯文档与示例补录，无路径 / 结构 / 运行时行为变化**，阶段一验收补漏）：① 共享 `NotFound` 组件的单值 `example` 改为五条命名 `examples`（user / menu / dictType / dictItem / log）——这三组码此前只写在组件描述文字里、机器读不到（契约套件的码扫描与 Java 端错误码枚举只能取到 `USER_NOT_FOUND`）；② 六个列表接口的 `sort` / `order` 参数补说明与默认值（`/users`、`/org/depts`、`/org/posts`、`/org/directory`、`/notices` 的 `sort` + `order`，`/menus/tree` 的 `order`）：白名单、非白名单值静默回落默认列、`order` 仅 `asc` 生效，缺省列写进 `schema.default`。参数名与枚举未变。运行时出口同步：`main.ts` 的 `setVersion('1.14.10')`。 |
-| 2026-12-31 | v1.10（补录） | 契约 v1.14.11–v1.14.13（**补录**，日期取 `docs/progress.md` 对应条目，无路径 / Schema 结构变化，仍 48 条路径 / 77 个操作）：v1.14.11（PR #53）用户角色分配授权边界 `POST /users` 与 `PUT /users/{id}` 非超管越权 / 超管角色保护新增 `403 ROLE_ASSIGNMENT_FORBIDDEN`；v1.14.12（PR #54）纠正 `PUT /roles/{id}` 的 409 仅为名称冲突（`ROLE_NAME_EXISTS`）；v1.14.13（PR #54）`MenuCreateRequest` / `MenuUpdateRequest` / `AddChildRequest` 的 `sort` 补 `minimum: 0`（对齐 Next / Nuxt 新增子级路由补 `isNonNegativeInteger` 校验）。运行时与文档副本同步：`main.ts` 的 `setVersion('1.14.13')`，并统一刷新 `AGENTS.md`、`GLOSSARY.md`、nest / java `README.md`、`requirements.md`、`launch-runbook.md`、`tests/README.md` 与文档站三处版本文案（历史条目与当时排序说明口径注记不回改）。 |

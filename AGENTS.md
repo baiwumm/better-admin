@@ -116,13 +116,13 @@ better-admin/
 | `docs/nuxt-ui-guide.md` | Nuxt UI 组件使用指引（§21 指向） |
 | `docs/shadcn-svelte-guide.md` | Svelte 端 shadcn-svelte 组件使用指引（§22 指向） |
 | `docs/launch-runbook.md` | 上线操作手册：部署顺序、环境变量、冒烟与回滚（版本更新复用） |
-| `docs/launch-audit.md` / `docs/code-review-backlog.md` | 上线审计台账（已归档只读）/ 代码审查未修项追踪 |
+| `docs/archive/launch-audit.md` / `docs/code-review-backlog.md` | 上线审计台账（已归档只读）/ 代码审查未修项追踪 |
 | `docs/archive/` | 已归档的一次性报告、修复台账与已收尾计划（`plan-java-svelte.md`、`svelte-dev-plan.md`、`domain-migration.md` 等；只读追溯，保留原文件名；剩余决策项由 `code-review-backlog.md` 承接） |
 | `apps/nest/docs/*` | 数据库设计、OpenAPI Contract 设计说明 |
 
 - **目录约定**：`docs/` 根目录只放活文档；一次性报告、已收尾审计台账等移入 `docs/archive/`，保留原文件名以避免断链。归档文档只读，不再更新；残余待办迁移到 `code-review-backlog.md`。
 - **更新触发**：完成阶段 → progress.md 置顶条目 + §19 同步；契约 / Schema 变更 → openapi.yaml / database-design.md 先行；机制结论 → mechanisms.md（进度条目只留一行引用）；新增功能 → feature-matrix.md（§18 第 5 条）；新增或改写领域术语 → GLOSSARY.md；出现「难逆转 + 反直觉 + 真实取舍」的决策 → `docs/adr/`（按序编号）。
-- **现状与历史分离**：「当前是什么」的表述过时必须更新；「当时做了什么」的记录（progress 条目、变更记录表、README 阶段历史）**永不回改**，事实修正写新条目。
+- **现状与历史分离**：活文档只描述当前状态（不保留冗长历史叙述与变更记录表）；历史统一记录在 `docs/progress.md`（倒序条目**永不回改**，事实修正写新条目）。
 
 ## 14. 命名规范
 
@@ -172,9 +172,9 @@ better-admin/
 - **当前阶段**：持续迭代，最新版本 **v1.3.0**（tag 见 release.yml 流程）。React / Vue / Next.js / Nuxt / NestJS 与文档站已上线，域名统一为 `better-admin.cc`，线上即演示环境（Nest / Next / Nuxt `DEMO_MODE=true`）；Java 后端已验收合入 `main`，只交付代码、不部署；Svelte 已于 2026-12-18 首次上线（`svelte.better-admin.cc`）。暂缓 / 接受风险项见 [`docs/code-review-backlog.md`](docs/code-review-backlog.md)。
 - **当前待办**：无在途阶段任务。Svelte 阶段三（M0–M4 与补收尾：Playground 10 路由 = 9 页演示 + 1 页不支持提示；标签栏与列设置键盘排序）已于 2026-12-18 验收通过、合入 `main`（`f6cebf21`）并首次上线，30 项可适用功能全部 ✅（Playground 保留 `react-okr-tree` 跳过备注），M4-5 归档完成；阶段与任务详见 [`docs/archive/plan-java-svelte.md`](docs/archive/plan-java-svelte.md) §3.1 / §3.2 与 [`docs/archive/svelte-dev-plan.md`](docs/archive/svelte-dev-plan.md)。
 - 📌 **备忘（非待办）**：CI `nest-e2e` 走自托管 TLS postgres 容器，不连 Supabase（直连 / pooler 均不可用作 CI 测试库，原因见 mechanisms §42）；初版方案曾设计 `TEST_DATABASE_URL` secret，改判容器方案后从未实际创建。
-- ⚠️ **website 内容是手写 MDX、不是 `docs/` 的自动同步**（`apps/website/content/**` 独立维护）——`docs/` 每次口径变化必须人工回写文档站（曾因此积压过时数字，launch-audit #11 / #12）。
+- ⚠️ **website 内容是手写 MDX、不是 `docs/` 的自动同步**（`apps/website/content/**` 独立维护）——`docs/` 每次口径变化必须人工回写文档站。
 - **品牌标识**：已定稿方案 03「Monogram B」精修版，真源 `assets/logo/`；各前端图标（Svelte 在 `static/`）与 Next 端 `src/app/` 文件约定图标均由 `build-assets.py` 统一生成，**新增端或图标路径必须同步扩展脚本**；几何常量与验收口径 ui-spec §19。⚠️ Next 的 file-based metadata 优先于 `metadata.icons`。
-- **super_admin 保护设计（勿推翻）**：超管「全量权限」是 seed 写入 role_menus 的 `-1n` 全量位经登录 / 每请求实时 OR 聚合而来（`auth.service.aggregatePermissions`），**不是代码身份判定**；清空授权 = 全后台立即 403 且无自助恢复，故 `PUT /roles/{id}/menus` 与 `DELETE /roles/{id}` 对 `code === 'super_admin'` 必须返回 403 `SUPER_ADMIN_ROLE_PROTECTED`（背景见 progress.md 当时的契约 v1.4.2 / v1.4.3 条目——契约版本独立于产品版本编号，现行 v1.14.13）。
+- **super_admin 保护设计（勿推翻）**：超管「全量权限」是 seed 写入 role_menus 的 `-1n` 全量位经登录 / 每请求实时 OR 聚合而来（`auth.service.aggregatePermissions`），**不是代码身份判定**；清空授权 = 全后台立即 403 且无自助恢复，故 `PUT /roles/{id}/menus` 与 `DELETE /roles/{id}` 对 `code === 'super_admin'` 必须返回 403 `SUPER_ADMIN_ROLE_PROTECTED`（背景见 progress.md 当时的契约 v1.4.2 / v1.4.3 条目——契约版本独立于产品版本编号，现行 v1.14.14）。
 - **Playground 演示场**：10 页在首批四端全部对齐；Svelte 为 10 路由（9 页演示 + 1 页 `react-okr-tree` 不支持提示，保留菜单与路径）；引入会自行输出 className 的第三方渲染器前，先查与 HeroUI 全局 BEM 类撞名（mechanisms §27，曾发生 prism `.tag` 撞 HeroUI Tag）。
 - **TanStack 官方 Skills（暂缓安装，勿遗忘）**：官方 SKILL.md 内嵌于 npm 包，项目已装版本尚不含；待四端下次例行升级 TanStack 全家桶（react / next 端的 react-query / react-table / react-router，vue / nuxt 端的 vue-query / vue-table）时随包带入并在 §20 登记，**不要为获取 Skill 单独发起依赖升级**（§15 锁版本约定）。
 - **站点探活验收口径**：Next 未登录访问受保护路由返回 **307 → `/sign-in` 属产品预期路由守卫**（用户 2026-11-04 确认），探活时 307 跳转后落到 200 即视为通过，不要按「首页必须 200」判失败。

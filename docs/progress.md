@@ -2,6 +2,14 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### 文档审计：历史叙述精简、launch-audit 归档与 skills 锁文件补全（2026-12-31）
+
+- **分支与范围**：新建分支 `docs/audit-2026-12-31`（未合并 `main`）。活文档改为现状导向并修复漂移；不改 Schema、业务逻辑与运行时行为（唯一契约改动为登录描述中的文档路径与 `info.version` 升至 `v1.14.14`，五端 `gen:api-types` 已重新生成）。
+- **backlog 两项收尾**：① `skills-lock.json` 用 `skills` CLI 按内容匹配 commit 补齐 `domain-modeling`（mattpocock/skills @ `d80fa0f`）、`pnpm`（antfu/skills @ `2814e65`）、`web-design-guidelines`（vercel-labs/agent-skills @ `ba46938`），删除过期 `SYNC.md`，20/20 tracked；② `docs/launch-audit.md` 移入 `docs/archive/launch-audit.md`，同步活文档 / 代码注释 / 契约描述中的引用（`docs/progress.md` 历史条目与归档文档不回改）。
+- **文档精简**：`feature-matrix.md` 备注列改为现状口径；`requirements.md`、`launch-runbook.md`、`ui-spec.md`、`shadcn-svelte-guide.md`、`apps/nest/docs/database-design.md` / `openapi-design.md` 移除重复状态句、日期化历史叙述与变更记录表（历史统一见本文件与 Git 历史）；`AGENTS.md` §13「现状与历史分离」措辞同步。
+- **漂移修复**：`SECURITY.md` 当前版本 `v1.2.x → v1.3.x`；`requirements.md` 的 `Nuxt.js → Nuxt` 与 Svelte 依赖列表按现状重写；`shadcn-svelte-guide.md` `theme-switch-animation` `0.8.0 → 0.9.0`；`apps/next/README.md` 日志清理 cron 描述与实际（手动补跑）对齐；`routing.md` / `ui-spec.md` 历史括注清理。
+- **验证**：五端 `gen:api-types` 无旧引用残留；`npx skills ls --json` 20/20 tracked；活文档相对链接检查 0 断链；`git diff --check` 通过。
+
 ### PR #60 合并上线验收与 Nuxt `tar` override 补升至 8.2.3（2026-12-31）
 
 - **PR #60 上线验收（全部通过）**：PR #60 以 squash 合入 `main`（`24e6475d3d5c8ce9ee5e06488ff2c02b43b048a8`），合入分支 CI 39/39、`main` CI（run `52915885744`）40/40 与四个 EdgeOne 部署工作流全部 success，四条 `*-release` 分支均指向 `24e6475d`。线上 33/33 响应头与 SPA 深链验收通过；`https://api.better-admin.cc/docs-json` 的 `info.version` 已由 `1.14.10` 刷新为 **`1.14.13`**（Render 自动部署生效，`/api/health` 200）；文档站 `https://www.better-admin.cc/docs/architecture/api/` 200 且含 `v1.14.13`。
