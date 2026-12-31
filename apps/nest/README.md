@@ -21,7 +21,7 @@ pnpm db:demo-reset  # reset demo data (faker, idempotent)
 pnpm storage:init   # initialize the Supabase Storage avatars bucket (idempotent)
 ```
 
-> The Playground menu scripts (`scripts/migrate-menus-add-playground*.ts`, `migrate-menus-add-theme-switch-animation.ts`) and the exception-menu script (`migrate-menus-add-exception.ts`) are intentionally kept for existing databases: a fresh database gets the Playground and exception menus from `db:seed`, while an already-seeded database needs the one-time idempotent scripts following each script's header comment.
+> All menus (system / org / exception / Playground) are seeded by `db:seed` (idempotent by `i18nKey`: missing nodes are inserted and super_admin grants are backfilled); re-running `pnpm db:seed` on an existing database is enough to add new menus.
 
 ## Environment variables
 

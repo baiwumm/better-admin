@@ -580,7 +580,6 @@
   "features.playground.okrTree.search": "Search",
   "features.playground.okrTree.searchPlaceholder": "Search department or leader",
   "features.playground.okrTree.empty": "No matching nodes",
-  "features.playground.okrTree.memberCount": "{{count}} members",
   "features.playground.okrTree.currentNode": "Selected: {{label}}",
   "features.playground.okrTree.currentNodeEmpty": "Click a node card to select it (selected state gets an accent border)",
   "features.playground.okrTree.zoomIn": "Zoom in",
