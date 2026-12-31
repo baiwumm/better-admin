@@ -18,7 +18,8 @@
 - ⬜ **`skills-lock.json` 与 `.agents/skills` 不一致**：锁文件 17 条、实际 20 个目录，缺 `domain-modeling` / `pnpm` / `web-design-guidelines`。三个目录均被跟踪；需要 `skills` CLI 重新生成锁文件（含正确 source/commit/hash），本轮未猜测来源。
 - ⬜ **`docs/launch-audit.md` 仍在 `docs/` 根目录**：文件头已标「已归档只读」，runbook 原先把它当待办入口（本轮已改指 `code-review-backlog.md`）。移动进 `docs/archive/` 会牵动约 40 处引用，保留为「根目录归档例外」，待一次文档链接批量整理时处理。
 - ✅ **Next 公告页直开回归测试（2026-12-19 补）**：`tests/e2e/smoke.spec.ts` 新增「登录后 `page.goto('/org/notices')` / `/my-notices`，断言 200、表格可见、无 `__next_error__`」；本地 CI `e2e-smoke` 与手动 `e2e-prod-smoke` 共用该 spec，五端都会跑。
-- ⬜ **React / Vue / Svelte / website 的 EdgeOne 安全响应头**：Next / Nuxt 已进仓库（`next.config.mjs` / `nuxt/vercel.json`，CSP 为 Report-Only）；`edgeone.json` 无 headers 配置项，需在 EdgeOne 控制台为四个项目配置 `X-Content-Type-Options` / `X-Frame-Options` / `Referrer-Policy`，平台若不支持则记为已知缺口。
+- ✅ **React / Vue / Svelte 的 EdgeOne 安全响应头与缓存策略（2026-12-31 完成）**：三端 `edgeone.json` 已通过官方支持的 `headers` 下发基础安全头、CSP Report-Only、HTML/默认 `no-cache` 与哈希资源一年 immutable；Svelte 使用独立的 `/_app/immutable/*` 目录。线上 `curl` 验收待部署后执行。
+- ⬜ **website 的 EdgeOne 安全响应头**：仍待在 EdgeOne 控制台配置 `X-Content-Type-Options` / `X-Frame-Options` / `Referrer-Policy` 等基础头；website 是静态文档站，缓存规则需单独评估，不直接复用 SPA 配置。
 - ✅ **Java 本机验证（2026-12-30 补）**：已在临时目录搭建 JDK 25 与 PostgreSQL 17.6 测试环境，`./mvnw verify` 30/30 通过，Java 目标纳入四后端契约套件验收；后续复跑仍按 `apps/java/README.md` 安装 JDK 25。
 
 ## 【已修复】2026-09-12 批次

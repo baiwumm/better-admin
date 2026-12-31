@@ -81,11 +81,12 @@ EdgeOne Makers 生产环境的自动部署关不掉，无法像 Vercel 那样按
 - **验证方式**：提交一次只改 `docs/` 的改动，四个 workflow 均不运行；只改某一个 `apps/*` 时，仅对应的 workflow 运行。
 - **回滚**：EdgeOne 控制台回滚到上一版本（具体入口以控制台为准）。
 
-### 0.6 安全响应头（2026-12-19 新增）
+### 0.6 安全响应头与缓存策略（2026-12-31 更新）
 
 - **Next / Nuxt（Vercel）**：已进仓库——`apps/next/next.config.mjs` 的 `headers()` 与 `apps/nuxt/vercel.json` 的 `headers` 下发 `X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`、`Referrer-Policy`、`Permissions-Policy`，以及 `Content-Security-Policy-Report-Only`（先只观察不阻断；HeroUI / 主题内联脚本需要 `'unsafe-inline'`）。
-- **React / Vue / Svelte / website（EdgeOne）**：`edgeone.json` 当前配置项不包含响应头；需在 EdgeOne Makers 控制台为四个项目分别配置同样的基础头，CSP 先 `Report-Only`。若控制台不支持，记为已知缺口，不要改 `edgeone.json` 试探未文档化的字段。
-- **验收**：部署后 `curl -I` 检查目标头；CSP Report-Only 不应阻断页面，控制台会打印违规报告，确认无关键资源被拦后再评估转强制。
+- **React / Vue / Svelte（EdgeOne）**：已进入各端 `edgeone.json` 的 `headers`。`/*` 统一下发与 Next / Nuxt 相同的基础安全头与 CSP Report-Only；三端 CSP 的 `connect-src` 额外允许 `https://api.better-admin.cc`（SPA 直连 Nest）。默认 `Cache-Control: no-cache`，随后按内容哈希目录覆盖为 `public, max-age=31536000, immutable`——React / Vue 为 `/assets/*`，Svelte 为 `/_app/immutable/*`。未哈希的 `favicon`、`logo`、`fonts`、`playground` 等公开文件保持 `no-cache`。
+- **website（EdgeOne）**：仍待控制台配置，保留在 `docs/code-review-backlog.md`，不与 SPA 缓存规则混用。
+- **验收**：部署后 `curl -I` 请求首页与任一 SPA 深链，确认安全头齐全且 `Cache-Control: no-cache`；再请求实际构建产物中的 `/assets/<哈希文件>.js`（React / Vue）或 `/_app/immutable/<哈希文件>.js`（Svelte），确认 `Cache-Control: public, max-age=31536000, immutable`。CSP Report-Only 不应阻断页面，控制台会打印违规报告，确认无关键资源被拦后再评估转强制。
 
 ---
 

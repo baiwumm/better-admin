@@ -2,6 +2,12 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### EdgeOne 静态三端响应头与缓存策略入库（2026-12-31）
+
+- **范围**：React / Vue / Svelte 的 `edgeone.json` 新增官方 `headers` 配置，沿用 Next / Nuxt 的基础安全头与 CSP Report-Only；三端 CSP `connect-src` 增加 `https://api.better-admin.cc`，兼容 SPA 直连 Nest。
+- **缓存口径**：`/*` 默认 `Cache-Control: no-cache`；React / Vue 对 `/assets/*`、Svelte 对 `/_app/immutable/*` 覆盖为 `public, max-age=31536000, immutable`。未哈希 logo、字体、Playground 图片等不设长缓存，避免发布后继续命中旧文件。
+- **文档与残余**：`docs/launch-runbook.md` §0.6 改为仓库配置入口，`docs/code-review-backlog.md` 三端销项；website 仍需单独在控制台配置。本地完成 JSON 语义校验与三端构建，线上 `curl` 响应头验收随部署执行。
+
 ### 用户角色授权修复最终验收完成（2026-12-31）
 
 - **分支与结果**：`fix/batch-01-auth-boundary` 在干净重建的 PostgreSQL 17.6 四库上启动 Nest / Next / Nuxt / Java 八实例，全量契约套件 **8 个文件 / 223 条用例全部通过**；Nest / Next / Nuxt 构建与 Java `package` 均通过。

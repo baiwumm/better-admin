@@ -1425,3 +1425,10 @@ beUI（<https://beui.dev>）是 shadcn registry，取用的是**逐字源码**�
 - **公告部门范围的递归方向**：`notice_scopes` 存的是发布目标部门；「可见」应判断用户部门是否在目标部门的**子树**内。等价实现是反向展开用户部门的**祖先链（含自身）**再匹配 `target_id`，比「用户部门向下展开」少一次相关子查询，且方向正确；列表与 total 两段 SQL 必须同改。
 - **Svelte KeepAlive 隐藏页不等于暂停**：`keep-alive-outlet` 只切 `hidden` class，`$effect` 里的 rAF/interval 仍运行；需用 `createDemoActive()`（`getClientRects().length` + `offsetParent` 判定）在 active 翻转时起停循环，并保留时间累积量以便恢复续播。菜单 loading/error 时不要把 outlet 放进 `{:else}` 分支，否则一次网络失败会销毁整个保活池。
 - **换账号清理范围**：只删 `/auth/me` 与菜单 query 不够；标签栏（sessionStorage）和业务列表 query（`staleTime` 60s）会把上一账号的页面路径/标题/列表数据短暂展示给下一账号。登出统一 `queryClient.clear()` + `resetTabs()` + 用户级 store 重置，是跨端应一致的口径。
+
+## 67. EdgeOne `edgeone.json` 支持响应头；SPA 缓存要按“HTML 默认不缓存 + 哈希资源 immutable”分层（2026-12-31）
+
+- **配置能力**：EdgeOne Makers 官方 `edgeone.json` 文档明确支持 `headers`，且配置文件优先级高于控制台项目设置；此前“配置 schema 无 headers、只能控制台操作”的判断已过时。真源见 <https://pages.edgeone.ai/zh/document/edgeone-json>。
+- **顺序口径**：沿用官方组合示例，把宽泛 `/*` 放在前面、具体资源目录放在后面；`/*` 下发安全头与 `Cache-Control: no-cache`，后续资源规则只覆盖 `Cache-Control`。线上验收仍需用 `curl -I` 确认平台实际合并结果，不能只凭 JSON 校验推断。
+- **资源目录按构建器区分**：React / Vue 的 Vite 内容哈希文件在 `/assets/*`；SvelteKit 的内容哈希文件在 `/_app/immutable/*`。只有这两类目录设 `public, max-age=31536000, immutable`，未哈希 favicon、logo、字体与 Playground 图片保持 `no-cache`。
+- **CSP 要匹配部署拓扑**：Next / Nuxt 同源调用 API，既有 CSP 的 `connect-src` 只有 `'self'` 与 Supabase；React / Vue / Svelte 浏览器直连 `https://api.better-admin.cc`，复制安全头时必须补该域，否则 Report-Only 会持续记录跨域连接违规。
