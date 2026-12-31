@@ -1,5 +1,9 @@
 engineStrict: true
 
+# theme-switch-animation 0.9.1 发布不足 24h（2026-12-31 发布），临时放行；到期后可删除
+minimumReleaseAgeExclude:
+  - theme-switch-animation@0.9.1
+
 # 2026-12-31 Dependabot 安全告警：minimatch ReDoS 收敛 11.0.25、
 # @isaacs/nonrecursive-glob-match 栈耗尽 DoS 收敛 1.1.14
 overrides:

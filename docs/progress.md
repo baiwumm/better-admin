@@ -2,6 +2,14 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### 全端 theme-switch-animation 统一升级至 0.9.1（2026-12-31）
+
+- **升级范围**：React / Vue / Next / Nuxt / Svelte / Website 六端 `theme-switch-animation` `0.9.0 → 0.9.1`（精确锁版），各端 `package.json` / `pnpm-lock.yaml` 同步（lockfile 仅该包条目变化，每端 5+/5-）；六端 `pnpm-workspace.yaml` 临时加入 `minimumReleaseAgeExclude: theme-switch-animation@0.9.1`（2026-12-31 01:37 发布，不足 24h；到期后删除）。
+- **依据（本地源码 `E:/personal-project/theme-switch-animation` CHANGELOG / tag v0.9.1）**：修复 reverse 模式末帧覆盖（CIRCLE / DIAMOND / HEXAGON / CLOCK_SWEEP / TRIANGLE）、修正 CLOCK_SWEEP 反向起始帧，并为全部支持 reverse 的类型补 Chromium 首/末帧像素证据（CI）；纯 patch 修复，无 API 变更，无需改业务代码。
+- **环境备注**：0.9.1 已发布到 npmjs（dist-tags `latest: 0.9.1`），但本机配置的 npmmirror 镜像尚未同步；安装时临时使用 `--registry=https://registry.npmjs.org`，lockfile 仅记录 integrity（不记录 registry 地址），镜像同步后 `pnpm install --frozen-lockfile` 可照常走默认镜像。
+- **验证**：六端 `pnpm install --frozen-lockfile` 全过；test：React 133 / Vue 153 / Next 265 / Nuxt 216 / Svelte 188 / Website 9 全通过；React / Vue / Next build、Nuxt typecheck + build、Svelte check（0 error 0 warning）+ build、Website typecheck + build 全通过（Next / Nuxt 用占位 `DATABASE_URL`）。
+- **待办**：推送待用户指令。
+
 ### PR #60 合并上线验收与 Nuxt `tar` override 补升至 8.2.3（2026-12-31）
 
 - **PR #60 上线验收（全部通过）**：PR #60 以 squash 合入 `main`（`24e6475d3d5c8ce9ee5e06488ff2c02b43b048a8`），合入分支 CI 39/39、`main` CI（run `52915885744`）40/40 与四个 EdgeOne 部署工作流全部 success，四条 `*-release` 分支均指向 `24e6475d`。线上 33/33 响应头与 SPA 深链验收通过；`https://api.better-admin.cc/docs-json` 的 `info.version` 已由 `1.14.10` 刷新为 **`1.14.13`**（Render 自动部署生效，`/api/health` 200）；文档站 `https://www.better-admin.cc/docs/architecture/api/` 200 且含 `v1.14.13`。
