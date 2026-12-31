@@ -567,7 +567,7 @@ Vue / Nuxt 表单统一 **UForm + Zod**（Nuxt UI 表单容器 + zod schema 校�
 - 硬性规则与操作指引见 `AGENTS.md` §21 与 [`nuxt-ui-guide.md`](nuxt-ui-guide.md)。
 - Svelte 以 **shadcn-svelte 为唯一组件库**：组件以源码拷入仓库（`src/lib/components/ui/`，导入别名 `#lib`），运行形态为 SvelteKit SPA 模式（`ssr = false` + `adapter-static` fallback `index.html`）；硬性规则与操作指引见 `AGENTS.md` §22 与 [`shadcn-svelte-guide.md`](shadcn-svelte-guide.md)。
 - Svelte 表单与暗色：表单校验 **Zod 4 + shadcn-svelte `Field`**（`data-invalid` / `aria-invalid` / `Field.Error`）；暗色 `mode-watcher` 1.1.0（system / light / dark 三态，`.dark` 类）；服务端状态 `@tanstack/svelte-query` 5.90.2；表格 `@tanstack/svelte-table` 9.3.2。
-- Svelte 配套依赖（精确锁版）：公告富文本 Tiptap v3（`@tiptap/core` + `@tiptap/starter-kit` + `@tiptap/pm` 3.34.0）+ DOMPurify 3.5.0；架构图谱 `@xyflow/svelte` 2.1.0（树布局自实现）；通讯录 Excel 导出 `write-excel-file` 4.1.1；Dashboard 图表 `@unovis/svelte` + `@unovis/ts` 1.8.1，KPI 数字滚动 `@number-flow/svelte` 0.4.2；测试 dev 依赖 `jsdom` 30.0.1；Playground 通用依赖 `motion` 13.2.0 + `prismjs` 1.30.0（dev `@types/prismjs` 1.26.6）；主题切换动画 `theme-switch-animation` 0.9.0（六端同版，`./svelte` 适配）。记录见 `shadcn-svelte-guide.md` §6。
+- Svelte 配套依赖（精确锁版）：公告富文本 Tiptap v3（`@tiptap/core` + `@tiptap/starter-kit` + `@tiptap/pm` 3.34.0）+ DOMPurify 3.5.0；架构图谱 `@xyflow/svelte` 2.1.0（树布局自实现）；通讯录 Excel 导出 `write-excel-file` 4.1.1；Dashboard 图表 `@unovis/svelte` + `@unovis/ts` 1.8.1，KPI 数字滚动 `@number-flow/svelte` 0.4.2；测试 dev 依赖 `jsdom` 30.0.1；Playground 通用依赖 `motion` 13.2.0 + `prismjs` 1.30.0（dev `@types/prismjs` 1.26.6）；主题切换动画 `theme-switch-animation` 0.9.1（六端同版，`./svelte` 适配）。记录见 `shadcn-svelte-guide.md` §6。
 
 ---
 

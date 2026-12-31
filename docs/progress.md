@@ -2,6 +2,14 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### 全端 theme-switch-animation 统一升级至 0.9.1（2026-12-31）
+
+- **升级范围**：React / Vue / Next / Nuxt / Svelte / Website 六端 `theme-switch-animation` `0.9.0 → 0.9.1`（精确锁版），各端 `package.json` / `pnpm-lock.yaml` 同步（lockfile 仅该包条目变化，每端 5+/5-）；六端 `pnpm-workspace.yaml` 临时加入 `minimumReleaseAgeExclude: theme-switch-animation@0.9.1`（2026-12-31 01:37 发布，不足 24h；到期后删除）。
+- **依据（本地源码 `E:/personal-project/theme-switch-animation` CHANGELOG / tag v0.9.1）**：修复 reverse 模式末帧覆盖（CIRCLE / DIAMOND / HEXAGON / CLOCK_SWEEP / TRIANGLE）、修正 CLOCK_SWEEP 反向起始帧，并为全部支持 reverse 的类型补 Chromium 首/末帧像素证据（CI）；纯 patch 修复，无 API 变更，无需改业务代码。
+- **环境备注**：0.9.1 已发布到 npmjs（dist-tags `latest: 0.9.1`），但本机配置的 npmmirror 镜像尚未同步；安装时临时使用 `--registry=https://registry.npmjs.org`，lockfile 仅记录 integrity（不记录 registry 地址），镜像同步后 `pnpm install --frozen-lockfile` 可照常走默认镜像。
+- **验证**：六端 `pnpm install --frozen-lockfile` 全过；test：React 133 / Vue 153 / Next 265 / Nuxt 216 / Svelte 188 / Website 9 全通过；React / Vue / Next build、Nuxt typecheck + build、Svelte check（0 error 0 warning）+ build、Website typecheck + build 全通过（Next / Nuxt 用占位 `DATABASE_URL`）。
+- **待办**：推送待用户指令。
+
 ### 历史包袱清理：Playground 菜单并入 seed、一次性脚本与死代码移除（2026-12-31）
 
 - **分支**：`chore/legacy-cleanup-2026-12-31`（基于 `main@5d1c6a75`，未合并）。

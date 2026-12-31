@@ -98,7 +98,7 @@ shadcn-svelte 只覆盖基础组件，其余能力的选型如下（版本号为
 | 数字滚动 | `@number-flow/svelte` | 0.4.2 | 与 React 端 `@number-flow/react` 等价；Playground 的 count-to 演示继续复用 | 已定（M2 安装并落地） |
 | Playground 动画 | `motion`（vanilla） | 13.2.0 | 用户确认方案 B；与 React 端 `motion` 同源（vanilla `animate` / `spring` / `inView`），用于 code-block 复制图标、animated-counter 滚轮、grid-reveal 说明条、github-activity tooltip、loaders spinner；不引 Svelte 绑定，保留 CSS 等效动画 | 已定（M4 补收尾安装并落地） |
 | 代码高亮 | `prismjs` + dev `@types/prismjs` | 1.30.0 / 1.26.6 | 与 React / Vue 同源代码高亮，按语言动态加载 `prismjs/components/*`；Svelte 端自建 `src/prismjs-components.d.ts` 模块声明 | 已定（M4 补收尾安装并落地） |
-| 主题切换动画 | `theme-switch-animation` | 0.9.0（精确） | 提供 `theme-switch-animation/svelte` 适配（`createThemeAnimation` action + readable store，支持受控模式）；用于 `/playground/theme-switch-animation`，受控接入既有 `designTheme` store（`isDark` getter + `onChange` 调 `applyThemeModeInstant`）；六端同版 | 已定（六端同版） |
+| 主题切换动画 | `theme-switch-animation` | 0.9.1（精确） | 提供 `theme-switch-animation/svelte` 适配（`createThemeAnimation` action + readable store，支持受控模式）；用于 `/playground/theme-switch-animation`，受控接入既有 `designTheme` store（`isDark` getter + `onChange` 调 `applyThemeModeInstant`）；六端同版 | 已定（六端同版） |
 | 测试 DOM 环境 | `jsdom`（dev） | 30.0.1 | 仅 `sanitize.test.ts` 的 `@vitest-environment jsdom` 使用 | 已定（M2 安装） |
 | 图标 | `@lucide/svelte` | 1.91.0 | 官方安装文档的图标库 | 已定（M0 安装） |
 | i18n | `i18next` | 27.2.12 | 框架无关，语言包格式与 React / Next 一致，可复用同步脚本 | 已定（M0 安装；响应式封装 §8 #5） |
