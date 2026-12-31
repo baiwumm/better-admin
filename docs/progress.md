@@ -2,6 +2,24 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### Java 角色菜单契约补强与写响应序列化纠偏（2026-12-31）
+
+- **问题与修复**：Java 菜单写响应复用了树节点模型，导致创建 / 编辑 / 新增子级在 `userPermissions`、`children` 为 null 时错误省略键；新增 `MenuWriteNode` 专门承载写响应，树接口继续恒下发 `userPermissions`（含 null），与 Nest / Next / Nuxt 对齐。
+- **契约与用例**：补齐角色列表停用筛选、名称冲突、角色菜单 404 / 无 GRANT 位、菜单可见性、更新 / 子级校验等场景；super_admin 存在性改用 `search` 精确查询，消除默认排序变化造成的跨栈假失败。OpenAPI v1.14.12 纠正 `PUT /roles/{id}` 的 409 仅为名称冲突，CASE-PLAN 同步修正。
+- **验证**：Java `./mvnw verify` 与全量契约套件通过；本机 TLS PostgreSQL 的 Java 主 / 守卫双实例下，8 个契约文件、57 条用例全部通过。无 Schema、ORM 或架构变更。
+
+### Java 定时任务配置加固与测试（2026-12-31）
+
+- **现状纠偏**：Nest 使用 `@nestjs/schedule`，Java 已用 Spring `TaskScheduler` 实现日志清理、刷新令牌清理与公告定时发布；Next / Nuxt 按既有架构保留访问时惰性发布，不新增后台调度。
+- **代码与测试**：`SchedulingConfig.normalizeCron` 除兼容 Node 5 段 / Spring 6 段外，新增 `CronExpression` 合法性校验，空值、字段数或表达式非法时回退默认；新增单元测试覆盖三项任务注册、上海时区、自定义 cron、禁用开关与异常隔离。
+- **文档**：修正交接文档中“Nest / Next / Nuxt 已有 Quartz”的失实描述，并校正公告定时发布方法注释；无 Schema、Contract 或架构变更。
+
+### EdgeOne 静态三端响应头与缓存策略入库（2026-12-31）
+
+- **范围**：React / Vue / Svelte 的 `edgeone.json` 新增官方 `headers` 配置，沿用 Next / Nuxt 的基础安全头与 CSP Report-Only；三端 CSP `connect-src` 增加 `https://api.better-admin.cc`，兼容 SPA 直连 Nest。
+- **缓存口径**：`/*` 默认 `Cache-Control: no-cache`；React / Vue 对 `/assets/*`、Svelte 对 `/_app/immutable/*` 覆盖为 `public, max-age=31536000, immutable`。未哈希 logo、字体、Playground 图片等不设长缓存，避免发布后继续命中旧文件。
+- **文档与残余**：`docs/launch-runbook.md` §0.6 改为仓库配置入口，`docs/code-review-backlog.md` 三端销项；website 仍需单独在控制台配置。本地完成 JSON 语义校验与三端构建；线上 `/org/notices` 深链三端均返回 200 HTML，现有 SPA 回退链正常。新响应头配置随 release 分支部署生效，当前远端 release 分支仍为 `d657a482`，未提前合并或部署。
+
 ### 用户角色授权修复最终验收完成（2026-12-31）
 
 - **分支与结果**：`fix/batch-01-auth-boundary` 在干净重建的 PostgreSQL 17.6 四库上启动 Nest / Next / Nuxt / Java 八实例，全量契约套件 **8 个文件 / 223 条用例全部通过**；Nest / Next / Nuxt 构建与 Java `package` 均通过。

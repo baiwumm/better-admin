@@ -155,34 +155,37 @@
 | rolesCreate | S1 成功 | 200 `Role` | 〔新增〕 |
 | | S2 name / code 冲突 409 | `ROLE_NAME_EXISTS` / `ROLE_CODE_EXISTS` | 〔新增〕 |
 | rolesGet | S1 200 / S2 404 | `ROLE_NOT_FOUND` | 〔新增〕 |
-| rolesUpdate | S1 成功（description null 清空、缺省保留） | 200 | 〔e2e role-description〕 |
+| rolesUpdate | S1 成功（description null 清空、缺省保留） | 空更新保留 description；显式 null 清空 | 〔e2e role-description〕 |
 | | S2 停用 super_admin 角色 403 | `SUPER_ADMIN_ROLE_PROTECTED` | 〔e2e super-admin〕 |
-| | S3 冲突 409 | name / code | 〔新增〕 |
+| | S3 名称冲突 409 | `ROLE_NAME_EXISTS`；code 创建后不可修改，不在更新请求 schema 中 | 〔新增〕 |
 | rolesDelete | S1 成功 | 200 | 〔新增〕 |
 | | S2 在用角色 409 | `ROLE_IN_USE` | 〔新增〕 |
 | | S3 super_admin 403 | `SUPER_ADMIN_ROLE_PROTECTED` | 〔e2e super-admin〕 |
 | rolesListUsers | S1 200 名单 | `DirectoryEntry[]`（未删除且非离职） | 〔契约 v1.13.0〕 |
 | | S2 404 | `ROLE_NOT_FOUND` | 〔新增〕 |
 | rolesGetMenus | S1 200 | `RoleMenusResponse` | 〔新增〕 |
+| | S2 404 | `ROLE_NOT_FOUND` | 〔新增〕 |
 | rolesUpdateMenus | S1 成功 | 200 | 〔新增〕 |
-| | S2 无 GRANT 位 403 | 权限位门控（v1.4.4 起 GRANT） | 〔新增〕 |
+| | S2 无 GRANT 位 403 | `FORBIDDEN`（v1.4.4 起 GRANT） | 〔新增〕 |
 | | S3 部分 menuId 不存在 400 | `INVALID_OPERATION` | 〔新增〕 |
 | | S4 super_admin 403 | `SUPER_ADMIN_ROLE_PROTECTED` | 〔e2e super-admin〕 |
+| | S5 受限 GRANT 越界 400 | 不得授出菜单未声明 / 自身没有的位；范围内 SEARCH 成功 | 〔新增〕 |
 
 ### Menus（7 操作）
 
 | 操作 | 场景 | 断言要点 | 来源 |
 | --- | --- | --- | --- |
 | menusTree | S1 登录态树 | `MenuNode[]`：含 `userPermissions`；可见性按角色过滤（受限用户看不到未授权菜单） | 〔新增 + e2e rbac〕 |
-| menusCreate | S1 成功 | 200 | 〔新增〕 |
+| | S2 停用 / 隐藏节点 | 超管可见；未授权受限用户不可见；`userPermissions` 仍为 null | 〔新增〕 |
+| menusCreate | S1 成功 | 200 `MenuNode` | 〔新增〕 |
 | | S2 to 校验 | `MENU_TO_INVALID` 400（格式）；`MENU_TO_EXISTS` 409（唯一） | 〔新增〕 |
 | | S3 sort 非负整数 400 | `VALIDATION_ERROR` | 〔e2e m1-validation〕 |
 | menusManageTree | S1 全量树 | 含停用 / 隐藏节点（与 menusTree 的过滤差异断言） | 〔新增〕 |
 | menusGet | S1 200 / S2 404 | `MENU_NOT_FOUND` | 〔新增〕 |
-| menusUpdate | S1 成功 / S2 校验 | 同 menusCreate 的 to / sort 口径 | 〔新增〕 |
+| menusUpdate | S1 成功 / S2 校验 | 空更新保留字段；同 menusCreate 的 to / sort 口径 | 〔新增〕 |
 | menusDelete | S1 成功 | 200 | 〔新增〕 |
-| | S2 有子级 400 | `MENU_HAS_CHILDREN` | 〔新增〕 |
-| menusAddChild | S1 成功 / S2 校验 | 同 menusCreate | 〔新增〕 |
+| | S2 有子级 409 | `MENU_HAS_CHILDREN` | 〔新增〕 |
+| menusAddChild | S1 成功 / S2 校验 | 返回 `MenuNode` 且 parentId 正确；同 menusCreate 的 to / sort 口径（`sort < 0` 400 `VALIDATION_ERROR`） | 〔新增 + v1.14.13〕 |
 
 ### Dict（9 操作）
 

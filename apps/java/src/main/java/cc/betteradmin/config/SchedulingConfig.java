@@ -12,6 +12,7 @@ import org.springframework.scheduling.annotation.SchedulingConfigurer;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 import org.springframework.scheduling.config.CronTask;
 import org.springframework.scheduling.config.ScheduledTaskRegistrar;
+import org.springframework.scheduling.support.CronExpression;
 import org.springframework.scheduling.support.CronTrigger;
 
 import cc.betteradmin.auth.RefreshTokenCleanupService;
@@ -63,20 +64,22 @@ public class SchedulingConfig implements SchedulingConfigurer {
 		return scheduler;
 	}
 
-	/** Node 5 段 cron 补秒前缀；非法/空值回退默认（6 段 Spring 写法）。 */
+	/** Node 5 段 cron 补秒前缀；空值、字段数或表达式非法时回退默认（6 段 Spring 写法）。 */
 	static String normalizeCron(String raw, String defaultSpringCron) {
 		if (raw == null || raw.isBlank()) {
 			return defaultSpringCron;
 		}
 		String trimmed = raw.trim();
 		String[] fields = trimmed.split("\\s+");
+		String normalized;
 		if (fields.length == 5) {
-			return "0 " + trimmed;
+			normalized = "0 " + String.join(" ", fields);
+		} else if (fields.length == 6) {
+			normalized = String.join(" ", fields);
+		} else {
+			return defaultSpringCron;
 		}
-		if (fields.length == 6) {
-			return trimmed;
-		}
-		return defaultSpringCron;
+		return CronExpression.isValidExpression(normalized) ? normalized : defaultSpringCron;
 	}
 
 	private static boolean notDisabled(String raw) {

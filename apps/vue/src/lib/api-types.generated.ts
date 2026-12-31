@@ -2929,12 +2929,18 @@ export interface operations {
         };
       };
       404: components["responses"]["NotFound"];
-      /** @description 角色 code / 名称已存在（v1.7.1 补录，实现已有） */
+      /** @description 角色名称已存在（code 创建后不可修改，不在 RoleUpdateRequest 中；v1.7.1 补录，实现已有） */
       409: {
         headers: {
           [name: string]: unknown;
         };
         content: {
+          /**
+           * @example {
+           *       "code": "ROLE_NAME_EXISTS",
+           *       "message": "角色名称已存在"
+           *     }
+           */
           "application/json": components["schemas"]["Error"];
         };
       };
