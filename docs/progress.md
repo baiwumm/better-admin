@@ -2,6 +2,19 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### Dependabot 安全告警收敛与契约版本号副本刷新（2026-12-31）
+
+- **背景**：GitHub 当时开放 45 条 npm Dependabot 告警（涉及 `minimatch` 21、`glob` 12、`js-yaml` 6、`ws` 4、`tar` 1、`@isaacs/nonrecursive-glob-match` 1），另有 5 个 Dependabot 自动升级 PR（#55–#59）各自只覆盖单一版本且互相重叠冲突（如 #55 的 `glob` 目标 `14.0.9` 落在 15.0.x 修复线之外、#58 只升到 `14.0.9` 仍命中 `<15.0.14` low 区间）。本批用统一手工 overrides 一次覆盖全部区间，避免多 PR 反复重跑 lockfile。
+- **overrides 策略（只抬受影响传递依赖到已修复版本，不升任何直接依赖大版本）**：
+  - `minimatch`：`minimatch@>=10.0.0 <11.0.25` → `11.0.25`（七端；同时满足 `>=11.0.0 <11.0.25` 与 `>=11.0.3 <=11.0.11`、`>=11.0.6 <=11.0.10`、`>=11.0.8 <11.0.14`、`>=11.0.0 <=11.0.22` 全部五个 minimatch 告警区间；低于 10 的 3.x / 5.x 不在任何告警区间，保留不动）。
+  - `glob`：在 nest / vue / nuxt 配 `glob@>=13.0.0 <15.0.14` → `15.0.14`（同时覆盖 `>=9.2.0 <15.0.14`、`>=10.4.0 <=15.0.4` 与 `14.0.0 <14.0.9` 等区间；满足 `glob@15` 父链对 `minimatch@^11` 的要求）。
+  - `js-yaml`：在 nest / next / nuxt / react / vue / website 配 `js-yaml@>=4.0.0 <4.3.3` → `4.3.3`（svelte 无 4.x 告警，已自行解析到 4.3.3；保留 nest 原有 `js-yaml@>=5.0.0 <=5.4.0` → `5.4.1` 不受影响）。
+  - `ws`、`tar`：仅在 nuxt 配 `ws@>=8.0.0 <8.23.4` → `8.23.4`、`tar@<8.2.1` → `8.2.1`（替换旧 `tar@<8.1.9`）。
+  - `@isaacs/nonrecursive-glob-match`：七端统一配 `@isaacs/nonrecursive-glob-match@<1.1.11` → `1.1.14`。
+  - 本批关闭的 PR #55–#59 将被本 PR 取代（合入后由 Dependabot 告警自动关闭或人工关闭）。
+- **契约 `info.version` 手工副本统一刷新**：`openapi.yaml` 的 `info.version` 已是 `v1.14.13`（由 PR #53 / #54 升至），但 `apps/nest/src/main.ts` `.setVersion()`、`AGENTS.md`、`GLOSSARY.md`、`apps/nest/README.md`、`apps/java/README.md`、`docs/requirements.md`、`docs/launch-runbook.md`、`tests/README.md`、`apps/website` 三处（`api.mdx` / `roadmap.mdx` / `diagrams.tsx`）仍停留在 `v1.14.10`，本批全部对齐到 `v1.14.13`；`apps/nest/docs/openapi-design.md` §9 补录 v1.14.11–v1.14.13 条目，`docs/code-review-backlog.md` 对应项销项。`openapi.yaml` 本身、数据库 Schema 与所有业务代码零变更，故无需重新生成 API 类型，无跨栈同步待办。
+- **本地验证**：七端按 CI `app` matrix 对应步骤在隔离 worktree 跑 `lint` / `typecheck`（或 `type-check`）/ `test` / `build` / `check-locales` / `check:api-types` / `format:check` 全通过；`node scripts/sync-versions.mjs --check` 与 `cd apps/next && node ../../scripts/check-isomorphic-drift.mjs` 均通过。用脚本把七端 `pnpm-lock.yaml` 全部解析版本逐一匹配 GitHub 当前 45 条开放告警的 `vulnerable_version_range`，命中数为 **0**（本批合入后 GitHub 侧告警关闭与线上部署冒烟结果见后续记录）。
+
 ### 批次 2–4 合并上线与安全响应头线上验收（2026-12-31）
 
 - **合入与部署**：PR #54 以 squash 合入 `main`（`6b090b193c201bd39bc6273ea68dec19fbf382a7`），合入分支 head `9316d944` 的 PR CI（39/39 job，含 `contract` 与 `e2e-smoke`）与 CodeQL 全部通过。合入后 `main` CI run `52903691510` 与 `Deploy React / Vue / Svelte / website (EdgeOne Makers)` 四个工作流全部成功；`react-release` / `vue-release` / `svelte-release` / `website-release` 四条远端分支均已指向 `6b090b19`。

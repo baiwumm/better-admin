@@ -629,7 +629,7 @@ DELETE /api/users/:id
 
 # 9. API Contract
 
-API Contract 的唯一事实来源是 [`apps/nest/openapi/openapi.yaml`](../apps/nest/openapi/openapi.yaml)（Contract-First：先定契约再实现；当前 v1.14.10，48 条路径 / 77 个 path+method 操作）。
+API Contract 的唯一事实来源是 [`apps/nest/openapi/openapi.yaml`](../apps/nest/openapi/openapi.yaml)（Contract-First：先定契约再实现；当前 v1.14.13，48 条路径 / 77 个 path+method 操作）。
 
 - 前端实现（React / Vue / Next.js / Nuxt / Svelte）、NestJS 与 Java 端均以该文件为准：路径、方法、信封、错误码、分页结构逐字一致；
 - 业务错误码（大写蛇形）统一登记在契约中，禁止散落各端实现；
@@ -1060,3 +1060,4 @@ Better Admin 不仅是一个 Admin 模板，也不是对某个开源模板的简
 | 2026-12-18 | Dependabot 安全告警聚合修复（9 条）：六端 `semver` 收敛 `6.3.2 / 7.8.6`；`vite` 抬至 `8.3.8`（nest / next）与 `8.2.6`（nuxt 8.2.x override）；仅改 `pnpm-workspace.yaml` overrides 与 lockfile，无源码 / 契约 / UI 变更 |
 | 2026-12-30 | Dependabot 安全告警聚合修复（17 条）与 4 个安全 PR 收敛：`es-toolkit` 1.54.0（react / next / nuxt，覆盖 PR #48–#50）、`postcss-selector-parser` 7.2.1（vue / nuxt，覆盖 PR #51）、`node-forge` 1.5.0 与 `tar` 8.1.9（nuxt）；Java 端 `jjwt-impl` 告警（test-only、无修复版本）按 `not_used` dismiss；仅改 `pnpm-workspace.yaml` overrides 与 lockfile，无源码 / 契约 / UI 变更 |
 | 2026-12-30 | 全端 `theme-switch-animation` 统一升级 `0.9.0`：React / Vue / Next / Nuxt / Svelte / Website 六端 `0.8.0 → 0.9.0`（精确锁版），§7.3 追加依赖评审；仅改 package.json 与 lockfile，无源码 / 契约 / UI 变更；六端 lint / test / typecheck / build / frozen-lockfile 通过 |
+| 2026-12-31 | Dependabot 45 条 npm 告警聚合修复与契约版本副本刷新：七端 `minimatch` 抬 `11.0.25`、六端 `js-yaml` 抬 `4.3.3`、七端 `@isaacs/nonrecursive-glob-match` 抬 `1.1.14`，`glob` 抬 `15.0.14`（nest / nuxt / vue）、`ws` 抬 `8.23.4` 与 `tar` 抬 `8.2.1`（nuxt）；`main.ts` `setVersion` 与 `AGENTS.md` / `GLOSSARY.md` / `README` / `launch-runbook.md` / `tests/README.md` / 文档站同步至契约 `v1.14.13`；`openapi.yaml`、Schema、路径与业务代码零变更 |
