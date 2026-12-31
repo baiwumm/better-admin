@@ -1432,3 +1432,4 @@ beUI（<https://beui.dev>）是 shadcn registry，取用的是**逐字源码**�
 - **顺序口径**：沿用官方组合示例，把宽泛 `/*` 放在前面、具体资源目录放在后面；`/*` 下发安全头与 `Cache-Control: no-cache`，后续资源规则只覆盖 `Cache-Control`。线上验收仍需用 `curl -I` 确认平台实际合并结果，不能只凭 JSON 校验推断。
 - **资源目录按构建器区分**：React / Vue 的 Vite 内容哈希文件在 `/assets/*`；SvelteKit 的内容哈希文件在 `/_app/immutable/*`。只有这两类目录设 `public, max-age=31536000, immutable`，未哈希 favicon、logo、字体与 Playground 图片保持 `no-cache`。
 - **CSP 要匹配部署拓扑**：Next / Nuxt 同源调用 API，既有 CSP 的 `connect-src` 只有 `'self'` 与 Supabase；React / Vue / Svelte 浏览器直连 `https://api.better-admin.cc`，复制安全头时必须补该域，否则 Report-Only 会持续记录跨域连接违规。
+- **通配符与 website 分层**：官方 `source` 规则中 `:param` 只匹配单级、`*` 匹配任意内容（`:splat` 引用），因此 `/_next/static/*` 覆盖多级 chunk；宽泛规则与具体目录规则若不写同一个 header key，并行匹配时互不覆盖（线上仍以 `curl -I` 实测为准）。website 是静态文档站：搜索为同源静态 JSON 索引、无浏览器端 Supabase 请求，CSP `connect-src` 收敛为 `'self'`；`/*` 不写 `Cache-Control`，让 HTML 保留 Makers 默认的 `max-age=0` 重验证，仅 `/_next/static/*` 设一年 immutable，避免把 SPA 的 `no-cache` 机械套到文档站所有静态资源上。

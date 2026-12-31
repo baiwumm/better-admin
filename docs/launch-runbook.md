@@ -85,8 +85,8 @@ EdgeOne Makers 生产环境的自动部署关不掉，无法像 Vercel 那样按
 
 - **Next / Nuxt（Vercel）**：已进仓库——`apps/next/next.config.mjs` 的 `headers()` 与 `apps/nuxt/vercel.json` 的 `headers` 下发 `X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`、`Referrer-Policy`、`Permissions-Policy`，以及 `Content-Security-Policy-Report-Only`（先只观察不阻断；HeroUI / 主题内联脚本需要 `'unsafe-inline'`）。
 - **React / Vue / Svelte（EdgeOne）**：已进入各端 `edgeone.json` 的 `headers`。`/*` 统一下发与 Next / Nuxt 相同的基础安全头与 CSP Report-Only；三端 CSP 的 `connect-src` 额外允许 `https://api.better-admin.cc`（SPA 直连 Nest）。默认 `Cache-Control: no-cache`，随后按内容哈希目录覆盖为 `public, max-age=31536000, immutable`——React / Vue 为 `/assets/*`，Svelte 为 `/_app/immutable/*`。未哈希的 `favicon`、`logo`、`fonts`、`playground` 等公开文件保持 `no-cache`。
-- **website（EdgeOne）**：仍待控制台配置，保留在 `docs/code-review-backlog.md`，不与 SPA 缓存规则混用。
-- **验收**：部署后 `curl -I` 请求首页与任一 SPA 深链，确认安全头齐全且 `Cache-Control: no-cache`；再请求实际构建产物中的 `/assets/<哈希文件>.js`（React / Vue）或 `/_app/immutable/<哈希文件>.js`（Svelte），确认 `Cache-Control: public, max-age=31536000, immutable`。CSP Report-Only 不应阻断页面，控制台会打印违规报告，确认无关键资源被拦后再评估转强制。
+- **website（EdgeOne）**：也已进入 `apps/website/edgeone.json` 的 `headers`（与裸域 `$host` → `$wwwhost` 的 301 `redirects` 并存，无需再改控制台）。安全头同上；CSP Report-Only 的 `connect-src` 只含 `'self'`（文档站搜索走同源静态索引 `/api/search`，无外部运行时数据请求）。缓存按文档站单独口径：**不在 `/*` 覆盖 `Cache-Control`**，HTML 与未哈希静态文件保持 Makers 默认（HTML 默认 `max-age=0` 重验证，不套用 SPA 的 `no-cache`），仅对 `/_next/static/*` 覆盖 `public, max-age=31536000, immutable`。
+- **验收**：部署后 `curl -I` 请求首页与任一 SPA 深链，确认安全头齐全且 `Cache-Control: no-cache`；再请求实际构建产物中的 `/assets/<哈希文件>.js`（React / Vue）、`/_app/immutable/<哈希文件>.js`（Svelte）或 `/_next/static/<哈希文件>.js`（website），确认 `Cache-Control: public, max-age=31536000, immutable`。website 额外确认首页 / 文档页 `Cache-Control` 仍为平台默认（`max-age=0`）、`https://better-admin.cc/` 301 到 `https://www.better-admin.cc/`。CSP Report-Only 不应阻断页面，控制台会打印违规报告，确认无关键资源被拦后再评估转强制。
 
 ---
 

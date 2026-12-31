@@ -19,7 +19,7 @@
 - ⬜ **`docs/launch-audit.md` 仍在 `docs/` 根目录**：文件头已标「已归档只读」，runbook 原先把它当待办入口（本轮已改指 `code-review-backlog.md`）。移动进 `docs/archive/` 会牵动约 40 处引用，保留为「根目录归档例外」，待一次文档链接批量整理时处理。
 - ✅ **Next 公告页直开回归测试（2026-12-19 补）**：`tests/e2e/smoke.spec.ts` 新增「登录后 `page.goto('/org/notices')` / `/my-notices`，断言 200、表格可见、无 `__next_error__`」；本地 CI `e2e-smoke` 与手动 `e2e-prod-smoke` 共用该 spec，五端都会跑。
 - ✅ **React / Vue / Svelte 的 EdgeOne 安全响应头与缓存策略（2026-12-31 完成）**：三端 `edgeone.json` 已通过官方支持的 `headers` 下发基础安全头、CSP Report-Only、HTML/默认 `no-cache` 与哈希资源一年 immutable；Svelte 使用独立的 `/_app/immutable/*` 目录。本地构建与 JSON 校验通过，线上 `/org/notices` 深链三端均返回 200 HTML；新响应头随 release 分支部署生效，当前远端 release 分支仍为 `d657a482`。
-- ⬜ **website 的 EdgeOne 安全响应头**：仍待在 EdgeOne 控制台配置 `X-Content-Type-Options` / `X-Frame-Options` / `Referrer-Policy` 等基础头；website 是静态文档站，缓存规则需单独评估，不直接复用 SPA 配置。
+- ✅ **website 的 EdgeOne 安全响应头（2026-12-31 配置入库）**：`apps/website/edgeone.json` 新增 `headers` 下发 `X-Content-Type-Options` / `X-Frame-Options` / `Referrer-Policy` / `Permissions-Policy` 与 CSP Report-Only（`connect-src 'self'`），与既有 `redirects` 裸域 301 并存，无需再改控制台。缓存按文档站单独评估：`/*` 不覆盖 `Cache-Control`（保留 Makers 默认的 HTML `max-age=0` 重验证），仅 `/_next/static/*` 设 `public, max-age=31536000, immutable`。线上生效与复验结果见 `docs/progress.md` 合并上线记录。
 - ✅ **Java 本机验证（2026-12-30 补）**：已在临时目录搭建 JDK 25 与 PostgreSQL 17.6 测试环境，`./mvnw verify` 30/30 通过，Java 目标纳入四后端契约套件验收；后续复跑仍按 `apps/java/README.md` 安装 JDK 25。
 
 ## 【已修复】2026-09-12 批次
