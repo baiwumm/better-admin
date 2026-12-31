@@ -2,6 +2,12 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### PR #60 合并上线验收与 Nuxt `tar` override 补升至 8.2.3（2026-12-31）
+
+- **PR #60 上线验收（全部通过）**：PR #60 以 squash 合入 `main`（`24e6475d3d5c8ce9ee5e06488ff2c02b43b048a8`），合入分支 CI 39/39、`main` CI（run `52915885744`）40/40 与四个 EdgeOne 部署工作流全部 success，四条 `*-release` 分支均指向 `24e6475d`。线上 33/33 响应头与 SPA 深链验收通过；`https://api.better-admin.cc/docs-json` 的 `info.version` 已由 `1.14.10` 刷新为 **`1.14.13`**（Render 自动部署生效，`/api/health` 200）；文档站 `https://www.better-admin.cc/docs/architecture/api/` 200 且含 `v1.14.13`。
+- **告警变化与补升原因**：PR #60 合入重扫后，原 45 条开放 Dependabot 告警**全部关闭（45 → 0）**；但 `tar` 被 override 抬到 `8.2.1` 后命中了 GHSA-h4px-73qx-fmc4（Windows `extract()` 写入指向不存在目标的符号链接，low，受影响区间 `>= 8.2.0, <= 8.2.1`，修复版 `8.2.2`），触发 GitHub 新建告警 #319（2026-12-31 06:27:31 UTC 创建，晚于本批首次拉取告警列表的 06:08 UTC）。
+- **修复**：`apps/nuxt/pnpm-workspace.yaml` 的 `tar` override 从 `'tar@<8.2.1': 8.2.1` 调整为 `'tar@<8.2.3': 8.2.3`（npm 最新 `8.2.3`，`engines.node >=22` 与 CI Node 22.22.2 兼容），同时越过 `<=8.2.0` 与 `<=8.2.1` 两段区间。仅 nuxt 的 `pnpm-workspace.yaml` 与 `pnpm-lock.yaml` 变动，不涉及 Schema、Contract 或业务代码。
+
 ### Dependabot 安全告警收敛与契约版本号副本刷新（2026-12-31）
 
 - **背景**：GitHub 当时开放 45 条 npm Dependabot 告警（涉及 `minimatch` 21、`glob` 12、`js-yaml` 6、`ws` 4、`tar` 1、`@isaacs/nonrecursive-glob-match` 1），另有 5 个 Dependabot 自动升级 PR（#55–#59）各自只覆盖单一版本且互相重叠冲突（如 #55 的 `glob` 目标 `14.0.9` 落在 15.0.x 修复线之外、#58 只升到 `14.0.9` 仍命中 `<15.0.14` low 区间）。本批用统一手工 overrides 一次覆盖全部区间，避免多 PR 反复重跑 lockfile。

@@ -34,12 +34,12 @@ overrides:
   # 2026-12-31 Dependabot 安全告警（覆盖 PR #55–#59 同类项并补 glob / tar / ws 完整修复版本）：
   # js-yaml 4.3.3（另覆盖原型污染区间）、minimatch 11.0.25（ReDoS）、
   # glob 15.0.14（含 low 命令注入区间 <15.0.14，高于 #58 的 14.0.9）、ws 8.23.4、
-  # tar 8.2.1（≤8.2.0 越界写/解压漏洞）、@isaacs/nonrecursive-glob-match 1.1.14（栈耗尽 DoS）
+  # tar 8.2.3（同时越过 ≤8.2.0 与 >=8.2.0 <=8.2.1 / GHSA-h4px-73qx-fmc4 区间）、@isaacs/nonrecursive-glob-match 1.1.14（栈耗尽 DoS）
   'js-yaml@>=4.0.0 <4.3.3': 4.3.3
   'minimatch@>=10.0.0 <11.0.25': 11.0.25
   'glob@>=13.0.0 <15.0.14': 15.0.14
   'ws@>=8.0.0 <8.23.4': 8.23.4
-  'tar@<8.2.1': 8.2.1
+  'tar@<8.2.3': 8.2.3
   '@isaacs/nonrecursive-glob-match@<1.1.11': 1.1.14
 
 # 供应链策略兼容：trustPolicy: no-downgrade 会对「早期版本带 provenance、
