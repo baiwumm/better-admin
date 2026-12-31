@@ -1107,7 +1107,7 @@ public class NoticesService {
 		return new RemindResult(unreadUserIds.size());
 	}
 
-	/** 定时发布扫描：draft 且 publish_time <= now → published + 通知（@Scheduled 调用）。 */
+	/** 定时发布扫描：draft 且 publish_time <= now → published + 通知（由 SchedulingConfig 每分钟调用）。 */
 	public int publishDueNotices() {
 		OffsetDateTime now = OffsetDateTime.now();
 		var due = dsl.selectFrom(NOTICES)

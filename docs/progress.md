@@ -2,6 +2,12 @@
 
 > **新条目追加在最上方（按时间倒序）**；条目中引用的 § 章节号（如 §7.2）指 `AGENTS.md` 对应章节，`§x.y` 指对应设计文档自身章节。
 
+### Java 定时任务配置加固与测试（2026-12-31）
+
+- **现状纠偏**：Nest 使用 `@nestjs/schedule`，Java 已用 Spring `TaskScheduler` 实现日志清理、刷新令牌清理与公告定时发布；Next / Nuxt 按既有架构保留访问时惰性发布，不新增后台调度。
+- **代码与测试**：`SchedulingConfig.normalizeCron` 除兼容 Node 5 段 / Spring 6 段外，新增 `CronExpression` 合法性校验，空值、字段数或表达式非法时回退默认；新增单元测试覆盖三项任务注册、上海时区、自定义 cron、禁用开关与异常隔离。
+- **文档**：修正交接文档中“Nest / Next / Nuxt 已有 Quartz”的失实描述，并校正公告定时发布方法注释；无 Schema、Contract 或架构变更。
+
 ### EdgeOne 静态三端响应头与缓存策略入库（2026-12-31）
 
 - **范围**：React / Vue / Svelte 的 `edgeone.json` 新增官方 `headers` 配置，沿用 Next / Nuxt 的基础安全头与 CSP Report-Only；三端 CSP `connect-src` 增加 `https://api.better-admin.cc`，兼容 SPA 直连 Nest。
