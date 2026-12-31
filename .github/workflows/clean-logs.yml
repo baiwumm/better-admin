@@ -1,4 +1,4 @@
-# 日志清理——**仅手动补跑入口**（2026-09-22 决定 A，见 docs/launch-audit.md #45）。
+# 日志清理——**仅手动补跑入口**（2026-09-22 决定 A，见 docs/archive/launch-audit.md #45）。
 #
 # 自动路径已收敛为 Nest 进程内唯一一条：apps/nest/src/modules/logs/log-cleanup.service.ts
 # （@Cron LOG_CLEANUP_CRON，缺省每日 03:00 Asia/Shanghai，LOG_RETENTION_DAYS=30）。

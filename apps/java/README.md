@@ -1,6 +1,6 @@
 # Better Admin — Java 后端
 
-与 NestJS 平行的 **Java 后端**：实现同一份 API Contract（`apps/nest/openapi/openapi.yaml`，当前 v1.14.13），不单独定义接口；**只交付代码、不部署、无线上地址**，完成标准是框架无关契约测试全绿（`tests/contract`，Java 目标 77/77 操作）。
+与 NestJS 平行的 **Java 后端**：实现同一份 API Contract（`apps/nest/openapi/openapi.yaml`，当前 v1.14.14），不单独定义接口；**只交付代码、不部署、无线上地址**，完成标准是框架无关契约测试全绿（`tests/contract`，Java 目标 77/77 操作）。
 
 - 技术栈：Spring Boot 4.2.0 + Java 25 + jOOQ 3.21.9（表映射由 Drizzle 迁移经 DDLDatabase 生成、不手写，ADR 0007）+ Spring Security（无状态，JWT 资源服务器）+ Bean Validation
 - API 层由 openapi-generator 7.28.0 生成接口与模型（`target/generated-sources/openapi`），控制器实现生成的 `*Api` 接口——**缺一个操作就是编译错误**，契约全量由编译器把关

@@ -13,7 +13,7 @@
 ---
 
 > **文档状态：已落地并随实现持续更新（非立项提案）**。本文件是数据库设计说明，**迁移真源在 `drizzle/`、schema 真源在 `src/db/schema/`**；
-> 文中若残留 Phase 2 立项期的提案口吻，均为历史记录，按 AGENTS §13 不回改，实际状态以 §9 变更记录与代码为准。（2026-09-22 标注，见 `docs/launch-audit.md` #55）
+> 文中若残留 Phase 2 立项期的提案口吻，均为历史记录，按 AGENTS §13 不回改，实际状态以代码为准。（2026-09-22 标注，见 `docs/archive/launch-audit.md` #55）
 
 
 ## 0. 设计原则（来自 AGENTS.md 硬性约束）
@@ -102,7 +102,7 @@ role_menus.permissions  (某角色在该菜单授权了哪些位，子集)
 
 > **计数口径（2026-11-03 更新：settings 死声明文件已删除，声明数与物理表数归一）**：
 > - `src/db/schema/` 下 `pgTable(` 声明共 **17** 处，与库中物理表 **17 张**一一对应——与 drizzle-kit 最新快照 `drizzle/meta/0009_snapshot.json` 的 17 张完全一致（含 `refresh_tokens`，不含已被迁移 `0002_*` DROP 的 `settings`）；
-> - `settings`（§2.8）曾长期残留一份不参与迁移的死声明文件，2026-11-03 已删除（历史口径见 §2.8 与仓库根 `docs/launch-audit.md` #50）；
+> - `settings`（§2.8）曾长期残留一份不参与迁移的死声明文件，2026-11-03 已删除（历史口径见 §2.8 与仓库根 `docs/archive/launch-audit.md` #50）；
 > - 本节 §2.1–§2.18 共 18 个小节 = **17 张物理表 + 1 条已停用表口径说明**。
 >
 > 通用约定：
@@ -113,7 +113,7 @@ role_menus.permissions  (某角色在该菜单授权了哪些位，子集)
 > - 数据库层字段 snake_case；API 响应统一 camelCase（与 Contract 一致）。
 > - `i18n_key` 字段为可空，存翻译键；`label` 为中文兜底，前端按 key 映射英文（见 §5）。
 
-> **类型口径（2026-09-22 按实现校正，见仓库根 `docs/launch-audit.md` #54）**：类型列历史上记的是
+> **类型口径（2026-09-22 按实现校正，见仓库根 `docs/archive/launch-audit.md` #54）**：类型列历史上记的是
 > `varchar(N)`，但**实际 schema 全仓零 `varchar`**——所有字符串列一律 drizzle `text()`（含
 > `text('tags').array()` 数组列）。长度与格式约束放在 DTO / class-validator 层（上限见
 > `openapi-design.md` 与 `openapi.yaml` 的 schema 约束），DB 层不设宽度限制。
@@ -502,26 +502,3 @@ role_menus.permissions  (某角色在该菜单授权了哪些位，子集)
 6. 更新 `docs/progress.md` 进度记录，并同步 `AGENTS.md` 当前阶段指针。
 
 ---
-
-## 9. 变更记录
-
-| 日期 | 版本 | 说明 |
-| --- | --- | --- |
-| 2026-08-21 | v0.1 | Phase 2 数据库设计方案：位掩码 RBAC、9 张表（无 i18n 表）、日志 4 类型、设置预置、字典、纯前端 i18n 约定。仅文档，未开发。 |
-| 2026-08-21 | v0.2 | 六项关键改进：超级管理员全量位(`9223372036854775807`)、主键 `nanoid(12)` 强制服务端生成、users 软删部分唯一索引、新增 `SETTINGS_UPDATE` 独立位、日志自动清理策略、字典/菜单 i18n 管理规范。仅文档，未开发。 |
-| 2026-08-21 | v0.3 | 新增 §1.5 菜单树权限填充性能约束（禁止 N+1，O(1) 内存映射法，仅 2 次查询）。仅文档，未开发。 |
-| 2026-08-28 | v0.3 | 新增管理用全量菜单树约定（`GET /api/menus/tree`，契约 v1.3，支持 search 模糊与 order 排序方向）；**移除 `settings` 表/模块与 `SETTINGS_UPDATE` 权限位**；新增 `RESET_PASSWORD`(128) 位守卫重置密码端点（`RESET` 保留为前端「重置」按钮显隐位），权限点共 8 个，真实库已 DROP settings 表；`menus.to` 增加部分唯一索引（NULL 不约束）与格式/唯一校验（MENU_TO_INVALID / MENU_TO_EXISTS）。 |
-| 2026-08-28 | v0.4 | 契约 v1.4：`menus.target` 列移除（真实库已 DROP COLUMN），外链打开方式由前端按 `to` 是否外链推导，菜单字段与权限位无其它变化。 |
-| 2026-08-30 | v0.5 | 契约 v1.4.4：新增 `GRANT`(256) 权限点（菜单授权，守卫 `PUT /roles/:id/menus`，原为 EDIT）；仅角色管理菜单声明该位，存量库经 `nest/scripts/migrate-menus-add-grant-bit.ts` 幂等补录；super_admin 全量位自动覆盖，无需迁移数据。权限点共 9 个。 |
-| 2026-09-01 | v0.6 | 契约 v1.6.0（组织中心阶段 1/2）：迁移 0007 新增 8 张表——`depts` / `posts` / `user_posts` / `notices` / `notice_scopes` / `notice_read_records` / `notice_remind_logs` / `notifications`（后 5 张阶段 3 实现业务）；`users` 表新增 `dept_id` / `employee_no` / `employment_status` / `entry_date` 四个可空列（向前兼容）。组织/岗位软删 + 部分唯一索引；depts↔users 循环外键以 AnyPgColumn 惰性回调声明；岗位不参与权限聚合（架构决策）。存量库需执行 `pnpm db:migrate`（0007）与 `nest/scripts/migrate-menus-add-org.ts`（菜单补录）。 |
-| 2026-09-05 | v0.9 | 契约 v1.7.1：新增 `EXPORT`(512) 权限点（通讯录 Excel 导出按钮前端门控，无独立端点）；仅人员通讯录菜单声明该位，存量库经 `nest/scripts/migrate-menus-add-export-bit.ts` 幂等补录；super_admin 全量位自动覆盖。权限点共 10 个。 |
-| 2026-09-14 | v0.10 | §1.5 步骤 2 明确「有 `role_menus` 关联记录即可见，不按 `permissions` 值过滤」：Nest / Next / Nuxt 三端服务端同款移除 `buildAllowedMenuIds` 中的 `permissions != 0` 过滤（实现层偏离设计，致 0 位纯展示页对普通角色不可见）。无 Schema / 契约变化；新增「演示场」菜单树 10 节点（含三级，全部 0 位）经 `nest/scripts/migrate-menus-add-playground.ts` 幂等录入。 |
-| 2026-09-22 | v0.11 | 本文档清账（**纯文档修正，零 Schema / 零契约变更**，背景见仓库根 `docs/launch-audit.md` #50）：① 新增 §2.18 `refresh_tokens` 小节——该表自契约 v1.2（迁移 `0001_*`）起即存在，此前 §2 长期无小节，现按 `refresh_tokens.schema.ts` 逐列补录，并记明用途、轮换/撤销链路与 `REFRESH_TOKEN_CLEANUP_*` 清理机制。② §2 标题计数改准：`pgTable(` 声明 **18** 处 / 库中物理表 **17** 张（与 `drizzle/meta/0009_snapshot.json` 一致），并注明 `settings` 声明未进 barrel、不参与迁移生成。③ §2.8 表述纠偏：「已移除」易被误读为「表还在库里」——现写明物理表已由 `0002_*` DROP、源码仍留一份无引用的死声明（不动 schema、不删表）。④ §2.9 日志清理由「建议」改为已实现事实（`LOG_RETENTION_DAYS` / `LOG_CLEANUP_CRON` / `LOG_CLEANUP_ENABLED`）。⑤ §9 历史行按日期+版本重排为升序（此前 v0.10 在 v0.6 之上、v0.9 在 v0.5 之下），**行内容逐字未改**，仅版式排序。 |
-| 2026-09-22 | v0.12 | **类型列口径对齐实现（纯文档，零 Schema 变更）**：§2 各表类型列原写 `varchar(N)`，实测 drizzle schema（`src/db/schema/*.ts`）与全部迁移 SQL（`drizzle/*.sql`）**零 `varchar`**，字符串列一律 `text`（含 `text[]` 数组列），长度与格式约束在 DTO / class-validator 层。33 处类型统一改写为 `text（≤N）`，N 保留原设计意图备查；§2 头新增「类型口径」说明块，明确用户输入列的 N 为 DTO 实际校验上限、服务端自写列（`logs.ip` / `logs.user_agent`）无 DTO 约束仅作容量参考。裁决依据：不把 schema 改回 varchar，避免五端共用线上库做无收益迁移（仓库根 `docs/launch-audit.md` #54）。 |
-| 2026-09-22 | v0.13 | §2.1 `users` 补录两个长期缺失的列：**`gender`**（`text` 可空，v1.6.0 阶段 2 补充、迁移 `0008_*`）与 **`token_version`**（`integer notNull default 0`，契约 v1.2、迁移 `0001_*`，JWT `ver` claim 的载体，改密/封禁/撤销时 +1 实现全端强制下线，机制引 mechanisms §5）。两列均按 `src/db/schema/users.schema.ts` 实际定义与注释撰写。（仓库根 `docs/launch-audit.md` #53） |
-| 2026-12-04 | v0.14 | 契约 v1.14.2：公告 `remind` 仅允许 `published`；`withdraw` 同事务清理对应 `notice_publish` / `notice_remind` 站内信，避免死链接。无 Schema / 迁移变化。 |
-| 2026-12-04 | v0.15 | 契约 v1.14.3：`DELETE /logs?ids=` 单次最多 200 个 ID，超限 400 `VALIDATION_ERROR`；空列表 / 无效 ID 仍为 `INVALID_OPERATION`。无 Schema / 迁移变化。 |
-| 2026-12-04 | v0.16 | 契约 v1.14.4：三端入参校验口径对齐，组织 `code` / `parentId` 显式空串收敛为 400，列表 `keyword` / `search` 统一 trim。无 Schema / 迁移变化。 |
-| 2026-12-05 | v0.17 | 契约 v1.14.5：头像超限统一 413 `AVATAR_FILE_TOO_LARGE`；更换扩展名时尽力清理旧 Storage 对象。无 Schema / 迁移变化。 |
-| 2026-12-13 | v0.18 | 纯文档修订：§0 第 2 条补非 TypeScript 技术栈的 ORM 例外（Java 端规划用 jOOQ，表结构映射由生成器推导、不手写；迁移仍只从本端发起，见仓库根 `docs/adr/0007`）。无 Schema / 迁移变化。 |
-| 2026-12-15 | v0.19 | 纯文档修订：§0 第 2 条的 Java 阶段状态改为已交付（仅代码、不部署）；历史变更记录保留原样。无 Schema / 迁移变化。 |

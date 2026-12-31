@@ -42,8 +42,10 @@
 <p align="center">
   📚 <a href="https://www.better-admin.cc">在线文档站</a> ·
   🧩 <a href="docs/feature-matrix.md">功能矩阵</a> ·
+  📋 <a href="docs/requirements.md">需求文档</a> ·
   🤖 <a href="AGENTS.md">开发规范</a> ·
-  📈 <a href="docs/progress.md">进度记录</a>
+  📈 <a href="docs/progress.md">进度记录</a> ·
+  🚀 <a href="docs/launch-runbook.md">上线手册</a>
 </p>
 
 ## 🎬 产品宣传片
@@ -116,21 +118,7 @@
 | Java | [`apps/java`](apps/java) | Java + Spring Boot + jOOQ（平行后端，只交付代码、不部署） | — |
 | 文档站 | [`apps/website`](apps/website) | Next 16 静态导出；`/` 首页为 beUI 风格自绘组件，`/docs` 用 fumadocs | fumadocs-ui（/docs）+ 自绘首页组件 |
 
-React 是 **UI Source of Truth**；各前端页面结构、交互与行为对齐 React 基准（细则见 [`docs/ui-spec.md`](docs/ui-spec.md)）；首批四端共用同一套 Design Tokens，Svelte 直接用 shadcn-svelte 默认风格。
-
-## 📁 项目结构
-
-```text
-better-admin/
-├── apps/          # 全部可独立运行 / 构建 / 部署的应用（见上表）
-├── docs/          # 项目文档（需求真源 / UI 规范 / 进度 / 机制沉淀）
-├── assets/logo/   # 跨端共享的品牌资产真源
-├── scripts/       # 仓库级脚本（sync-versions 版本同步）
-├── package.json   # 产品版本唯一真源（发布流程见 AGENTS.md §15）
-└── AGENTS.md      # 开发规范（含 AI Agent 硬性规则）
-```
-
-每个子应用相互独立：**不引入 pnpm workspace**，各自独立 lockfile / install / build / deploy。
+React 是 **UI Source of Truth**；各前端页面结构、交互与行为对齐 React 基准（细则见 [`docs/ui-spec.md`](docs/ui-spec.md)）；首批四端共用同一套 Design Tokens，Svelte 直接用 shadcn-svelte 默认风格。每个子应用相互独立：**不引入 pnpm workspace**，各自独立 lockfile / install / build / deploy。
 
 ## 🚀 快速开始
 
@@ -147,19 +135,7 @@ cd apps/next && pnpm install && pnpm dev     # 或 apps/nuxt（独立全栈，�
 
 前置要求：Node.js ≥ 22（SvelteKit 3 要求 ≥ 22.17，CI 用 Node 22，EdgeOne 部署按端固定预装版本：`22.21.1`，Svelte 为 `24.18.0`）、pnpm（版本按各端 `packageManager` 字段）、PostgreSQL 连接信息（服务端环境变量，见各子项目 `.env.example`；**密钥严禁提交仓库**）。
 
-## 📚 仓库文档
-
-| 文档 | 内容 |
-| --- | --- |
-| [`AGENTS.md`](AGENTS.md) | 开发规范与 AI Agent 硬性规则（**全部文档索引见其 §13**） |
-| [`docs/requirements.md`](docs/requirements.md) | 业务需求真源 |
-| [`docs/feature-matrix.md`](docs/feature-matrix.md) | 前端功能对齐状态 |
-| [`docs/launch-runbook.md`](docs/launch-runbook.md) | 部署 / 冒烟 / 回滚运维手册 |
-
 ## ❓ 常见问题
-
-**Better Admin 是什么？**
-一套开源的全栈 Admin 系统（后台管理系统）：同一套产品、UI、业务逻辑与数据库，分别用 React、Vue、Next.js、Nuxt、Svelte 与 NestJS 实现。
 
 **为什么要用多种技术栈重复实现？**
 为了横向对照同一产品在不同技术栈下的完整落地路径，沉淀可参考的实现范例；各应用独立运行、构建与部署，不产生技术栈耦合。

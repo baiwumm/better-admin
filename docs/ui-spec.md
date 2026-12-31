@@ -41,7 +41,7 @@
     │   ├── notices_.$noticeId # 公告详情（登录可达前缀）
     │   └── chart            # 架构图谱
     └── settings/
-        ├── （无 index）      # 分组节点不建兜底页，直连 404（launch-audit #47）
+        ├── （无 index）      # 分组节点不建兜底页，直连 404
         ├── users            # 用户管理
         ├── roles            # 角色管理
         ├── permissions      # 权限管理（只读）
@@ -502,7 +502,7 @@ HeroUI v3.2.6 派生的令牌（取证：`node_modules/@heroui/styles/dist/herou
 - **统一空态组件** `EmptyContent`（`src/components/common/empty-content/empty-content.tsx`）：居中「图标（默认 lucide `Inbox`，`size-10`）+ 主文案 + 可选说明 + 可选操作区」，props 全部可选，不传即表格默认空数据样式（主文案取 i18n 键 `common.datatable.empty`）。
 - **统一错误态组件** `ErrorContent`（`src/components/common/error-content/error-content.tsx`）：与 `EmptyContent` 同构、语义独立，图标默认 lucide `TriangleAlert`（danger 色），带操作区（如「重试」）。
 - **`DataTable` 三态内置**（`src/components/common/data-table/data-table.tsx`）：`isError` → `ErrorContent` + `onRetry` 重试按钮（并强制清空行以压掉 refetch 失败时残留的旧数据）；首屏 `isLoading && rows.length === 0` → 骨架行；其余空数据 → `EmptyContent`（页面可经 `emptyState` 覆写）。
-- 旧的 `ComingSoon` / `Telescope` 全屏占位组件已不存在；`src/components/common/placeholder-page.tsx` 仍留在仓库但**全项目零引用**（`/settings` 兜底口径另行处置，见 `docs/launch-audit.md` #47）。
+- 旧的 `ComingSoon` / `Telescope` 全屏占位组件已不存在；`src/components/common/placeholder-page.tsx` 留在仓库但**全项目零引用**。
 
 ### 13.2 Better Admin Empty State 规范
 
@@ -640,7 +640,7 @@ HeroUI v3.2.6 派生的令牌（取证：`node_modules/@heroui/styles/dist/herou
 
 > 本小节为项目级 UI 组件库核心规则的**细则单源**（策略级见 `AGENTS.md` §7.2；`requirements.md` §7.3 与本文一致），React / Next.js 必须遵循；Vue / Nuxt 采用 **Nuxt UI v4**（规则见 `AGENTS.md` §21 与 `nuxt-ui-guide.md`）；Svelte 采用 **shadcn-svelte**（规则见 `AGENTS.md` §22 与 `shadcn-svelte-guide.md`）。
 >
-> ⚠️ **Shadcn UI 已从本策略中移除（2026-09-22 用户拍板作废，见 `docs/launch-audit.md` #18）**：历史上本文与 `AGENTS.md` §7.2 / `requirements.md` 都写着「Hero UI 为主 + **Shadcn UI 补充**」并给出三级优先级，但两端**从未引入过 Shadcn**——`apps/react` 与 `apps/next` 的 `package.json` 里没有任何 shadcn / radix / cmdk / sonner 依赖，也不存在 `src/components/ui/` 目录（Hero UI 模板初始即无）。原「补充」列里点名的 Command / Sidebar / Form / Dialog / Toast 实为**项目自建组件或 Hero UI 组件**（见下表）。保留该层级只会持续误导选型，故正式作废：React / Next.js 只有两级。
+> **Shadcn UI 已从本策略中移除**：React / Next.js 只有两级（Hero UI → 项目级自定义组件），两端从未引入 shadcn / radix / cmdk / sonner，也无 `src/components/ui/` 目录；选型对照见下表。
 
 **组件选择规则（React / Next.js，两级）**：
 
@@ -754,7 +754,7 @@ Hero UI 内置组件
 
 派生位图（各端沿用既有文件名与像素尺寸，零代码改动）：`logo.png`(256) / `logo-dark.png`(256) / `favicon.png`(64) / `favicon-96x96.png`(96) / `favicon_light.png`(64) / `apple-touch-icon.png`(180) / `web-app-manifest-192x192.png` / `web-app-manifest-512x512.png`。
 
-> **装配范围与 head 声明（2026-09-22 补，背景见 `docs/launch-audit.md` #5）**：上面这套 PNG 目标表历史上只列 react / next / website，**Vue / Nuxt 长期只拿到 SVG/ICO**，缺 `apple-touch-icon.png` 与 `web-app-manifest-*.png`，且两端页面里根本没声明这些图标——Nuxt 甚至没有任何 `app.head` 块，标签页图标纯靠浏览器自动请求 `/favicon.ico` 兜底。现已把 vue / nuxt 补入脚本目标表（`favicon_light.png` 是 react / next 的历史兼容项，不给 vue / nuxt 复制），并由脚本生成 `site.webmanifest`，两端 head 补齐 `icon / alternate icon / 96 PNG / apple-touch-icon / manifest` 五条 link。
+> **装配范围与 head 声明**：图标资产由 `build-assets.py` 目标表统一生成（react / next / vue / nuxt / website），各端 head 补齐 `icon / alternate icon / 96 PNG / apple-touch-icon / manifest` 五条 link（Next 端走 `src/app/` 文件约定 metadata）。新增端或新增图标时，必须同时改 `build-assets.py` 的目标表**和**该端的 head 声明。
 > ⚠️ **光生成资产不等于生效**：新增端或新增图标时，必须同时改 `build-assets.py` 的目标表**和**该端的 head 声明（Next 端例外，走 `src/app/` 文件约定 metadata），否则文件躺在 `public/` 里没人引用。验收口径：查看渲染出的 HTML `<head>` 有上述 link，且 iOS 添加到主屏显示的是 Monogram B 而非网页截图。
 
 ### 19.4 硬性规则
@@ -789,20 +789,3 @@ C:\Users\Administrator\.workbuddy\binaries\python\envs\default\Scripts\python.ex
 - 设计过程稿（三方案并排 / 精修前后对照 / 像素放大自检）：`.workbuddy/design/logo-drafts/compare.html`；其所需位图由同目录 `build-compare.py` 生成（`importlib` 复用 `render()`，避免两份栅格化实现漂移）。
 
 ---
-
-## 20. 变更记录
-
-| 日期 | 版本 | 说明 |
-| --- | --- | --- |
-| 2026-08-21 | v0.1 | 基于 Shadcn Admin v2.2.1 源码分析产出初版 UI Spec |
-| 2026-08-21 | v0.2 | Phase 1B 落地记录：品牌化、Sidebar 调整、页面占位、Demo 清理、中文化 |
-| 2026-08-22 | v0.3 | UI 组件库策略更新：React / Next.js 以 Hero UI 为主 + Shadcn UI 补充（§18.3）；样式变量以 Hero UI 设计体系为主要参考；Vue / Nuxt 保持 Shadcn UI |
-| 2026-09-02 | v1.0 | 文档重构：基于当前 React Hero UI 基准版本更新，移除 Shadcn Admin 历史引用与 Phase 1B 规划表述，同步页面结构与技术栈现状 |
-| 2026-09-03 | v1.1 | 新增组织架构图谱页面规划与交互边界（§1.3，阶段 4，未实施）；明确四端图谱 / 图表一致性原则：实现库可不同（React/Next → @xyflow/react + Recharts；Vue/Nuxt 待其对应阶段决策），视觉靠本规范对齐 |
-| 2026-09-05 | v1.2 | Vue / Nuxt 组件库策略切换为 **Nuxt UI v4**（头部策略、§1.1 差异注、§18.3）；同步 `AGENTS.md` §21 与 `docs/nuxt-ui-guide.md` |
-| 2026-09-12 | v1.3 | 文档整合：§19 Phase 1B 落地记录迁入 progress.md（Phase 1B 条目），本文件不再保存落地流水账；§20 变更记录顺延为 §19 |
-| 2026-09-14 | v1.4 | 新增 §19 品牌标识资源（Logo / Favicon）：登记方案 03「Monogram B」精修定稿的几何常量、双几何策略（品牌 64–192 / 图标 52–204）、`assets/logo/` 与 `apps/*/public/` 的命名对照、硬性规则与验收结果；原 §19 变更记录顺延为 §20 |
-| 2026-09-14 | v1.5 | 补齐 Next 端文件约定图标：`apps/next/src/app/{favicon.ico,icon0.svg,icon1.png,apple-icon.png}` 纳入脚本生成与 §19.3 登记（该组优先级高于 `metadata.icons`，此前只换 `public/` 会残留旧品牌图标）；§19.4 / §19.6 同步 |
-| 2026-09-17 | v1.6 | 架构图谱去虚拟根 + 默认折叠（§1.3 交互）：移除顶部「Better Admin」虚拟根节点（顶级组织直接作为根层），初始仅展开前两级、更深层级默认收起，四端同步；语言包删除 rootBadge / rootSubtitle 键 |
-| 2026-09-22 | v1.2 | **Shadcn UI 层级作废（用户拍板，`docs/launch-audit.md` #18）**：§18.3 由三级（Hero UI → Shadcn → 自定义）改为**两级（Hero UI → 项目级自定义组件）**，选型对照表按实际实现重写（原文标注为 Shadcn 的 Command / Sidebar / Form / Dialog / Toast 实为项目自建或 Hero UI 组件，两端从无 shadcn / radix / cmdk / sonner 依赖，也无 `src/components/ui/`）；§10.1 表单「现状」按实现重写（真实形态是 `useForm` + `Controller` 包 Hero UI 字段件，原文列的 `FormProvider` / `FormItem` / `FormMessage` / `h-9` / `text-destructive` 在代码里一个都不存在）；§8 圆角同步改为 HeroUI 派生刻度；文首、§17 技术栈表、组件优先级与 import 白名单一并校正。`AGENTS.md` §2/§7.1-7.3/§18、`requirements.md` §2/§4/§7.3/§9/§12/§14 与架构图、`README.md`、`docs/react.md` 同步。 |
-| 2026-12-13 | v1.7 | §18.3 补 Svelte 端组件库策略指引（shadcn-svelte，规划中；规则见 `AGENTS.md` §22 与 `shadcn-svelte-guide.md`），并把「禁止引入 Shadcn UI」标注为仅约束 React / Next.js。不涉及现有两端代码 |
