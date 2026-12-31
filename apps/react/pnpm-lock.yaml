@@ -10,6 +10,7 @@ overrides:
   minimatch@>=10.0.0 <11.0.10: 11.0.10
   semver@>=7.0.0 <7.8.6: 7.8.6
   semver@>=6.0.0 <6.3.2: 6.3.2
+  es-toolkit@>=1.26.0 <1.53.1: 1.54.0
 
 importers:
 
@@ -106,8 +107,8 @@ importers:
         specifier: 3.10.1
         version: 3.10.1(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react-is@16.13.1)(react@19.3.1)(redux@5.0.1)
       theme-switch-animation:
-        specifier: 0.8.0
-        version: 0.8.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 0.9.0
+        version: 0.9.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       write-excel-file:
         specifier: ^4.1.1
         version: 4.1.1
@@ -1990,8 +1991,8 @@ packages:
     resolution: {integrity: sha512-yPDz7wqpg1/mmHLmS3tcfTfbw5f1eryXvyghYBffGdERwe+mV7ZcWzTR8LR17Kvqt3qfPurjlonmnq3MKXIOXw==}
     engines: {node: '>= 0.4'}
 
-  es-toolkit@1.52.0:
-    resolution: {integrity: sha512-XTNEJQh1tY1ZJVcf6ayP/2n4ZPyaHlW2FWs7xvw5ddPuhUVjLD3olQVQS7kf58JbAB48iL0uL/jerTrjtV3lDA==}
+  es-toolkit@1.54.0:
+    resolution: {integrity: sha512-FJGi3boRWj37yPXkjLxSJnz0NZoDrBZbmWFz1EBu4bi57oeiOubUrucPwm4TEF4z5G4RIfD28utqMrXa/evTNQ==}
 
   esbuild@0.28.2:
     resolution: {integrity: sha512-HKVLS8dvII+xoKW9kmqxbRKrnWEXfJJr/FZhhJmiqIB0e053QNYFqOBouTMO/k5sID4MvCiUCvv8b9M4h32wIA==}
@@ -3204,8 +3205,8 @@ packages:
     resolution: {integrity: sha512-uxc/zpqFg6x7C8vOE7lh6Lbda8eEL9zmVm/PLeTPBRhh1xCgdWaQ+J1CUieGpIfm2HdtsUpRv+HshiasBMcc6A==}
     engines: {node: '>=6'}
 
-  theme-switch-animation@0.8.0:
-    resolution: {integrity: sha512-gMEv8cuDJQTztLSWjOAIaPE9vE8e+eu2A++JriK229ECWbvf9dR66n2qVMRVLmWgEyfnWtl6bfGMXs+fZv1bpg==}
+  theme-switch-animation@0.9.0:
+    resolution: {integrity: sha512-LzrgMFo5574XDU9tsD62AoQlarzofmRZRL4Uzo4kN5/W234yGh37k1pcfKm4xd26K/3OHAQluYt3zlLSxpJAEw==}
     engines: {node: '>=18', pnpm: '>=11'}
     peerDependencies:
       '@nuxt/kit': '>=3'
@@ -5409,7 +5410,7 @@ snapshots:
       is-date-object: 1.1.0
       is-symbol: 1.1.1
 
-  es-toolkit@1.52.0: {}
+  es-toolkit@1.54.0: {}
 
   esbuild@0.28.2:
     optionalDependencies:
@@ -6514,7 +6515,7 @@ snapshots:
       '@reduxjs/toolkit': 2.12.0(react-redux@9.3.0(@types/react@19.3.0)(react@19.3.1)(redux@5.0.1))(react@19.3.1)
       clsx: 2.1.1
       decimal.js-light: 2.5.1
-      es-toolkit: 1.52.0
+      es-toolkit: 1.54.0
       eventemitter3: 5.0.4
       immer: 11.1.18
       react: 19.3.1
@@ -6780,7 +6781,7 @@ snapshots:
 
   tapable@2.3.3: {}
 
-  theme-switch-animation@0.8.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+  theme-switch-animation@0.9.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     optionalDependencies:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
